@@ -6,8 +6,12 @@ import { validate } from '../middleware/validation.js';
 import {
   createArticleSchema,
   updateArticleSchema,
+  articleIdParamSchema,
+  articleFeedbackSchema,
   type CreateArticleInput,
   type UpdateArticleInput,
+  type ArticleIdParams,
+  type ArticleFeedbackInput,
 } from '../schemas/knowledge.js';
 
 
@@ -94,17 +98,42 @@ export default async function knowledgeRoutes(app: FastifyInstance) {
   app.put('/:articleId', {
     preHandler: [requirePermission('kb:update'), validate({ body: updateArticleSchema })],
   }, async (request, _reply) => {
-    const { tenantSlug } = request.user;
+    const { tenantSlug, userId } = request.user;
     const { articleId } = request.params as { articleId: string };
     const validatedBody = request.body as UpdateArticleInput;
 
     const article = await knowledgeService.updateArticle(
       tenantSlug,
       articleId,
-      validatedBody
+      validatedBody,
+      userId
     );
 
     return article;
+  });
+
+  // Submit helpful / not helpful feedback
+  app.post('/:articleId/feedback', {
+    preHandler: [
+      requirePermission('kb:read'),
+      validate({ params: articleIdParamSchema, body: articleFeedbackSchema }),
+    ],
+  }, async (request, _reply) => {
+    const { tenantSlug, userId } = request.user;
+    const { articleId } = request.params as ArticleIdParams;
+    const validatedBody = request.body as ArticleFeedbackInput;
+
+    return knowledgeService.submitFeedback(tenantSlug, articleId, userId, validatedBody);
+  });
+
+  // Get article version history
+  app.get('/:articleId/history', {
+    preHandler: [requirePermission('kb:read'), validate({ params: articleIdParamSchema })],
+  }, async (request, _reply) => {
+    const { tenantSlug } = request.user;
+    const { articleId } = request.params as ArticleIdParams;
+
+    return knowledgeService.getArticleHistory(tenantSlug, articleId);
   });
 
   // Delete article

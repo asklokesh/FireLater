@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { uuidSchema } from './common.js';
 
 export const createArticleSchema = z.object({
   title: z.string().min(5).max(500),
@@ -26,7 +27,14 @@ export const updateArticleSchema = z.object({
   tags: z.array(z.string()).optional(),
   keywords: z.array(z.string()).optional(),
 });
+export const articleIdParamSchema = z.object({ articleId: uuidSchema });
 
+export const articleFeedbackSchema = z.object({
+  isHelpful: z.boolean(),
+  comment: z.string().max(2000).optional(),
+});
 
 export type CreateArticleInput = z.infer<typeof createArticleSchema>;
 export type UpdateArticleInput = z.infer<typeof updateArticleSchema>;
+export type ArticleIdParams = z.infer<typeof articleIdParamSchema>;
+export type ArticleFeedbackInput = z.infer<typeof articleFeedbackSchema>;
