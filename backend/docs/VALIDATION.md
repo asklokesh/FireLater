@@ -126,7 +126,7 @@ Altered fields are logged for security auditing (`input_sanitized`, `validation_
   registry's length check (`emergencyChangesQuerySchema`).
 - No handler under `src/routes` calls `.parse(request.body|query|params)` or `.safeParse(...)` on raw request input;
   `grep -rnE '\.(parse|safeParse)\(request\.(body|query|params)' backend/src/routes` must stay empty.
-- 126 of 496 routes use the convention defaults only (`default` in `validationCoverage()`): reads and deletes whose
+- 126 of 498 routes use the convention defaults only (`default` in `validationCoverage()`): reads and deletes whose
   only input is a UUID path param or the paging keys. The coverage test ratchets the explicit count (370).
 - `GET` routes that only paginate use the convention query defaults rather than a dedicated schema.
 - Services still enforce their own business rules; schemas only check shape and size.
