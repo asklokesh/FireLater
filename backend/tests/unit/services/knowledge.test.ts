@@ -162,6 +162,16 @@ describe('KnowledgeService', () => {
       expect(result.articles[0]).not.toHaveProperty('author_id');
     });
 
+    it('reads the author avatar from users.avatar_url', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [{ id: 'art-1', author_id: 'user-1', total_count: '1' }] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      await knowledgeService.listArticles(tenantSlug);
+
+      expect(mockQuery.mock.calls[1][0]).toContain('avatar_url AS avatar');
+    });
+
     it('should return empty results correctly', async () => {
       mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -223,6 +233,14 @@ describe('KnowledgeService', () => {
         id: 'user-1',
         name: 'John',
       });
+    });
+
+    it('reads the author avatar from users.avatar_url', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'art-1' }] });
+
+      await knowledgeService.getArticleById(tenantSlug, 'art-1');
+
+      expect(mockQuery.mock.calls[0][0]).toContain('au.avatar_url as author_avatar');
     });
 
     it('should throw NotFoundError if article not found', async () => {
