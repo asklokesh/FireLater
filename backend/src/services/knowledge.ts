@@ -35,6 +35,40 @@ interface UpdateArticleParams {
   keywords?: string[];
 }
 
+interface FeedbackParams {
+  isHelpful: boolean;
+  comment?: string;
+}
+
+export interface ArticleFeedbackResult {
+  id: string;
+  article_id: string;
+  user_id: string;
+  is_helpful: boolean;
+  comment: string | null;
+  created_at: Date;
+  helpful_count: number;
+  not_helpful_count: number;
+}
+
+export interface ArticleHistoryEntry {
+  id: string;
+  article_id: string;
+  version: number;
+  changed_by: string | null;
+  changed_by_name: string | null;
+  action: 'created' | 'updated';
+  content_snapshot: string | null;
+  changes: Record<string, { old: unknown; new: unknown }>;
+  created_at: Date;
+}
+
+// Article columns whose values are recorded in the history entry written on create
+const CREATE_HISTORY_COLUMNS = [
+  'title', 'content', 'summary', 'type', 'status', 'visibility', 'category_id',
+  'tags', 'keywords', 'related_problem_id', 'related_issue_id',
+];
+
 interface SearchFilters {
   q?: string;
   category?: string;
@@ -200,7 +234,7 @@ class KnowledgeService {
 
       if (userIds.size > 0) {
         const usersResult = await pool.query(
-          `SELECT id, name, email, avatar FROM ${schema}.users WHERE id = ANY($1)`,
+          `SELECT id, name, email, avatar_url as avatar FROM ${schema}.users WHERE id = ANY($1)`,
           [Array.from(userIds)]
         );
 
@@ -264,7 +298,7 @@ class KnowledgeService {
         au.id as author_id,
         au.name as author_name,
         au.email as author_email,
-        au.avatar as author_avatar,
+        au.avatar_url as author_avatar,
         rv.id as reviewer_id,
         rv.name as reviewer_name,
         rv.email as reviewer_email,
@@ -355,13 +389,27 @@ class KnowledgeService {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
 
+    // One statement, so the article and its first history entry are saved together or not at all
     const result = await pool.query(
-      `INSERT INTO ${schema}.kb_articles (
-        article_number, title, slug, content, summary,
-        type, status, visibility, category_id, author_id,
-        tags, keywords, related_problem_id, related_issue_id
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-      RETURNING *`,
+      `WITH created AS (
+        INSERT INTO ${schema}.kb_articles (
+          article_number, title, slug, content, summary,
+          type, status, visibility, category_id, author_id,
+          tags, keywords, related_problem_id, related_issue_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        RETURNING *
+      ), history AS (
+        INSERT INTO ${schema}.kb_article_history (
+          article_id, version, changed_by, action, content_snapshot, changes
+        )
+        SELECT c.id, c.version, c.author_id, 'created', c.content, (
+          SELECT jsonb_object_agg(f.key, jsonb_build_object('old', NULL, 'new', f.value))
+          FROM jsonb_each(to_jsonb(c)) f
+          WHERE f.key = ANY($15::text[]) AND f.value NOT IN ('null'::jsonb, '[]'::jsonb)
+        )
+        FROM created c
+      )
+      SELECT * FROM created`,
       [
         articleNumber,
         params.title,
@@ -376,7 +424,8 @@ class KnowledgeService {
         params.tags || [],
         params.keywords || [],
         params.relatedProblemId || null,
-        params.relatedIssueId || null
+        params.relatedIssueId || null,
+        CREATE_HISTORY_COLUMNS
       ]
     );
 
@@ -389,9 +438,14 @@ class KnowledgeService {
   }
 
   /**
-   * Update article
+   * Update article, increment its version and record what changed and who changed it
    */
-  async updateArticle(tenantSlug: string, articleId: string, params: UpdateArticleParams) {
+  async updateArticle(
+    tenantSlug: string,
+    articleId: string,
+    params: UpdateArticleParams,
+    userId: string
+  ) {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const updates: string[] = [];
@@ -463,16 +517,49 @@ class KnowledgeService {
       throw new BadRequestError('No fields to update');
     }
 
+    // Columns this request writes; only these can appear in the history entry
+    const writtenColumns = updates.map((update) => update.split(' = ')[0]);
+
+    updates.push(`version = COALESCE(a.version, 1) + 1`);
     updates.push(`updated_at = NOW()`);
 
     paramCount++;
     values.push(articleId);
+    const idParam = paramCount;
 
+    paramCount++;
+    values.push(userId);
+    const userParam = paramCount;
+
+    paramCount++;
+    values.push(writtenColumns);
+    const columnsParam = paramCount;
+
+    // One statement: the row lock makes concurrent edits queue up, so each history entry
+    // compares against the version it replaced, and no edit is saved without its entry
     const query = `
-      UPDATE ${schema}.kb_articles
-      SET ${updates.join(', ')}
-      WHERE id = $${paramCount}
-      RETURNING *
+      WITH previous AS (
+        SELECT * FROM ${schema}.kb_articles WHERE id = $${idParam} FOR UPDATE
+      ), updated AS (
+        UPDATE ${schema}.kb_articles a
+        SET ${updates.join(', ')}
+        FROM previous
+        WHERE a.id = previous.id
+        RETURNING a.*
+      ), history AS (
+        INSERT INTO ${schema}.kb_article_history (
+          article_id, version, changed_by, action, content_snapshot, changes, created_at
+        )
+        SELECT u.id, u.version, $${userParam}, 'updated', u.content, COALESCE((
+          SELECT jsonb_object_agg(n.key, jsonb_build_object('old', o.value, 'new', n.value))
+          FROM jsonb_each(to_jsonb(u)) n
+          JOIN jsonb_each(to_jsonb(p)) o ON o.key = n.key
+          WHERE n.key = ANY($${columnsParam}::text[]) AND n.value IS DISTINCT FROM o.value
+        ), '{}'::jsonb), clock_timestamp()
+        FROM updated u
+        JOIN previous p ON p.id = u.id
+      )
+      SELECT * FROM updated
     `;
 
     const result = await pool.query(query, values);
@@ -510,6 +597,118 @@ class KnowledgeService {
     await this.invalidateCache(tenantSlug);
 
     return { success: true };
+  }
+
+  /**
+   * Save a user's helpful / not helpful vote on a published article.
+   * A user has one vote per article; voting again replaces it. The article's counts are
+   * recounted from the stored votes in the same transaction.
+   */
+  async submitFeedback(
+    tenantSlug: string,
+    articleId: string,
+    userId: string,
+    params: FeedbackParams
+  ): Promise<ArticleFeedbackResult> {
+    const schema = tenantService.getSchemaName(tenantSlug);
+    const client = await pool.connect();
+    let saved: ArticleFeedbackResult;
+
+    try {
+      await client.query('BEGIN');
+
+      // Locking the article makes concurrent votes on it run one after another, so each
+      // recount sees every vote committed before it
+      const article = await client.query(
+        `SELECT status FROM ${schema}.kb_articles WHERE id = $1 FOR UPDATE`,
+        [articleId]
+      );
+
+      if (article.rows.length === 0) {
+        throw new NotFoundError('Article', articleId);
+      }
+      if (article.rows[0].status !== 'published') {
+        throw new BadRequestError('Feedback can only be submitted for published articles');
+      }
+
+      const feedback = await client.query(
+        `INSERT INTO ${schema}.kb_article_feedback (article_id, user_id, is_helpful, comment)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (article_id, user_id) DO UPDATE
+         SET is_helpful = EXCLUDED.is_helpful, comment = EXCLUDED.comment, created_at = NOW()
+         RETURNING *`,
+        [articleId, userId, params.isHelpful, params.comment || null]
+      );
+
+      const counts = await client.query(
+        `UPDATE ${schema}.kb_articles
+         SET (helpful_count, not_helpful_count) = (
+           SELECT COUNT(*) FILTER (WHERE is_helpful), COUNT(*) FILTER (WHERE NOT is_helpful)
+           FROM ${schema}.kb_article_feedback
+           WHERE article_id = $1
+         )
+         WHERE id = $1
+         RETURNING helpful_count, not_helpful_count`,
+        [articleId]
+      );
+
+      await client.query('COMMIT');
+      saved = { ...feedback.rows[0], ...counts.rows[0] };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    // Cached articles and lists carry the counts
+    await this.invalidateCache(tenantSlug);
+
+    return saved;
+  }
+
+  /**
+   * Get the version history of an article, newest first
+   * Cached with 5-minute TTL; article changes invalidate it
+   */
+  async getArticleHistory(tenantSlug: string, articleId: string): Promise<ArticleHistoryEntry[]> {
+    const cacheKey = `${tenantSlug}:kb:history:${articleId}`;
+
+    return cacheService.getOrSet(
+      cacheKey,
+      async () => this.getArticleHistoryUncached(tenantSlug, articleId),
+      { ttl: 300 }
+    );
+  }
+
+  /**
+   * Internal uncached implementation of getArticleHistory
+   */
+  private async getArticleHistoryUncached(
+    tenantSlug: string,
+    articleId: string
+  ): Promise<ArticleHistoryEntry[]> {
+    const schema = tenantService.getSchemaName(tenantSlug);
+
+    const article = await pool.query(
+      `SELECT id FROM ${schema}.kb_articles WHERE id = $1`,
+      [articleId]
+    );
+
+    if (article.rows.length === 0) {
+      throw new NotFoundError('Article', articleId);
+    }
+
+    const result = await pool.query(
+      `SELECT h.*, u.name as changed_by_name
+       FROM ${schema}.kb_article_history h
+       LEFT JOIN ${schema}.users u ON h.changed_by = u.id
+       WHERE h.article_id = $1
+       ORDER BY h.version DESC, h.created_at DESC`,
+      [articleId]
+    );
+
+    return result.rows;
   }
 
   /**
