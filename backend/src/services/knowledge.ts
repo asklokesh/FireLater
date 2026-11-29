@@ -46,6 +46,14 @@ interface SearchFilters {
   offset?: number;
 }
 
+/** Article columns whose changes are recorded in kb_article_history.changes */
+const HISTORY_FIELDS = [
+  'title', 'content', 'summary', 'type', 'status', 'visibility', 'category_id',
+  'reviewer_id', 'tags', 'keywords', 'related_problem_id', 'related_issue_id',
+].map((field) => "'" + field + "'").join(', ');
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 class KnowledgeService {
   /**
    * Get all articles with pagination and filtering
@@ -200,7 +208,7 @@ class KnowledgeService {
 
       if (userIds.size > 0) {
         const usersResult = await pool.query(
-          `SELECT id, name, email, avatar FROM ${schema}.users WHERE id = ANY($1)`,
+          `SELECT id, name, email, avatar_url AS avatar FROM ${schema}.users WHERE id = ANY($1)`,
           [Array.from(userIds)]
         );
 
@@ -264,7 +272,7 @@ class KnowledgeService {
         au.id as author_id,
         au.name as author_name,
         au.email as author_email,
-        au.avatar as author_avatar,
+        au.avatar_url as author_avatar,
         rv.id as reviewer_id,
         rv.name as reviewer_name,
         rv.email as reviewer_email,
@@ -355,13 +363,28 @@ class KnowledgeService {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
 
+    // One statement, so the article and its history entry are saved together or not at all
     const result = await pool.query(
-      `INSERT INTO ${schema}.kb_articles (
-        article_number, title, slug, content, summary,
-        type, status, visibility, category_id, author_id,
-        tags, keywords, related_problem_id, related_issue_id
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-      RETURNING *`,
+      `WITH new_article AS (
+        INSERT INTO ${schema}.kb_articles (
+          article_number, title, slug, content, summary,
+          type, status, visibility, category_id, author_id,
+          tags, keywords, related_problem_id, related_issue_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        RETURNING *
+      ), history AS (
+        INSERT INTO ${schema}.kb_article_history
+          (article_id, version, changed_by, action, content_snapshot, changes)
+        SELECT a.id, a.version, a.author_id, 'created', a.content,
+          COALESCE((
+            SELECT jsonb_object_agg(f.key, jsonb_build_object('old', NULL, 'new', f.value))
+            FROM jsonb_each(to_jsonb(a)) f
+            WHERE f.key IN (${HISTORY_FIELDS})
+              AND f.value NOT IN ('null'::jsonb, '[]'::jsonb)
+          ), '{}'::jsonb)
+        FROM new_article a
+      )
+      SELECT * FROM new_article`,
       [
         articleNumber,
         params.title,
@@ -389,9 +412,14 @@ class KnowledgeService {
   }
 
   /**
-   * Update article
+   * Update article, increment its version and record what changed and who changed it
    */
-  async updateArticle(tenantSlug: string, articleId: string, params: UpdateArticleParams) {
+  async updateArticle(
+    tenantSlug: string,
+    articleId: string,
+    params: UpdateArticleParams,
+    userId: string
+  ) {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const updates: string[] = [];
@@ -464,15 +492,43 @@ class KnowledgeService {
     }
 
     updates.push(`updated_at = NOW()`);
+    updates.push(`version = COALESCE(a.version, 1) + 1`);
 
     paramCount++;
     values.push(articleId);
+    const articleParam = paramCount;
 
+    paramCount++;
+    values.push(userId);
+    const userParam = paramCount;
+
+    // One statement, so the update and its history entry are saved together or not at all.
+    // FOR UPDATE makes concurrent edits wait, so "old" values and versions follow each other.
+    // clock_timestamp() dates the entry after that wait, not at the start of the statement.
     const query = `
-      UPDATE ${schema}.kb_articles
-      SET ${updates.join(', ')}
-      WHERE id = $${paramCount}
-      RETURNING *
+      WITH previous AS (
+        SELECT * FROM ${schema}.kb_articles WHERE id = $${articleParam} FOR UPDATE
+      ), changed AS (
+        UPDATE ${schema}.kb_articles a
+        SET ${updates.join(', ')}
+        FROM previous
+        WHERE a.id = previous.id
+        RETURNING a.*
+      ), history AS (
+        INSERT INTO ${schema}.kb_article_history
+          (article_id, version, changed_by, action, content_snapshot, changes, created_at)
+        SELECT c.id, c.version, $${userParam}::uuid, 'updated', c.content,
+          COALESCE((
+            SELECT jsonb_object_agg(n.key, jsonb_build_object('old', o.value, 'new', n.value))
+            FROM jsonb_each(to_jsonb(c)) n
+            JOIN jsonb_each(to_jsonb(p)) o ON o.key = n.key
+            WHERE n.key IN (${HISTORY_FIELDS}) AND n.value IS DISTINCT FROM o.value
+          ), '{}'::jsonb),
+          clock_timestamp()
+        FROM changed c
+        JOIN previous p ON p.id = c.id
+      )
+      SELECT * FROM changed
     `;
 
     const result = await pool.query(query, values);
@@ -510,6 +566,123 @@ class KnowledgeService {
     await this.invalidateCache(tenantSlug);
 
     return { success: true };
+  }
+
+  /**
+   * Save a user's helpful / not helpful vote on a published article.
+   * A user has one vote per article: voting again replaces the vote and its comment.
+   * The article's counts are recounted from the stored votes in the same transaction.
+   */
+  async submitFeedback(
+    tenantSlug: string,
+    articleId: string,
+    userId: string,
+    feedback: { isHelpful: boolean; comment?: string }
+  ) {
+    const schema = tenantService.getSchemaName(tenantSlug);
+
+    if (!UUID_RE.test(articleId)) {
+      throw new NotFoundError('Article', articleId);
+    }
+
+    const client = await pool.connect();
+    let saved;
+
+    try {
+      await client.query('BEGIN');
+
+      // The row lock serializes votes on this article, so every recount sees the votes before it
+      const article = await client.query(
+        `SELECT status FROM ${schema}.kb_articles WHERE id = $1 FOR UPDATE`,
+        [articleId]
+      );
+
+      if (article.rows.length === 0) {
+        throw new NotFoundError('Article', articleId);
+      }
+
+      if (article.rows[0].status !== 'published') {
+        throw new BadRequestError('Feedback can only be given on published articles');
+      }
+
+      const vote = await client.query(
+        `INSERT INTO ${schema}.kb_article_feedback (article_id, user_id, is_helpful, comment)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (article_id, user_id)
+         DO UPDATE SET is_helpful = EXCLUDED.is_helpful, comment = EXCLUDED.comment, created_at = NOW()
+         RETURNING *`,
+        [articleId, userId, feedback.isHelpful, feedback.comment || null]
+      );
+
+      const counts = await client.query(
+        `UPDATE ${schema}.kb_articles
+         SET (helpful_count, not_helpful_count) = (
+           SELECT COUNT(*) FILTER (WHERE is_helpful), COUNT(*) FILTER (WHERE NOT is_helpful)
+           FROM ${schema}.kb_article_feedback
+           WHERE article_id = $1
+         )
+         WHERE id = $1
+         RETURNING helpful_count, not_helpful_count`,
+        [articleId]
+      );
+
+      await client.query('COMMIT');
+      saved = { ...vote.rows[0], ...counts.rows[0] };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    // Cached articles and lists carry the counts
+    await this.invalidateCache(tenantSlug);
+
+    return saved;
+  }
+
+  /**
+   * Get the version history of an article, newest first
+   * Cached with 5-minute TTL, invalidated with the rest of the KB cache
+   */
+  async getArticleHistory(tenantSlug: string, articleId: string) {
+    if (!UUID_RE.test(articleId)) {
+      throw new NotFoundError('Article', articleId);
+    }
+
+    return cacheService.getOrSet(
+      `${tenantSlug}:kb:history:${articleId}`,
+      async () => this.getArticleHistoryUncached(tenantSlug, articleId),
+      { ttl: 300 }
+    );
+  }
+
+  /**
+   * Internal uncached implementation of getArticleHistory
+   */
+  private async getArticleHistoryUncached(tenantSlug: string, articleId: string) {
+    const schema = tenantService.getSchemaName(tenantSlug);
+
+    const article = await pool.query(
+      `SELECT id FROM ${schema}.kb_articles WHERE id = $1`,
+      [articleId]
+    );
+
+    if (article.rows.length === 0) {
+      throw new NotFoundError('Article', articleId);
+    }
+
+    const result = await pool.query(
+      `SELECT h.id, h.article_id, h.version, h.changed_by, u.name AS changed_by_name,
+        h.action, h.changes, h.content_snapshot, h.created_at
+      FROM ${schema}.kb_article_history h
+      LEFT JOIN ${schema}.users u ON u.id = h.changed_by
+      WHERE h.article_id = $1
+      ORDER BY h.version DESC, h.created_at DESC`,
+      [articleId]
+    );
+
+    return result.rows;
   }
 
   /**
