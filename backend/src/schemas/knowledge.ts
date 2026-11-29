@@ -26,7 +26,16 @@ export const updateArticleSchema = z.object({
   tags: z.array(z.string()).optional(),
   keywords: z.array(z.string()).optional(),
 });
+export const articleIdParamSchema = z.object({
+  articleId: z.string().uuid(),
+});
 
+export const articleFeedbackSchema = z.object({
+  isHelpful: z.boolean(),
+  comment: z.string().max(5000).optional(),
+});
 
 export type CreateArticleInput = z.infer<typeof createArticleSchema>;
 export type UpdateArticleInput = z.infer<typeof updateArticleSchema>;
+export type ArticleIdParams = z.infer<typeof articleIdParamSchema>;
+export type ArticleFeedbackInput = z.infer<typeof articleFeedbackSchema>;
