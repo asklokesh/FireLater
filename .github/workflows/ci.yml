@@ -71,7 +71,8 @@ jobs:
           REDIS_URL: redis://localhost:6379
           JWT_SECRET: test-jwt-secret-key-for-ci
           JWT_REFRESH_SECRET: test-jwt-refresh-secret-key-for-ci
-        run: npm test
+        # The ONCALL_IT_* variables enable the on-call paging integration test against the services above
+        run: ONCALL_IT_DATABASE_URL="$DATABASE_URL" ONCALL_IT_REDIS_URL="$REDIS_URL" npm test
 
       - name: Build
         working-directory: backend

@@ -4,6 +4,7 @@ import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
+import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
 
 // ============================================
 // LIMITS
@@ -288,6 +289,12 @@ export interface BulkResult {
 
 export type BulkProgress = (processed: number, total: number) => void | Promise<void>;
 
+/** Follow-up work that may only run once the transaction has committed. */
+export interface BulkEffects {
+  /** Issues whose priority changed to critical or high. */
+  raisedIssueIds: string[];
+}
+
 function chunk<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
@@ -379,11 +386,17 @@ async function applyAssignments(
   extraSql: string[],
   auditAction: 'update' | 'assign',
   metadata: Record<string, unknown>,
-  advanceNew = false
+  advanceNew = false,
+  effects?: BulkEffects
 ): Promise<number> {
   const def = ENTITY_DEFS[entity];
   const rows = await lockRows(client, schema, def, ids);
   await verifyReferences(client, schema, assignments);
+
+  const priority = assignments.find((a) => a.column === 'priority')?.value;
+  if (entity === 'issues' && isPageablePriority(priority)) {
+    effects?.raisedIssueIds.push(...ids.filter((id) => rows.get(id)!.priority !== priority));
+  }
 
   const params: unknown[] = [ids];
   const sets: string[] = [];
@@ -471,7 +484,8 @@ export async function runBulkInTransaction(
   operation: BulkOperation,
   payload: BulkPayload,
   onProgress?: BulkProgress,
-  operationId?: string
+  operationId?: string,
+  effects?: BulkEffects
 ): Promise<BulkResult> {
   const def = ENTITY_DEFS[entity];
   const schema = tenantService.getSchemaName(actor.tenantSlug);
@@ -508,7 +522,9 @@ export async function runBulkInTransaction(
     for (const group of groups.values()) {
       const assignments = toAssignments(def, group.changes);
       for (const ids of chunk(group.ids, BULK_CHUNK_SIZE)) {
-        affected += await applyAssignments(client, schema, actor, entity, ids, assignments, [], 'update', metadata);
+        affected += await applyAssignments(
+          client, schema, actor, entity, ids, assignments, [], 'update', metadata, false, effects
+        );
         await advance(ids.length);
       }
     }
@@ -521,7 +537,8 @@ export async function runBulkInTransaction(
     switch (operation) {
       case 'update':
         affected += await applyAssignments(
-          client, schema, actor, entity, ids_, toAssignments(def, payload.changes || {}), [], 'update', metadata
+          client, schema, actor, entity, ids_, toAssignments(def, payload.changes || {}), [], 'update', metadata,
+          false, effects
         );
         break;
       case 'assign': {
@@ -614,6 +631,21 @@ function toAssignments(def: EntityDef, changes: Record<string, unknown>): Assign
   return out;
 }
 
+/** Page for newly urgent issues and stop paging for closed or deleted ones. Never throws. */
+async function syncOncallAlerts(
+  actor: BulkActor,
+  operation: BulkOperation,
+  payload: BulkPayload,
+  effects: BulkEffects
+): Promise<void> {
+  if (effects.raisedIssueIds.length > 0) {
+    await oncallAlertService.handleIssuesRaised(actor.tenantSlug, effects.raisedIssueIds);
+  }
+  if (operation === 'delete' || (operation === 'status' && isClosedIssueStatus(payload.status))) {
+    await oncallAlertService.handleIssuesClosed(actor.tenantSlug, dedupe(payload.ids || []), actor.userId);
+  }
+}
+
 /** Execute a bulk operation atomically in its own transaction. */
 export async function executeBulk(
   actor: BulkActor,
@@ -626,9 +658,15 @@ export async function executeBulk(
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const result = await runBulkInTransaction(client, actor, entity, operation, payload, onProgress, operationId);
+    const effects: BulkEffects = { raisedIssueIds: [] };
+    const result = await runBulkInTransaction(
+      client, actor, entity, operation, payload, onProgress, operationId, effects
+    );
     await client.query('COMMIT');
     logger.info({ ...result, tenantSlug: actor.tenantSlug, userId: actor.userId }, 'Bulk operation committed');
+    if (entity === 'issues') {
+      await syncOncallAlerts(actor, operation, payload, effects);
+    }
     return result;
   } catch (error) {
     try {

@@ -8,6 +8,7 @@ import { getOffset } from '../utils/pagination.js';
 import { dashboardService } from './dashboard.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
+import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
 
 interface CreateIssueParams {
   title: string;
@@ -316,7 +317,11 @@ export class IssueService {
         logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after issue creation');
       });
 
-      return this.findById(tenantSlug, issue.id) as Promise<Issue>;
+      const created = (await this.findById(tenantSlug, issue.id)) as Issue;
+      if (params.applicationId && isPageablePriority(params.priority)) {
+        await oncallAlertService.handleIssuesRaised(tenantSlug, [issue.id]);
+      }
+      return created;
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;
@@ -393,10 +398,20 @@ export class IssueService {
     updates.push(`updated_at = NOW()`);
     values.push(existing.id);
 
-    await pool.query(
-      `UPDATE ${schema}.issues SET ${updates.join(', ')} WHERE id = $${paramIndex}`,
+    // Paging depends on the priority actually changing. The cached issue can be
+    // stale (bulk and workflow writes), so the update returns the stored value.
+    const mayPage = isPageablePriority(params.priority);
+    const updateResult = await pool.query(
+      mayPage
+        ? `UPDATE ${schema}.issues SET ${updates.join(', ')}
+           FROM (SELECT id, priority FROM ${schema}.issues WHERE id = $${paramIndex} FOR UPDATE) AS previous
+           WHERE issues.id = previous.id
+           RETURNING previous.priority AS previous_priority`
+        : `UPDATE ${schema}.issues SET ${updates.join(', ')} WHERE id = $${paramIndex}`,
       values
     );
+    const previous = mayPage ? updateResult?.rows?.[0] : undefined;
+    const priorityRaised = previous !== undefined && previous.previous_priority !== params.priority;
 
     // Log audit
     await pool.query(
@@ -419,7 +434,11 @@ export class IssueService {
       logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after issue update');
     });
 
-    return this.findById(tenantSlug, existing.id) as Promise<Issue>;
+    const updated = (await this.findById(tenantSlug, existing.id)) as Issue;
+    if (priorityRaised) {
+      await oncallAlertService.handleIssuesRaised(tenantSlug, [existing.id]);
+    }
+    return updated;
   }
 
   async assign(tenantSlug: string, issueId: string, assignedTo: string | null, assignedGroup: string | null, assignedBy: string): Promise<Issue> {
@@ -499,7 +518,11 @@ export class IssueService {
       logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after status change');
     });
 
-    return this.findById(tenantSlug, existing.id) as Promise<Issue>;
+    const changed = (await this.findById(tenantSlug, existing.id)) as Issue;
+    if (isClosedIssueStatus(newStatus)) {
+      await oncallAlertService.handleIssuesClosed(tenantSlug, [existing.id], changedBy);
+    }
+    return changed;
   }
 
   async resolve(tenantSlug: string, issueId: string, resolutionCode: string, resolutionNotes: string, resolvedBy: string): Promise<Issue> {
@@ -541,7 +564,9 @@ export class IssueService {
       logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after issue resolution');
     });
 
-    return this.findById(tenantSlug, existing.id) as Promise<Issue>;
+    const resolved = (await this.findById(tenantSlug, existing.id)) as Issue;
+    await oncallAlertService.handleIssuesClosed(tenantSlug, [existing.id], resolvedBy);
+    return resolved;
   }
 
   async close(tenantSlug: string, issueId: string, closedBy: string): Promise<Issue> {
@@ -571,7 +596,9 @@ export class IssueService {
       logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after issue closure');
     });
 
-    return this.findById(tenantSlug, existing.id) as Promise<Issue>;
+    const closed = (await this.findById(tenantSlug, existing.id)) as Issue;
+    await oncallAlertService.handleIssuesClosed(tenantSlug, [existing.id], closedBy);
+    return closed;
   }
 
   async escalate(tenantSlug: string, issueId: string, _escalatedBy: string): Promise<Issue> {

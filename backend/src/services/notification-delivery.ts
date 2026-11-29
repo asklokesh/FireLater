@@ -3,6 +3,8 @@ import Handlebars from 'handlebars';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { emailService } from './email.js';
+import { slackService } from './slack/index.js';
+import { teamsService } from './teams/index.js';
 import { logger } from '../utils/logger.js';
 
 // ============================================
@@ -36,7 +38,129 @@ interface NotificationPayload {
   };
 }
 
+export type PageChannel = 'email' | 'slack' | 'teams';
+
+export interface PageMessage {
+  title: string;
+  /** Plain text; escaped here for each channel. */
+  body: string;
+  entityId: string;
+}
+
+/** A page must never block escalation, so every send is time limited. */
+export const PAGE_SEND_TIMEOUT_MS = 15000;
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** Slack treats <...> as links and mentions (e.g. <!channel>). */
+function escapeSlack(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 class NotificationDeliveryService {
+  // ============================================
+  // ON-CALL PAGES
+  // ============================================
+  // Pages go to the channels named on the escalation step, regardless of the
+  // recipient's notification preferences. Email addresses one user; Slack and
+  // Teams post once to the tenant's channel webhook.
+
+  async deliverPage(
+    tenantSlug: string,
+    channel: PageChannel,
+    message: PageMessage,
+    recipientEmail?: string
+  ): Promise<DeliveryResult> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      return await Promise.race([
+        this.sendPage(tenantSlug, channel, message, recipientEmail),
+        new Promise<DeliveryResult>((resolve) => {
+          timer = setTimeout(
+            () => resolve({ success: false, channelType: channel, error: 'Delivery timed out' }),
+            PAGE_SEND_TIMEOUT_MS
+          );
+        }),
+      ]);
+    } catch (error) {
+      logger.error({ err: error, channel, alertId: message.entityId }, 'On-call page delivery failed');
+      return {
+        success: false,
+        channelType: channel,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async sendPage(
+    tenantSlug: string,
+    channel: PageChannel,
+    message: PageMessage,
+    recipientEmail?: string
+  ): Promise<DeliveryResult> {
+    if (channel === 'email') {
+      if (!recipientEmail) {
+        return { success: false, channelType: 'email', error: 'Recipient has no email address' };
+      }
+      const html = `<h2>${escapeHtml(message.title)}</h2><p>${escapeHtml(message.body).replace(/\n/g, '<br>')}</p>`;
+      const sent = await emailService.sendNotificationEmail(
+        recipientEmail,
+        message.title,
+        html,
+        `${message.title}\n\n${message.body}`
+      );
+      return sent
+        ? { success: true, channelType: 'email' }
+        : { success: false, channelType: 'email', error: 'Failed to send email notification' };
+    }
+
+    const schema = tenantService.getSchemaName(tenantSlug);
+    const channelResult = await pool.query(
+      `SELECT config FROM ${schema}.notification_channels
+       WHERE type = $1 AND is_active = true
+       ORDER BY is_default DESC, created_at
+       LIMIT 1`,
+      [channel]
+    );
+    const config = (channelResult.rows[0]?.config || {}) as Record<string, unknown>;
+    const webhookUrl = (config.webhookUrl as string) || undefined;
+    const service = channel === 'slack' ? slackService : teamsService;
+
+    if (channel === 'slack' && !webhookUrl && config.botToken) {
+      return this.deliverSlack(config, {
+        id: message.entityId,
+        eventType: 'oncall.alert',
+        title: message.title.slice(0, 150),
+        body: escapeSlack(message.body),
+        metadata: {},
+        user: { id: '', email: '', name: '' },
+      });
+    }
+
+    // The services report success when nothing is configured, which would hide a lost page.
+    if (!webhookUrl && !service.isReady()) {
+      return { success: false, channelType: channel, error: `No ${channel} webhook configured` };
+    }
+
+    const text = `${message.title}\n${message.body}`;
+    const result = await service.send({
+      webhookUrl,
+      type: 'oncall_alert',
+      data: { message: channel === 'slack' ? escapeSlack(text) : text },
+      tenantSlug,
+    });
+    return { success: result.success, channelType: channel, error: result.error };
+  }
+
   // Send notification to all configured channels for a user
   async deliver(
     tenantSlug: string,

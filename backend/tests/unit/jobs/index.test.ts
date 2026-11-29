@@ -72,6 +72,12 @@ vi.mock('../../../src/jobs/queues.js', () => ({
   closeAllQueues: vi.fn().mockResolvedValue(undefined),
 }));
 
+// Mock on-call escalation worker
+vi.mock('../../../src/jobs/oncall-escalation.js', () => ({
+  startOncallEscalation: vi.fn(),
+  stopOncallEscalation: vi.fn().mockResolvedValue(undefined),
+}));
+
 // Mock scheduler
 vi.mock('../../../src/jobs/scheduler.js', () => ({
   startScheduler: vi.fn(),
@@ -109,6 +115,19 @@ describe('Jobs Index', () => {
         expect.objectContaining({ worker: expect.any(String), running: expect.any(Boolean) }),
         'Worker status'
       );
+    });
+  });
+
+  describe('on-call escalation registration', () => {
+    it('should start the escalation worker and stop it on shutdown', async () => {
+      const { initializeJobs, shutdownJobs } = await import('../../../src/jobs/index.js');
+      const { startOncallEscalation, stopOncallEscalation } = await import('../../../src/jobs/oncall-escalation.js');
+
+      await initializeJobs();
+      expect(startOncallEscalation).toHaveBeenCalled();
+
+      await shutdownJobs();
+      expect(stopOncallEscalation).toHaveBeenCalled();
     });
   });
 
