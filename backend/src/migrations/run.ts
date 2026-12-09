@@ -37,7 +37,9 @@ import { migration034RegulatorySla } from './034_regulatory_sla.js';
 import { migration035PrivilegedGrants } from './035_privileged_grants.js';
 import { migration036VendorRisk } from './036_vendor_risk.js';
 import { migration037AdvancedSearch } from './037_advanced_search.js';
-import { migration038OncallAlerts } from './038_oncall_alerts.js';
+import { migration038AuditEnhancements } from './038_audit_enhancements.js';
+import { migration039AuditDigestVersion } from './039_audit_digest_version.js';
+import { migration040OncallAlerts } from './040_oncall_alerts.js';
 
 interface Migration {
   name: string;
@@ -82,7 +84,9 @@ const migrations: Migration[] = [
   { name: '035_privileged_grants', up: migration035PrivilegedGrants },
   { name: '036_vendor_risk', up: migration036VendorRisk },
   { name: '037_advanced_search', up: migration037AdvancedSearch },
-  { name: '038_oncall_alerts', up: migration038OncallAlerts },
+  { name: '038_audit_enhancements', up: migration038AuditEnhancements },
+  { name: '039_audit_digest_version', up: migration039AuditDigestVersion },
+  { name: '040_oncall_alerts', up: migration040OncallAlerts },
 ];
 
 async function ensureMigrationsTable() {
