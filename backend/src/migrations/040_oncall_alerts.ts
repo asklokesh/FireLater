@@ -2,7 +2,7 @@ import { Pool } from 'pg';
 import { logger } from '../utils/logger.js';
 
 /**
- * Migration 038: on-call alert paging and escalation
+ * Migration 040: on-call alert paging and escalation
  *
  * - oncall_alerts: one record per page raised for an issue, with the position
  *   in the escalation policy (step, repeat cycle, next escalation time).
@@ -12,7 +12,7 @@ import { logger } from '../utils/logger.js';
  * No foreign keys: tenant creation clones tenant_template with
  * LIKE ... INCLUDING ALL, which copies indexes and checks but not references.
  */
-export async function migration038OncallAlerts(pool: Pool): Promise<void> {
+export async function migration040OncallAlerts(pool: Pool): Promise<void> {
   const schemasResult = await pool.query(
     `SELECT nspname FROM pg_namespace WHERE nspname LIKE 'tenant\\_%'`
   );
@@ -90,5 +90,5 @@ export async function migration038OncallAlerts(pool: Pool): Promise<void> {
     );
   }
 
-  logger.info('Migration 038: on-call alert tables created across all tenant schemas');
+  logger.info('Migration 040: on-call alert tables created across all tenant schemas');
 }

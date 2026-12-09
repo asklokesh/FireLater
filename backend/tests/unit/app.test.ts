@@ -16,6 +16,11 @@ vi.mock('../../src/config/index.js', () => ({
   },
 }));
 
+// Delivery (email, Slack, Teams) reads provider config at import; the on-call alert routes pull it in
+vi.mock('../../src/services/notification-delivery.js', () => ({
+  notificationDeliveryService: {},
+}));
+
 // Mock auth routes
 vi.mock('../../src/routes/auth.js', () => ({
   default: async (app: any) => {

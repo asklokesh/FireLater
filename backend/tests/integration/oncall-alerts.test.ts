@@ -53,7 +53,7 @@ describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () =>
         import('../../src/jobs/oncall-escalation.js'),
         import('../../src/jobs/oncallEscalationQueue.js'),
         import('../../src/routes/oncall.js'),
-        import('../../src/migrations/038_oncall_alerts.js'),
+        import('../../src/migrations/040_oncall_alerts.js'),
         import('../../src/utils/errors.js'),
         import('@sendgrid/mail'),
         import('fastify'),
@@ -62,7 +62,7 @@ describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () =>
     return {
       pool: db.pool, redis: redis.redis, tenantService: tenant.tenantService, issueService: issues.issueService,
       executeBulk: bulk.executeBulk, schedules: oncall.oncallScheduleService, policies: oncall.escalationPolicyService,
-      alerts: alerts.oncallAlertService, job, queue, routes: routes.default, migrate: migration.migration038OncallAlerts,
+      alerts: alerts.oncallAlertService, job, queue, routes: routes.default, migrate: migration.migration040OncallAlerts,
       errors, sendgrid: vi.mocked(sendgrid.default), Fastify: fastify.default, jwt: jwt.default,
     };
   }
