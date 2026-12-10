@@ -42,6 +42,43 @@ describe('Error Utilities', () => {
       });
     });
 
+    describe('Length and Line Limits', () => {
+      it('should pass through a short "Invalid" message unchanged', () => {
+        expect(getSafeErrorMessage(new Error('Invalid email'))).toBe('Invalid email');
+      });
+
+      it('should cut a long message at 200 characters', () => {
+        const input = 'Invalid ' + 'x'.repeat(500);
+
+        const message = getSafeErrorMessage(new Error(input));
+
+        expect(message).toHaveLength(200);
+        expect(message).toBe(input.slice(0, 200));
+      });
+
+      it.each([
+        ['LF', '\n'],
+        ['CRLF', '\r\n'],
+        ['CR', '\r'],
+        ['line separator', ' '],
+        ['paragraph separator', ' '],
+      ])('should return only the first line (%s)', (_name, lineBreak) => {
+        const error = new Error(`Invalid input${lineBreak}SELECT * FROM users`);
+
+        expect(getSafeErrorMessage(error)).toBe('Invalid input');
+      });
+
+      it('should return the default message for a message without "Invalid" or "required"', () => {
+        expect(getSafeErrorMessage(new Error('database exploded'))).toBe('An error occurred');
+      });
+
+      it('should return the default message when the first line is empty', () => {
+        const error = new Error('\nInvalid input');
+
+        expect(getSafeErrorMessage(error)).toBe('An error occurred');
+      });
+    });
+
     describe('Generic Errors', () => {
       it('should return default message for generic errors', () => {
         const error = new Error('Database connection failed');
