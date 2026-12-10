@@ -152,30 +152,30 @@ export function IssueTrendsChart({
               <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorOpened" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#c96442" stopOpacity={0.15} />
-                    <stop offset="95%" stopColor="#c96442" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#0a6cff" stopOpacity={0.15} />
+                    <stop offset="95%" stopColor="#0a6cff" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorResolved" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#3f7d52" stopOpacity={0.15} />
                     <stop offset="95%" stopColor="#3f7d52" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e8e6dd" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e4ee" />
                 <XAxis
                   dataKey="date"
                   tick={{ fontSize: 12, fill: '#8a857c' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#e8e6dd' }}
+                  axisLine={{ stroke: '#e2e4ee' }}
                 />
                 <YAxis
                   tick={{ fontSize: 12, fill: '#8a857c' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#e8e6dd' }}
+                  axisLine={{ stroke: '#e2e4ee' }}
                 />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#ffffff',
-                    border: '1px solid #e8e6dd',
+                    border: '1px solid #e2e4ee',
                     borderRadius: '10px',
                     fontSize: '12px',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
@@ -186,7 +186,7 @@ export function IssueTrendsChart({
                   type="monotone"
                   dataKey="opened"
                   name="Opened"
-                  stroke="#c96442"
+                  stroke="#0a6cff"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#colorOpened)"
@@ -203,29 +203,29 @@ export function IssueTrendsChart({
               </AreaChart>
             ) : (
               <BarChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e8e6dd" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e4ee" />
                 <XAxis
                   dataKey="date"
                   tick={{ fontSize: 12, fill: '#8a857c' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#e8e6dd' }}
+                  axisLine={{ stroke: '#e2e4ee' }}
                 />
                 <YAxis
                   tick={{ fontSize: 12, fill: '#8a857c' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#e8e6dd' }}
+                  axisLine={{ stroke: '#e2e4ee' }}
                 />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#ffffff',
-                    border: '1px solid #e8e6dd',
+                    border: '1px solid #e2e4ee',
                     borderRadius: '10px',
                     fontSize: '12px',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
                   }}
                 />
                 {showLegend && <Legend />}
-                <Bar dataKey="opened" name="Opened" fill="#c96442" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="opened" name="Opened" fill="#0a6cff" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="resolved" name="Resolved" fill="#3f7d52" radius={[4, 4, 0, 0]} />
               </BarChart>
             )}

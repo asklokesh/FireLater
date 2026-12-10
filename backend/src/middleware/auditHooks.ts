@@ -84,8 +84,12 @@ export const AUDIT_ENTITY_REGISTRY: Record<string, EntityDef> = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-/** Never audited: the audit API itself, health, realtime sockets, token refresh. */
-const SKIP_PREFIXES = ['/v1/audit', '/v1/ws', '/health', '/ready', '/v1/auth/refresh', '/csrf-token', '/docs'];
+/**
+ * Never audited: the audit API itself, health, realtime sockets, token refresh, and the
+ * AI assistant (its body is the chat transcript; every action it takes goes through the
+ * real endpoint, which is audited like any other request).
+ */
+const SKIP_PREFIXES = ['/v1/audit', '/v1/ws', '/health', '/ready', '/v1/auth/refresh', '/csrf-token', '/docs', '/v1/ai/'];
 /** Fields that change on every update and carry no audit value. */
 const DIFF_IGNORE = ['updated_at', 'updatedAt', 'version'];
 const NAME_FIELDS = ['title', 'name', 'display_name', 'subject', 'email'];

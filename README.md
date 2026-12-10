@@ -10,6 +10,21 @@ FireLater is a streamlined ITSM SaaS platform designed for organizations that ne
 - **Application Registry** - Inventory with health scoring
 - **Change Management** - Change requests with approval workflows
 - **Cloud Integrations** - AWS resource sync and cost reporting
+- **AI Assistant** - Chat that looks things up and makes changes for you, using your own Anthropic, OpenAI or OpenRouter API key
+
+## AI Assistant
+
+Open it with the round button on any page (or `⌘J` / `Ctrl+J`), or from **AI Assistant** in the sidebar. Choose Anthropic, OpenAI or OpenRouter, paste your API key and pick a model.
+
+- It works through the same API as the UI with your session, so your permissions, input validation and the audit log apply. Audit records of its actions have a user agent starting with `FireLater-Assistant`.
+- Reads run straight away. Every change is shown first and runs only after you approve it.
+- It cannot use the sign-in, password, SSO or data unmasking endpoints, and it cannot upload files.
+- The key is kept in the browser (for the session, or on the device if you choose) and is not stored by the backend. Your messages and the records it reads are sent to the provider you choose. Fields that look like secrets are removed from those records, not from what you type.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/v1/ai/models?provider=` | Models available to the key in the `x-ai-api-key` header |
+| POST | `/v1/ai/chat` | One conversation step; the client keeps the transcript and calls again while `status` is `continue` |
 
 ## SLA Timers
 

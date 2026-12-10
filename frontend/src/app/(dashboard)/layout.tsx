@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
+import { AssistantDrawer } from '@/components/assistant/AssistantDrawer';
 import { useAuthStore } from '@/stores/auth';
 
 const emptySubscribe = () => () => {};
@@ -55,6 +56,7 @@ export default function DashboardLayout({
           {children}
         </main>
       </div>
+      <AssistantDrawer />
     </div>
   );
 }

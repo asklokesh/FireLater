@@ -22,6 +22,7 @@ vi.mock('bullmq', () => {
 });
 
 import { validationPlugin } from '../../src/middleware/validation.js';
+import { findEndpoints, matchRoute } from '../../src/services/ai/tools.js';
 import * as r_auth from '../../src/routes/auth.js';
 import * as r_users from '../../src/routes/users.js';
 import * as r_groups from '../../src/routes/groups.js';
@@ -171,6 +172,38 @@ describe('real route modules: coverage', () => {
     }
     expect((await call('PATCH', '/v1/integrations/nope', { name: 'x' })).status).toBe(400);
     expect((await call('PUT', `/v1/reports/templates/${ID}`, [1])).status).toBe(400); // params-only validators now check bodies
+  });
+});
+
+describe('real route modules: what the AI assistant can call', () => {
+  it.each([
+    ['POST', '/v1/issues'],
+    ['POST', `/v1/issues/${ID}/status`],
+    ['POST', '/v1/requests'],
+    ['POST', '/v1/changes'],
+    ['POST', `/v1/changes/${ID}/approve`],
+    ['POST', `/v1/oncall/schedules/${ID}/override`],
+    ['PUT', `/v1/oncall/schedules/${ID}`],
+    ['GET', '/v1/oncall/who-is-on-call'],
+    ['PUT', `/v1/problems/${ID}/status`],
+  ])('%s %s is callable', (method, url) => {
+    expect(matchRoute(app.routeCatalog(), method, url)).toBeDefined();
+  });
+
+  it.each([
+    ['PUT', '/v1/auth/password'],
+    ['POST', '/v1/auth/login'],
+    ['POST', '/v1/data-security/unmask'],
+    ['POST', '/v1/email/webhook/inbound/acme'],
+    ['POST', '/v1/sso/callback/acme/p1'],
+  ])('%s %s is blocked', (method, url) => {
+    expect(app.routeCatalog().length).toBeGreaterThan(400);
+    expect(matchRoute(app.routeCatalog(), method, url)).toBeUndefined();
+  });
+
+  it('describes the fields needed to open a change and an on-call override', () => {
+    expect(findEndpoints(app.routeCatalog(), 'create changes')).toMatch(/POST \/v1\/changes  body \{title: string/);
+    expect(findEndpoints(app.routeCatalog(), 'oncall override')).toMatch(/POST \/v1\/oncall\/schedules\/:id\/override  body \{userId: uuid/);
   });
 });
 

@@ -70,6 +70,7 @@ describe('hooks through a real Fastify app', () => {
     app.put('/v1/users/:id/roles', { preHandler: [auth] }, async () => ({ ok: true }));
     app.put('/v1/kb/:articleId', { preHandler: [auth] }, async () => ({ ok: true }));
     app.post('/v1/issues/:id/comments', { preHandler: [auth] }, async () => ({ ok: true }));
+    app.post('/v1/ai/chat', { preHandler: [auth] }, async () => ({ ok: true }));
     return app;
   }
   const token = (app: Awaited<ReturnType<typeof buildApp>>) =>
@@ -84,6 +85,19 @@ describe('hooks through a real Fastify app', () => {
     vi.spyOn(auditService, 'getCachedSettings').mockResolvedValue({
       retention_days: 365, log_reads: false, log_exports: true, sensitive_fields: [], archive_after_days: null, alerts_enabled: true,
     });
+  });
+
+  it('does not copy an assistant chat transcript into the audit log', async () => {
+    const app = await buildApp();
+    await app.inject({
+      method: 'POST',
+      url: '/v1/ai/chat',
+      headers: { authorization: `Bearer ${token(app)}` },
+      payload: { messages: [{ role: 'user', content: 'hello' }] },
+    });
+    await settle();
+    expect(logSpy).not.toHaveBeenCalled();
+    await app.close();
   });
 
   it('DELETE /v1/groups/:id/members/:userId is logged as an update without the parent row as old values', async () => {
