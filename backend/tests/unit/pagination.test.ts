@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ZodError } from 'zod';
 import {
   paginationSchema,
   parsePagination,
@@ -203,6 +204,23 @@ describe('Pagination Utilities', () => {
     it('should work with page 1 and any perPage', () => {
       expect(getOffset({ page: 1, perPage: 1, order: 'desc' })).toBe(0);
       expect(getOffset({ page: 1, perPage: 100, order: 'desc' })).toBe(0);
+    });
+  });
+
+  describe('whole-number page and per_page', () => {
+    it('should reject a fractional page', () => {
+      expect(() => parsePagination({ page: '1.5' })).toThrow(ZodError);
+    });
+
+    it('should reject a fractional per_page', () => {
+      expect(() => parsePagination({ per_page: '2.5' })).toThrow(ZodError);
+    });
+
+    it('should accept whole-number strings', () => {
+      const result = parsePagination({ page: '2', per_page: '10' });
+
+      expect(result.page).toBe(2);
+      expect(result.perPage).toBe(10);
     });
   });
 
