@@ -2,6 +2,8 @@ import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { logger } from '../utils/logger.js';
 import { cacheService } from '../utils/cache.js';
+import { BadRequestError } from '../utils/errors.js';
+import { DEFAULT_WARNING_PERCENTAGES } from './sla-clock.js';
 
 // ============================================
 // TYPES
@@ -84,7 +86,8 @@ export async function listSlaPolicies(
       const schema = tenantService.getSchemaName(tenantSlug);
 
       let query = `
-        SELECT id, name, description, entity_type, is_default, created_at, updated_at
+        SELECT id, name, description, entity_type, is_default, is_active,
+               calendar_id, pause_statuses, warning_percentages, created_at, updated_at
         FROM ${schema}.sla_policies
         WHERE 1=1
       `;
@@ -106,7 +109,8 @@ export async function listSlaPolicies(
       if (policies.length > 0) {
         const policyIds = policies.map(p => p.id);
         const targetsResult = await pool.query(`
-          SELECT id, policy_id, metric_type, priority, target_minutes, warning_threshold_percent, created_at, updated_at
+          SELECT id, policy_id, metric_type, priority, target_minutes,
+                 warning_percent AS warning_threshold_percent, business_hours_only, created_at
           FROM ${schema}.sla_targets
           WHERE policy_id = ANY($1)
           ORDER BY
@@ -148,7 +152,8 @@ export async function getSlaPolicy(
 
       // Get policy
       const policyResult = await pool.query(`
-        SELECT id, name, description, entity_type, is_default, created_at, updated_at
+        SELECT id, name, description, entity_type, is_default, is_active,
+               calendar_id, pause_statuses, warning_percentages, created_at, updated_at
         FROM ${schema}.sla_policies
         WHERE id = $1
       `, [policyId]);
@@ -159,7 +164,8 @@ export async function getSlaPolicy(
 
       // Get targets
       const targetsResult = await pool.query(`
-        SELECT id, policy_id, metric_type, priority, target_minutes, warning_threshold_percent, created_at, updated_at
+        SELECT id, policy_id, metric_type, priority, target_minutes,
+                 warning_percent AS warning_threshold_percent, business_hours_only, created_at
         FROM ${schema}.sla_targets
         WHERE policy_id = $1
         ORDER BY
@@ -176,6 +182,17 @@ export async function getSlaPolicy(
   );
 }
 
+async function requireCalendar(
+  client: { query: (text: string, values: unknown[]) => Promise<{ rows: unknown[] }> },
+  schema: string,
+  calendarId: string
+): Promise<void> {
+  const result = await client.query(`SELECT 1 FROM ${schema}.sla_calendars WHERE id = $1`, [calendarId]);
+  if (result.rows.length === 0) {
+    throw new BadRequestError('Calendar not found');
+  }
+}
+
 export async function createSlaPolicy(
   tenantSlug: string,
   data: {
@@ -183,11 +200,15 @@ export async function createSlaPolicy(
     description?: string;
     entityType: 'issue' | 'problem' | 'change';
     isDefault?: boolean;
+    calendarId?: string | null;
+    pauseStatuses?: string[];
+    warningPercentages?: number[];
     targets?: {
       metricType: 'response_time' | 'resolution_time';
       priority: 'critical' | 'high' | 'medium' | 'low';
       targetMinutes: number;
       warningThresholdPercent?: number;
+      businessHoursOnly?: boolean;
     }[];
   }
 ): Promise<SlaPolicyWithTargets> {
@@ -206,12 +227,19 @@ export async function createSlaPolicy(
       `, [data.entityType]);
     }
 
+    if (data.calendarId) await requireCalendar(client, schema, data.calendarId);
+
     // Create policy
     const policyResult = await client.query(`
-      INSERT INTO ${schema}.sla_policies (name, description, entity_type, is_default, is_active)
-      VALUES ($1, $2, $3, $4, true)
+      INSERT INTO ${schema}.sla_policies
+        (name, description, entity_type, is_default, is_active, calendar_id, pause_statuses, warning_percentages)
+      VALUES ($1, $2, $3, $4, true, $5, $6, $7)
       RETURNING *
-    `, [data.name, data.description, data.entityType, data.isDefault ?? false]);
+    `, [
+      data.name, data.description, data.entityType, data.isDefault ?? false,
+      data.calendarId ?? null, data.pauseStatuses ?? [],
+      data.warningPercentages ?? DEFAULT_WARNING_PERCENTAGES,
+    ]);
 
     const policy = policyResult.rows[0];
     let targets: SlaTarget[] = [];
@@ -222,12 +250,14 @@ export async function createSlaPolicy(
       const priorities = data.targets.map(t => t.priority);
       const targetMinutes = data.targets.map(t => t.targetMinutes);
       const warningThresholds = data.targets.map(t => t.warningThresholdPercent ?? 80);
+      const businessHours = data.targets.map(t => t.businessHoursOnly ?? true);
 
       const targetResult = await client.query(`
-        INSERT INTO ${schema}.sla_targets (policy_id, metric_type, priority, target_minutes, warning_threshold_percent)
-        SELECT $1, unnest($2::text[]), unnest($3::text[]), unnest($4::int[]), unnest($5::int[])
-        RETURNING *
-      `, [policy.id, metricTypes, priorities, targetMinutes, warningThresholds]);
+        INSERT INTO ${schema}.sla_targets
+          (policy_id, metric_type, priority, target_minutes, warning_percent, business_hours_only)
+        SELECT $1, unnest($2::text[]), unnest($3::text[]), unnest($4::int[]), unnest($5::int[]), unnest($6::boolean[])
+        RETURNING *, warning_percent AS warning_threshold_percent
+      `, [policy.id, metricTypes, priorities, targetMinutes, warningThresholds, businessHours]);
       targets = targetResult.rows;
     }
 
@@ -255,6 +285,9 @@ export async function updateSlaPolicy(
     description?: string;
     isDefault?: boolean;
     isActive?: boolean;
+    calendarId?: string | null;
+    pauseStatuses?: string[];
+    warningPercentages?: number[];
   }
 ): Promise<SlaPolicy | null> {
   const schema = tenantService.getSchemaName(tenantSlug);
@@ -296,6 +329,19 @@ export async function updateSlaPolicy(
     if (data.isActive !== undefined) {
       params.push(data.isActive);
       updates.push(`is_active = $${params.length}`);
+    }
+    if (data.calendarId !== undefined) {
+      if (data.calendarId) await requireCalendar(client, schema, data.calendarId);
+      params.push(data.calendarId);
+      updates.push(`calendar_id = $${params.length}`);
+    }
+    if (data.pauseStatuses !== undefined) {
+      params.push(data.pauseStatuses);
+      updates.push(`pause_statuses = $${params.length}`);
+    }
+    if (data.warningPercentages !== undefined) {
+      params.push(data.warningPercentages);
+      updates.push(`warning_percentages = $${params.length}`);
     }
 
     if (updates.length === 0) {
@@ -371,6 +417,7 @@ export async function updateSlaTarget(
   data: {
     targetMinutes?: number;
     warningThresholdPercent?: number;
+    businessHoursOnly?: boolean;
   }
 ): Promise<SlaTarget | null> {
   const schema = tenantService.getSchemaName(tenantSlug);
@@ -384,22 +431,27 @@ export async function updateSlaTarget(
   }
   if (data.warningThresholdPercent !== undefined) {
     params.push(data.warningThresholdPercent);
-    updates.push(`warning_threshold_percent = $${params.length}`);
+    updates.push(`warning_percent = $${params.length}`);
+  }
+  if (data.businessHoursOnly !== undefined) {
+    params.push(data.businessHoursOnly);
+    updates.push(`business_hours_only = $${params.length}`);
   }
 
   if (updates.length === 0) {
     const result = await pool.query(`
       SELECT * FROM ${schema}.sla_targets WHERE id = $1
     `, [targetId]);
-    return result.rows[0] || null;
+    const target = result.rows[0];
+    return target ? { warning_threshold_percent: target.warning_percent, ...target } : null;
   }
 
   params.push(targetId);
   const result = await pool.query(`
     UPDATE ${schema}.sla_targets
-    SET ${updates.join(', ')}, updated_at = NOW()
+    SET ${updates.join(', ')}
     WHERE id = $${params.length}
-    RETURNING *
+    RETURNING *, warning_percent AS warning_threshold_percent
   `, params);
 
   if (result.rows.length === 0) {
@@ -422,15 +474,20 @@ export async function createSlaTarget(
     priority: 'critical' | 'high' | 'medium' | 'low';
     targetMinutes: number;
     warningThresholdPercent?: number;
+    businessHoursOnly?: boolean;
   }
 ): Promise<SlaTarget> {
   const schema = tenantService.getSchemaName(tenantSlug);
 
   const result = await pool.query(`
-    INSERT INTO ${schema}.sla_targets (policy_id, metric_type, priority, target_minutes, warning_threshold_percent)
-    VALUES ($1, $2, $3, $4, $5)
-    RETURNING *
-  `, [policyId, data.metricType, data.priority, data.targetMinutes, data.warningThresholdPercent ?? 80]);
+    INSERT INTO ${schema}.sla_targets
+      (policy_id, metric_type, priority, target_minutes, warning_percent, business_hours_only)
+    VALUES ($1, $2, $3, $4, $5, $6)
+    RETURNING *, warning_percent AS warning_threshold_percent
+  `, [
+    policyId, data.metricType, data.priority, data.targetMinutes,
+    data.warningThresholdPercent ?? 80, data.businessHoursOnly ?? true,
+  ]);
 
   // Invalidate SLA cache
   await cacheService.invalidateTenant(tenantSlug, 'sla');

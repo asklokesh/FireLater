@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { slaService } from '../services/sla.js';
+import { slaCalendarService, type SlaCalendarInput } from '../services/sla-calendars.js';
 import { validateDate, validateDateRange } from '../utils/validation.js';
 import { authenticate } from '../middleware/auth.js';
 import { validate } from '../middleware/validation.js';
@@ -8,6 +9,13 @@ import {
   slaTargetSchema,
   updateSlaPolicySchema,
   updateSlaTargetSchema,
+  slaCalendarSchema,
+  updateSlaCalendarSchema,
+  slaHolidaySchema,
+  updateSlaHolidaySchema,
+  slaHolidayParamsSchema,
+  type SlaHolidayInput,
+  type UpdateSlaHolidayInput,
   type SlaPolicyInput,
   type SlaTargetInput,
   type UpdateSlaPolicyInput,
@@ -235,5 +243,87 @@ export default async function slaRoutes(fastify: FastifyInstance) {
     );
 
     return { data: config };
+  });
+
+  // ----------------------------------------
+  // BUSINESS CALENDARS AND HOLIDAYS
+  // Guarded like the policy routes above.
+  // ----------------------------------------
+  fastify.get('/calendars', {
+    preHandler: [authenticate],
+  }, async (request) => {
+    return { data: await slaCalendarService.listCalendars(request.user.tenantSlug) };
+  });
+
+  fastify.get('/calendars/:id', {
+    preHandler: [authenticate],
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    return { data: await slaCalendarService.getCalendar(request.user.tenantSlug, id) };
+  });
+
+  fastify.post('/calendars', {
+    preHandler: [authenticate, validate({ body: slaCalendarSchema })],
+  }, async (request, reply) => {
+    const calendar = await slaCalendarService.createCalendar(
+      request.user.tenantSlug, request.body as SlaCalendarInput
+    );
+    return reply.code(201).send({ data: calendar });
+  });
+
+  fastify.patch('/calendars/:id', {
+    preHandler: [authenticate, validate({ body: updateSlaCalendarSchema })],
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    return {
+      data: await slaCalendarService.updateCalendar(
+        request.user.tenantSlug, id, request.body as Partial<SlaCalendarInput>
+      ),
+    };
+  });
+
+  fastify.delete('/calendars/:id', {
+    preHandler: [authenticate],
+  }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    await slaCalendarService.deleteCalendar(request.user.tenantSlug, id);
+    return reply.code(204).send();
+  });
+
+  fastify.get('/calendars/:id/holidays', {
+    preHandler: [authenticate],
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    const calendar = await slaCalendarService.getCalendar(request.user.tenantSlug, id);
+    return { data: calendar.holidays };
+  });
+
+  fastify.post('/calendars/:id/holidays', {
+    preHandler: [authenticate, validate({ body: slaHolidaySchema })],
+  }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const holiday = await slaCalendarService.addHoliday(
+      request.user.tenantSlug, id, request.body as SlaHolidayInput
+    );
+    return reply.code(201).send({ data: holiday });
+  });
+
+  fastify.patch('/calendars/:id/holidays/:holidayId', {
+    preHandler: [authenticate, validate({ params: slaHolidayParamsSchema, body: updateSlaHolidaySchema })],
+  }, async (request) => {
+    const { id, holidayId } = request.params as { id: string; holidayId: string };
+    return {
+      data: await slaCalendarService.updateHoliday(
+        request.user.tenantSlug, id, holidayId, request.body as UpdateSlaHolidayInput
+      ),
+    };
+  });
+
+  fastify.delete('/calendars/:id/holidays/:holidayId', {
+    preHandler: [authenticate, validate({ params: slaHolidayParamsSchema })],
+  }, async (request, reply) => {
+    const { id, holidayId } = request.params as { id: string; holidayId: string };
+    await slaCalendarService.deleteHoliday(request.user.tenantSlug, id, holidayId);
+    return reply.code(204).send();
   });
 }

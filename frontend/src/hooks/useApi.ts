@@ -36,6 +36,16 @@ export interface IssueActivity {
   created_at: string;
 }
 
+export interface IssueSlaSummary {
+  responseBusinessHours: boolean;
+  resolutionBusinessHours: boolean;
+  calendarName: string | null;
+  timezone: string | null;
+  paused: boolean;
+  responseRemainingMinutes: number | null;
+  resolutionRemainingMinutes: number | null;
+}
+
 export interface Issue {
   id: string;
   issue_number: string;
@@ -59,6 +69,9 @@ export interface Issue {
   application_app_id?: string;
   sla_breached?: boolean;
   sla_breached_at?: string;
+  response_due_at?: string;
+  resolution_due_at?: string;
+  sla?: IssueSlaSummary;
   first_response_at?: string;
   resolved_at?: string;
   resolved_by?: string;
@@ -2240,6 +2253,9 @@ export interface SlaPolicy {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  calendar_id?: string | null;
+  pause_statuses?: string[];
+  warning_percentages?: number[];
 }
 
 export interface SlaTarget {
@@ -2251,6 +2267,13 @@ export interface SlaTarget {
   warning_threshold_percent?: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface SlaCalendar {
+  id: string;
+  name: string;
+  timezone: string;
+  is_default: boolean;
 }
 
 export interface SlaPolicyWithTargets extends SlaPolicy {
@@ -2292,6 +2315,14 @@ export const slaQueryKeys = {
   config: (entityType?: string) => ['sla', 'config', entityType] as const,
 };
 
+// SLA Hooks - Business calendars
+export function useSlaCalendars() {
+  return useQuery({
+    queryKey: ['sla', 'calendars'] as const,
+    queryFn: () => slaApi.listCalendars(),
+  });
+}
+
 // SLA Hooks - Policies
 export function useSlaPolicies(params?: { entityType?: SlaEntityType; isActive?: boolean }) {
   return useQuery({
@@ -2317,6 +2348,9 @@ export function useCreateSlaPolicy() {
       description?: string;
       entityType: SlaEntityType;
       isDefault?: boolean;
+      calendarId?: string | null;
+      pauseStatuses?: string[];
+      warningPercentages?: number[];
       targets?: {
         metricType: SlaMetricType;
         priority: SlaPriority;
@@ -2340,6 +2374,9 @@ export function useUpdateSlaPolicy() {
         description?: string;
         isDefault?: boolean;
         isActive?: boolean;
+        calendarId?: string | null;
+        pauseStatuses?: string[];
+        warningPercentages?: number[];
       };
     }) => slaApi.updatePolicy(id, data),
     onSuccess: (_, { id }) => {
@@ -2370,6 +2407,7 @@ export function useCreateSlaTarget() {
         priority: SlaPriority;
         targetMinutes: number;
         warningThresholdPercent?: number;
+        businessHoursOnly?: boolean;
       };
     }) => slaApi.createTarget(policyId, data),
     onSuccess: (_, { policyId }) => {

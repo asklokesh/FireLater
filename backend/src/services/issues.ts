@@ -9,6 +9,7 @@ import { dashboardService } from './dashboard.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
+import { buildIssueSlaClock, describeIssueSla, trySyncSlaClock } from './sla-clock.js';
 
 interface CreateIssueParams {
   title: string;
@@ -62,6 +63,7 @@ interface Issue {
   assigned_group: string | null;
   escalation_level: number;
   first_response_at: Date | null;
+  sla_policy_id?: string | null;
   sla_breached: boolean;
   resolution_code: string | null;
   resolution_notes: string | null;
@@ -185,7 +187,7 @@ export class IssueService {
   async findById(tenantSlug: string, issueId: string): Promise<Issue | null> {
     const cacheKey = `${tenantSlug}:issues:issue:${issueId}`;
 
-    return cacheService.getOrSet(
+    const issue = await cacheService.getOrSet(
       cacheKey,
       async () => {
         const schema = tenantService.getSchemaName(tenantSlug);
@@ -217,6 +219,9 @@ export class IssueService {
       },
       { ttl: 300 } // 5 minutes - issue details accessed frequently
     );
+
+    const sla = issue ? describeIssueSla(issue) : null;
+    return sla ? { ...issue, sla } : issue;
   }
 
   async create(tenantSlug: string, params: CreateIssueParams, reporterId: string): Promise<Issue> {
@@ -236,35 +241,14 @@ export class IssueService {
       const issueNumber = issueNumberResult.rows[0].issue_number;
 
       // Get SLA policy and calculate due dates
-      const slaResult = await client.query(
-        `SELECT sp.id, st.target_minutes, st.metric_type
-         FROM ${schema}.sla_policies sp
-         JOIN ${schema}.sla_targets st ON sp.id = st.policy_id
-         WHERE sp.entity_type = 'issue' AND sp.is_default = true
-         AND st.priority = $1`,
-        [params.priority || 'medium']
-      );
-
-      let responseDueAt = null;
-      let resolutionDueAt = null;
-      let slaPolicyId = null;
-
-      for (const row of slaResult.rows) {
-        slaPolicyId = row.id;
-        const dueDate = new Date(Date.now() + row.target_minutes * 60 * 1000);
-        if (row.metric_type === 'response_time') {
-          responseDueAt = dueDate;
-        } else if (row.metric_type === 'resolution_time') {
-          resolutionDueAt = dueDate;
-        }
-      }
+      const sla = await buildIssueSlaClock(client, schema, params.priority || 'medium', new Date());
 
       const result = await client.query(
         `INSERT INTO ${schema}.issues
          (issue_number, title, description, priority, severity, impact, urgency, category_id,
           issue_type, source, application_id, environment_id, reporter_id, assigned_to,
-          assigned_group, sla_policy_id, response_due_at, resolution_due_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+          assigned_group, sla_policy_id, response_due_at, resolution_due_at, sla_snapshot, sla_paused_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
          RETURNING *`,
         [
           issueNumber,
@@ -282,9 +266,11 @@ export class IssueService {
           reporterId,
           params.assignedTo || null,
           params.assignedGroup || null,
-          slaPolicyId,
-          responseDueAt,
-          resolutionDueAt,
+          sla.policyId,
+          sla.responseDueAt,
+          sla.resolutionDueAt,
+          sla.snapshot ? JSON.stringify(sla.snapshot) : null,
+          sla.pausedAt,
         ]
       );
 
@@ -410,6 +396,11 @@ export class IssueService {
         : `UPDATE ${schema}.issues SET ${updates.join(', ')} WHERE id = $${paramIndex}`,
       values
     );
+    // A new priority has its own targets
+    if (params.priority !== undefined && existing.sla_policy_id) {
+      await trySyncSlaClock(tenantSlug, [existing.id]);
+    }
+
     const previous = mayPage ? updateResult?.rows?.[0] : undefined;
     const priorityRaised = previous !== undefined && previous.previous_priority !== params.priority;
 
@@ -456,6 +447,9 @@ export class IssueService {
        WHERE id = $4`,
       [assignedTo, assignedGroup, newStatus, existing.id]
     );
+
+    // Pause or resume the SLA clock for the new status
+    if (existing.sla_policy_id) await trySyncSlaClock(tenantSlug, [existing.id]);
 
     // Record first response time if this is the first assignment
     if (!existing.first_response_at && assignedTo) {
@@ -504,6 +498,9 @@ export class IssueService {
       [newStatus, existing.id]
     );
 
+    // Pause or resume the SLA clock for the new status
+    if (existing.sla_policy_id) await trySyncSlaClock(tenantSlug, [existing.id]);
+
     // Record status change
     await pool.query(
       `INSERT INTO ${schema}.issue_status_history (issue_id, from_status, to_status, changed_by, reason)
@@ -550,6 +547,9 @@ export class IssueService {
       [resolutionCode, resolutionNotes, resolvedBy, existing.id]
     );
 
+    // Pause or resume the SLA clock for the new status
+    if (existing.sla_policy_id) await trySyncSlaClock(tenantSlug, [existing.id]);
+
     // Record status change
     await pool.query(
       `INSERT INTO ${schema}.issue_status_history (issue_id, from_status, to_status, changed_by, reason)
@@ -582,6 +582,9 @@ export class IssueService {
        WHERE id = $2`,
       [closedBy, existing.id]
     );
+
+    // Pause or resume the SLA clock for the new status
+    if (existing.sla_policy_id) await trySyncSlaClock(tenantSlug, [existing.id]);
 
     await pool.query(
       `INSERT INTO ${schema}.issue_status_history (issue_id, from_status, to_status, changed_by)

@@ -12,6 +12,7 @@ vi.mock('@/hooks/useApi', () => ({
   useUpdateSlaTarget: vi.fn(),
   useDeleteSlaTarget: vi.fn(),
   useSlaStats: vi.fn(),
+  useSlaCalendars: vi.fn(() => ({ data: { data: [] } })),
 }));
 
 // Mock lucide-react icons

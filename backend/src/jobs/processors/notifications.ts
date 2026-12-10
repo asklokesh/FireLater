@@ -243,9 +243,13 @@ async function createInAppNotification(
   const schema = tenantService.getSchemaName(tenantSlug);
 
   await pool.query(`
-    INSERT INTO ${schema}.notifications (user_id, type, title, message, data)
-    VALUES ($1, $2, $3, $4, $5)
-  `, [userId, type, title, message, JSON.stringify(data || {})]);
+    INSERT INTO ${schema}.notifications (user_id, event_type, title, body, entity_type, entity_id, metadata)
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
+  `, [
+    userId, type, title, message,
+    data?.issueId ? 'issue' : null, data?.issueId ?? null,
+    JSON.stringify(data || {}),
+  ]);
 }
 
 // ============================================
@@ -274,14 +278,14 @@ async function processNotification(job: Job<NotificationJobData>): Promise<unkno
   try {
     if (recipientIds && recipientIds.length > 0) {
       const userResult = await pool.query(`
-        SELECT id, email, notification_preferences
+        SELECT id, email
         FROM ${schema}.users
         WHERE id = ANY($1) AND status = 'active'
       `, [recipientIds]);
       recipients = userResult.rows;
     } else if (recipientEmails && recipientEmails.length > 0) {
       const userResult = await pool.query(`
-        SELECT id, email, notification_preferences
+        SELECT id, email
         FROM ${schema}.users
         WHERE email = ANY($1) AND status = 'active'
       `, [recipientEmails]);
