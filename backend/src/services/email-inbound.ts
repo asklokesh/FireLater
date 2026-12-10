@@ -3,6 +3,7 @@ import { logger } from '../utils/logger.js';
 import { sanitizeHTML } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { tenantService } from './tenant.js';
+import { oncallAlertService, isPageablePriority } from './oncall-alerts.js';
 
 // ============================================
 // EMAIL-TO-TICKET SERVICE
@@ -647,6 +648,10 @@ async function processInboundEmail(
     });
 
     logger.info({ tenantSlug, issueNumber: newIssue.issueNumber }, 'Created issue from email');
+
+    if (config.default_application_id && isPageablePriority(config.default_priority)) {
+      await oncallAlertService.handleIssuesRaised(tenantSlug, [newIssue.id]);
+    }
 
     return {
       success: true,

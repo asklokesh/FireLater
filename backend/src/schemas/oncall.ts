@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ALERT_STATUSES } from '../services/oncall-alerts.js';
 
 export const createScheduleSchema = z.object({
   name: z.string().min(2).max(255),
@@ -74,7 +75,7 @@ export const addStepSchema = z.object({
   scheduleId: z.string().uuid().optional(),
   userId: z.string().uuid().optional(),
   groupId: z.string().uuid().optional(),
-  notificationChannels: z.array(z.enum(['email', 'sms', 'slack', 'phone'])).optional(),
+  notificationChannels: z.array(z.enum(['email', 'sms', 'slack', 'phone', 'teams'])).optional(),
 });
 
 export const createShiftSwapSchema = z.object({
@@ -169,3 +170,11 @@ export type LinkApplicationInput = z.infer<typeof linkApplicationSchema>;
 
 export const updateStepSchema = addStepSchema.partial();
 export type UpdateStepInput = z.infer<typeof updateStepSchema>;
+
+export const listAlertsSchema = z.object({
+  status: z.enum(ALERT_STATUSES).optional(),
+  application_id: z.string().uuid().optional(),
+  schedule_id: z.string().uuid().optional(),
+  from: z.string().optional(),
+  to: z.string().optional(),
+});

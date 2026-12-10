@@ -22,6 +22,7 @@ export { slaBreachWorker } from './processors/slaBreaches.js';
 export { notificationWorker, queueNotification } from './processors/notifications.js';
 export { cloudSyncWorker } from './processors/cloudSync.js';
 export { cleanupWorker } from './processors/cleanup.js';
+export { startOncallEscalation, stopOncallEscalation } from './oncall-escalation.js';
 
 // Scheduler exports
 export {
@@ -45,6 +46,7 @@ import { cloudSyncWorker } from './processors/cloudSync.js';
 import { cleanupWorker } from './processors/cleanup.js';
 import { closeAllQueues } from './queues.js';
 import { startScheduler, stopScheduler } from './scheduler.js';
+import { startOncallEscalation, stopOncallEscalation } from './oncall-escalation.js';
 
 const workers = [
   scheduledReportsWorker,
@@ -67,6 +69,9 @@ export async function initializeJobs(): Promise<void> {
   // Start the scheduler
   startScheduler();
 
+  // On-call paging: escalation worker and recovery of pending alerts
+  startOncallEscalation();
+
   logger.info('Background jobs initialized');
 }
 
@@ -78,6 +83,7 @@ export async function shutdownJobs(): Promise<void> {
 
   // Close all workers
   await Promise.all(workers.map((w) => w.close()));
+  await stopOncallEscalation();
 
   // Close all queues
   await closeAllQueues();

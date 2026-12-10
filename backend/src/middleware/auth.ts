@@ -14,20 +14,34 @@ export async function authenticate(
   }
 }
 
+async function loadPermissions(userId: string, tenantSlug: string): Promise<string[]> {
+  // Check cache first
+  let userPermissions = await authService.getCachedPermissions(userId, tenantSlug);
+
+  if (!userPermissions) {
+    const schema = tenantService.getSchemaName(tenantSlug);
+    userPermissions = await authService.getUserPermissions(userId, schema);
+    await authService.cacheUserPermissions(userId, tenantSlug, userPermissions);
+  }
+
+  return userPermissions;
+}
+
+/** For handlers where a permission is one of several ways to gain access. */
+export async function userHasPermission(request: FastifyRequest, permission: string): Promise<boolean> {
+  if (request.user.roles.includes('admin')) {
+    return true;
+  }
+  const { userId, tenantSlug } = request.user;
+  return (await loadPermissions(userId, tenantSlug)).includes(permission);
+}
+
 export function requirePermission(...permissions: string[]) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     await authenticate(request, reply);
 
     const { userId, tenantSlug } = request.user;
-
-    // Check cache first
-    let userPermissions = await authService.getCachedPermissions(userId, tenantSlug);
-
-    if (!userPermissions) {
-      const schema = tenantService.getSchemaName(tenantSlug);
-      userPermissions = await authService.getUserPermissions(userId, schema);
-      await authService.cacheUserPermissions(userId, tenantSlug, userPermissions);
-    }
+    const userPermissions = await loadPermissions(userId, tenantSlug);
 
     // Admin has all permissions
     if (request.user.roles.includes('admin')) {
@@ -35,7 +49,7 @@ export function requirePermission(...permissions: string[]) {
     }
 
     // Check if user has any of the required permissions
-    const hasPermission = permissions.some((p) => userPermissions!.includes(p));
+    const hasPermission = permissions.some((p) => userPermissions.includes(p));
 
     if (!hasPermission) {
       throw new ForbiddenError('You do not have permission to perform this action');

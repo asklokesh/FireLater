@@ -1,7 +1,8 @@
 import { FastifyInstance } from 'fastify';
 import { oncallScheduleService, escalationPolicyService, icalExportService } from '../services/oncall.js';
 import { shiftSwapService } from '../services/shiftSwaps.js';
-import { requirePermission, optionalAuth } from '../middleware/auth.js';
+import { requirePermission, optionalAuth, authenticate, userHasPermission } from '../middleware/auth.js';
+import { oncallAlertService } from '../services/oncall-alerts.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
 import { tenantService as _tenantService } from '../services/tenant.js';
 import { validateDate, validateDateRange } from '../utils/validation.js';
@@ -18,6 +19,7 @@ import {
   idParamSchema,
   idRotationParamSchema,
   idShiftParamSchema,
+  listAlertsSchema,
   idStepParamSchema,
   scheduleIdParamSchema,
   scheduleIdTokenParamSchema,
@@ -68,6 +70,18 @@ import {
 
 
 
+// ============================================
+// ALERT SCHEMAS
+// ============================================
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// OpenAPI descriptions only; requests are validated with zod (listAlertsSchema).
+const alertDocs = (summary: string, description: string) => ({
+  tags: ['On-Call'],
+  summary,
+  description,
+});
 
 // ============================================
 // SHIFT SWAP SCHEMAS
@@ -349,6 +363,63 @@ export default async function oncallRoutes(app: FastifyInstance) {
     );
     reply.send({ data: onCall });
   });
+
+  // ========================================
+  // ALERTS
+  // ========================================
+
+  // Alert history
+  app.get('/alerts', {
+    schema: alertDocs(
+      'List on-call alerts',
+      'Query: status, application_id, schedule_id, from and to (ISO 8601, filtering on triggered_at), page, per_page. Requires oncall:read.'
+    ),
+    preHandler: [requirePermission('oncall:read'), validate({ query: listAlertsSchema.passthrough() })],
+  }, async (request, reply) => {
+    const { tenantSlug } = request.user;
+    const query = listAlertsSchema.parse(request.query);
+    const pagination = parsePagination(request.query);
+    // A date without a time includes that whole day.
+    const to = query.to && DATE_ONLY.test(query.to) ? `${query.to}T23:59:59.999Z` : query.to;
+
+    const { alerts, total } = await oncallAlertService.list(tenantSlug, pagination, {
+      status: query.status,
+      applicationId: query.application_id,
+      scheduleId: query.schedule_id,
+      from: validateDate(query.from, 'from'),
+      to: validateDate(to, 'to'),
+    });
+    reply.send(createPaginatedResponse(alerts, total, pagination));
+  });
+
+  // Alert with its timeline
+  app.get<{ Params: { id: string } }>('/alerts/:id', {
+    schema: alertDocs('Get an on-call alert', 'The alert and its event timeline. Requires oncall:read.'),
+    preHandler: [requirePermission('oncall:read'), validate({ params: idParamSchema })],
+  }, async (request, reply) => {
+    const { tenantSlug } = request.user;
+    const { id } = idParamSchema.parse(request.params);
+
+    reply.send(await oncallAlertService.findById(tenantSlug, id));
+  });
+
+  // Acknowledge and resolve are open to paged users without oncall permissions,
+  // so the service checks access instead of requirePermission.
+  for (const action of ['acknowledge', 'resolve'] as const) {
+    app.post<{ Params: { id: string } }>(`/alerts/:id/${action}`, {
+      schema: alertDocs(
+        `${action === 'acknowledge' ? 'Acknowledge' : 'Resolve'} an on-call alert`,
+        'Allowed for users paged at the current or an earlier step, and for oncall:manage. Stops escalation. Returns 409 if it was already done.'
+      ),
+      preHandler: [async (request, reply) => authenticate(request, reply), validate({ params: idParamSchema })],
+    }, async (request, reply) => {
+      const { tenantSlug, userId } = request.user;
+      const { id } = idParamSchema.parse(request.params);
+      const canManage = await userHasPermission(request, 'oncall:manage');
+
+      reply.send(await oncallAlertService[action](tenantSlug, id, { userId, canManage }));
+    });
+  }
 
   // ========================================
   // ESCALATION POLICIES

@@ -3,6 +3,7 @@ import { tenantService } from './tenant.js';
 import { logger } from '../utils/logger.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
+import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
 
 // ============================================
 // TYPES
@@ -527,7 +528,7 @@ export async function executeWorkflowAction(
   action: WorkflowAction,
   entityType: WorkflowEntityType,
   entityId: string,
-  _entity: Record<string, unknown>
+  entity: Record<string, unknown>
 ): Promise<{ success: boolean; error?: string }> {
   const schema = tenantService.getSchemaName(tenantSlug);
 
@@ -541,6 +542,7 @@ export async function executeWorkflowAction(
           SET ${field} = $1, updated_at = NOW()
           WHERE id = $2
         `, [value, entityId]);
+        await syncOncallAlerts(tenantSlug, entityType, entityId, field, value, entity);
         break;
       }
 
@@ -574,6 +576,7 @@ export async function executeWorkflowAction(
           SET status = $1, updated_at = NOW()
           WHERE id = $2
         `, [status, entityId]);
+        await syncOncallAlerts(tenantSlug, entityType, entityId, 'status', status, entity);
         break;
       }
 
@@ -585,6 +588,7 @@ export async function executeWorkflowAction(
           SET priority = $1, updated_at = NOW()
           WHERE id = $2
         `, [priority, entityId]);
+        await syncOncallAlerts(tenantSlug, entityType, entityId, 'priority', priority, entity);
         break;
       }
 
@@ -649,6 +653,24 @@ export async function executeWorkflowAction(
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     logger.error({ tenantSlug, action, entityId, error }, 'Workflow action execution failed');
     return { success: false, error: errorMessage };
+  }
+}
+
+/** Page or stop paging when a workflow action changes an issue's priority or status. */
+async function syncOncallAlerts(
+  tenantSlug: string,
+  entityType: WorkflowEntityType,
+  entityId: string,
+  field: string,
+  value: unknown,
+  before: Record<string, unknown> | undefined
+): Promise<void> {
+  if (entityType !== 'issue') return;
+  if (field === 'priority' && isPageablePriority(value) && before?.priority !== value) {
+    await oncallAlertService.handleIssuesRaised(tenantSlug, [entityId]);
+  }
+  if (field === 'status' && isClosedIssueStatus(value)) {
+    await oncallAlertService.handleIssuesClosed(tenantSlug, [entityId]);
   }
 }
 

@@ -438,7 +438,7 @@ export class OnCallScheduleService {
 
     let query = `
       SELECT s.id as schedule_id, s.name as schedule_name,
-             sh.id as shift_id, sh.start_time, sh.end_time, sh.shift_type,
+             sh.id as shift_id, sh.start_time, sh.end_time, sh.shift_type, sh.original_user_id,
              u.id as user_id, u.name as user_name, u.email as user_email, u.phone
       FROM ${schema}.oncall_schedules s
       JOIN ${schema}.oncall_shifts sh ON sh.schedule_id = s.id
