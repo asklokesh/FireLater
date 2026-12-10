@@ -398,6 +398,8 @@ describe.skipIf(!env.enabled)('business-hours SLA (PostgreSQL + Redis)', () => {
     };
     expect(await bad({ timezone: 'Mars/Olympus' })).toBe(400);
     expect(await bad({ timezone: '+05:00' })).toBe(400);
+    expect(await bad({ timezone: 'pst' })).toBe(400);
+    expect(await bad({ timezone: 'bst' })).toBe(400);
     expect(await bad({ workingWindows: [] })).toBe(400);
     expect(await bad({ workingWindows: [{ day: 1, start: '17:00', end: '09:00' }] })).toBe(400);
     expect(await bad({
@@ -451,6 +453,58 @@ describe.skipIf(!env.enabled)('business-hours SLA (PostgreSQL + Redis)', () => {
     for (const [method, url, payload] of routes) {
       expect((await api(method, url, payload)).statusCode, `${method} ${url}`).toBe(400);
       expect((await api(method, url, payload, false)).statusCode, `anonymous ${method} ${url}`).toBe(401);
+    }
+  });
+
+  it('lets a requester read calendars but not administer calendars, holidays or policies', async () => {
+    const [{ id: userId }] = (await m.pool.query(
+      `INSERT INTO tenant_slaco.users (email, name, status) VALUES ('requester@slaco.test', 'Requester', 'active')
+       ON CONFLICT (email) DO UPDATE SET status = 'active' RETURNING id`
+    )).rows;
+    await m.pool.query(
+      `INSERT INTO tenant_slaco.user_roles (user_id, role_id)
+       SELECT $1, id FROM tenant_slaco.roles WHERE name = 'requester' ON CONFLICT DO NOTHING`,
+      [userId]
+    );
+    const token = app.jwt.sign({
+      userId, tenantId: 't', tenantSlug: 'slaco', email: 'requester@slaco.test', roles: ['requester'],
+    });
+    const asRequester = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) =>
+      app.inject({ method, url: `/v1/sla${url}`, payload, headers: { authorization: `Bearer ${token}` } });
+    const holiday = (await api('POST', `/calendars/${calendarId}/holidays`, { date: '2026-12-25', name: 'Christmas' }))
+      .json().data;
+    const [{ id: targetId }] = (await m.pool.query(
+      'SELECT id FROM tenant_slaco.sla_targets WHERE policy_id = $1 LIMIT 1', [policyId]
+    )).rows;
+    const stored = async () => (await m.pool.query(
+      `SELECT (SELECT json_agg(c ORDER BY c.id) FROM tenant_slaco.sla_calendars c) AS calendars,
+              (SELECT json_agg(h ORDER BY h.id) FROM tenant_slaco.sla_calendar_holidays h) AS holidays,
+              (SELECT json_agg(p ORDER BY p.id) FROM tenant_slaco.sla_policies p) AS policies,
+              (SELECT json_agg(t ORDER BY t.id) FROM tenant_slaco.sla_targets t) AS targets`
+    )).rows[0];
+    const before = await stored();
+
+    const writes: Array<['POST' | 'PATCH' | 'DELETE', string, object?]> = [
+      ['POST', '/calendars', { name: 'x', timezone: 'UTC', workingWindows: NEW_YORK_WEEK }],
+      ['PATCH', `/calendars/${calendarId}`, { name: 'x' }],
+      ['DELETE', `/calendars/${calendarId}`],
+      ['POST', `/calendars/${calendarId}/holidays`, { date: '2026-12-31', name: 'x' }],
+      ['PATCH', `/calendars/${calendarId}/holidays/${holiday.id}`, { name: 'x' }],
+      ['DELETE', `/calendars/${calendarId}/holidays/${holiday.id}`],
+      ['POST', '/policies', { name: 'x', entityType: 'change' }],
+      ['PATCH', `/policies/${policyId}`, { calendarId: null }],
+      ['DELETE', `/policies/${policyId}`],
+      ['POST', `/policies/${policyId}/targets`, { metricType: 'response_time', priority: 'low', targetMinutes: 1 }],
+      ['PATCH', `/targets/${targetId}`, { targetMinutes: 1 }],
+      ['DELETE', `/targets/${targetId}`],
+    ];
+    for (const [method, url, payload] of writes) {
+      expect((await asRequester(method, url, payload)).statusCode, `${method} ${url}`).toBe(403);
+    }
+    expect(await stored()).toEqual(before);
+
+    for (const url of ['/calendars', `/calendars/${calendarId}`, `/calendars/${calendarId}/holidays`, '/policies']) {
+      expect((await asRequester('GET', url)).statusCode, url).toBe(200);
     }
   });
 

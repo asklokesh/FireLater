@@ -147,6 +147,12 @@ describe('calendar validation', () => {
     const check = (over: object) => slaCalendarSchema.safeParse({ ...valid, ...over }).success;
     expect(check({ workingWindows: [{ day: 1, start: '09:00', end: '12:00' }, { day: 1, start: '12:00', end: '24:00' }] })).toBe(true);
     expect(check({ timezone: 'Mars/Olympus' })).toBe(false);
+    // Abbreviations Intl resolves (pst to Los Angeles, bst to Dhaka) but that are not IANA time zones.
+    expect(check({ timezone: 'pst' })).toBe(false);
+    expect(check({ timezone: 'bst' })).toBe(false);
+    for (const timezone of ['UTC', 'America/New_York', 'Asia/Kolkata', 'America/Argentina/Buenos_Aires']) {
+      expect(check({ timezone }), timezone).toBe(true);
+    }
     expect(check({ workingWindows: [{ day: 1, start: '17:00', end: '09:00' }] })).toBe(false);
     expect(check({ workingWindows: [{ day: 1, start: '09:00', end: '13:00' }, { day: 1, start: '12:00', end: '17:00' }] })).toBe(false);
   });

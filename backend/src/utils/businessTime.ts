@@ -52,6 +52,8 @@ function formatter(timezone: string): Intl.DateTimeFormat {
 export function isValidTimeZone(timezone: string): boolean {
   // Intl also accepts fixed offsets such as "+05:00", which are not IANA names.
   if (!/^[A-Za-z]/.test(timezone)) return false;
+  // And ICU aliases such as "pst", or "bst" (which it reads as Dhaka): require UTC or Area/Location.
+  if (timezone !== 'UTC' && !timezone.includes('/')) return false;
   try {
     formatter(timezone);
     return true;

@@ -20,7 +20,9 @@ Each target also has `businessHoursOnly` (default `true`). Set it to `false` to 
 
 ### API
 
-Calendars are managed through the API; the SLA screen only selects among them. These routes require the same sign-in as the SLA policy routes (there is no separate SLA permission, so any signed-in user of the tenant can call them).
+Calendars are managed through the API; the SLA screen only selects among them. Any signed-in user of the tenant can read calendars and SLA policies. Creating, changing or deleting a calendar, holiday, SLA policy or target needs the `settings:update` permission, which only the `admin` role has by default; other users get `403`.
+
+A time zone is `UTC` or an IANA `Area/Location` name such as `America/New_York`. Abbreviations such as `PST` or `BST` and fixed offsets such as `+05:00` are refused.
 
 | Method and path (under `/v1/sla`) | Purpose |
 | --- | --- |
@@ -70,3 +72,5 @@ A BullMQ repeatable job (queue `sla-monitor`, every minute) runs the sweep: it i
 ## Upgrading
 
 Run `npm run migrate` in `backend` (migration `041_sla_business_hours`) before starting the new version.
+
+Changing SLA policies and targets used to need only a sign-in. It now needs `settings:update`. Give whoever else manages SLAs the `admin` role, or a custom role that has that permission (it also covers tenant settings); the built-in roles other than `admin` cannot be edited.

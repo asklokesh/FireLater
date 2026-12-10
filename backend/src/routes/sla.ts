@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { slaService } from '../services/sla.js';
 import { slaCalendarService, type SlaCalendarInput } from '../services/sla-calendars.js';
 import { validateDate, validateDateRange } from '../utils/validation.js';
-import { authenticate } from '../middleware/auth.js';
+import { authenticate, requirePermission } from '../middleware/auth.js';
 import { validate } from '../middleware/validation.js';
 import {
   slaPolicySchema,
@@ -35,6 +35,9 @@ import {
 // ============================================
 
 export default async function slaRoutes(fastify: FastifyInstance) {
+  // Changing policies, targets, calendars or holidays; reading them only needs sign-in.
+  const administer = requirePermission('settings:update');
+
   // ----------------------------------------
   // LIST SLA POLICIES
   // ----------------------------------------
@@ -74,7 +77,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   // CREATE SLA POLICY
   // ----------------------------------------
   fastify.post('/policies', {
-    preHandler: [authenticate, validate({ body: slaPolicySchema })],
+    preHandler: [administer, validate({ body: slaPolicySchema })],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const body = request.body as SlaPolicyInput;
@@ -92,7 +95,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   // UPDATE SLA POLICY
   // ----------------------------------------
   fastify.patch('/policies/:id', {
-    preHandler: [authenticate, validate({ body: updateSlaPolicySchema })],
+    preHandler: [administer, validate({ body: updateSlaPolicySchema })],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
@@ -116,7 +119,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   // DELETE SLA POLICY
   // ----------------------------------------
   fastify.delete('/policies/:id', {
-    preHandler: [authenticate],
+    preHandler: [administer],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
@@ -139,7 +142,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   // CREATE SLA TARGET
   // ----------------------------------------
   fastify.post('/policies/:policyId/targets', {
-    preHandler: [authenticate, validate({ body: slaTargetSchema })],
+    preHandler: [administer, validate({ body: slaTargetSchema })],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { policyId } = request.params as { policyId: string };
@@ -158,7 +161,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   // UPDATE SLA TARGET
   // ----------------------------------------
   fastify.patch('/targets/:id', {
-    preHandler: [authenticate, validate({ body: updateSlaTargetSchema })],
+    preHandler: [administer, validate({ body: updateSlaTargetSchema })],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
@@ -177,7 +180,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   // DELETE SLA TARGET
   // ----------------------------------------
   fastify.delete('/targets/:id', {
-    preHandler: [authenticate],
+    preHandler: [administer],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
@@ -263,7 +266,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   });
 
   fastify.post('/calendars', {
-    preHandler: [authenticate, validate({ body: slaCalendarSchema })],
+    preHandler: [administer, validate({ body: slaCalendarSchema })],
   }, async (request, reply) => {
     const calendar = await slaCalendarService.createCalendar(
       request.user.tenantSlug, request.body as SlaCalendarInput
@@ -272,7 +275,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   });
 
   fastify.patch('/calendars/:id', {
-    preHandler: [authenticate, validate({ body: updateSlaCalendarSchema })],
+    preHandler: [administer, validate({ body: updateSlaCalendarSchema })],
   }, async (request) => {
     const { id } = request.params as { id: string };
     return {
@@ -283,7 +286,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   });
 
   fastify.delete('/calendars/:id', {
-    preHandler: [authenticate],
+    preHandler: [administer],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
     await slaCalendarService.deleteCalendar(request.user.tenantSlug, id);
@@ -299,7 +302,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   });
 
   fastify.post('/calendars/:id/holidays', {
-    preHandler: [authenticate, validate({ body: slaHolidaySchema })],
+    preHandler: [administer, validate({ body: slaHolidaySchema })],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const holiday = await slaCalendarService.addHoliday(
@@ -309,7 +312,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   });
 
   fastify.patch('/calendars/:id/holidays/:holidayId', {
-    preHandler: [authenticate, validate({ params: slaHolidayParamsSchema, body: updateSlaHolidaySchema })],
+    preHandler: [administer, validate({ params: slaHolidayParamsSchema, body: updateSlaHolidaySchema })],
   }, async (request) => {
     const { id, holidayId } = request.params as { id: string; holidayId: string };
     return {
@@ -320,7 +323,7 @@ export default async function slaRoutes(fastify: FastifyInstance) {
   });
 
   fastify.delete('/calendars/:id/holidays/:holidayId', {
-    preHandler: [authenticate, validate({ params: slaHolidayParamsSchema })],
+    preHandler: [administer, validate({ params: slaHolidayParamsSchema })],
   }, async (request, reply) => {
     const { id, holidayId } = request.params as { id: string; holidayId: string };
     await slaCalendarService.deleteHoliday(request.user.tenantSlug, id, holidayId);

@@ -539,8 +539,9 @@ installProcessErrorHandlers();
 
 async function shutdown() {
   logger.info('Shutting down...');
-  await shutdownJobs();
+  // Before shutdownJobs: a sweep in progress still needs the queues it notifies through.
   await stopSlaMonitorJob();
+  await shutdownJobs();
   await stopBulkWorker();
   await closeBulkQueue();
   await realtimeBridge.stop();
