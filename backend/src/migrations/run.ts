@@ -40,6 +40,7 @@ import { migration037AdvancedSearch } from './037_advanced_search.js';
 import { migration038AuditEnhancements } from './038_audit_enhancements.js';
 import { migration039AuditDigestVersion } from './039_audit_digest_version.js';
 import { migration040OncallAlerts } from './040_oncall_alerts.js';
+import { migration041SlaBusinessHours } from './041_sla_business_hours.js';
 
 interface Migration {
   name: string;
@@ -87,6 +88,7 @@ const migrations: Migration[] = [
   { name: '038_audit_enhancements', up: migration038AuditEnhancements },
   { name: '039_audit_digest_version', up: migration039AuditDigestVersion },
   { name: '040_oncall_alerts', up: migration040OncallAlerts },
+  { name: '041_sla_business_hours', up: migration041SlaBusinessHours },
 ];
 
 async function ensureMigrationsTable() {

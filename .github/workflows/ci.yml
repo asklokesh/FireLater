@@ -102,6 +102,11 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
+      # Only the SLA clock tests: parts of the full frontend suite do not pass yet
+      - name: Run SLA clock tests
+        working-directory: frontend
+        run: npx vitest run policy-clock-fields sla-clock
+
       - name: Build
         working-directory: frontend
         env:

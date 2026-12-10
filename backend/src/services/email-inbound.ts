@@ -4,6 +4,7 @@ import { sanitizeHTML } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { tenantService } from './tenant.js';
 import { oncallAlertService, isPageablePriority } from './oncall-alerts.js';
+import { buildIssueSlaClock } from './sla-clock.js';
 
 // ============================================
 // EMAIL-TO-TICKET SERVICE
@@ -460,7 +461,26 @@ async function createIssueFromEmail(
     ]
   );
 
+  await applySlaClock(schema, result.rows[0].id, config.default_priority || 'medium');
+
   return result.rows[0];
+}
+
+/** Email issues get the same due dates as issues raised in the portal. */
+async function applySlaClock(schema: string, issueId: string, priority: string): Promise<void> {
+  try {
+    const sla = await buildIssueSlaClock(pool, schema, priority, new Date());
+    if (!sla.policyId) return;
+    await pool.query(
+      `UPDATE ${schema}.issues
+       SET sla_policy_id = $2, response_due_at = $3, resolution_due_at = $4, sla_snapshot = $5, sla_paused_at = $6
+       WHERE id = $1`,
+      [issueId, sla.policyId, sla.responseDueAt, sla.resolutionDueAt, JSON.stringify(sla.snapshot), sla.pausedAt]
+    );
+  } catch (error) {
+    // The issue exists; failing the inbound email now would create it twice on retry.
+    logger.error({ err: error, issueId }, 'Failed to set SLA due dates for email issue');
+  }
 }
 
 async function logInboundEmail(

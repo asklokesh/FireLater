@@ -1920,6 +1920,9 @@ export const slaApi = {
     description?: string;
     entityType: 'issue' | 'problem' | 'change';
     isDefault?: boolean;
+    calendarId?: string | null;
+    pauseStatuses?: string[];
+    warningPercentages?: number[];
     targets?: {
       metricType: 'response_time' | 'resolution_time';
       priority: 'critical' | 'high' | 'medium' | 'low';
@@ -1936,6 +1939,9 @@ export const slaApi = {
     description?: string;
     isDefault?: boolean;
     isActive?: boolean;
+    calendarId?: string | null;
+    pauseStatuses?: string[];
+    warningPercentages?: number[];
   }) => {
     const response = await api.patch(`/v1/sla/policies/${id}`, data);
     return response.data;
@@ -1945,12 +1951,19 @@ export const slaApi = {
     await api.delete(`/v1/sla/policies/${id}`);
   },
 
+  // Business calendars
+  listCalendars: async () => {
+    const response = await api.get('/v1/sla/calendars');
+    return response.data;
+  },
+
   // Targets
   createTarget: async (policyId: string, data: {
     metricType: 'response_time' | 'resolution_time';
     priority: 'critical' | 'high' | 'medium' | 'low';
     targetMinutes: number;
     warningThresholdPercent?: number;
+    businessHoursOnly?: boolean;
   }) => {
     const response = await api.post(`/v1/sla/policies/${policyId}/targets`, data);
     return response.data;

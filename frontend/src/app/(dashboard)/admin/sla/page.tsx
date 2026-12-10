@@ -27,6 +27,8 @@ import {
   useUpdateSlaTarget,
   useDeleteSlaTarget,
   useSlaStats,
+  useSlaCalendars,
+  SlaCalendar,
   SlaPolicyWithTargets,
   SlaEntityType,
   SlaMetricType,
@@ -50,6 +52,20 @@ const priorityLabels: Record<SlaPriority, { label: string; color: string }> = {
   medium: { label: 'Medium', color: 'bg-warning-subtle text-warning' },
   low: { label: 'Low', color: 'bg-success-subtle text-success' },
 };
+
+const pauseStatusOptions = [
+  { value: 'new', label: 'New' },
+  { value: 'assigned', label: 'Assigned' },
+  { value: 'in_progress', label: 'In Progress' },
+  { value: 'pending', label: 'Pending (waiting on requester)' },
+];
+
+/** "75, 90" to [75, 90]; null when an entry is not a whole number from 1 to 99. */
+function parsePercentages(text: string): number[] | null {
+  const parts = text.split(',').map((p) => p.trim()).filter(Boolean);
+  const values = parts.map(Number);
+  return values.every((v) => Number.isInteger(v) && v >= 1 && v <= 99) ? values : null;
+}
 
 function formatMinutes(minutes: number): string {
   if (minutes < 60) return `${minutes}m`;
@@ -506,6 +522,9 @@ function PolicyModal({
     entityType: SlaEntityType;
     isDefault?: boolean;
     isActive?: boolean;
+    calendarId?: string | null;
+    pauseStatuses?: string[];
+    warningPercentages?: number[];
   }) => Promise<void>;
   isLoading: boolean;
 }) {
@@ -513,20 +532,39 @@ function PolicyModal({
   const [description, setDescription] = useState(policy?.description || '');
   const [entityType, setEntityType] = useState<SlaEntityType>(policy?.entity_type || 'issue');
   const [isDefault, setIsDefault] = useState(policy?.is_default || false);
+  const { data: calendarData } = useSlaCalendars();
+  const calendars = (calendarData as { data?: SlaCalendar[] })?.data || [];
+  // undefined until chosen: an existing policy keeps its calendar, a new one
+  // starts on the default calendar once the list has loaded.
+  const [chosenCalendarId, setChosenCalendarId] = useState<string | undefined>(
+    policy ? policy.calendar_id || '' : undefined
+  );
+  const calendarId = chosenCalendarId ?? calendars.find((c) => c.is_default)?.id ?? '';
+  const [pauseStatuses, setPauseStatuses] = useState<string[]>(policy?.pause_statuses || []);
+  const [warningText, setWarningText] = useState((policy?.warning_percentages ?? [75, 90]).join(', '));
+  const warningPercentages = parsePercentages(warningText);
+  // Only issues have an SLA clock.
+  const hasClock = entityType === 'issue';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (hasClock && !warningPercentages) return;
     await onSave({
       name,
       description: description || undefined,
       entityType,
       isDefault,
+      ...(hasClock && {
+        calendarId: calendarId || null,
+        pauseStatuses,
+        warningPercentages: warningPercentages as number[],
+      }),
     });
   };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
+      <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div className="px-6 py-4 border-b border-border">
           <h2 className="text-lg font-semibold text-foreground">
             {policy ? 'Edit SLA Policy' : 'Create SLA Policy'}
@@ -590,13 +628,79 @@ function PolicyModal({
                 Set as default policy for this entity type
               </label>
             </div>
+
+            {hasClock && (
+              <>
+                <div>
+                  <label htmlFor="slaCalendar" className="block text-sm font-medium text-secondary mb-1">
+                    Business Calendar
+                  </label>
+                  <select
+                    id="slaCalendar"
+                    value={calendarId}
+                    onChange={(e) => setChosenCalendarId(e.target.value)}
+                    className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  >
+                    <option value="">24x7 (no calendar)</option>
+                    {calendars.map((calendar) => (
+                      <option key={calendar.id} value={calendar.id}>
+                        {calendar.name} ({calendar.timezone})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <fieldset>
+                  <legend className="block text-sm font-medium text-secondary mb-1">
+                    Pause the clock while an issue is
+                  </legend>
+                  {pauseStatusOptions.map((option) => (
+                    <label key={option.value} className="flex items-center text-sm text-secondary">
+                      <input
+                        type="checkbox"
+                        checked={pauseStatuses.includes(option.value)}
+                        onChange={(e) =>
+                          setPauseStatuses(
+                            e.target.checked
+                              ? [...pauseStatuses, option.value]
+                              : pauseStatuses.filter((s) => s !== option.value)
+                          )
+                        }
+                        className="h-4 w-4 mr-2 text-primary border-border-strong rounded focus:ring-primary"
+                      />
+                      {option.label}
+                    </label>
+                  ))}
+                </fieldset>
+
+                <div>
+                  <label htmlFor="slaWarnings" className="block text-sm font-medium text-secondary mb-1">
+                    Warn at (% of target)
+                  </label>
+                  <input
+                    id="slaWarnings"
+                    type="text"
+                    value={warningText}
+                    onChange={(e) => setWarningText(e.target.value)}
+                    className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                    placeholder="75, 90"
+                  />
+                  {!warningPercentages && (
+                    <p role="alert" className="mt-1 text-xs text-error">
+                      Enter whole numbers from 1 to 99, separated by commas
+                    </p>
+                  )}
+                </div>
+                <p className="text-xs text-muted">Changes apply to issues created from now on.</p>
+              </>
+            )}
           </div>
 
           <div className="px-6 py-4 border-t border-border flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading || !name}>
+            <Button type="submit" disabled={isLoading || !name || (hasClock && !warningPercentages)}>
               {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {policy ? 'Update Policy' : 'Create Policy'}
             </Button>
@@ -621,6 +725,7 @@ function TargetModal({
     priority: SlaPriority;
     targetMinutes: number;
     warningThresholdPercent?: number;
+    businessHoursOnly?: boolean;
   }) => Promise<void>;
   isLoading: boolean;
 }) {
@@ -629,6 +734,7 @@ function TargetModal({
   const [targetHours, setTargetHours] = useState(1);
   const [targetMinutes, setTargetMinutes] = useState(0);
   const [warningPercent, setWarningPercent] = useState<number | ''>('');
+  const [businessHoursOnly, setBusinessHoursOnly] = useState(true);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -642,6 +748,7 @@ function TargetModal({
       priority,
       targetMinutes: totalMinutes,
       warningThresholdPercent: warningPercent || undefined,
+      businessHoursOnly,
     });
   };
 
@@ -733,9 +840,19 @@ function TargetModal({
                 max={100}
               />
               <p className="mt-1 text-xs text-muted">
-                Alert when this percentage of target time has elapsed
+                Not used for alerts: warnings follow the policy&apos;s warning percentages
               </p>
             </div>
+
+            <label className="flex items-center text-sm text-secondary">
+              <input
+                type="checkbox"
+                checked={businessHoursOnly}
+                onChange={(e) => setBusinessHoursOnly(e.target.checked)}
+                className="h-4 w-4 mr-2 text-primary border-border-strong rounded focus:ring-primary"
+              />
+              Count business hours only (when the policy has a calendar)
+            </label>
           </div>
 
           <div className="px-6 py-4 border-t border-border flex justify-end gap-3">

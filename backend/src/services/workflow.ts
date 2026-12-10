@@ -4,6 +4,7 @@ import { logger } from '../utils/logger.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
+import { trySyncSlaClock } from './sla-clock.js';
 
 // ============================================
 // TYPES
@@ -554,6 +555,7 @@ export async function executeWorkflowAction(
           SET assigned_to = $1, status = CASE WHEN status = 'new' THEN 'assigned' ELSE status END, updated_at = NOW()
           WHERE id = $2
         `, [userId, entityId]);
+        if (entityType === 'issue') await trySyncSlaClock(tenantSlug, [entityId]);
         break;
       }
 
@@ -671,6 +673,9 @@ async function syncOncallAlerts(
   }
   if (field === 'status' && isClosedIssueStatus(value)) {
     await oncallAlertService.handleIssuesClosed(tenantSlug, [entityId]);
+  }
+  if (field === 'status' || field === 'priority') {
+    await trySyncSlaClock(tenantSlug, [entityId]);
   }
 }
 

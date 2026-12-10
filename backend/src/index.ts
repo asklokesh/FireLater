@@ -59,6 +59,7 @@ import wsRoutes from './routes/ws.js';
 import { realtimeBridge } from './lib/websocket/realtime-bridge.js';
 import { hub as realtimeHub } from './routes/ws.js';
 import { initializeJobs, shutdownJobs } from './jobs/index.js';
+import { startSlaMonitorJob, stopSlaMonitorJob } from './jobs/slaMonitorJob.js';
 import { startBulkWorker, stopBulkWorker } from './jobs/processors/bulkOperations.js';
 import { closeBulkQueue } from './jobs/bulkQueue.js';
 import bulkRoutes from './routes/bulk.js';
@@ -518,6 +519,8 @@ async function start() {
     logger.info('Initializing background jobs...');
     await initializeJobs();
     startBulkWorker();
+    // Not awaited: startup must not wait for the schedule to reach Redis.
+    void startSlaMonitorJob().catch((err) => logger.error({ err }, 'Failed to schedule the SLA monitor'));
     logger.info('Background jobs initialized');
 
     await app.listen({ port: config.port, host: config.host });
@@ -536,6 +539,8 @@ installProcessErrorHandlers();
 
 async function shutdown() {
   logger.info('Shutting down...');
+  // Before shutdownJobs: a sweep in progress still needs the queues it notifies through.
+  await stopSlaMonitorJob();
   await shutdownJobs();
   await stopBulkWorker();
   await closeBulkQueue();

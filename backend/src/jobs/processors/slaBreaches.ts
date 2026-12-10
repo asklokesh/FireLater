@@ -7,6 +7,8 @@ import { tenantService } from '../../services/tenant.js';
 import { notificationQueue } from '../queues.js';
 import { slaService, SlaConfigForBreachCheck } from '../../services/sla.js';
 import format from 'pg-format';
+import { flagTenantBreaches } from '../slaMonitor.js';
+import { reconcileSlaClocks, sendSlaWarnings } from '../../services/sla-clock.js';
 
 // Redis connection for worker
 const connection = {
@@ -95,6 +97,7 @@ async function checkResponseTimeBreaches(
       AND status NOT IN ('resolved', 'closed')
       AND first_response_at IS NULL
       AND sla_breached = false
+      AND response_due_at IS NULL AND resolution_due_at IS NULL
       AND created_at < NOW() - INTERVAL '1 minute' * $${minutesParam}`,
       schema
     );
@@ -136,6 +139,7 @@ async function checkResolutionTimeBreaches(
       WHERE priority = $${priorityParam}
       AND status NOT IN ('resolved', 'closed')
       AND sla_breached = false
+      AND response_due_at IS NULL AND resolution_due_at IS NULL
       AND created_at < NOW() - INTERVAL '1 minute' * $${minutesParam}`,
       schema
     );
@@ -205,7 +209,7 @@ async function _getIssueAssigneeAndManager(
   return {};
 }
 
-async function queueBreachNotifications(
+export async function queueBreachNotifications(
   tenantSlug: string,
   schema: string,
   breaches: SlaBreachResult[]
@@ -289,44 +293,45 @@ async function queueBreachNotifications(
 // JOB PROCESSOR
 // ============================================
 
-async function processSlaBreachCheck(
-  job: Job<CheckSlaBreachesJobData>
-): Promise<{ breachCount: number; breaches: SlaBreachResult[] }> {
-  const { tenantSlug } = job.data;
+/**
+ * One sweep of one tenant: repair pause states, flag breaches, send warnings.
+ * It may overlap another sweep: breaches of dated issues and warnings are
+ * claimed by a conditional update, and notification job ids are deterministic.
+ */
+export async function sweepTenantSla(tenantSlug: string): Promise<SlaBreachResult[]> {
   const schema = tenantService.getSchemaName(tenantSlug);
 
-  logger.info({ jobId: job.id, tenantSlug }, 'Checking for SLA breaches');
+  await reconcileSlaClocks(tenantSlug);
+  await flagTenantBreaches(tenantSlug);
 
+  // Issues without due dates (raised before they were set on every path) are
+  // still judged on elapsed wall-clock time against the default targets.
   const slaConfig = await getSlaConfig(tenantSlug);
-
-  // Check for breaches
   const [responseBreaches, resolutionBreaches] = await Promise.all([
     checkResponseTimeBreaches(schema, tenantSlug, slaConfig),
     checkResolutionTimeBreaches(schema, tenantSlug, slaConfig),
   ]);
-
-  const allBreaches = [...responseBreaches, ...resolutionBreaches];
-
-  if (allBreaches.length > 0) {
-    // Mark issues as breached
-    const issueIds = [...new Set(allBreaches.map((b) => b.issueId))];
+  const undated = [...responseBreaches, ...resolutionBreaches];
+  if (undated.length > 0) {
+    const issueIds = [...new Set(undated.map((b) => b.issueId))];
     await markIssuesAsBreached(schema, issueIds);
-
-    // Queue notifications
-    await queueBreachNotifications(tenantSlug, schema, allBreaches);
-
-    logger.warn(
-      { jobId: job.id, tenantSlug, breachCount: allBreaches.length },
-      'SLA breaches detected and notifications queued'
-    );
-  } else {
-    logger.debug({ jobId: job.id, tenantSlug }, 'No SLA breaches detected');
+    await queueBreachNotifications(tenantSlug, schema, undated);
   }
 
-  return {
-    breachCount: allBreaches.length,
-    breaches: allBreaches,
-  };
+  await sendSlaWarnings(tenantSlug);
+  return undated;
+}
+
+async function processSlaBreachCheck(
+  job: Job<CheckSlaBreachesJobData>
+): Promise<{ breachCount: number; breaches: SlaBreachResult[] }> {
+  const { tenantSlug } = job.data;
+
+  logger.info({ jobId: job.id, tenantSlug }, 'Checking for SLA breaches');
+
+  const breaches = await sweepTenantSla(tenantSlug);
+
+  return { breachCount: breaches.length, breaches };
 }
 
 // ============================================
@@ -369,6 +374,8 @@ slaBreachWorker.on('failed', (job, err) => {
 // SCHEDULER
 // ============================================
 
+const CHECK_WINDOW_MS = 5 * 60 * 1000;
+
 export async function scheduleSlaBreachChecks(): Promise<number> {
   const { slaBreachQueue } = await import('../queues.js');
 
@@ -379,13 +386,17 @@ export async function scheduleSlaBreachChecks(): Promise<number> {
 
   let queuedCount = 0;
 
+  const window = Math.floor(Date.now() / CHECK_WINDOW_MS);
+
   for (const tenant of tenantsResult.rows) {
     try {
       await slaBreachQueue.add(
         'check-breaches',
         { tenantSlug: tenant.slug },
         {
-          jobId: `sla-check-${tenant.slug}-${Date.now()}`,
+          jobId: `sla-check-${tenant.slug}-${window}`,
+          // Kept by age, not count, so a replica firing later still sees it.
+          removeOnComplete: { age: (2 * CHECK_WINDOW_MS) / 1000 },
         }
       );
       queuedCount++;

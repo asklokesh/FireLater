@@ -5,6 +5,7 @@ import { tenantService } from './tenant.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
+import { trySyncSlaClock } from './sla-clock.js';
 
 // ============================================
 // LIMITS
@@ -293,6 +294,8 @@ export type BulkProgress = (processed: number, total: number) => void | Promise<
 export interface BulkEffects {
   /** Issues whose priority changed to critical or high. */
   raisedIssueIds: string[];
+  /** Issues whose priority change moves their SLA clock. */
+  slaIssueIds: string[];
 }
 
 function chunk<T>(items: T[], size: number): T[][] {
@@ -394,6 +397,9 @@ async function applyAssignments(
   await verifyReferences(client, schema, assignments);
 
   const priority = assignments.find((a) => a.column === 'priority')?.value;
+  if (entity === 'issues' && priority !== undefined) {
+    effects?.slaIssueIds.push(...ids.filter((id) => rows.get(id)!.sla_policy_id && rows.get(id)!.priority !== priority));
+  }
   if (entity === 'issues' && isPageablePriority(priority)) {
     effects?.raisedIssueIds.push(...ids.filter((id) => rows.get(id)!.priority !== priority));
   }
@@ -658,7 +664,7 @@ export async function executeBulk(
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const effects: BulkEffects = { raisedIssueIds: [] };
+    const effects: BulkEffects = { raisedIssueIds: [], slaIssueIds: [] };
     const result = await runBulkInTransaction(
       client, actor, entity, operation, payload, onProgress, operationId, effects
     );
@@ -666,6 +672,11 @@ export async function executeBulk(
     logger.info({ ...result, tenantSlug: actor.tenantSlug, userId: actor.userId }, 'Bulk operation committed');
     if (entity === 'issues') {
       await syncOncallAlerts(actor, operation, payload, effects);
+      // Status and priority changes move SLA clocks.
+      const movedClocks = operation === 'status' || operation === 'assign'
+        ? dedupe(payload.ids || [])
+        : effects.slaIssueIds;
+      await trySyncSlaClock(actor.tenantSlug, movedClocks);
     }
     return result;
   } catch (error) {

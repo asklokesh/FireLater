@@ -1,5 +1,6 @@
 import { pool } from '../config/database.js';
 import { logger } from '../utils/logger.js';
+import { cacheService } from '../utils/cache.js';
 
 export async function monitorSLABreaches(): Promise<void> {
   try {
@@ -9,36 +10,8 @@ export async function monitorSLABreaches(): Promise<void> {
     const tenantsResult = await pool.query('SELECT slug FROM tenants WHERE status = $1', ['active']);
 
     for (const tenant of tenantsResult.rows) {
-      const schemaName = `tenant_${tenant.slug.replace(/[^a-z0-9-]/gi, '').replace(/-/g, '_')}`;
-
       try {
-        // Update breached issues in tenant schema
-        const result = await pool.query(`
-          UPDATE ${schemaName}.issues
-          SET sla_breached = true,
-              response_met = CASE
-                WHEN response_due < $1 AND first_response_at IS NULL THEN false
-                ELSE response_met
-              END,
-              resolution_met = CASE
-                WHEN resolution_due < $1 AND resolved_at IS NULL THEN false
-                ELSE resolution_met
-              END,
-              updated_at = NOW()
-          WHERE (
-            (response_due < $1 AND first_response_at IS NULL AND (response_met IS NULL OR response_met = true))
-            OR (resolution_due < $1 AND resolved_at IS NULL AND (resolution_met IS NULL OR resolution_met = true))
-          )
-          AND status NOT IN ('closed', 'resolved')
-          AND sla_breached = false
-        `, [now]);
-
-        if (result.rowCount && result.rowCount > 0) {
-          logger.warn(
-            { tenant: tenant.slug, count: result.rowCount },
-            'Updated issues with SLA breaches'
-          );
-        }
+        await flagTenantBreaches(tenant.slug, now);
       } catch (error) {
         logger.error(
           { tenant: tenant.slug, error },
@@ -51,7 +24,65 @@ export async function monitorSLABreaches(): Promise<void> {
   }
 }
 
-// Run every minute
+/**
+ * Flag one tenant's newly breached issues and notify about them. An issue that
+ * is paused, or already marked breached, is left alone.
+ */
+export async function flagTenantBreaches(tenantSlug: string, now = new Date()): Promise<void> {
+  const schemaName = `tenant_${tenantSlug.replace(/[^a-z0-9-]/gi, '').replace(/-/g, '_')}`;
+
+  const result = await pool.query(`
+    UPDATE ${schemaName}.issues
+    SET sla_breached = true,
+        response_met = CASE
+          WHEN response_due_at < $1 AND first_response_at IS NULL THEN false
+          ELSE response_met
+        END,
+        resolution_met = CASE
+          WHEN resolution_due_at < $1 AND resolved_at IS NULL THEN false
+          ELSE resolution_met
+        END,
+        updated_at = NOW()
+    WHERE (
+      (response_due_at < $1 AND first_response_at IS NULL AND (response_met IS NULL OR response_met = true))
+      OR (resolution_due_at < $1 AND resolved_at IS NULL AND (resolution_met IS NULL OR resolution_met = true))
+    )
+    AND status NOT IN ('closed', 'resolved')
+    AND sla_breached = false
+    AND sla_paused_at IS NULL
+    AND NOT COALESCE((sla_snapshot->'pauseStatuses') ? status, false)
+    RETURNING id, issue_number, priority,
+      (response_due_at < $1 AND first_response_at IS NULL) AS response_breached,
+      (resolution_due_at < $1 AND resolved_at IS NULL) AS resolution_breached
+  `, [now]);
+
+  if (!result.rowCount) return;
+
+  logger.warn(
+    { tenant: tenantSlug, count: result.rowCount },
+    'Updated issues with SLA breaches'
+  );
+
+  if (!result.rows?.length) return;
+
+  const breaches = result.rows.flatMap((row) =>
+    (['response', 'resolution'] as const)
+      .filter((breachType) => row[`${breachType}_breached`])
+      .map((breachType) => ({
+        issueId: row.id,
+        issueNumber: row.issue_number,
+        priority: row.priority,
+        breachType,
+        breachedAt: now,
+      }))
+  );
+  const { queueBreachNotifications } = await import('./processors/slaBreaches.js');
+  await queueBreachNotifications(tenantSlug, schemaName, breaches);
+  await cacheService.invalidateTenant(tenantSlug, 'issues');
+}
+
+// In-process timer. The application does not use it: it schedules the sweep
+// through BullMQ (slaMonitorJob.ts) so that one replica runs each one.
 let intervalId: NodeJS.Timeout | null = null;
 
 export function startSLAMonitor(): void {

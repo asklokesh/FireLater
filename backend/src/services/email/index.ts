@@ -80,6 +80,26 @@ Handlebars.registerHelper('uppercase', (str) => str?.toUpperCase());
 
 // Inline templates for different notification types
 const inlineTemplates: Record<string, { subject: string; body: string; text: string }> = {
+  sla_warning: {
+    subject: '[WARNING] SLA at {{threshold}}% - {{issueNumber}} ({{priority}})',
+    body: `
+      <div class="alert-warning">
+        <h2>SLA Warning</h2>
+        <p>Issue <strong>{{issueNumber}}</strong> has used {{threshold}}% of its {{warningType}} SLA.</p>
+      </div>
+      <div class="details">
+        <table>
+          <tr><td>Issue ID</td><td>{{issueNumber}}</td></tr>
+          <tr><td>Priority</td><td>{{uppercase priority}}</td></tr>
+          <tr><td>Target</td><td>{{warningType}} Time</td></tr>
+          <tr><td>Time Remaining</td><td>{{timeRemaining}} minutes of SLA time</td></tr>
+        </table>
+      </div>
+      <p>Reassign or escalate now to avoid a breach.</p>
+      <a href="{{baseUrl}}/issues/{{issueId}}" class="button">View Issue</a>
+    `,
+    text: 'SLA Warning: Issue {{issueNumber}} ({{priority}}) has used {{threshold}}% of its {{warningType}} SLA. {{timeRemaining}} minutes of SLA time remain.',
+  },
   sla_breach: {
     subject: '[ALERT] SLA Breach - {{issueNumber}} ({{priority}})',
     body: `

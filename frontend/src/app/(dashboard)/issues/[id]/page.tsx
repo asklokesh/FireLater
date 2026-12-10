@@ -47,6 +47,7 @@ import {
   LinkedProblem,
   KBArticle,
 } from '@/hooks/useApi';
+import { SlaDueDates } from './SlaDueDates';
 
 const statusColors: Record<string, { bg: string; text: string }> = {
   new: { bg: 'bg-primary-subtle', text: 'text-primary' },
@@ -329,6 +330,14 @@ export default function IssueDetailPage() {
               >
                 {statusLabels[currentStatus] || currentStatus}
               </span>
+              {issue.sla?.paused && (
+                <span
+                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-warning-subtle text-warning"
+                  title="The SLA clock is stopped while the issue is in this status"
+                >
+                  Paused
+                </span>
+              )}
             </div>
             {!isEditing ? (
               <p className="mt-1 text-lg text-secondary">{issue.title}</p>
@@ -744,6 +753,7 @@ export default function IssueDetailPage() {
                     <dd className="mt-1 text-sm text-foreground">{formatDate(issue.first_response_at)}</dd>
                   </div>
                 )}
+                <SlaDueDates issue={issue} />
                 {issue.sla_breached_at && (
                   <div>
                     <dt className="text-sm font-medium text-muted">SLA Breached At</dt>

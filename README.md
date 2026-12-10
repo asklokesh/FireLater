@@ -11,6 +11,10 @@ FireLater is a streamlined ITSM SaaS platform designed for organizations that ne
 - **Change Management** - Change requests with approval workflows
 - **Cloud Integrations** - AWS resource sync and cost reporting
 
+## SLA Timers
+
+Response and resolution targets can count business hours only (per-tenant calendars with holidays and time zones), pause while an issue is in chosen statuses, and warn before a breach. A policy without a calendar runs 24x7. See [docs/SLA.md](docs/SLA.md).
+
 ## On-Call Alerting and Escalation
 
 A critical or high priority issue pages the on-call engineers, and keeps escalating until someone acknowledges it.
