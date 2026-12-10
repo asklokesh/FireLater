@@ -144,14 +144,15 @@ function missed(issue: Record<string, any>, due: string, done: string, asOf: Dat
 }
 
 /**
- * After a priority change, recompute the unfinished targets from the start of
+ * After a priority change under a policy with a calendar, recompute the unfinished targets from the start of
  * the clock under the new priority, keeping the time already spent paused.
- * Updates `issue` in place; false when there is nothing to change.
+ * Updates `issue` in place; false when there is nothing to change. A 24x7
+ * policy keeps its due dates, as it did before calendars existed.
  */
 function applyPriority(issue: Record<string, any>): boolean {
   const snapshot: SlaSnapshot = issue.sla_snapshot;
   const targets = snapshot.byPriority?.[issue.priority];
-  if (!targets || issue.priority === snapshot.priority) return false;
+  if (!snapshot.calendar || !targets || issue.priority === snapshot.priority) return false;
 
   snapshot.priority = issue.priority;
   snapshot.targets = targets;
@@ -221,7 +222,11 @@ export async function syncSlaClock(tenantSlug: string, issueIds: string[], now =
           // Moving it would make a late response or resolution look on time.
           if (missed(issue, due, done, pausedAt)) return issue[due];
           const calendar = calendarFor(snapshot, metric);
-          const pausedMs = Math.max(0, businessMsBetween(pausedAt, now, calendar));
+          // A target completed during the pause only waited until then; moving it
+          // by the whole pause could make a late one look on time.
+          const doneAt = issue[done] ? new Date(issue[done]) : null;
+          const until = doneAt && doneAt > pausedAt && doneAt < now ? doneAt : now;
+          const pausedMs = Math.max(0, businessMsBetween(pausedAt, until, calendar));
           return addBusinessMinutes(new Date(issue[due]), pausedMs / 60_000, calendar);
         });
         const pausedMinutes = Math.round(Math.max(0, businessMsBetween(pausedAt, now, snapshot.calendar)) / 60_000);
@@ -272,7 +277,8 @@ export async function reconcileSlaClocks(tenantSlug: string): Promise<void> {
     `SELECT id FROM ${schema}.issues
      WHERE sla_snapshot IS NOT NULL
      AND ((sla_paused_at IS NOT NULL) <> ((sla_snapshot->'pauseStatuses') ? status)
-       OR (sla_snapshot->>'priority' <> priority AND (sla_snapshot->'byPriority') ? priority))`
+       OR (sla_snapshot->>'calendar' IS NOT NULL
+         AND sla_snapshot->>'priority' <> priority AND (sla_snapshot->'byPriority') ? priority))`
   );
   await syncSlaClock(tenantSlug, result.rows.map((r: { id: string }) => r.id));
 }
@@ -398,7 +404,10 @@ export function describeIssueSla(
   const asOf = issue.sla_paused_at ? new Date(issue.sla_paused_at) : now;
   const [responseRemaining, resolutionRemaining] = METRICS.map(({ metric, due, done }) => {
     if (!issue[due] || issue[done] || issue.status === 'resolved' || issue.status === 'closed') return null;
-    return Math.round(businessMsBetween(asOf, new Date(issue[due]), calendarFor(snapshot, metric)) / 60_000);
+    const dueAt = new Date(issue[due]);
+    const minutes = Math.round(businessMsBetween(asOf, dueAt, calendarFor(snapshot, metric)) / 60_000);
+    // Outside working hours no business time passes, but a passed due time is still overdue.
+    return dueAt < asOf ? Math.min(minutes, -1) : minutes;
   });
 
   return {

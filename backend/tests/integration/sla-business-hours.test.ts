@@ -438,6 +438,46 @@ describe.skipIf(!env.enabled)('business-hours SLA (PostgreSQL + Redis)', () => {
     expect((await api('PATCH', `/policies/${policyId}`, { calendarId: admin })).statusCode).toBe(400);
   });
 
+  it('rejects a malformed calendar id and requires sign-in on every calendar route', async () => {
+    const routes: Array<['GET' | 'POST' | 'PATCH' | 'DELETE', string, object?]> = [
+      ['GET', '/calendars/not-a-uuid'],
+      ['PATCH', '/calendars/not-a-uuid', { name: 'x' }],
+      ['DELETE', '/calendars/not-a-uuid'],
+      ['GET', '/calendars/not-a-uuid/holidays'],
+      ['POST', '/calendars/not-a-uuid/holidays', { date: '2026-12-25', name: 'Christmas' }],
+      ['PATCH', `/calendars/not-a-uuid/holidays/${calendarId}`, { name: 'x' }],
+      ['DELETE', `/calendars/not-a-uuid/holidays/${calendarId}`],
+    ];
+    for (const [method, url, payload] of routes) {
+      expect((await api(method, url, payload)).statusCode, `${method} ${url}`).toBe(400);
+      expect((await api(method, url, payload, false)).statusCode, `anonymous ${method} ${url}`).toBe(401);
+    }
+  });
+
+  it('keeps a response made during a pause late if it was already late', async () => {
+    const issue = await raise(ny('2026-12-14T09:00'));
+    const [responseDue] = await due(issue.id);
+    expect(responseDue).toBe(ny('2026-12-14T10:00').toISOString());
+    await move(ny('2026-12-14T09:05'), issue.id, 'in_progress');
+    await move(ny('2026-12-14T10:10'), issue.id, 'pending');
+    await m.pool.query(`UPDATE tenant_slaco.issues SET first_response_at = $2 WHERE id = $1`, [issue.id, ny('2026-12-14T11:00')]);
+    await move(ny('2026-12-14T12:00'), issue.id, 'in_progress');
+    // Only the 50 minutes paused before the response count for it; all 110 count for the resolution.
+    expect(await due(issue.id)).toEqual([
+      ny('2026-12-14T10:50').toISOString(),
+      ny('2026-12-15T10:50').toISOString(),
+    ]);
+  });
+
+  it('leaves due dates alone on a priority change under a policy without a calendar', async () => {
+    await useCalendar(null);
+    const issue = await raise(ny('2026-12-14T09:00'), 'medium');
+    const before = await due(issue.id);
+    await at(ny('2026-12-14T09:30'), () => m.issueService.update('slaco', issue.id, { priority: 'high' }, admin));
+    await m.clock.reconcileSlaClocks('slaco');
+    expect(await due(issue.id)).toEqual(before);
+  });
+
   it('migrates an existing tenant schema without moving its due dates', async () => {
     await m.tenantService.create({
       name: 'old', slug: 'old', adminEmail: 'admin@old.test', adminName: 'Admin', adminPassword: 'Passw0rd!Passw0rd',

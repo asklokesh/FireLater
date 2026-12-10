@@ -1,6 +1,6 @@
 # SLA timers
 
-An issue gets `response_due_at` and `resolution_due_at` when it is raised (in the portal, through the API or by email), from the tenant's **default** issue policy and the target for its priority. Changing the priority recalculates the targets not yet completed, counting from when the issue was raised, using the targets in force at that time.
+An issue gets `response_due_at` and `resolution_due_at` when it is raised (in the portal, through the API or by email), from the tenant's **default** issue policy and the target for its priority. Under a policy with a calendar, changing the priority recalculates the targets not yet completed, counting from when the issue was raised, using the targets in force at that time. Under a 24x7 policy the due dates stay as they are.
 
 ## Business calendars
 
@@ -48,7 +48,7 @@ Calendars are managed through the API; the SLA screen only selects among them. T
 A policy lists the issue statuses that stop the clock (`pauseStatuses`: any of `new`, `assigned`, `in_progress`, `pending`; empty by default). Waiting on the requester is `pending`.
 
 - Entering a listed status records `sla_paused_at`. No breach or warning is raised while paused.
-- Leaving it, including by resolving or closing, moves both due dates out by the working time spent paused (all of the time, for a target that runs 24x7) and adds the working time to `sla_paused_minutes`.
+- Leaving it, including by resolving or closing, moves both due dates out by the working time spent paused (all of the time, for a target that runs 24x7) and adds the working time to `sla_paused_minutes`. A response made while paused moves its due date only by the time paused before it.
 - The issue screen shows a **Paused** badge.
 
 ## Warnings

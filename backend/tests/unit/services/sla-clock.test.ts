@@ -10,7 +10,7 @@ vi.mock('../../../src/services/tenant.js', () => ({
 vi.mock('../../../src/utils/cache.js', () => ({ cacheService: { invalidateTenant: vi.fn() } }));
 
 import { addBusinessMinutes, businessMsBetween, type BusinessCalendar } from '../../../src/utils/businessTime.js';
-import { buildIssueSlaClock, syncSlaClock } from '../../../src/services/sla-clock.js';
+import { buildIssueSlaClock, describeIssueSla, syncSlaClock } from '../../../src/services/sla-clock.js';
 import { slaCalendarSchema } from '../../../src/schemas/sla.js';
 
 const NEW_YORK: BusinessCalendar = {
@@ -123,6 +123,20 @@ describe('syncSlaClock: pause and resume', () => {
       'i1', est('2026-12-14T14:00'), est('2026-12-15T11:00'), 180,
       expect.stringContaining('"pausedWallMs":10800000'),
     ]);
+  });
+});
+
+describe('describeIssueSla', () => {
+  it('reports a target as overdue before any further working time has passed', () => {
+    // Due Monday 17:00, looked at that evening: no working time since, but it is late.
+    const summary = describeIssueSla({
+      status: 'new',
+      response_due_at: est('2026-12-14T17:00'),
+      resolution_due_at: est('2026-12-15T17:00'),
+      sla_snapshot: { calendar: { ...NEW_YORK, name: 'NY' }, targets: {} },
+    }, est('2026-12-14T20:00'));
+    expect(summary?.responseRemainingMinutes).toBeLessThan(0);
+    expect(summary?.resolutionRemainingMinutes).toBe(480);
   });
 });
 
