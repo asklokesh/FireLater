@@ -89,18 +89,18 @@ function IssueTrendsChart({ data }: { data: { date: string; created: number; res
             y1={chartHeight - padding - ratio * (chartHeight - 2 * padding)}
             x2={chartWidth - padding}
             y2={chartHeight - padding - ratio * (chartHeight - 2 * padding)}
-            stroke="#e8e6dd"
+            stroke="#e2e4ee"
             strokeWidth="0.5"
           />
         ))}
         {/* Lines */}
-        <path d={createdPath} fill="none" stroke="#c96442" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d={resolvedPath} fill="none" stroke="#4b9b6f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={createdPath} fill="none" stroke="#0a6cff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={resolvedPath} fill="none" stroke="#2f9e55" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         {/* Points */}
         {data.map((d, i) => (
           <g key={i}>
-            <circle cx={getX(i)} cy={getY(d.created)} r="2" fill="#c96442" />
-            <circle cx={getX(i)} cy={getY(d.resolved)} r="2" fill="#4b9b6f" />
+            <circle cx={getX(i)} cy={getY(d.created)} r="2" fill="#0a6cff" />
+            <circle cx={getX(i)} cy={getY(d.resolved)} r="2" fill="#2f9e55" />
           </g>
         ))}
       </svg>
@@ -231,7 +231,7 @@ export default function DashboardPage() {
       value: dashboardData?.issues?.open ?? 0,
       subValue: dashboardData?.issues?.critical_open ? `${dashboardData.issues.critical_open} critical` : null,
       icon: AlertCircle,
-      color: '#c96442',
+      color: '#0a6cff',
       href: '/issues',
     },
     {
@@ -255,7 +255,7 @@ export default function DashboardPage() {
       value: dashboardData?.health?.avg_score ? `${dashboardData.health.avg_score}%` : 'N/A',
       subValue: dashboardData?.health?.critical ? `${dashboardData.health.critical} critical` : null,
       icon: Server,
-      color: '#4b9b6f',
+      color: '#2f9e55',
       href: '/applications',
     },
   ];

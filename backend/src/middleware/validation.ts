@@ -39,6 +39,9 @@ export interface ValidateOptions {
  */
 export type ValidationCoverage = { route: string; mode: 'explicit' | 'default' | 'baseline' };
 
+/** One registered endpoint with the schemas that validate it (read by the AI assistant). */
+export type RouteCatalogEntry = { method: string; url: string; schemas: ValidateOptions };
+
 const VALIDATOR_MARK = Symbol.for('firelater.validator');
 const VALIDATOR_OPTIONS = Symbol.for('firelater.validator.options');
 const LOCATIONS: ValidationLocation[] = ['params', 'query', 'body'];
@@ -47,6 +50,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     validate: (options?: ValidateOptions) => preHandlerAsyncHookHandler;
     validationCoverage: () => ValidationCoverage[];
+    routeCatalog: () => RouteCatalogEntry[];
   }
   interface FastifyRequest {
     inputValidated?: boolean;
@@ -232,9 +236,11 @@ function isValidator(hook: unknown): boolean {
  */
 export async function validationPlugin(app: FastifyInstance): Promise<void> {
   const coverage: ValidationCoverage[] = [];
+  const catalog: RouteCatalogEntry[] = [];
 
   app.decorate('validate', (options: ValidateOptions = {}) => createValidator(options));
   app.decorate('validationCoverage', () => coverage.slice());
+  app.decorate('routeCatalog', () => catalog.slice());
   app.decorateRequest('inputValidated', false);
 
   app.addHook('onRoute', (routeOptions) => {
@@ -259,6 +265,8 @@ export async function validationPlugin(app: FastifyInstance): Promise<void> {
     // (so authentication/permission preHandlers declared before it still run first).
     // Locations the route did not declare fall back to the registry / convention defaults.
     const merged = mergeValidators(explicit, fallback, `${methods.join('|')} ${url}`);
+    const { options } = (merged as unknown as Record<symbol, { options: ValidateOptions }>)[VALIDATOR_OPTIONS];
+    for (const method of real) catalog.push({ method, url, schemas: options });
     const at = explicit.length ? existing.indexOf(explicit[0]) : existing.length;
     routeOptions.preHandler = [
       ...existing.slice(0, at),

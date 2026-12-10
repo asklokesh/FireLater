@@ -1,44 +1,51 @@
 @import "tailwindcss";
 
+/*
+ * "Liquid glass" design system: system blue on a soft colour mesh, translucent
+ * chrome, glossy cards and pill buttons. Pages pick it up through the tokens
+ * and the few selectors below, so they keep using the same utility classes.
+ * Backdrop blur is limited to chrome (.glass) to keep scrolling fast.
+ */
+
 :root {
-  /* Brand — warm clay/terracotta (Anthropic-inspired) */
-  --color-primary: #c96442;
-  --color-primary-hover: #b5573a;
+  /* Brand */
+  --color-primary: #0a6cff;
+  --color-primary-hover: #0058d6;
   --color-primary-fg: #ffffff;
-  --color-primary-subtle: #f7ede9;
+  --color-primary-subtle: #e5efff;
 
-  /* Surfaces — warm ivory, not pure white */
-  --color-background: #faf9f5;
+  /* Surfaces */
+  --color-background: #eef1f8;
   --color-surface: #ffffff;
-  --color-surface-hover: #f5f4ee;
-  --color-header: rgba(255, 255, 255, 0.92);
+  --color-surface-hover: #eef0f6;
+  --color-header: rgba(255, 255, 255, 0.6);
 
-  /* Sidebar — light warm stone */
-  --color-sidebar: #f5f4ee;
-  --color-sidebar-hover: #ecebe3;
-  --color-sidebar-active: #efe7e2;
-  --color-sidebar-active-fg: #c96442;
+  /* Sidebar */
+  --color-sidebar: rgba(255, 255, 255, 0.6);
+  --color-sidebar-hover: rgba(118, 118, 140, 0.1);
+  --color-sidebar-active: rgba(10, 108, 255, 0.12);
+  --color-sidebar-active-fg: #0058d6;
 
-  /* Borders — warm, low contrast */
-  --color-border: #e8e6dd;
-  --color-border-strong: #d8d5c8;
+  /* Borders */
+  --color-border: rgba(60, 60, 90, 0.12);
+  --color-border-strong: rgba(60, 60, 90, 0.2);
 
-  /* Text — warm near-black + stone grays */
-  --color-foreground: #1f1e1d;
-  --color-secondary: #57534e;
-  --color-muted: #8a857c;
+  /* Text */
+  --color-foreground: #111117;
+  --color-secondary: #45454f;
+  --color-muted: #6b6b78;
 
   /* Status */
-  --color-error: #c0392b;
-  --color-error-subtle: #fbeae7;
-  --color-warning: #b7791f;
-  --color-warning-subtle: #fbf3e2;
-  --color-success: #3f7d52;
-  --color-success-subtle: #e9f3ec;
-  --color-info: #3a6ea5;
-  --color-info-subtle: #e8f0f8;
+  --color-error: #d70015;
+  --color-error-subtle: #ffe9ea;
+  --color-warning: #a85200;
+  --color-warning-subtle: #fff2e0;
+  --color-success: #1d7a3a;
+  --color-success-subtle: #e4f7ea;
+  --color-info: #0062b8;
+  --color-info-subtle: #e3f2ff;
 
-  --radius: 0.625rem;
+  --radius: 1rem;
 }
 
 @theme inline {
@@ -73,24 +80,139 @@
   --color-info: var(--color-info);
   --color-info-subtle: var(--color-info-subtle);
 
-  --font-sans: var(--font-geist-sans);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-geist-sans), "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono);
   --radius-lg: var(--radius);
 }
 
+/* Rounder corners, and the same blue for pages that use Tailwind's palette directly. */
+@theme {
+  --radius-md: 0.75rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.75rem;
+
+  --color-blue-50: #eef5ff;
+  --color-blue-100: #dbeaff;
+  --color-blue-200: #b9d5ff;
+  --color-blue-300: #8abaff;
+  --color-blue-500: #2b84ff;
+  --color-blue-600: #0a6cff;
+  --color-blue-700: #0058d6;
+  --color-blue-800: #0346aa;
+}
+
 body {
-  background: var(--color-background);
+  background:
+    radial-gradient(60rem 42rem at 0% 0%, rgba(10, 132, 255, 0.16), transparent 62%),
+    radial-gradient(52rem 40rem at 100% 0%, rgba(175, 82, 222, 0.14), transparent 60%),
+    radial-gradient(60rem 44rem at 65% 110%, rgba(50, 215, 175, 0.14), transparent 60%),
+    var(--color-background);
+  background-attachment: fixed;
   color: var(--color-foreground);
-  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-geist-sans), "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+
+/* Full-page wrappers let the mesh show through */
+.min-h-screen.bg-background,
+.h-screen.bg-background {
+  background-color: transparent;
+}
+
+/* ---------- Glass chrome: sidebar, header, panels ---------- */
+
+.glass {
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 12px 40px -22px rgba(30, 41, 90, 0.4);
+}
+
+.glass-panel {
+  background-color: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 1px rgba(60, 60, 90, 0.08),
+    0 24px 60px -24px rgba(30, 41, 90, 0.45);
+}
+
+/* The desktop sidebar floats as its own sheet of glass */
+@media (min-width: 1024px) {
+  .glass.bg-sidebar {
+    margin: 0.75rem 0 0.75rem 0.75rem;
+    height: calc(100% - 1.5rem);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 1.75rem;
+    overflow: hidden;
+  }
+}
+
+/* ---------- Glossy cards and buttons ---------- */
+
+:is(main, .min-h-screen)
+  :is(.bg-surface, .bg-white):is(.rounded-lg, .rounded-xl, .rounded-2xl):not(button, a, input, select, textarea, .absolute, .fixed) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.78));
+  background-color: transparent;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 1px rgba(60, 60, 90, 0.05),
+    0 14px 34px -22px rgba(30, 41, 90, 0.4);
+}
+
+:is(button, a):is(.bg-primary, .bg-blue-600) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%);
+  border-radius: 9999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 20px -12px rgba(10, 108, 255, 0.85);
+}
+
+/* Instant press feedback (`scale` leaves utility transforms alone) */
+button:not(:disabled):active {
+  scale: 0.97;
+}
+
+main {
+  padding-bottom: 6rem; /* room for the floating assistant button */
+}
+main:has(> .glass-panel) {
+  padding-bottom: 1.5rem;
+}
+
+/* ---------- Assistant ---------- */
+
+.assistant-orb {
+  background: linear-gradient(135deg, #0a84ff 0%, #6e5cf6 55%, #d94fb4 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), 0 12px 28px -10px rgba(94, 92, 230, 0.8);
+}
+
+.assistant-bubble-user {
+  background: linear-gradient(180deg, #1f7bff, #0560e6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.assistant-drawer {
+  animation: drawer-in 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.1);
+}
+
+/* ---------- Motion ---------- */
 
 /* Content fade-in for page transitions */
 @keyframes fade-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -99,20 +221,38 @@ body {
 }
 
 .animate-in {
-  animation: fade-in 0.2s ease-out;
+  animation: fade-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in,
+  .assistant-drawer {
+    animation: none;
+  }
+  button:not(:disabled):active {
+    scale: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: #ffffff !important;
+  }
 }
 
 /* Scrollbar styling */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--color-border-strong);
-  border-radius: 3px;
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-muted);

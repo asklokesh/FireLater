@@ -55,6 +55,7 @@ import { vendorRiskRoutes } from './routes/vendor-risk.js';
 import clientErrorRoutes from './routes/clientErrors.js';
 import { installProcessErrorHandlers } from './lib/processErrors.js';
 import searchRoutes from './routes/search.js';
+import aiRoutes from './routes/ai.js';
 import wsRoutes from './routes/ws.js';
 import { realtimeBridge } from './lib/websocket/realtime-bridge.js';
 import { hub as realtimeHub } from './routes/ws.js';
@@ -410,6 +411,10 @@ async function registerRoutes() {
         { method: 'GET', path: '/v1/notifications', description: 'List notifications' },
         { method: 'PUT', path: '/v1/notifications/:id/read', description: 'Mark notification as read' },
       ],
+      ai: [
+        { method: 'GET', path: '/v1/ai/models', description: 'List the models available to your AI provider key' },
+        { method: 'POST', path: '/v1/ai/chat', description: 'Run one step of the AI assistant conversation' },
+      ],
       search: [
         { method: 'GET', path: '/v1/search', description: 'Unified full-text search with filters and facets' },
         { method: 'POST', path: '/v1/search/query', description: 'Search with a JSON filter tree' },
@@ -480,6 +485,7 @@ async function registerRoutes() {
   await app.register(vendorRiskRoutes, { prefix: '/v1/vendor-risk' });
   await app.register(clientErrorRoutes, { prefix: '/v1/client-errors' });
   await app.register(searchRoutes, { prefix: '/v1/search' });
+  await app.register(aiRoutes, { prefix: '/v1/ai' });
 
   // Real-time WebSocket endpoint
   await app.register(websocket, { options: { maxPayload: 64 * 1024 } });

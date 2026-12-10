@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { authApi, setAccessToken, setTenantSlug, getTenantSlug, getAccessToken } from '@/lib/api';
+import { clearAiSessionKeys } from '@/lib/aiKeys';
 
 interface User {
   id: string;
@@ -68,6 +69,7 @@ export const useAuthStore = create<AuthState>()(
         } finally {
           setAccessToken(null);
           setTenantSlug(null);
+          clearAiSessionKeys();
           set({
             user: null,
             tenantSlug: null,

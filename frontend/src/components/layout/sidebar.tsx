@@ -33,11 +33,13 @@ import {
   UserCheck,
   KeyRound,
   Building2,
+  Sparkles,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'AI Assistant', href: '/assistant', icon: Sparkles },
   { name: 'Search', href: '/search', icon: Search },
   { name: 'Issues', href: '/issues', icon: AlertCircle },
   { name: 'Problems', href: '/problems', icon: AlertTriangle },
@@ -231,7 +233,7 @@ export function Sidebar({ className = '' }: SidebarProps) {
       {/* Mobile sidebar */}
       <div
         className={`
-          fixed inset-y-0 left-0 z-50 w-64 bg-sidebar border-r border-border
+          fixed inset-y-0 left-0 z-50 w-64 glass bg-sidebar border-r border-border
           transform transition-transform duration-300 ease-in-out lg:hidden
           ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
@@ -241,7 +243,7 @@ export function Sidebar({ className = '' }: SidebarProps) {
 
       {/* Desktop sidebar */}
       <div
-        className={`hidden lg:flex lg:flex-col lg:h-full lg:w-64 bg-sidebar border-r border-border ${className}`}
+        className={`hidden lg:flex lg:flex-col lg:h-full lg:w-64 glass bg-sidebar border-r border-border ${className}`}
       >
         {sidebarContent}
       </div>
