@@ -136,6 +136,43 @@ describe('Error Utilities', () => {
       });
     });
 
+    describe('Message Limits', () => {
+      it('should pass through a short validation message unchanged', () => {
+        expect(getSafeErrorMessage(new Error('Invalid email'))).toBe('Invalid email');
+      });
+
+      it('should cut a long message at exactly 200 characters', () => {
+        const input = 'Invalid ' + 'x'.repeat(500);
+
+        const message = getSafeErrorMessage(new Error(input));
+
+        expect(message).toHaveLength(200);
+        expect(message).toBe(input.slice(0, 200));
+      });
+
+      it('should keep only the first line', () => {
+        const error = new Error('Invalid input\nSELECT * FROM users');
+
+        expect(getSafeErrorMessage(error)).toBe('Invalid input');
+      });
+
+      it.each(['\r\n', '\r', '\u2028', '\u2029'])('should treat %j as a line break', (lineBreak) => {
+        const error = new Error(`Invalid input${lineBreak}SELECT * FROM users`);
+
+        expect(getSafeErrorMessage(error)).toBe('Invalid input');
+      });
+
+      it('should return the default message when the first line is empty', () => {
+        const error = new Error('\nInvalid input');
+
+        expect(getSafeErrorMessage(error)).toBe('An error occurred');
+      });
+
+      it('should return the default message for other errors', () => {
+        expect(getSafeErrorMessage(new Error('database exploded'))).toBe('An error occurred');
+      });
+    });
+
     describe('Security Considerations', () => {
       it('should not expose database errors', () => {
         const error = new Error('ECONNREFUSED: Connection refused to postgres://user:password@localhost');
