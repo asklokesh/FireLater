@@ -26,10 +26,10 @@ interface FieldClassification {
 }
 
 const classificationColors: Record<string, { bg: string; text: string }> = {
-  PII: { bg: 'bg-error-subtle', text: 'text-error' },
-  PCI: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  NPI: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  SENSITIVE: { bg: 'bg-info-subtle', text: 'text-info' },
+  PII: { bg: 'bg-red-100', text: 'text-red-800' },
+  PCI: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  NPI: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  SENSITIVE: { bg: 'bg-blue-100', text: 'text-blue-800' },
 };
 
 export default function DataSecurityPage() {
@@ -177,12 +177,12 @@ export default function DataSecurityPage() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="flex items-start gap-3 p-4 text-sm text-error bg-error-subtle rounded-xl">
+        <div className="flex items-start gap-3 p-4 text-sm text-red-600 bg-error-subtle rounded-xl">
           <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1">{error}</div>
           <button
             onClick={() => setError(null)}
-            className="text-error hover:text-error font-medium"
+            className="text-red-600 hover:text-red-600 font-medium"
           >
             Dismiss
           </button>
@@ -190,7 +190,7 @@ export default function DataSecurityPage() {
       )}
 
       {successMessage && (
-        <div className="flex items-start gap-3 p-4 text-sm text-success bg-success-subtle rounded-xl">
+        <div className="flex items-start gap-3 p-4 text-sm text-green-600 bg-success-subtle rounded-xl">
           <CheckCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1">{successMessage}</div>
         </div>
@@ -359,7 +359,7 @@ export default function DataSecurityPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-xl text-xs font-medium bg-background text-foreground">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-xl text-xs font-medium bg-gray-100 text-gray-800">
                           {classification.masking_strategy}
                         </span>
                       </td>
@@ -372,7 +372,7 @@ export default function DataSecurityPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-right">
                         <button
                           onClick={() => handleDeleteClassification(classification.id)}
-                          className="text-error hover:text-error"
+                          className="text-red-600 hover:text-red-600"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

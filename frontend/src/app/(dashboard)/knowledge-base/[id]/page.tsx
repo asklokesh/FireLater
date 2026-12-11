@@ -38,10 +38,10 @@ import {
 } from '@/hooks/useApi';
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
-  draft: { bg: 'bg-surface-hover', text: 'text-foreground', label: 'Draft' },
-  review: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'In Review' },
-  published: { bg: 'bg-success-subtle', text: 'text-success', label: 'Published' },
-  archived: { bg: 'bg-error-subtle', text: 'text-error', label: 'Archived' },
+  draft: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Draft' },
+  review: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'In Review' },
+  published: { bg: 'bg-green-100', text: 'text-green-800', label: 'Published' },
+  archived: { bg: 'bg-red-100', text: 'text-red-800', label: 'Archived' },
 };
 
 const _typeLabels: Record<string, string> = {
@@ -217,7 +217,7 @@ export default function ArticleDetailPage() {
 
     return (
       <div
-        className="group cursor-pointer hover:bg-surface-hover rounded-md p-2 -m-2"
+        className="group cursor-pointer hover:bg-gray-100 rounded-md p-2 -m-2"
         onClick={() => startEditing(field, value)}
       >
         <label className="text-xs font-medium text-muted uppercase">{label}</label>
@@ -243,9 +243,9 @@ export default function ArticleDetailPage() {
   if (error || !article) {
     return (
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
-        <AlertTriangle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading article</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <AlertTriangle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading article</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -316,7 +316,7 @@ export default function ArticleDetailPage() {
                 onClick={() => setActiveTab('content')}
                 className={`py-2 px-1 border-b-2 font-medium text-sm ${
                   activeTab === 'content'
-                    ? 'border-primary text-primary'
+                    ? 'border-blue-500 text-blue-600'
                     : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                 }`}
               >
@@ -327,7 +327,7 @@ export default function ArticleDetailPage() {
                 onClick={() => setActiveTab('history')}
                 className={`py-2 px-1 border-b-2 font-medium text-sm ${
                   activeTab === 'history'
-                    ? 'border-primary text-primary'
+                    ? 'border-blue-500 text-blue-600'
                     : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                 }`}
               >
@@ -495,14 +495,14 @@ export default function ArticleDetailPage() {
               <div>
                 <p className="text-xs text-muted uppercase">Helpful</p>
                 <div className="flex items-center mt-1">
-                  <ThumbsUp className="h-4 w-4 text-success mr-2" />
+                  <ThumbsUp className="h-4 w-4 text-green-600 mr-2" />
                   <span className="text-lg font-semibold text-foreground">{article.helpful_count || 0}</span>
                 </div>
               </div>
               <div>
                 <p className="text-xs text-muted uppercase">Not Helpful</p>
                 <div className="flex items-center mt-1">
-                  <ThumbsDown className="h-4 w-4 text-error mr-2" />
+                  <ThumbsDown className="h-4 w-4 text-red-600 mr-2" />
                   <span className="text-lg font-semibold text-foreground">{article.not_helpful_count || 0}</span>
                 </div>
               </div>

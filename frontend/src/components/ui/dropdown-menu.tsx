@@ -68,7 +68,9 @@ export function DropdownMenu({ trigger, children, align = 'right' }: DropdownMen
         createPortal(
           <div
             ref={menuRef}
-            className="fixed z-50 w-48 bg-surface rounded-xl shadow-lg border border-border py-1 focus:outline-none"
+            role="menu"
+            aria-orientation="vertical"
+            className="glass-strong animate-in fixed z-50 w-48 rounded-2xl p-1.5 focus:outline-none"
             style={{ top: position.top, left: position.left }}
           >
             {children}
@@ -93,13 +95,13 @@ export function DropdownMenuItem({
   children,
 }: DropdownMenuItemProps) {
   const variantClasses = {
-    default: 'text-secondary hover:bg-surface-hover hover:text-foreground',
-    danger: 'text-error hover:bg-error-subtle',
+    default: 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',
+    danger: 'text-red-600 hover:bg-red-50',
   };
 
   return (
     <button
-      className={`flex items-center w-full px-3 py-2 text-sm transition-colors duration-150 ${variantClasses[variant]} ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+      className={`flex items-center w-full rounded-xl px-4 py-2 text-sm transition-colors duration-150 ${variantClasses[variant]} ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       onClick={(e) => {
         e.stopPropagation();
         if (!disabled && onClick) onClick();
@@ -113,5 +115,5 @@ export function DropdownMenuItem({
 }
 
 export function DropdownMenuDivider() {
-  return <div className="border-t border-border my-1" />;
+  return <div className="border-t border-gray-100 my-1" />;
 }

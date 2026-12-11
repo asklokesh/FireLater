@@ -67,9 +67,9 @@ const cadenceLabels: Record<string, string> = {
 };
 
 const statusColors: Record<string, { bg: string; text: string; icon: typeof CheckCircle }> = {
-  success: { bg: 'bg-success-subtle', text: 'text-success', icon: CheckCircle },
-  pending: { bg: 'bg-warning-subtle', text: 'text-warning', icon: Clock },
-  failed: { bg: 'bg-error-subtle', text: 'text-error', icon: AlertCircle },
+  success: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircle },
+  pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', icon: Clock },
+  failed: { bg: 'bg-red-100', text: 'text-red-800', icon: AlertCircle },
 };
 
 export default function ComplianceReportsPage() {
@@ -233,10 +233,10 @@ export default function ComplianceReportsPage() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-xl">
+        <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-error-subtle rounded-xl">
           <XCircle className="h-4 w-4" />
           {error}
-          <button onClick={() => setError(null)} className="ml-auto text-error hover:text-error">
+          <button onClick={() => setError(null)} className="ml-auto text-red-600 hover:text-red-600">
             Dismiss
           </button>
         </div>
@@ -256,7 +256,7 @@ export default function ComplianceReportsPage() {
             onClick={() => setActiveTab('generate')}
             className={`flex-1 px-6 py-3 text-sm font-medium border-b-2 ${
               activeTab === 'generate'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-secondary hover:text-foreground'
             }`}
           >
@@ -266,7 +266,7 @@ export default function ComplianceReportsPage() {
             onClick={() => setActiveTab('schedules')}
             className={`flex-1 px-6 py-3 text-sm font-medium border-b-2 ${
               activeTab === 'schedules'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-secondary hover:text-foreground'
             }`}
           >
@@ -276,7 +276,7 @@ export default function ComplianceReportsPage() {
             onClick={() => setActiveTab('history')}
             className={`flex-1 px-6 py-3 text-sm font-medium border-b-2 ${
               activeTab === 'history'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-secondary hover:text-foreground'
             }`}
           >
@@ -370,7 +370,7 @@ export default function ComplianceReportsPage() {
                         </thead>
                         <tbody className="divide-y divide-border">
                           {reportResult.data.map((row, idx) => (
-                            <tr key={idx} className="hover:bg-surface-hover">
+                            <tr key={idx} className="hover:bg-gray-100">
                               {Object.values(row).map((cell, cellIdx) => (
                                 <td key={cellIdx} className="px-4 py-2 text-sm text-foreground">
                                   {String(cell)}
@@ -428,7 +428,7 @@ export default function ComplianceReportsPage() {
                     </thead>
                     <tbody className="divide-y divide-border">
                       {schedules.map((schedule) => (
-                        <tr key={schedule.id} className="hover:bg-surface-hover">
+                        <tr key={schedule.id} className="hover:bg-gray-100">
                           <td className="px-6 py-4 text-sm font-medium text-foreground">{schedule.name}</td>
                           <td className="px-6 py-4 text-sm text-secondary">
                             {reportTypeLabels[schedule.report_type]}
@@ -445,8 +445,8 @@ export default function ComplianceReportsPage() {
                               onClick={() => handleToggleSchedule(schedule.id, schedule.is_active)}
                               className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium cursor-pointer ${
                                 schedule.is_active
-                                  ? 'bg-success-subtle text-success'
-                                  : 'bg-background text-foreground'
+                                  ? 'bg-green-100 text-green-800'
+                                  : 'bg-gray-100 text-gray-800'
                               }`}
                             >
                               {schedule.is_active ? 'Active' : 'Inactive'}
@@ -492,7 +492,7 @@ export default function ComplianceReportsPage() {
                         const StatusIcon = statusColors[run.status]?.icon || Clock;
                         const statusConfig = statusColors[run.status];
                         return (
-                          <tr key={run.id} className="hover:bg-surface-hover">
+                          <tr key={run.id} className="hover:bg-gray-100">
                             <td className="px-6 py-4 text-sm text-foreground">
                               {reportTypeLabels[run.report_type]}
                             </td>

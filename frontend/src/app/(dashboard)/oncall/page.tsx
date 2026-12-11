@@ -83,19 +83,19 @@ interface OncallEntry {
 }
 
 const severityColors: Record<string, { bg: string; text: string }> = {
-  low: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  critical: { bg: 'bg-error-subtle', text: 'text-error' },
+  low: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  high: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800' },
 };
 
 const swapStatusColors: Record<ShiftSwapStatus, { bg: string; text: string; label: string }> = {
-  pending: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Pending' },
-  accepted: { bg: 'bg-success-subtle', text: 'text-success', label: 'Accepted' },
-  rejected: { bg: 'bg-error-subtle', text: 'text-error', label: 'Rejected' },
-  cancelled: { bg: 'bg-background', text: 'text-foreground', label: 'Cancelled' },
-  expired: { bg: 'bg-background', text: 'text-secondary', label: 'Expired' },
-  completed: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Completed' },
+  pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pending' },
+  accepted: { bg: 'bg-green-100', text: 'text-green-800', label: 'Accepted' },
+  rejected: { bg: 'bg-red-100', text: 'text-red-800', label: 'Rejected' },
+  cancelled: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Cancelled' },
+  expired: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Expired' },
+  completed: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Completed' },
 };
 
 // Create Swap Request Dialog
@@ -186,7 +186,7 @@ function CreateSwapDialog({
       <div className="relative bg-surface rounded-xl shadow-sm w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h2 className="text-lg font-semibold text-foreground">Request Shift Swap</h2>
-          <button onClick={onClose} className="p-1 hover:bg-surface-hover rounded">
+          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded">
             <X className="h-5 w-5 text-muted" />
           </button>
         </div>
@@ -194,7 +194,7 @@ function CreateSwapDialog({
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
           <div>
             <label className="block text-sm font-medium text-secondary mb-1">
-              Schedule <span className="text-error">*</span>
+              Schedule <span className="text-red-600">*</span>
             </label>
             <select
               value={formData.scheduleId}
@@ -210,13 +210,13 @@ function CreateSwapDialog({
                 </option>
               ))}
             </select>
-            {errors.scheduleId && <p className="mt-1 text-sm text-error">{errors.scheduleId}</p>}
+            {errors.scheduleId && <p className="mt-1 text-sm text-red-600">{errors.scheduleId}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Shift Start <span className="text-error">*</span>
+                Shift Start <span className="text-red-600">*</span>
               </label>
               <input
                 type="datetime-local"
@@ -226,11 +226,11 @@ function CreateSwapDialog({
                   errors.originalStart ? 'border-error' : 'border-border-strong'
                 }`}
               />
-              {errors.originalStart && <p className="mt-1 text-sm text-error">{errors.originalStart}</p>}
+              {errors.originalStart && <p className="mt-1 text-sm text-red-600">{errors.originalStart}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Shift End <span className="text-error">*</span>
+                Shift End <span className="text-red-600">*</span>
               </label>
               <input
                 type="datetime-local"
@@ -240,7 +240,7 @@ function CreateSwapDialog({
                   errors.originalEnd ? 'border-error' : 'border-border-strong'
                 }`}
               />
-              {errors.originalEnd && <p className="mt-1 text-sm text-error">{errors.originalEnd}</p>}
+              {errors.originalEnd && <p className="mt-1 text-sm text-red-600">{errors.originalEnd}</p>}
             </div>
           </div>
 
@@ -260,7 +260,7 @@ function CreateSwapDialog({
           {formData.offerToSpecific && (
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Offer To <span className="text-error">*</span>
+                Offer To <span className="text-red-600">*</span>
               </label>
               <select
                 value={formData.offeredToUserId}
@@ -276,7 +276,7 @@ function CreateSwapDialog({
                   </option>
                 ))}
               </select>
-              {errors.offeredToUserId && <p className="mt-1 text-sm text-error">{errors.offeredToUserId}</p>}
+              {errors.offeredToUserId && <p className="mt-1 text-sm text-red-600">{errors.offeredToUserId}</p>}
             </div>
           )}
 
@@ -392,7 +392,7 @@ function SwapDetailDialog({
               Swap Request {swap.swap_number}
             </h2>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-surface-hover rounded">
+          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded">
             <X className="h-5 w-5 text-muted" />
           </button>
         </div>
@@ -442,7 +442,7 @@ function SwapDetailDialog({
           {swap.accepter_name && (
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">Accepted By</span>
-              <span className="text-sm font-medium text-success">{swap.accepter_name}</span>
+              <span className="text-sm font-medium text-green-600">{swap.accepter_name}</span>
             </div>
           )}
 
@@ -471,13 +471,13 @@ function SwapDetailDialog({
                 <span>Created {formatDate(swap.created_at)}</span>
               </div>
               {swap.status === 'accepted' && swap.responded_at && (
-                <div className="flex items-center space-x-2 text-success">
+                <div className="flex items-center space-x-2 text-green-600">
                   <Check className="h-4 w-4" />
                   <span>Accepted {formatDate(swap.responded_at)}</span>
                 </div>
               )}
               {swap.status === 'rejected' && swap.responded_at && (
-                <div className="flex items-center space-x-2 text-error">
+                <div className="flex items-center space-x-2 text-red-600">
                   <XCircle className="h-4 w-4" />
                   <span>Rejected {formatDate(swap.responded_at)}</span>
                 </div>
@@ -653,8 +653,8 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
             onClick={() => setActiveSection('my-requests')}
             className={`px-4 py-2 text-sm font-medium rounded-md ${
               activeSection === 'my-requests'
-                ? 'bg-primary-subtle text-primary'
-                : 'text-secondary hover:bg-surface-hover'
+                ? 'bg-blue-100 text-blue-800'
+                : 'text-secondary hover:bg-gray-100'
             }`}
           >
             My Requests
@@ -668,8 +668,8 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
             onClick={() => setActiveSection('available')}
             className={`px-4 py-2 text-sm font-medium rounded-md ${
               activeSection === 'available'
-                ? 'bg-primary-subtle text-primary'
-                : 'text-secondary hover:bg-surface-hover'
+                ? 'bg-blue-100 text-blue-800'
+                : 'text-secondary hover:bg-gray-100'
             }`}
           >
             Available Swaps
@@ -703,7 +703,7 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
               {myRequests.map((swap) => {
                 const status = swapStatusColors[swap.status];
                 return (
-                  <li key={swap.id} className="px-6 py-4 hover:bg-surface-hover">
+                  <li key={swap.id} className="px-6 py-4 hover:bg-gray-100">
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center space-x-3">
@@ -725,7 +725,7 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                             </span>
                           )}
                           {swap.accepter_name && (
-                            <span className="flex items-center text-success">
+                            <span className="flex items-center text-green-600">
                               <Check className="h-4 w-4 mr-1" />
                               Accepted by: {swap.accepter_name}
                             </span>
@@ -740,7 +740,7 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                             onClick={() => handleQuickCancel(swap.id)}
                             isLoading={cancelSwap.isPending}
                           >
-                            <Trash2 className="h-4 w-4 text-error" />
+                            <Trash2 className="h-4 w-4 text-red-600" />
                           </Button>
                         )}
                         <Button
@@ -785,7 +785,7 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
           ) : availableSwaps.length > 0 ? (
             <ul className="divide-y divide-border">
               {availableSwaps.map((swap) => (
-                <li key={swap.id} className="px-6 py-4 hover:bg-surface-hover">
+                <li key={swap.id} className="px-6 py-4 hover:bg-gray-100">
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center space-x-3">
@@ -819,7 +819,7 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                         onClick={() => handleQuickReject(swap.id)}
                         isLoading={rejectSwap.isPending}
                       >
-                        <XCircle className="h-4 w-4 mr-1 text-error" />
+                        <XCircle className="h-4 w-4 mr-1 text-red-600" />
                         Reject
                       </Button>
                       <Button
@@ -914,9 +914,9 @@ export default function OnCallPage() {
   if (schedulesError) {
     return (
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
-        <Phone className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading on-call data</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <Phone className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading on-call data</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -943,8 +943,8 @@ export default function OnCallPage() {
       {!issuesLoading && activeIncidents.length > 0 && (
         <div className="bg-error-subtle border border-error rounded-lg p-4">
           <div className="flex items-center">
-            <AlertTriangle className="h-5 w-5 text-error mr-2" />
-            <span className="font-medium text-error">
+            <AlertTriangle className="h-5 w-5 text-red-600 mr-2" />
+            <span className="font-medium text-red-600">
               {activeIncidents.length} Active Incident{activeIncidents.length > 1 ? 's' : ''}
             </span>
           </div>
@@ -953,13 +953,13 @@ export default function OnCallPage() {
               <Link
                 key={incident.id}
                 href={`/issues/${incident.id}`}
-                className="flex items-center justify-between p-2 bg-surface rounded-md hover:bg-surface-hover"
+                className="flex items-center justify-between p-2 bg-surface rounded-md hover:bg-gray-100"
               >
                 <div className="flex items-center space-x-3">
                   <span
                     className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                      severityColors[incident.priority]?.bg || 'bg-background'
-                    } ${severityColors[incident.priority]?.text || 'text-foreground'}`}
+                      severityColors[incident.priority]?.bg || 'bg-gray-100'
+                    } ${severityColors[incident.priority]?.text || 'text-gray-800'}`}
                   >
                     {incident.priority?.toUpperCase()}
                   </span>
@@ -967,7 +967,7 @@ export default function OnCallPage() {
                 </div>
                 <div className="flex items-center space-x-2">
                   {!incident.acknowledged_at && (
-                    <span className="text-xs text-error font-medium">UNACKNOWLEDGED</span>
+                    <span className="text-xs text-red-600 font-medium">UNACKNOWLEDGED</span>
                   )}
                   <ChevronRight className="h-4 w-4 text-muted" />
                 </div>
@@ -984,7 +984,7 @@ export default function OnCallPage() {
             onClick={() => setActiveTab('schedules')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'schedules'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-secondary hover:text-foreground hover:border-border-strong'
             }`}
           >
@@ -994,13 +994,13 @@ export default function OnCallPage() {
             onClick={() => setActiveTab('incidents')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'incidents'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-secondary hover:text-foreground hover:border-border-strong'
             }`}
           >
             Incidents
             {activeIncidents.length > 0 && (
-              <span className="ml-2 bg-error-subtle text-error py-0.5 px-2 rounded-full text-xs">
+              <span className="ml-2 bg-red-100 text-red-800 py-0.5 px-2 rounded-full text-xs">
                 {activeIncidents.length}
               </span>
             )}
@@ -1009,7 +1009,7 @@ export default function OnCallPage() {
             onClick={() => setActiveTab('shifts')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'shifts'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-secondary hover:text-foreground hover:border-border-strong'
             }`}
           >
@@ -1019,7 +1019,7 @@ export default function OnCallPage() {
             onClick={() => setActiveTab('swaps')}
             className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center ${
               activeTab === 'swaps'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-secondary hover:text-foreground hover:border-border-strong'
             }`}
           >
@@ -1046,7 +1046,7 @@ export default function OnCallPage() {
               >
                 <div className="flex items-start justify-between">
                   <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
-                    <Phone className="h-5 w-5 text-success" />
+                    <Phone className="h-5 w-5 text-green-600" />
                   </div>
                   <span className="text-xs text-muted">
                     {formatTimeRemaining(schedule.rotation_end)}
@@ -1113,15 +1113,15 @@ export default function OnCallPage() {
                 <li key={incident.id}>
                   <Link
                     href={`/issues/${incident.id}`}
-                    className="block hover:bg-surface-hover px-6 py-4"
+                    className="block hover:bg-gray-100 px-6 py-4"
                   >
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="flex items-center space-x-2">
                           <span
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                              severityColors[incident.priority]?.bg || 'bg-background'
-                            } ${severityColors[incident.priority]?.text || 'text-foreground'}`}
+                              severityColors[incident.priority]?.bg || 'bg-gray-100'
+                            } ${severityColors[incident.priority]?.text || 'text-gray-800'}`}
                           >
                             {incident.priority?.toUpperCase()}
                           </span>
@@ -1145,9 +1145,9 @@ export default function OnCallPage() {
                       </div>
                       <div className="flex items-center space-x-2">
                         {incident.acknowledged_at ? (
-                          <span className="text-xs text-success font-medium">ACKNOWLEDGED</span>
+                          <span className="text-xs text-green-600 font-medium">ACKNOWLEDGED</span>
                         ) : (
-                          <span className="text-xs text-error font-medium">UNACKNOWLEDGED</span>
+                          <span className="text-xs text-red-600 font-medium">UNACKNOWLEDGED</span>
                         )}
                         <ChevronRight className="h-4 w-4 text-muted" />
                       </div>

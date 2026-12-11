@@ -28,10 +28,10 @@ import {
 } from '@/hooks/useApi';
 
 const priorityColors: Record<string, { bg: string; text: string; label: string }> = {
-  critical: { bg: 'bg-error-subtle', text: 'text-error', label: 'Critical' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'High' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Medium' },
-  low: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Low' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800', label: 'Critical' },
+  high: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'High' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Medium' },
+  low: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Low' },
 };
 
 interface ApprovalModalProps {
@@ -54,7 +54,7 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading }: Approv
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="p-6">
           <h3 className="text-lg font-semibold text-foreground mb-2">
             {action === 'approve' ? 'Approve Request' : 'Reject Request'}
@@ -73,7 +73,7 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading }: Approv
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary mb-1">
-                Comments {action === 'reject' && <span className="text-error">*</span>}
+                Comments {action === 'reject' && <span className="text-red-600">*</span>}
               </label>
               <textarea
                 value={comments}
@@ -145,7 +145,7 @@ function DelegationModal({ request, onClose, onSubmit, isLoading }: DelegationMo
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="p-6">
           <h3 className="text-lg font-semibold text-foreground mb-2">
             Delegate Approval
@@ -162,7 +162,7 @@ function DelegationModal({ request, onClose, onSubmit, isLoading }: DelegationMo
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary mb-1">
-                Delegate to <span className="text-error">*</span>
+                Delegate to <span className="text-red-600">*</span>
               </label>
               <input
                 type="text"
@@ -181,7 +181,7 @@ function DelegationModal({ request, onClose, onSubmit, isLoading }: DelegationMo
                         setSelectedUserId(user.id);
                         setUserSearch(user.name);
                       }}
-                      className={`w-full px-3 py-2 text-left text-sm hover:bg-surface-hover flex items-center ${
+                      className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-100 flex items-center ${
                         selectedUserId === user.id ? 'bg-primary-subtle' : ''
                       }`}
                     >
@@ -373,9 +373,9 @@ export default function PendingApprovalsPage() {
   if (error) {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
-        <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading pending approvals</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <AlertCircle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading pending approvals</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -407,7 +407,7 @@ export default function PendingApprovalsPage() {
       </div>
 
       {/* Search */}
-      <div className="bg-surface rounded-lg shadow p-4">
+      <div className="bg-white rounded-lg shadow p-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
           <input
@@ -425,7 +425,7 @@ export default function PendingApprovalsPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="p-2 bg-warning-subtle rounded-lg">
               <Clock className="h-5 w-5 text-warning" />
@@ -436,10 +436,10 @@ export default function PendingApprovalsPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="p-2 bg-error-subtle rounded-lg">
-              <AlertCircle className="h-5 w-5 text-error" />
+              <AlertCircle className="h-5 w-5 text-red-600" />
             </div>
             <div className="ml-3">
               <p className="text-sm text-muted">Critical/High Priority</p>
@@ -449,7 +449,7 @@ export default function PendingApprovalsPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="p-2 bg-primary-subtle rounded-lg">
               <CheckCircle className="h-5 w-5 text-primary" />
@@ -463,7 +463,7 @@ export default function PendingApprovalsPage() {
       </div>
 
       {/* Approvals Table */}
-      <div className="bg-surface rounded-lg shadow overflow-hidden">
+      <div className="bg-white rounded-lg shadow overflow-hidden">
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -506,7 +506,7 @@ export default function PendingApprovalsPage() {
                   const isSelected = selectedIds.has(request.id);
 
                   return (
-                    <tr key={request.id} className={`hover:bg-surface-hover ${isSelected ? 'bg-primary-subtle' : ''}`}>
+                    <tr key={request.id} className={`hover:bg-gray-100 ${isSelected ? 'bg-primary-subtle' : ''}`}>
                       <td className="px-6 py-4">
                         <input
                           type="checkbox"

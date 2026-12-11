@@ -142,8 +142,8 @@ export default function SettingsPage() {
                     onClick={() => setActiveSection(section.id)}
                     className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-lg ${
                       activeSection === section.id
-                        ? 'bg-info-subtle text-primary'
-                        : 'text-secondary hover:bg-surface-hover'
+                        ? 'bg-blue-50 text-blue-700'
+                        : 'text-secondary hover:bg-gray-100'
                     }`}
                   >
                     <Icon className="h-5 w-5 mr-3" />
@@ -331,7 +331,7 @@ export default function SettingsPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <div className="h-10 w-10 rounded-xl bg-success-subtle flex items-center justify-center">
-                        <Database className="h-5 w-5 text-success" />
+                        <Database className="h-5 w-5 text-green-600" />
                       </div>
                       <div>
                         <p className="font-medium text-foreground">Slack</p>

@@ -128,7 +128,7 @@ export default function NewChangePage() {
       <div className="flex items-center space-x-4">
         <button
           onClick={() => router.back()}
-          className="p-2 hover:bg-surface-hover rounded-lg"
+          className="p-2 hover:bg-gray-100 rounded-lg"
         >
           <ArrowLeft className="h-5 w-5 text-secondary" />
         </button>
@@ -143,7 +143,7 @@ export default function NewChangePage() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-lg">
+          <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-error-subtle rounded-lg">
             <AlertCircle className="h-4 w-4" />
             {error}
           </div>
@@ -168,7 +168,7 @@ export default function NewChangePage() {
               htmlFor="description"
               className="block text-sm font-medium text-foreground mb-1"
             >
-              Description <span className="text-error">*</span>
+              Description <span className="text-red-600">*</span>
             </label>
             <textarea
               id="description"
@@ -182,7 +182,7 @@ export default function NewChangePage() {
               required
             />
             {errors.description && (
-              <p className="mt-1 text-sm text-error">{errors.description}</p>
+              <p className="mt-1 text-sm text-red-600">{errors.description}</p>
             )}
           </div>
 
@@ -301,7 +301,7 @@ export default function NewChangePage() {
                 htmlFor="plannedStart"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Planned Start <span className="text-error">*</span>
+                Planned Start <span className="text-red-600">*</span>
               </label>
               <input
                 type="datetime-local"
@@ -314,7 +314,7 @@ export default function NewChangePage() {
                 required
               />
               {errors.plannedStart && (
-                <p className="mt-1 text-sm text-error">{errors.plannedStart}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.plannedStart}</p>
               )}
             </div>
 
@@ -323,7 +323,7 @@ export default function NewChangePage() {
                 htmlFor="plannedEnd"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Planned End <span className="text-error">*</span>
+                Planned End <span className="text-red-600">*</span>
               </label>
               <input
                 type="datetime-local"
@@ -336,7 +336,7 @@ export default function NewChangePage() {
                 required
               />
               {errors.plannedEnd && (
-                <p className="mt-1 text-sm text-error">{errors.plannedEnd}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.plannedEnd}</p>
               )}
             </div>
           </div>
@@ -400,7 +400,7 @@ export default function NewChangePage() {
               htmlFor="rollbackPlan"
               className="block text-sm font-medium text-foreground mb-1"
             >
-              Rollback Plan <span className="text-error">*</span>
+              Rollback Plan <span className="text-red-600">*</span>
             </label>
             <textarea
               id="rollbackPlan"
@@ -414,7 +414,7 @@ export default function NewChangePage() {
               required
             />
             {errors.rollbackPlan && (
-              <p className="mt-1 text-sm text-error">{errors.rollbackPlan}</p>
+              <p className="mt-1 text-sm text-red-600">{errors.rollbackPlan}</p>
             )}
           </div>
 

@@ -32,20 +32,20 @@ interface ChangeData {
 }
 
 const riskColors: Record<string, { bg: string; border: string; text: string }> = {
-  low: { bg: 'bg-success-subtle', border: 'border-success', text: 'text-success' },
+  low: { bg: 'bg-success-subtle', border: 'border-success', text: 'text-green-600' },
   medium: { bg: 'bg-warning-subtle', border: 'border-warning', text: 'text-warning' },
-  high: { bg: 'bg-error-subtle', border: 'border-error', text: 'text-error' },
+  high: { bg: 'bg-error-subtle', border: 'border-error', text: 'text-red-600' },
 };
 
 const statusColors: Record<string, { bg: string; text: string }> = {
-  draft: { bg: 'bg-surface-hover', text: 'text-foreground' },
-  submitted: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  approved: { bg: 'bg-success-subtle', text: 'text-success' },
-  scheduled: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  implementing: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  completed: { bg: 'bg-success-subtle', text: 'text-success' },
-  failed: { bg: 'bg-error-subtle', text: 'text-error' },
-  cancelled: { bg: 'bg-surface-hover', text: 'text-foreground' },
+  draft: { bg: 'bg-gray-100', text: 'text-gray-800' },
+  submitted: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  approved: { bg: 'bg-green-100', text: 'text-green-800' },
+  scheduled: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  implementing: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  completed: { bg: 'bg-green-100', text: 'text-green-800' },
+  failed: { bg: 'bg-red-100', text: 'text-red-800' },
+  cancelled: { bg: 'bg-gray-100', text: 'text-gray-800' },
 };
 
 export default function ChangeCalendarPage() {
@@ -218,7 +218,7 @@ export default function ChangeCalendarPage() {
           <div className="flex items-center space-x-4">
             <button
               onClick={() => viewMode === 'month' ? navigateMonth('prev') : navigateWeek('prev')}
-              className="p-2 hover:bg-surface-hover rounded"
+              className="p-2 hover:bg-gray-100 rounded"
             >
               <ChevronLeft className="h-5 w-5 text-secondary" />
             </button>
@@ -230,7 +230,7 @@ export default function ChangeCalendarPage() {
             </h2>
             <button
               onClick={() => viewMode === 'month' ? navigateMonth('next') : navigateWeek('next')}
-              className="p-2 hover:bg-surface-hover rounded"
+              className="p-2 hover:bg-gray-100 rounded"
             >
               <ChevronRight className="h-5 w-5 text-secondary" />
             </button>
@@ -244,7 +244,7 @@ export default function ChangeCalendarPage() {
               <button
                 onClick={() => setViewMode('month')}
                 className={`px-3 py-1.5 text-sm ${
-                  viewMode === 'month' ? 'bg-primary-subtle text-primary' : 'bg-surface text-secondary'
+                  viewMode === 'month' ? 'bg-blue-100 text-blue-800' : 'bg-surface text-secondary'
                 }`}
               >
                 <Calendar className="h-4 w-4" />
@@ -252,7 +252,7 @@ export default function ChangeCalendarPage() {
               <button
                 onClick={() => setViewMode('week')}
                 className={`px-3 py-1.5 text-sm ${
-                  viewMode === 'week' ? 'bg-primary-subtle text-primary' : 'bg-surface text-secondary'
+                  viewMode === 'week' ? 'bg-blue-100 text-blue-800' : 'bg-surface text-secondary'
                 }`}
               >
                 <List className="h-4 w-4" />
@@ -373,7 +373,7 @@ export default function ChangeCalendarPage() {
                 return (
                   <div key={idx} className="space-y-2">
                     <div className={`text-center py-2 rounded ${
-                      today ? 'bg-primary-subtle text-primary' : 'bg-surface-hover'
+                      today ? 'bg-blue-100 text-blue-800' : 'bg-surface-hover'
                     }`}>
                       <div className="text-xs text-muted">
                         {date.toLocaleDateString('en-US', { weekday: 'short' })}

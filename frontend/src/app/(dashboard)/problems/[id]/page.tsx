@@ -77,29 +77,29 @@ interface RcaData {
 }
 
 const FISHBONE_CATEGORIES = [
-  { key: 'people', label: 'People', color: 'bg-primary-subtle text-primary border-blue-300' },
-  { key: 'process', label: 'Process', color: 'bg-success-subtle text-success border-green-300' },
-  { key: 'equipment', label: 'Equipment', color: 'bg-warning-subtle text-warning border-yellow-300' },
-  { key: 'materials', label: 'Materials', color: 'bg-warning-subtle text-warning border-orange-300' },
-  { key: 'environment', label: 'Environment', color: 'bg-primary-subtle text-primary border-purple-300' },
-  { key: 'management', label: 'Management', color: 'bg-error-subtle text-error border-red-300' },
+  { key: 'people', label: 'People', color: 'bg-blue-100 text-blue-800 border-blue-300' },
+  { key: 'process', label: 'Process', color: 'bg-green-100 text-green-800 border-green-300' },
+  { key: 'equipment', label: 'Equipment', color: 'bg-yellow-100 text-yellow-800 border-yellow-300' },
+  { key: 'materials', label: 'Materials', color: 'bg-yellow-100 text-yellow-800 border-orange-300' },
+  { key: 'environment', label: 'Environment', color: 'bg-blue-100 text-blue-800 border-purple-300' },
+  { key: 'management', label: 'Management', color: 'bg-red-100 text-red-800 border-red-300' },
 ] as const;
 
 const statusColors: Record<string, { bg: string; text: string }> = {
-  new: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  assigned: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  investigating: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  root_cause_identified: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  known_error: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  resolved: { bg: 'bg-success-subtle', text: 'text-success' },
-  closed: { bg: 'bg-background', text: 'text-foreground' },
+  new: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  assigned: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  investigating: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  root_cause_identified: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  known_error: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  resolved: { bg: 'bg-green-100', text: 'text-green-800' },
+  closed: { bg: 'bg-gray-100', text: 'text-gray-800' },
 };
 
 const priorityColors: Record<string, { bg: string; text: string; label: string }> = {
-  critical: { bg: 'bg-error-subtle', text: 'text-error', label: 'Critical' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'High' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Medium' },
-  low: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Low' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800', label: 'Critical' },
+  high: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'High' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Medium' },
+  low: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Low' },
 };
 
 const statusLabels: Record<string, string> = {
@@ -480,7 +480,7 @@ export default function ProblemDetailPage() {
   if (fetchError || !problem) {
     return (
       <div className="flex flex-col items-center justify-center h-64">
-        <AlertTriangle className="h-12 w-12 text-error mb-4" />
+        <AlertTriangle className="h-12 w-12 text-red-600 mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">Problem not found</h2>
         <p className="text-muted mb-4">The problem you&apos;re looking for doesn&apos;t exist or you don&apos;t have access to it.</p>
         <Button onClick={() => router.push('/problems')}>Back to Problems</Button>
@@ -500,7 +500,7 @@ export default function ProblemDetailPage() {
         <div className="flex items-center space-x-4">
           <button
             onClick={() => router.back()}
-            className="p-2 hover:bg-background rounded-md"
+            className="p-2 hover:bg-gray-100 rounded-md"
           >
             <ArrowLeft className="h-5 w-5 text-muted" />
           </button>
@@ -518,7 +518,7 @@ export default function ProblemDetailPage() {
                 {statusLabels[currentStatus] || currentStatus}
               </span>
               {problem.is_known_error && (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-subtle text-primary">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                   <Lightbulb className="h-3 w-3 mr-1" />
                   KEDB
                 </span>
@@ -567,7 +567,7 @@ export default function ProblemDetailPage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-md">
+        <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-error-subtle rounded-md">
           <AlertTriangle className="h-4 w-4" />
           {error}
         </div>
@@ -713,7 +713,7 @@ export default function ProblemDetailPage() {
                     onClick={() => setActiveTab('comments')}
                     className={`px-6 py-3 text-sm font-medium border-b-2 ${
                       activeTab === 'comments'
-                        ? 'border-blue-500 text-primary'
+                        ? 'border-blue-500 text-blue-600'
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
@@ -724,7 +724,7 @@ export default function ProblemDetailPage() {
                     onClick={() => setActiveTab('issues')}
                     className={`px-6 py-3 text-sm font-medium border-b-2 ${
                       activeTab === 'issues'
-                        ? 'border-blue-500 text-primary'
+                        ? 'border-blue-500 text-blue-600'
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
@@ -735,7 +735,7 @@ export default function ProblemDetailPage() {
                     onClick={() => setActiveTab('history')}
                     className={`px-6 py-3 text-sm font-medium border-b-2 ${
                       activeTab === 'history'
-                        ? 'border-blue-500 text-primary'
+                        ? 'border-blue-500 text-blue-600'
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
@@ -746,7 +746,7 @@ export default function ProblemDetailPage() {
                     onClick={() => setActiveTab('kb')}
                     className={`px-6 py-3 text-sm font-medium border-b-2 ${
                       activeTab === 'kb'
-                        ? 'border-blue-500 text-primary'
+                        ? 'border-blue-500 text-blue-600'
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
@@ -757,7 +757,7 @@ export default function ProblemDetailPage() {
                     onClick={() => setActiveTab('rca')}
                     className={`px-6 py-3 text-sm font-medium border-b-2 ${
                       activeTab === 'rca'
-                        ? 'border-blue-500 text-primary'
+                        ? 'border-blue-500 text-blue-600'
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
@@ -820,7 +820,7 @@ export default function ProblemDetailPage() {
                               </div>
                               <p className="text-sm text-secondary mt-1 whitespace-pre-wrap">{comment.content}</p>
                               {comment.is_internal && (
-                                <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-warning-subtle text-warning">
+                                <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
                                   Internal Note
                                 </span>
                               )}
@@ -864,7 +864,7 @@ export default function ProblemDetailPage() {
                               <span className="text-xs text-muted">{linked.relationship_type}</span>
                               <button
                                 onClick={() => handleUnlinkIssue(linked.issue_id)}
-                                className="text-muted hover:text-error"
+                                className="text-muted hover:text-red-600"
                                 disabled={unlinkIssue.isPending}
                               >
                                 <X className="h-4 w-4" />
@@ -924,7 +924,7 @@ export default function ProblemDetailPage() {
                           <Link
                             key={article.id}
                             href={`/knowledge-base/${article.id}`}
-                            className="block p-3 border border-border rounded-xl hover:bg-surface-hover"
+                            className="block p-3 border border-border rounded-xl hover:bg-gray-100"
                           >
                             <div className="flex items-start space-x-3">
                               <BookOpen className="h-5 w-5 text-primary mt-0.5" />
@@ -937,10 +937,10 @@ export default function ProblemDetailPage() {
                                 )}
                                 <div className="flex items-center space-x-2 mt-1">
                                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                                    article.type === 'troubleshooting' ? 'bg-warning-subtle text-warning' :
-                                    article.type === 'how_to' ? 'bg-success-subtle text-success' :
-                                    article.type === 'known_error' ? 'bg-primary-subtle text-primary' :
-                                    'bg-background text-foreground'
+                                    article.type === 'troubleshooting' ? 'bg-yellow-100 text-yellow-800' :
+                                    article.type === 'how_to' ? 'bg-green-100 text-green-800' :
+                                    article.type === 'known_error' ? 'bg-blue-100 text-blue-800' :
+                                    'bg-gray-100 text-gray-800'
                                   }`}>
                                     {article.type.replace(/_/g, ' ')}
                                   </span>
@@ -960,7 +960,7 @@ export default function ProblemDetailPage() {
                   <div className="space-y-8">
                     {/* RCA Success/Error Feedback */}
                     {rcaSaveSuccess && (
-                      <div className="flex items-center gap-2 p-3 text-sm text-success bg-success-subtle rounded-md">
+                      <div className="flex items-center gap-2 p-3 text-sm text-green-600 bg-success-subtle rounded-md">
                         <CheckCircle className="h-4 w-4" />
                         {rcaSaveSuccess}
                       </div>
@@ -1057,7 +1057,7 @@ export default function ProblemDetailPage() {
                         <div className="flex items-center justify-center mb-6">
                           <div className="flex-1 h-1 bg-border-strong"></div>
                           <div className="px-4 py-2 bg-error-subtle border-2 border-red-400 rounded-xl">
-                            <span className="font-semibold text-error">Problem: {problem?.title || 'Effect'}</span>
+                            <span className="font-semibold text-red-600">Problem: {problem?.title || 'Effect'}</span>
                           </div>
                         </div>
 
@@ -1080,7 +1080,7 @@ export default function ProblemDetailPage() {
                                     <span className="text-foreground">{cause}</span>
                                     <button
                                       onClick={() => handleRemoveCause(category.key as keyof FishboneDiagram, index)}
-                                      className="text-muted hover:text-error ml-2"
+                                      className="text-muted hover:text-red-600 ml-2"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </button>
@@ -1124,7 +1124,7 @@ export default function ProblemDetailPage() {
                     <div className="space-y-4 pt-6 border-t border-border">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
-                          <FileSearch className="h-5 w-5 text-success" />
+                          <FileSearch className="h-5 w-5 text-green-600" />
                           <h3 className="text-lg font-semibold text-foreground">Analysis Summary</h3>
                         </div>
                         <Button
@@ -1278,7 +1278,7 @@ export default function ProblemDetailPage() {
                     <dt className="text-sm font-medium text-muted">Problem Type</dt>
                     <dd className="mt-1">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        problem.problem_type === 'proactive' ? 'bg-success-subtle text-success' : 'bg-error-subtle text-error'
+                        problem.problem_type === 'proactive' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                       }`}>
                         {problem.problem_type === 'proactive' ? 'Proactive' : 'Reactive'}
                       </span>
@@ -1384,7 +1384,7 @@ export default function ProblemDetailPage() {
                     key={user.id}
                     onClick={() => handleAssign(user.id)}
                     disabled={assignProblem.isPending}
-                    className="w-full flex items-center p-3 rounded-xl hover:bg-surface-hover border border-border text-left"
+                    className="w-full flex items-center p-3 rounded-xl hover:bg-gray-100 border border-border text-left"
                   >
                     <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-medium">
                       {user.name.charAt(0)}
@@ -1420,7 +1420,7 @@ export default function ProblemDetailPage() {
                     key={issue.id}
                     onClick={() => handleLinkIssue(issue.id)}
                     disabled={linkIssue.isPending}
-                    className="w-full flex items-center p-3 rounded-xl hover:bg-surface-hover border border-border text-left"
+                    className="w-full flex items-center p-3 rounded-xl hover:bg-gray-100 border border-border text-left"
                   >
                     <AlertTriangle className="h-4 w-4 text-warning mr-3" />
                     <div>

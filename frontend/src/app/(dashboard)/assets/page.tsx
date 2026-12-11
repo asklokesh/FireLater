@@ -64,13 +64,13 @@ const assetCategoryOptions: { value: AssetCategory; label: string }[] = [
 ];
 
 const assetStatusOptions: { value: AssetStatus; label: string; color: string }[] = [
-  { value: 'active', label: 'Active', color: 'bg-success-subtle text-success' },
-  { value: 'inactive', label: 'Inactive', color: 'bg-background text-foreground' },
-  { value: 'maintenance', label: 'Maintenance', color: 'bg-warning-subtle text-warning' },
-  { value: 'retired', label: 'Retired', color: 'bg-error-subtle text-error' },
-  { value: 'disposed', label: 'Disposed', color: 'bg-error-subtle text-error' },
-  { value: 'ordered', label: 'Ordered', color: 'bg-info-subtle text-foreground' },
-  { value: 'in_storage', label: 'In Storage', color: 'bg-info-subtle text-info' },
+  { value: 'active', label: 'Active', color: 'bg-green-100 text-green-800' },
+  { value: 'inactive', label: 'Inactive', color: 'bg-gray-100 text-gray-800' },
+  { value: 'maintenance', label: 'Maintenance', color: 'bg-yellow-100 text-yellow-800' },
+  { value: 'retired', label: 'Retired', color: 'bg-red-100 text-red-800' },
+  { value: 'disposed', label: 'Disposed', color: 'bg-red-100 text-red-800' },
+  { value: 'ordered', label: 'Ordered', color: 'bg-blue-100 text-blue-800' },
+  { value: 'in_storage', label: 'In Storage', color: 'bg-blue-100 text-blue-800' },
 ];
 
 function AssetIcon({ assetType, category, className }: { assetType: AssetType; category: AssetCategory; className?: string }) {
@@ -87,7 +87,7 @@ function AssetIcon({ assetType, category, className }: { assetType: AssetType; c
 
 function getStatusBadge(status: AssetStatus) {
   const option = assetStatusOptions.find(o => o.value === status);
-  return option || { label: status, color: 'bg-background text-foreground' };
+  return option || { label: status, color: 'bg-gray-100 text-gray-800' };
 }
 
 function formatCurrency(amount: number | undefined | null) {
@@ -156,7 +156,7 @@ export default function AssetsPage() {
       {/* Stats Cards */}
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-surface rounded-lg shadow p-4">
+          <div className="bg-white rounded-lg shadow p-4">
             <div className="flex items-center">
               <div className="p-3 bg-info-subtle rounded-lg">
                 <HardDrive className="h-6 w-6 text-primary" />
@@ -167,10 +167,10 @@ export default function AssetsPage() {
               </div>
             </div>
           </div>
-          <div className="bg-surface rounded-lg shadow p-4">
+          <div className="bg-white rounded-lg shadow p-4">
             <div className="flex items-center">
               <div className="p-3 bg-success-subtle rounded-lg">
-                <Server className="h-6 w-6 text-success" />
+                <Server className="h-6 w-6 text-green-600" />
               </div>
               <div className="ml-4">
                 <p className="text-sm text-muted">Active</p>
@@ -178,7 +178,7 @@ export default function AssetsPage() {
               </div>
             </div>
           </div>
-          <div className="bg-surface rounded-lg shadow p-4">
+          <div className="bg-white rounded-lg shadow p-4">
             <div className="flex items-center">
               <div className="p-3 bg-warning-subtle rounded-lg">
                 <AlertTriangle className="h-6 w-6 text-warning" />
@@ -189,7 +189,7 @@ export default function AssetsPage() {
               </div>
             </div>
           </div>
-          <div className="bg-surface rounded-lg shadow p-4">
+          <div className="bg-white rounded-lg shadow p-4">
             <div className="flex items-center">
               <div className="p-3 bg-info-subtle rounded-lg">
                 <Clock className="h-6 w-6 text-info" />
@@ -204,7 +204,7 @@ export default function AssetsPage() {
       )}
 
       {/* Search and Filters */}
-      <div className="bg-surface rounded-lg shadow p-4">
+      <div className="bg-white rounded-lg shadow p-4">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted" />
@@ -219,7 +219,7 @@ export default function AssetsPage() {
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={`inline-flex items-center px-4 py-2 border rounded-lg transition-colors ${
-              showFilters ? 'bg-primary-subtle border-primary text-primary' : 'border-border-strong hover:bg-background'
+              showFilters ? 'bg-primary-subtle border-blue-500 text-blue-600' : 'border-border-strong hover:bg-background'
             }`}
           >
             <Filter className="h-5 w-5 mr-2" />
@@ -274,7 +274,7 @@ export default function AssetsPage() {
       </div>
 
       {/* Assets Table */}
-      <div className="bg-surface rounded-lg shadow overflow-hidden">
+      <div className="bg-white rounded-lg shadow overflow-hidden">
         {isLoading ? (
           <div className="p-8 text-center text-muted">Loading assets...</div>
         ) : assets.length === 0 ? (
@@ -343,7 +343,7 @@ export default function AssetsPage() {
                             <MoreVertical className="h-5 w-5 text-muted" />
                           </button>
                           {activeMenu === asset.id && (
-                            <div className="absolute right-0 mt-1 w-48 bg-surface rounded-lg shadow-lg border z-10">
+                            <div className="absolute right-0 mt-1 w-48 bg-white rounded-lg shadow-lg border z-10">
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -371,7 +371,7 @@ export default function AssetsPage() {
                                   e.stopPropagation();
                                   handleDelete(asset.id);
                                 }}
-                                className="w-full px-4 py-2 text-left text-sm text-error hover:bg-error-subtle flex items-center"
+                                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-error-subtle flex items-center"
                               >
                                 <Trash2 className="h-4 w-4 mr-2" />
                                 Delete
@@ -510,7 +510,7 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <div className="flex items-center justify-center min-h-screen px-4">
         <div className="fixed inset-0 bg-black bg-opacity-50" onClick={onClose} />
-        <div className="relative bg-surface rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden">
+        <div className="relative bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b">
             <h2 className="text-lg font-semibold">
               {asset ? 'Edit Asset' : 'Create New Asset'}
@@ -528,7 +528,7 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
                   onClick={() => setActiveTab(tab.id)}
                   className={`px-4 py-3 text-sm font-medium border-b-2 -mb-px ${
                     activeTab === tab.id
-                      ? 'border-primary text-primary'
+                      ? 'border-blue-500 text-blue-600'
                       : 'border-transparent text-muted hover:text-secondary'
                   }`}
                 >

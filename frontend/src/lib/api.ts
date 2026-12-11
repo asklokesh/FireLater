@@ -1899,6 +1899,80 @@ export const settingsApi = {
   },
 };
 
+// AI assistant API
+export type AiProvider = 'anthropic' | 'openai' | 'openrouter';
+
+export interface AiSettings {
+  configured: boolean;
+  provider: AiProvider | null;
+  model: string | null;
+  /** The server never returns the key itself. */
+  apiKeyMasked: string | null;
+  updatedAt: string | null;
+  defaultModels: Record<AiProvider, string>;
+}
+
+/** An API call the assistant made. */
+export interface AiAction {
+  tool: string;
+  method: string;
+  path: string;
+  status: number;
+  ok: boolean;
+  recordId?: string;
+  recordNumber?: string;
+  title?: string;
+  error?: string;
+}
+
+/** An API call the assistant wants to make that waits for the user's approval. */
+export interface AiPendingAction {
+  id: string;
+  method: string;
+  path: string;
+  query?: Record<string, unknown>;
+  body?: unknown;
+}
+
+export interface AiChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AiChatResponse {
+  message: string;
+  actions: AiAction[];
+  pendingActions: AiPendingAction[];
+  provider: AiProvider;
+  model: string;
+}
+
+export const aiApi = {
+  getSettings: async (): Promise<AiSettings> => {
+    const response = await api.get('/v1/ai/settings');
+    return response.data;
+  },
+
+  saveSettings: async (data: { provider: AiProvider; model?: string; apiKey?: string }): Promise<AiSettings> => {
+    const response = await api.put('/v1/ai/settings', data);
+    return response.data;
+  },
+
+  deleteSettings: async (): Promise<void> => {
+    await api.delete('/v1/ai/settings');
+  },
+
+  chat: async (messages: AiChatMessage[]): Promise<AiChatResponse> => {
+    const response = await api.post('/v1/ai/chat', { messages });
+    return response.data;
+  },
+
+  runAction: async ({ method, path, query, body }: AiPendingAction): Promise<AiAction> => {
+    const response = await api.post('/v1/ai/actions', { method, path, query, body });
+    return response.data;
+  },
+};
+
 // SLA API
 export const slaApi = {
   // Policies

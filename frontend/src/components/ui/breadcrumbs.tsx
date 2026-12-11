@@ -52,9 +52,9 @@ export function Breadcrumbs({ items, showHome = true, className = '' }: Breadcru
           <li className="flex items-center">
             <Link
               href="/dashboard"
-              className="text-muted hover:text-secondary transition-colors duration-150 flex items-center"
+              className="text-gray-500 hover:text-gray-700 transition-colors duration-150 flex items-center"
             >
-              <Home className="h-3.5 w-3.5" />
+              <Home className="h-4 w-4" />
             </Link>
           </li>
         )}
@@ -63,13 +63,13 @@ export function Breadcrumbs({ items, showHome = true, className = '' }: Breadcru
 
           return (
             <li key={index} className="flex items-center gap-1">
-              <ChevronRight className="h-3.5 w-3.5 text-muted" />
+              <ChevronRight className="h-3.5 w-3.5 text-gray-400" />
               {isLast || !item.href ? (
                 <span className="text-foreground font-medium">{item.label}</span>
               ) : (
                 <Link
                   href={item.href}
-                  className="text-muted hover:text-secondary transition-colors duration-150"
+                  className="text-gray-500 hover:text-gray-700 transition-colors duration-150"
                 >
                   {item.label}
                 </Link>

@@ -56,7 +56,7 @@ export function SavedSearches({ current, onLoad }: SavedSearchesProps) {
                 type="button"
                 aria-label={`Delete saved search ${t.name}`}
                 onClick={() => deleteMutation.mutate(t.id)}
-                className="p-1 text-muted opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-error"
+                className="p-1 text-muted opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-red-600"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -81,7 +81,7 @@ export function SavedSearches({ current, onLoad }: SavedSearchesProps) {
         <Button size="sm" variant="secondary" onClick={save} disabled={!canSave} isLoading={createMutation.isPending} className="w-full">
           Save current search
         </Button>
-        {error && <p className="text-xs text-error" role="alert">{error}</p>}
+        {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
       </div>
     </div>
   );

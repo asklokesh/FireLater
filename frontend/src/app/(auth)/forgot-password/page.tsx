@@ -2,7 +2,7 @@
 
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
+import { AlertCircle, CheckCircle, ArrowLeft, Flame } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { authApi } from '@/lib/api';
@@ -53,10 +53,10 @@ export default function ForgotPasswordPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4">
         <div className="w-full max-w-md text-center bg-surface rounded-2xl border border-border shadow-sm p-8">
           <div className="flex justify-center mb-4">
-            <CheckCircle className="h-16 w-16 text-success" />
+            <CheckCircle className="h-16 w-16 text-green-600" />
           </div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Check your email</h2>
           <p className="text-secondary mb-6">
@@ -84,11 +84,13 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-md bg-surface rounded-2xl border border-border shadow-sm p-8">
         <div>
           <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
+            <div className="btn-gloss h-9 w-9 rounded-xl bg-gradient-accent flex items-center justify-center" aria-hidden="true">
+              <Flame className="h-5 w-5 text-white" />
+            </div>
             <span className="text-xl font-semibold tracking-tight text-foreground">
               FireLater
             </span>
@@ -103,7 +105,7 @@ export default function ForgotPasswordPage() {
 
         <form className="space-y-6" onSubmit={handleSubmit}>
           {error && (
-            <div className="flex items-center gap-2 bg-error-subtle border border-error/20 text-error rounded-lg px-4 py-3 text-sm">
+            <div className="flex items-center gap-2 bg-red-100 border border-red-500/20 text-red-700 rounded-lg px-4 py-3 text-sm">
               <AlertCircle className="h-4 w-4 flex-shrink-0" />
               {error}
             </div>

@@ -174,7 +174,7 @@ export default function EditApplicationPage() {
   if (!application) {
     return (
       <div className="flex flex-col items-center justify-center h-64">
-        <AlertCircle className="h-12 w-12 text-error mb-4" />
+        <AlertCircle className="h-12 w-12 text-red-600 mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">Application not found</h2>
         <p className="text-muted mb-4">The application you are looking for does not exist.</p>
         <Link href="/applications">
@@ -215,8 +215,8 @@ export default function EditApplicationPage() {
         {/* Error Alert */}
         {error && (
           <div className="bg-error-subtle border border-border rounded-lg p-4 flex items-start">
-            <AlertCircle className="h-5 w-5 text-error mr-3 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-error">{error}</p>
+            <AlertCircle className="h-5 w-5 text-red-600 mr-3 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-red-600">{error}</p>
           </div>
         )}
 
@@ -237,7 +237,7 @@ export default function EditApplicationPage() {
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
                   Short Name
-                  <span className="text-error ml-1">*</span>
+                  <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -424,10 +424,10 @@ export default function EditApplicationPage() {
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
             <div className="flex items-start">
               <div className="h-10 w-10 rounded-full bg-error-subtle flex items-center justify-center flex-shrink-0">
-                <AlertCircle className="h-5 w-5 text-error" />
+                <AlertCircle className="h-5 w-5 text-red-600" />
               </div>
               <div className="ml-4">
                 <h3 className="text-lg font-medium text-foreground">Delete Application</h3>

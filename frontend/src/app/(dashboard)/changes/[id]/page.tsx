@@ -29,17 +29,17 @@ import { useChange, useChangeComments, useAddChangeComment, useUpdateChange, use
 import { changesApi } from '@/lib/api';
 
 const statusColors: Record<string, { bg: string; text: string }> = {
-  draft: { bg: 'bg-surface-hover', text: 'text-foreground' },
-  submitted: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  review: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  approved: { bg: 'bg-success-subtle', text: 'text-success' },
-  rejected: { bg: 'bg-error-subtle', text: 'text-error' },
-  scheduled: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  implementing: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  completed: { bg: 'bg-success-subtle', text: 'text-success' },
-  failed: { bg: 'bg-error-subtle', text: 'text-error' },
-  rolled_back: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  cancelled: { bg: 'bg-surface-hover', text: 'text-foreground' },
+  draft: { bg: 'bg-gray-100', text: 'text-gray-800' },
+  submitted: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  review: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  approved: { bg: 'bg-green-100', text: 'text-green-800' },
+  rejected: { bg: 'bg-red-100', text: 'text-red-800' },
+  scheduled: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  implementing: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  completed: { bg: 'bg-green-100', text: 'text-green-800' },
+  failed: { bg: 'bg-red-100', text: 'text-red-800' },
+  rolled_back: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  cancelled: { bg: 'bg-gray-100', text: 'text-gray-800' },
 };
 
 const statusLabels: Record<string, string> = {
@@ -57,16 +57,16 @@ const statusLabels: Record<string, string> = {
 };
 
 const typeColors: Record<string, { bg: string; text: string }> = {
-  standard: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  normal: { bg: 'bg-surface-hover', text: 'text-foreground' },
-  emergency: { bg: 'bg-error-subtle', text: 'text-error' },
+  standard: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  normal: { bg: 'bg-gray-100', text: 'text-gray-800' },
+  emergency: { bg: 'bg-red-100', text: 'text-red-800' },
 };
 
 const riskColors: Record<string, { bg: string; text: string }> = {
-  low: { bg: 'bg-success-subtle', text: 'text-success' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  critical: { bg: 'bg-error-subtle', text: 'text-error' },
+  low: { bg: 'bg-green-100', text: 'text-green-800' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  high: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800' },
 };
 
 export default function ChangeDetailPage() {
@@ -293,7 +293,7 @@ export default function ChangeDetailPage() {
   if (fetchError || !change) {
     return (
       <div className="flex flex-col items-center justify-center h-64">
-        <AlertCircle className="h-12 w-12 text-error mb-4" />
+        <AlertCircle className="h-12 w-12 text-red-600 mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">Change not found</h2>
         <p className="text-muted mb-4">The change request you&apos;re looking for doesn&apos;t exist or you don&apos;t have access to it.</p>
         <Button onClick={() => router.push('/changes')}>Back to Changes</Button>
@@ -315,7 +315,7 @@ export default function ChangeDetailPage() {
         <div className="flex items-center space-x-4">
           <button
             onClick={() => router.back()}
-            className="p-2 hover:bg-surface-hover rounded-md"
+            className="p-2 hover:bg-gray-100 rounded-md"
           >
             <ArrowLeft className="h-5 w-5 text-muted" />
           </button>
@@ -377,8 +377,8 @@ export default function ChangeDetailPage() {
       {error && (
         <div className="bg-error-subtle border border-error rounded-md p-4">
           <div className="flex">
-            <AlertCircle className="h-5 w-5 text-error mr-2" />
-            <p className="text-sm text-error">{error}</p>
+            <AlertCircle className="h-5 w-5 text-red-600 mr-2" />
+            <p className="text-sm text-red-600">{error}</p>
           </div>
         </div>
       )}
@@ -537,9 +537,9 @@ export default function ChangeDetailPage() {
                   <div key={approval.id} className="flex items-start space-x-3 p-3 bg-surface-hover rounded-lg">
                     <div className="flex-shrink-0">
                       {approval.status === 'approved' ? (
-                        <CheckCircle className="h-5 w-5 text-success" />
+                        <CheckCircle className="h-5 w-5 text-green-600" />
                       ) : approval.status === 'rejected' ? (
-                        <XCircle className="h-5 w-5 text-error" />
+                        <XCircle className="h-5 w-5 text-red-600" />
                       ) : (
                         <Clock className="h-5 w-5 text-warning" />
                       )}
@@ -562,8 +562,8 @@ export default function ChangeDetailPage() {
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">
                 <div className="flex items-center">
-                  {change.outcome === 'successful' && <CheckCircle className="h-5 w-5 text-success mr-2" />}
-                  {change.outcome === 'failed' && <XCircle className="h-5 w-5 text-error mr-2" />}
+                  {change.outcome === 'successful' && <CheckCircle className="h-5 w-5 text-green-600 mr-2" />}
+                  {change.outcome === 'failed' && <XCircle className="h-5 w-5 text-red-600 mr-2" />}
                   {change.outcome === 'rolled_back' && <RotateCcw className="h-5 w-5 text-warning mr-2" />}
                   Outcome Notes
                 </div>
@@ -621,7 +621,7 @@ export default function ChangeDetailPage() {
                         </div>
                         <p className="text-sm text-secondary mt-1 whitespace-pre-wrap">{comment.content}</p>
                         {comment.is_internal && (
-                          <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-warning-subtle text-warning">
+                          <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
                             Internal Note
                           </span>
                         )}

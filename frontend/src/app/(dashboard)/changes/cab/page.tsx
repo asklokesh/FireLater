@@ -62,17 +62,17 @@ import {
 } from '@/hooks/useApi';
 
 const statusColors: Record<CabMeetingStatus, { bg: string; text: string; label: string }> = {
-  scheduled: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Scheduled' },
-  in_progress: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'In Progress' },
-  completed: { bg: 'bg-success-subtle', text: 'text-success', label: 'Completed' },
-  cancelled: { bg: 'bg-surface-hover', text: 'text-foreground', label: 'Cancelled' },
+  scheduled: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Scheduled' },
+  in_progress: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'In Progress' },
+  completed: { bg: 'bg-green-100', text: 'text-green-800', label: 'Completed' },
+  cancelled: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Cancelled' },
 };
 
 const riskColors: Record<string, { bg: string; text: string }> = {
-  low: { bg: 'bg-success-subtle', text: 'text-success' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  critical: { bg: 'bg-error-subtle', text: 'text-error' },
+  low: { bg: 'bg-green-100', text: 'text-green-800' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  high: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800' },
 };
 
 const roleLabels: Record<CabAttendeeRole, string> = {
@@ -82,9 +82,9 @@ const roleLabels: Record<CabAttendeeRole, string> = {
 };
 
 const decisionColors: Record<CabDecision, { bg: string; text: string; label: string }> = {
-  approved: { bg: 'bg-success-subtle', text: 'text-success', label: 'Approved' },
-  rejected: { bg: 'bg-error-subtle', text: 'text-error', label: 'Rejected' },
-  deferred: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Deferred' },
+  approved: { bg: 'bg-green-100', text: 'text-green-800', label: 'Approved' },
+  rejected: { bg: 'bg-red-100', text: 'text-red-800', label: 'Rejected' },
+  deferred: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Deferred' },
 };
 
 type TabType = 'overview' | 'attendees' | 'agenda' | 'decisions' | 'action-items' | 'minutes';
@@ -314,7 +314,7 @@ export default function CabMeetingsPage() {
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center h-64">
-            <AlertCircle className="h-12 w-12 text-error mb-4" />
+            <AlertCircle className="h-12 w-12 text-red-600 mb-4" />
             <p className="text-muted">Failed to load meetings</p>
           </div>
         ) : meetings.length === 0 ? (
@@ -361,7 +361,7 @@ export default function CabMeetingsPage() {
                   return (
                     <tr
                       key={meeting.id}
-                      className="hover:bg-surface-hover cursor-pointer"
+                      className="hover:bg-gray-100 cursor-pointer"
                       onClick={() => openMeetingDetail(meeting)}
                     >
                       <td className="px-6 py-4">
@@ -451,7 +451,7 @@ export default function CabMeetingsPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  Title <span className="text-error">*</span>
+                  Title <span className="text-red-600">*</span>
                 </label>
                 <Input
                   value={formData.title}
@@ -474,7 +474,7 @@ export default function CabMeetingsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-secondary mb-1">
-                    Start Date/Time <span className="text-error">*</span>
+                    Start Date/Time <span className="text-red-600">*</span>
                   </label>
                   <input
                     type="datetime-local"
@@ -690,7 +690,7 @@ function MeetingDetailModal({
                 onClick={() => setActiveTab(tab.id)}
                 className={`py-3 px-4 border-b-2 text-sm font-medium whitespace-nowrap flex items-center ${
                   activeTab === tab.id
-                    ? 'border-blue-500 text-primary'
+                    ? 'border-blue-500 text-blue-600'
                     : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                 }`}
               >
@@ -830,8 +830,8 @@ function OverviewTab({
           <div className="text-sm text-primary">Total Changes</div>
         </div>
         <div className="bg-success-subtle rounded-lg p-4">
-          <div className="text-2xl font-bold text-success">{meeting.attendee_count || 0}</div>
-          <div className="text-sm text-success">Attendees</div>
+          <div className="text-2xl font-bold text-green-600">{meeting.attendee_count || 0}</div>
+          <div className="text-sm text-green-600">Attendees</div>
         </div>
         <div className="bg-warning-subtle rounded-lg p-4">
           <div className="text-2xl font-bold text-warning">-</div>
@@ -1017,7 +1017,7 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
               {canEdit && (
                 <button
                   onClick={() => handleRemoveAttendee(attendee.id)}
-                  className="text-error hover:text-error"
+                  className="text-red-600 hover:text-red-600"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1160,7 +1160,7 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
                   {canEdit && !change.decision && (
                     <button
                       onClick={() => handleRemoveChange(change.change_id)}
-                      className="text-error hover:text-error"
+                      className="text-red-600 hover:text-red-600"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -1516,7 +1516,7 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
             <div key={item.id} className="flex items-start space-x-3 p-3 bg-surface-hover rounded-lg">
               <button
                 onClick={() => handleToggleStatus(item)}
-                className={`mt-0.5 flex-shrink-0 ${item.status === 'completed' ? 'text-success' : 'text-muted'}`}
+                className={`mt-0.5 flex-shrink-0 ${item.status === 'completed' ? 'text-green-600' : 'text-muted'}`}
               >
                 <CheckCircle className="h-5 w-5" />
               </button>
@@ -1541,7 +1541,7 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
               </div>
               <button
                 onClick={() => handleDelete(item.id)}
-                className="text-error hover:text-error"
+                className="text-red-600 hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

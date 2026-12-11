@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
+import { ChatPanel } from '@/components/ai/chat-panel';
 import { useAuthStore } from '@/stores/auth';
 
 const emptySubscribe = () => () => {};
@@ -47,14 +48,15 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="flex h-screen">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8 animate-in">
+        <main className="flex-1 overflow-y-auto p-6 pb-24 lg:p-8 lg:pb-24 animate-in">
           {children}
         </main>
       </div>
+      <ChatPanel />
     </div>
   );
 }

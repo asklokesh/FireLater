@@ -55,6 +55,10 @@ import {
   type UpdateStepInput,
 } from '../schemas/oncall.js';
 
+/** The web client calls shift swaps at /v1/oncall/swaps (the server option rewriteUrl). */
+export const swapAliasUrl = (url: string): string =>
+  url.replace(/^\/v1\/oncall\/swaps(?=[/?]|$)/, '/v1/oncall/shift-swaps');
+
 // ============================================
 // SCHEDULE SCHEMAS
 // ============================================
@@ -632,6 +636,17 @@ export default async function oncallRoutes(app: FastifyInstance) {
 
     const swap = await shiftSwapService.cancel(tenantSlug, id, userId);
     reply.send(swap);
+  });
+
+  // Same as cancel: the web client cancels with DELETE
+  app.delete<{ Params: { id: string } }>('/shift-swaps/:id', {
+    preHandler: [requirePermission('oncall:update'), validate({ params: idParamSchema })],
+  }, async (request, reply) => {
+    const { tenantSlug, userId } = request.user;
+    const { id } = request.params as IdParamInput;
+
+    await shiftSwapService.cancel(tenantSlug, id, userId);
+    reply.status(204).send();
   });
 
   // Accept a swap offer

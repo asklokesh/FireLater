@@ -163,10 +163,10 @@ export default function VendorRiskPage() {
 
       {error && (
         <div className="bg-error-subtle border border-error rounded-xl p-4 flex items-start space-x-3">
-          <AlertCircle className="h-5 w-5 text-error mt-0.5" />
+          <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm font-medium text-error">{error}</p>
-            <button onClick={() => setError(null)} className="text-xs text-error mt-1">
+            <p className="text-sm font-medium text-red-600">{error}</p>
+            <button onClick={() => setError(null)} className="text-xs text-red-600 mt-1">
               Dismiss
             </button>
           </div>
@@ -209,7 +209,7 @@ export default function VendorRiskPage() {
           {filteredVendors.map((vendor) => (
             <div key={vendor.id} className="bg-surface border rounded-xl overflow-hidden">
               <div
-                className="px-6 py-4 hover:bg-surface-hover cursor-pointer flex items-center justify-between"
+                className="px-6 py-4 hover:bg-gray-100 cursor-pointer flex items-center justify-between"
                 onClick={() => {
                   if (expandedVendor === vendor.id) {
                     setExpandedVendor(null);
@@ -250,8 +250,8 @@ export default function VendorRiskPage() {
                       }}
                       className={`px-3 py-1 text-xs font-medium rounded-full ${
                         vendor.is_active
-                          ? 'bg-success-subtle text-success'
-                          : 'bg-background text-foreground'
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-gray-100 text-gray-800'
                       }`}
                     >
                       {vendor.is_active ? 'Active' : 'Inactive'}
@@ -299,7 +299,7 @@ export default function VendorRiskPage() {
                       <h4 className="text-sm font-medium text-foreground">Reviews</h4>
                       <button
                         onClick={() => setShowAddReview(vendor.id)}
-                        className="text-xs px-2 py-1 border border-primary text-primary rounded hover:bg-surface-hover"
+                        className="text-xs px-2 py-1 border border-blue-500 text-blue-600 rounded hover:bg-gray-100"
                       >
                         Add Review
                       </button>
@@ -366,10 +366,10 @@ function StatCard({
 
 function RiskTierBadge({ tier }: { tier: string }) {
   const colors: Record<string, string> = {
-    critical: 'bg-error-subtle text-error',
-    high: 'bg-warning-subtle text-warning',
-    medium: 'bg-warning-subtle text-warning',
-    low: 'bg-success-subtle text-success',
+    critical: 'bg-red-100 text-red-800',
+    high: 'bg-yellow-100 text-yellow-800',
+    medium: 'bg-yellow-100 text-yellow-800',
+    low: 'bg-green-100 text-green-800',
   };
 
   return (
@@ -381,10 +381,10 @@ function RiskTierBadge({ tier }: { tier: string }) {
 
 function CriticalityBadge({ criticality }: { criticality: string }) {
   const colors: Record<string, string> = {
-    mission_critical: 'bg-error-subtle text-error',
-    important: 'bg-warning-subtle text-warning',
-    standard: 'bg-info-subtle text-foreground',
-    non_critical: 'bg-background text-foreground',
+    mission_critical: 'bg-red-100 text-red-800',
+    important: 'bg-yellow-100 text-yellow-800',
+    standard: 'bg-blue-100 text-blue-800',
+    non_critical: 'bg-gray-100 text-gray-800',
   };
 
   const label = criticality.replace(/_/g, ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
@@ -444,7 +444,7 @@ function ReviewForm({
         <button
           type="button"
           onClick={onCancel}
-          className="text-xs px-3 py-1 border border-border-strong rounded hover:bg-surface-hover"
+          className="text-xs px-3 py-1 border border-border-strong rounded hover:bg-gray-100"
         >
           Cancel
         </button>
@@ -598,7 +598,7 @@ function AddVendorModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 border border-border-strong rounded-xl shadow-sm-sm text-sm font-medium text-secondary bg-surface hover:bg-surface-hover"
+                className="px-4 py-2 border border-border-strong rounded-xl shadow-sm-sm text-sm font-medium text-secondary bg-surface hover:bg-gray-100"
               >
                 Cancel
               </button>

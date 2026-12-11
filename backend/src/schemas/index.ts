@@ -47,6 +47,7 @@ import * as sso from './sso.js';
 
 export * from './common.js';
 import { textIdSchema } from './common.js';
+export * as aiSchemas from './ai.js';
 export * as authSchemas from './auth.js';
 export * as issueSchemas from './issues.js';
 export * as sodSchemas from './sod.js';

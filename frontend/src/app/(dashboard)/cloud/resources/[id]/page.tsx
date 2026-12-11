@@ -74,18 +74,18 @@ const resourceTypeIcons: Record<string, typeof Server> = {
 };
 
 const providerColors: Record<string, { bg: string; text: string }> = {
-  aws: { bg: 'bg-orange-100', text: 'text-warning' },
-  azure: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  gcp: { bg: 'bg-error-subtle', text: 'text-error' },
+  aws: { bg: 'bg-orange-100', text: 'text-orange-800' },
+  azure: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  gcp: { bg: 'bg-red-100', text: 'text-red-800' },
 };
 
 const statusColors: Record<string, { bg: string; text: string; icon: typeof CheckCircle }> = {
-  running: { bg: 'bg-success-subtle', text: 'text-success', icon: CheckCircle },
-  stopped: { bg: 'bg-background', text: 'text-foreground', icon: XCircle },
-  pending: { bg: 'bg-warning-subtle', text: 'text-warning', icon: Clock },
-  terminated: { bg: 'bg-error-subtle', text: 'text-error', icon: XCircle },
-  available: { bg: 'bg-success-subtle', text: 'text-success', icon: CheckCircle },
-  active: { bg: 'bg-success-subtle', text: 'text-success', icon: CheckCircle },
+  running: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircle },
+  stopped: { bg: 'bg-gray-100', text: 'text-gray-800', icon: XCircle },
+  pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', icon: Clock },
+  terminated: { bg: 'bg-red-100', text: 'text-red-800', icon: XCircle },
+  available: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircle },
+  active: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircle },
 };
 
 export default function ResourceDetailPage() {
@@ -195,8 +195,8 @@ export default function ResourceDetailPage() {
   if (error || !resource) {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
-        <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">{error || 'Resource not found'}</h3>
+        <AlertCircle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">{error || 'Resource not found'}</h3>
         <Link href="/cloud">
           <Button variant="outline">Back to Cloud Resources</Button>
         </Link>
@@ -247,7 +247,7 @@ export default function ResourceDetailPage() {
         {/* Left Column - Main Info */}
         <div className="lg:col-span-2 space-y-6">
           {/* Resource Details */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
               <h2 className="text-lg font-medium text-foreground">Resource Details</h2>
             </div>
@@ -271,7 +271,7 @@ export default function ResourceDetailPage() {
                 <div>
                   <dt className="text-sm text-muted">Monthly Cost</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground flex items-center">
-                    <DollarSign className="h-4 w-4 text-success mr-1" />
+                    <DollarSign className="h-4 w-4 text-green-600 mr-1" />
                     {formatCost(resource.monthly_cost)}
                   </dd>
                 </div>
@@ -291,7 +291,7 @@ export default function ResourceDetailPage() {
           </div>
 
           {/* Tags */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
               <h2 className="text-lg font-medium text-foreground flex items-center">
                 <Tag className="h-5 w-5 mr-2 text-muted" />
@@ -318,7 +318,7 @@ export default function ResourceDetailPage() {
           </div>
 
           {/* Metadata */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
               <h2 className="text-lg font-medium text-foreground">Metadata</h2>
             </div>
@@ -339,7 +339,7 @@ export default function ResourceDetailPage() {
         {/* Right Column - Sidebar */}
         <div className="space-y-6">
           {/* Application Mapping */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
               <h2 className="text-lg font-medium text-foreground">Application Mapping</h2>
             </div>
@@ -366,7 +366,7 @@ export default function ResourceDetailPage() {
                     variant="outline"
                     onClick={handleUnmap}
                     disabled={isMapping}
-                    className="w-full text-error border-red-300 hover:bg-error-subtle"
+                    className="w-full text-red-600 border-red-300 hover:bg-error-subtle"
                   >
                     <Unlink className="h-4 w-4 mr-2" />
                     Unmap from Application
@@ -390,7 +390,7 @@ export default function ResourceDetailPage() {
           </div>
 
           {/* Quick Stats */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
               <h2 className="text-lg font-medium text-foreground">Quick Stats</h2>
             </div>
@@ -413,13 +413,13 @@ export default function ResourceDetailPage() {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted">Monthly Cost</span>
-                <span className="text-sm font-medium text-success">{formatCost(resource.monthly_cost)}</span>
+                <span className="text-sm font-medium text-green-600">{formatCost(resource.monthly_cost)}</span>
               </div>
             </div>
           </div>
 
           {/* Resource Actions */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
               <h2 className="text-lg font-medium text-foreground">Actions</h2>
             </div>
@@ -450,7 +450,7 @@ export default function ResourceDetailPage() {
       {/* Map to Application Modal */}
       {showMapModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">Map to Application</h2>
             <p className="text-sm text-secondary mb-4">
               Select an application to map this resource to. This helps track cloud resources

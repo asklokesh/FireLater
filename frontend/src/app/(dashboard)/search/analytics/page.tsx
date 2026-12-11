@@ -86,7 +86,7 @@ export default function SearchAnalyticsPage() {
               type="button"
               aria-pressed={days === r}
               onClick={() => setDays(r)}
-              className={`px-3 py-1.5 text-sm ${days === r ? 'bg-primary text-primary-fg' : 'bg-surface text-secondary hover:bg-surface-hover'}`}
+              className={`px-3 py-1.5 text-sm ${days === r ? 'bg-primary text-primary-fg' : 'bg-surface text-secondary hover:bg-gray-100'}`}
             >
               {r} days
             </button>
@@ -102,8 +102,8 @@ export default function SearchAnalyticsPage() {
 
       {error && (
         <div className="bg-error-subtle rounded-xl p-6 text-center" role="alert">
-          <AlertTriangle className="h-8 w-8 text-error mx-auto mb-2" />
-          <p className="text-error">Could not load search analytics. You need report or admin read access.</p>
+          <AlertTriangle className="h-8 w-8 text-red-600 mx-auto mb-2" />
+          <p className="text-red-600">Could not load search analytics. You need report or admin read access.</p>
         </div>
       )}
 

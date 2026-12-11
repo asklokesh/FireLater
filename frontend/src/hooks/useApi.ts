@@ -22,6 +22,8 @@ import {
   integrationsApi,
   requestsApi,
   cabMeetingsApi,
+  aiApi,
+  type AiAction,
 } from '@/lib/api';
 
 export { parseApiError, getErrorMessage, shouldRetryRequest } from '@/lib/errorMessages';
@@ -4244,5 +4246,60 @@ export function useDistributeMinutes() {
     onSuccess: (_, meetingId) => {
       queryClient.invalidateQueries({ queryKey: cabQueryKeys.meetings.detail(meetingId) });
     },
+  });
+}
+
+// AI Assistant Hooks
+const aiSettingsKey = ['ai', 'settings'] as const;
+
+export function useAiSettings(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: aiSettingsKey,
+    queryFn: aiApi.getSettings,
+    enabled: options?.enabled ?? true,
+    // Per user: do not keep it around for whoever signs in next in this tab.
+    gcTime: 0,
+  });
+}
+
+export function useSaveAiSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: aiApi.saveSettings,
+    onSuccess: (settings) => queryClient.setQueryData(aiSettingsKey, settings),
+  });
+}
+
+export function useDeleteAiSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: aiApi.deleteSettings,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: aiSettingsKey }),
+  });
+}
+
+/** The assistant can change any record, so one successful write makes every cached list suspect. */
+function useRefreshAfterAiWrites() {
+  const queryClient = useQueryClient();
+  return (actions: AiAction[]) => {
+    if (actions.some((a) => a.ok && a.method !== 'GET')) {
+      void queryClient.invalidateQueries();
+    }
+  };
+}
+
+export function useAiChat() {
+  const refresh = useRefreshAfterAiWrites();
+  return useMutation({
+    mutationFn: aiApi.chat,
+    onSuccess: (data) => refresh(data.actions),
+  });
+}
+
+export function useRunAiAction() {
+  const refresh = useRefreshAfterAiWrites();
+  return useMutation({
+    mutationFn: aiApi.runAction,
+    onSuccess: (action) => refresh([action]),
   });
 }

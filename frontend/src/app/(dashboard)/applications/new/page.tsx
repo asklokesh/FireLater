@@ -121,8 +121,8 @@ export default function NewApplicationPage() {
         {/* Error Alert */}
         {error && (
           <div className="bg-error-subtle border border-border rounded-lg p-4 flex items-start">
-            <AlertCircle className="h-5 w-5 text-error mr-3 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-error">{error}</p>
+            <AlertCircle className="h-5 w-5 text-red-600 mr-3 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-red-600">{error}</p>
           </div>
         )}
 
@@ -143,7 +143,7 @@ export default function NewApplicationPage() {
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
                   Short Name
-                  <span className="text-error ml-1">*</span>
+                  <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"

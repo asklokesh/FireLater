@@ -30,16 +30,16 @@ interface UserData {
 }
 
 const roleColors: Record<string, { bg: string; text: string; label: string }> = {
-  admin: { bg: 'bg-error-subtle', text: 'text-error', label: 'Admin' },
-  manager: { bg: 'bg-info-subtle', text: 'text-info', label: 'Manager' },
-  itil_agent: { bg: 'bg-info-subtle', text: 'text-foreground', label: 'ITIL Agent' },
-  user: { bg: 'bg-background', text: 'text-foreground', label: 'User' },
+  admin: { bg: 'bg-red-100', text: 'text-red-800', label: 'Admin' },
+  manager: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Manager' },
+  itil_agent: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'ITIL Agent' },
+  user: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'User' },
 };
 
 const statusColors: Record<string, { bg: string; text: string; icon: typeof CheckCircle }> = {
-  active: { bg: 'bg-success-subtle', text: 'text-success', icon: CheckCircle },
-  inactive: { bg: 'bg-background', text: 'text-foreground', icon: XCircle },
-  pending: { bg: 'bg-warning-subtle', text: 'text-warning', icon: Clock },
+  active: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircle },
+  inactive: { bg: 'bg-gray-100', text: 'text-gray-800', icon: XCircle },
+  pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', icon: Clock },
 };
 
 export default function UsersPage() {
@@ -115,12 +115,12 @@ export default function UsersPage() {
     <div className="space-y-6">
       {/* Error Alert */}
       {error && (
-        <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-lg">
+        <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-error-subtle rounded-lg">
           <XCircle className="h-4 w-4" />
           {error}
           <button
             onClick={() => setError(null)}
-            className="ml-auto text-error hover:text-error"
+            className="ml-auto text-red-600 hover:text-red-600"
           >
             Dismiss
           </button>
@@ -145,7 +145,7 @@ export default function UsersPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <User className="h-5 w-5 text-primary" />
@@ -156,10 +156,10 @@ export default function UsersPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
-              <CheckCircle className="h-5 w-5 text-success" />
+              <CheckCircle className="h-5 w-5 text-green-600" />
             </div>
             <div className="ml-4">
               <p className="text-sm text-muted">Active</p>
@@ -167,7 +167,7 @@ export default function UsersPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-warning-subtle flex items-center justify-center">
               <Clock className="h-5 w-5 text-warning" />
@@ -178,10 +178,10 @@ export default function UsersPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-error-subtle flex items-center justify-center">
-              <Shield className="h-5 w-5 text-error" />
+              <Shield className="h-5 w-5 text-red-600" />
             </div>
             <div className="ml-4">
               <p className="text-sm text-muted">Admins</p>
@@ -192,7 +192,7 @@ export default function UsersPage() {
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-surface rounded-lg shadow p-4">
+      <div className="bg-white rounded-lg shadow p-4">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
@@ -249,7 +249,7 @@ export default function UsersPage() {
       </div>
 
       {/* Users Table */}
-      <div className="bg-surface rounded-lg shadow overflow-hidden">
+      <div className="bg-white rounded-lg shadow overflow-hidden">
         <table className="min-w-full divide-y divide-border">
           <thead className="bg-background">
             <tr>
@@ -280,7 +280,7 @@ export default function UsersPage() {
               const roleConfig = roleColors[userRole] || roleColors.user;
               const statusConfig = statusColors[user.status] || statusColors.pending;
               return (
-                <tr key={user.id} className="hover:bg-surface-hover">
+                <tr key={user.id} className="hover:bg-gray-100">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       <div className="h-10 w-10 rounded-full bg-background flex items-center justify-center text-sm font-medium text-secondary">

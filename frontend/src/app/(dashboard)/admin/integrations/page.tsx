@@ -122,7 +122,7 @@ function ApiKeysTab() {
       {newKeyResult && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg p-6 max-w-lg w-full mx-4">
-            <div className="flex items-center text-success mb-4">
+            <div className="flex items-center text-green-600 mb-4">
               <CheckCircle className="h-6 w-6 mr-2" />
               <h3 className="text-lg font-medium">API Key Created</h3>
             </div>
@@ -136,7 +136,7 @@ function ApiKeysTab() {
                   onClick={handleCopyKey}
                   className="p-1 hover:bg-background rounded"
                 >
-                  {copiedKey ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+                  {copiedKey ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
             </div>
@@ -145,7 +145,7 @@ function ApiKeysTab() {
                 setNewKeyResult(null);
                 setShowModal(false);
               }}
-              className="w-full px-4 py-2 bg-background text-secondary rounded-lg hover:bg-surface-hover"
+              className="w-full px-4 py-2 bg-background text-secondary rounded-lg hover:bg-gray-100"
             >
               Done
             </button>
@@ -201,7 +201,7 @@ function ApiKeysTab() {
             <div className="mt-6 flex gap-3">
               <button
                 onClick={() => setShowModal(false)}
-                className="flex-1 px-4 py-2 border border-border-strong text-secondary rounded-lg hover:bg-surface-hover"
+                className="flex-1 px-4 py-2 border border-border-strong text-secondary rounded-lg hover:bg-gray-100"
               >
                 Cancel
               </button>
@@ -254,7 +254,7 @@ function ApiKeysTab() {
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         key.is_active
-                          ? 'bg-success-subtle text-success'
+                          ? 'bg-green-100 text-green-800'
                           : 'bg-background text-secondary'
                       }`}
                     >
@@ -280,7 +280,7 @@ function ApiKeysTab() {
                       </button>
                       <button
                         onClick={() => handleDelete(key.id)}
-                        className="p-1 text-error hover:text-error"
+                        className="p-1 text-red-600 hover:text-red-600"
                         title="Delete"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -473,7 +473,7 @@ function WebhooksTab() {
             <div className="mt-6 flex gap-3">
               <button
                 onClick={() => setShowModal(false)}
-                className="flex-1 px-4 py-2 border border-border-strong text-secondary rounded-lg hover:bg-surface-hover"
+                className="flex-1 px-4 py-2 border border-border-strong text-secondary rounded-lg hover:bg-gray-100"
               >
                 Cancel
               </button>
@@ -514,7 +514,7 @@ function WebhooksTab() {
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
                         webhook.is_active
-                          ? 'bg-success-subtle text-success'
+                          ? 'bg-green-100 text-green-800'
                           : 'bg-background text-secondary'
                       }`}
                     >
@@ -526,7 +526,7 @@ function WebhooksTab() {
                     {webhook.events.map((event) => (
                       <span
                         key={event}
-                        className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-primary-subtle text-primary"
+                        className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-800"
                       >
                         {event}
                       </span>
@@ -534,11 +534,11 @@ function WebhooksTab() {
                   </div>
                   <div className="flex items-center gap-4 mt-3 text-sm text-muted">
                     <span className="flex items-center gap-1">
-                      <CheckCircle className="h-4 w-4 text-success" />
+                      <CheckCircle className="h-4 w-4 text-green-600" />
                       {webhook.success_count} delivered
                     </span>
                     <span className="flex items-center gap-1">
-                      <AlertCircle className="h-4 w-4 text-error" />
+                      <AlertCircle className="h-4 w-4 text-red-600" />
                       {webhook.failure_count} failed
                     </span>
                     {webhook.last_triggered_at && (
@@ -573,7 +573,7 @@ function WebhooksTab() {
                   </button>
                   <button
                     onClick={() => handleDelete(webhook.id)}
-                    className="p-2 text-error hover:text-error"
+                    className="p-2 text-red-600 hover:text-red-600"
                     title="Delete"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -612,9 +612,9 @@ function WebhookDeliveriesModal({ webhookId, onClose }: { webhookId: string; onC
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {delivery.status === 'success' ? (
-                      <CheckCircle className="h-4 w-4 text-success" />
+                      <CheckCircle className="h-4 w-4 text-green-600" />
                     ) : delivery.status === 'failed' ? (
-                      <AlertCircle className="h-4 w-4 text-error" />
+                      <AlertCircle className="h-4 w-4 text-red-600" />
                     ) : (
                       <Clock className="h-4 w-4 text-yellow-500" />
                     )}
@@ -622,10 +622,10 @@ function WebhookDeliveriesModal({ webhookId, onClose }: { webhookId: string; onC
                     <span
                       className={`px-2 py-0.5 rounded text-xs ${
                         delivery.status === 'success'
-                          ? 'bg-success-subtle text-success'
+                          ? 'bg-green-100 text-green-800'
                           : delivery.status === 'failed'
-                          ? 'bg-error-subtle text-error'
-                          : 'bg-warning-subtle text-warning'
+                          ? 'bg-red-100 text-red-800'
+                          : 'bg-yellow-100 text-yellow-800'
                       }`}
                     >
                       {delivery.status}
@@ -641,7 +641,7 @@ function WebhookDeliveriesModal({ webhookId, onClose }: { webhookId: string; onC
                   </p>
                 )}
                 {delivery.error_message && (
-                  <p className="text-sm text-error mt-1">{delivery.error_message}</p>
+                  <p className="text-sm text-red-600 mt-1">{delivery.error_message}</p>
                 )}
               </div>
             ))}
@@ -818,7 +818,7 @@ function IntegrationsTab() {
             <div className="mt-6 flex gap-3">
               <button
                 onClick={() => setShowModal(false)}
-                className="flex-1 px-4 py-2 border border-border-strong text-secondary rounded-lg hover:bg-surface-hover"
+                className="flex-1 px-4 py-2 border border-border-strong text-secondary rounded-lg hover:bg-gray-100"
               >
                 Cancel
               </button>
@@ -860,10 +860,10 @@ function IntegrationsTab() {
                   <span
                     className={`px-2 py-0.5 rounded text-xs font-medium ${
                       integration.connection_status === 'connected'
-                        ? 'bg-success-subtle text-success'
+                        ? 'bg-green-100 text-green-800'
                         : integration.connection_status === 'failed'
-                        ? 'bg-error-subtle text-error'
-                        : 'bg-warning-subtle text-warning'
+                        ? 'bg-red-100 text-red-800'
+                        : 'bg-yellow-100 text-yellow-800'
                     }`}
                   >
                     {integration.connection_status}
@@ -886,7 +886,7 @@ function IntegrationsTab() {
                 <div className="flex items-center gap-2 mt-4 pt-4 border-t">
                   <button
                     onClick={() => handleTest(integration.id)}
-                    className="flex-1 px-3 py-1.5 text-sm border border-border-strong rounded-lg hover:bg-surface-hover"
+                    className="flex-1 px-3 py-1.5 text-sm border border-border-strong rounded-lg hover:bg-gray-100"
                   >
                     Test Connection
                   </button>
@@ -899,7 +899,7 @@ function IntegrationsTab() {
                   </button>
                   <button
                     onClick={() => handleDelete(integration.id)}
-                    className="p-1.5 text-error hover:text-error"
+                    className="p-1.5 text-red-600 hover:text-red-600"
                     title="Delete"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -943,7 +943,7 @@ export default function IntegrationsPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm ${
                   activeTab === tab.id
-                    ? 'border-primary text-primary'
+                    ? 'border-blue-500 text-blue-600'
                     : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                 }`}
               >

@@ -24,6 +24,11 @@ export const approvalActionSchema = z.object({
   comments: z.string().max(2000).optional(),
 });
 
+export const delegateApprovalSchema = z.object({
+  delegateTo: z.string().uuid(),
+  comments: z.string().max(2000).optional(),
+});
+
 export const cancelRequestSchema = z.object({
   reason: z.string().min(1).max(2000),
 });
@@ -64,6 +69,7 @@ export type CreateRequestInput = z.infer<typeof createRequestSchema>;
 export type UpdateRequestInput = z.infer<typeof updateRequestSchema>;
 export type AssignRequestInput = z.infer<typeof assignRequestSchema>;
 export type ApprovalActionInput = z.infer<typeof approvalActionSchema>;
+export type DelegateApprovalInput = z.infer<typeof delegateApprovalSchema>;
 export type CancelRequestInput = z.infer<typeof cancelRequestSchema>;
 export type CompleteRequestInput = z.infer<typeof completeRequestSchema>;
 export type AddCommentInput = z.infer<typeof addCommentSchema>;

@@ -128,7 +128,7 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
               type="button"
               aria-label="Remove filter"
               onClick={() => onChange(rows.filter((r) => r.id !== row.id), op)}
-              className="p-1.5 text-muted hover:text-error rounded-lg hover:bg-surface-hover"
+              className="p-1.5 text-muted hover:text-red-600 rounded-lg hover:bg-gray-100"
             >
               <Trash2 className="h-4 w-4" />
             </button>

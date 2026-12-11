@@ -10,6 +10,26 @@ FireLater is a streamlined ITSM SaaS platform designed for organizations that ne
 - **Application Registry** - Inventory with health scoring
 - **Change Management** - Change requests with approval workflows
 - **Cloud Integrations** - AWS resource sync and cost reporting
+- **AI Assistant** - Chat that looks up, creates and updates records with your own Anthropic, OpenAI or OpenRouter key
+
+## AI Assistant
+
+Each user adds their own provider, model and API key under **AI Assistant** in the sidebar, then opens the chat from the button in the bottom-right corner (or Ctrl/⌘ + J).
+
+- The assistant works by calling this API with the signed-in user's token, so permissions, validation and the audit trail apply as they do to manual requests (audit entries carry the user agent `FireLater-AI-Assistant`).
+- Only everyday work runs straight away: raising and updating issues, requests, changes and problems; on-call overrides, alert acknowledgements and shift swaps; knowledge base articles; marking notifications read; and saved searches.
+- Every other change waits for the user to press **Approve**. That includes deletes, approval decisions (including CAB meetings and emergency change reviews), on-call schedules and escalation policies, the catalog, applications, assets and all administration settings.
+- It cannot reach sign-in or password routes, create API keys or calendar subscription tokens, upload or download files, or get links to them.
+- Chat messages and the records the assistant looks up are sent to the chosen provider. Keys are stored encrypted with `ENCRYPTION_KEY` (or `ENCRYPTION_MASTER_SECRET`); production refuses to store a key without one.
+- To route model calls through a gateway, set `AI_ANTHROPIC_BASE_URL`, `AI_OPENAI_BASE_URL` or `AI_OPENROUTER_BASE_URL`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET, PUT, DELETE | `/v1/ai/settings` | Your provider settings (the key is only ever returned masked) |
+| POST | `/v1/ai/chat` | `{ "messages": [{ "role": "user", "content": "..." }] }` |
+| POST | `/v1/ai/actions` | Run a call the assistant asked you to approve |
+
+Run `npm run migrate` in `backend/` after upgrading.
 
 ## SLA Timers
 
@@ -121,6 +141,7 @@ See `.env.example` files in `backend/` and `frontend/` directories for all confi
 - `REDIS_URL` - Redis connection string
 - `JWT_SECRET` - Secret for JWT signing
 - `JWT_REFRESH_SECRET` - Secret for refresh tokens
+- `ENCRYPTION_KEY` - At least 32 characters; required in production to store AI provider keys
 
 ### Required Frontend Variables
 - `NEXT_PUBLIC_API_URL` - Backend API URL

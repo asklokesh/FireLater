@@ -20,8 +20,9 @@ const SALT = 'firelater-tenant-key-derivation'; // static salt; in production us
 export class EncryptionService {
   private readonly masterSecret: string;
 
-  constructor() {
-    this.masterSecret = process.env.ENCRYPTION_MASTER_SECRET ?? 'firelater-default-dev-secret-32ch';
+  constructor(masterSecret?: string) {
+    this.masterSecret =
+      masterSecret ?? process.env.ENCRYPTION_MASTER_SECRET ?? 'firelater-default-dev-secret-32ch';
   }
 
   /**

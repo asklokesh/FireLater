@@ -20,16 +20,16 @@ import { Button } from '@/components/ui/button';
 import { useApplications, Application } from '@/hooks/useApi';
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
-  active: { bg: 'bg-success-subtle', text: 'text-success', label: 'Active' },
-  inactive: { bg: 'bg-background', text: 'text-secondary', label: 'Inactive' },
-  deprecated: { bg: 'bg-error-subtle', text: 'text-error', label: 'Deprecated' },
+  active: { bg: 'bg-green-100', text: 'text-green-800', label: 'Active' },
+  inactive: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Inactive' },
+  deprecated: { bg: 'bg-red-100', text: 'text-red-800', label: 'Deprecated' },
 };
 
 const tierColors: Record<string, { bg: string; text: string; label: string }> = {
-  P1: { bg: 'bg-error-subtle', text: 'text-error', label: 'P1 - Critical' },
-  P2: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'P2 - High' },
-  P3: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'P3 - Medium' },
-  P4: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'P4 - Low' },
+  P1: { bg: 'bg-red-100', text: 'text-red-800', label: 'P1 - Critical' },
+  P2: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'P2 - High' },
+  P3: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'P3 - Medium' },
+  P4: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'P4 - Low' },
 };
 
 const criticalityLabels: Record<string, string> = {
@@ -47,18 +47,18 @@ const lifecycleLabels: Record<string, string> = {
 };
 
 const getHealthScoreColor = (score: number | undefined) => {
-  if (!score) return 'text-muted';
-  if (score >= 90) return 'text-success';
-  if (score >= 70) return 'text-warning';
-  if (score >= 50) return 'text-warning';
-  return 'text-error';
+  if (!score) return 'text-gray-400';
+  if (score >= 90) return 'text-green-600';
+  if (score >= 70) return 'text-yellow-600';
+  if (score >= 50) return 'text-yellow-600';
+  return 'text-red-600';
 };
 
 const getHealthScoreIcon = (score: number | undefined) => {
-  if (!score) return <Activity className="h-5 w-5 text-muted" />;
-  if (score >= 90) return <CheckCircle className="h-5 w-5 w-2.5 h-2.5 rounded-full bg-success" />;
-  if (score >= 70) return <Activity className="h-5 w-5 w-2.5 h-2.5 rounded-full bg-warning" />;
-  return <AlertTriangle className="h-5 w-5 w-2.5 h-2.5 rounded-full bg-error" />;
+  if (!score) return <Activity className="h-5 w-5 text-gray-400" />;
+  if (score >= 90) return <CheckCircle className="h-5 w-5 text-green-600" />;
+  if (score >= 70) return <Activity className="h-5 w-5 text-yellow-600" />;
+  return <AlertTriangle className="h-5 w-5 text-red-600" />;
 };
 
 export default function ApplicationsPage() {
@@ -89,9 +89,9 @@ export default function ApplicationsPage() {
   if (error) {
     return (
       <div className="bg-error-subtle border border-border rounded-lg p-6 text-center">
-        <Server className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading applications</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <Server className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading applications</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -115,7 +115,7 @@ export default function ApplicationsPage() {
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-surface rounded-lg shadow-sm p-4">
+      <div className="bg-white rounded-lg shadow-sm p-4">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
@@ -251,7 +251,7 @@ export default function ApplicationsPage() {
                         </span>
                       )}
                       {app.criticality && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-subtle text-primary">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
                           {criticalityLabels[app.criticality] || app.criticality}
                         </span>
                       )}
@@ -290,7 +290,7 @@ export default function ApplicationsPage() {
           </div>
 
           {filteredApplications.length === 0 && (
-            <div className="bg-surface rounded-lg shadow-sm p-12 text-center">
+            <div className="bg-white rounded-lg shadow-sm p-12 text-center">
               <Server className="h-12 w-12 text-muted mx-auto mb-4" />
               <h3 className="text-lg font-medium text-foreground mb-2">No applications found</h3>
               <p className="text-muted">Try adjusting your search or filters</p>

@@ -79,7 +79,7 @@ export default function NewArticlePage() {
       <form onSubmit={handleSubmit} className="bg-surface rounded-xl shadow-sm" role="form">
         <div className="p-6 space-y-6">
           {error && (
-            <div className="bg-error-subtle border border-error rounded-lg p-4 text-sm text-error">
+            <div className="bg-error-subtle border border-error rounded-lg p-4 text-sm text-red-600">
               {error}
             </div>
           )}
@@ -87,7 +87,7 @@ export default function NewArticlePage() {
           {/* Title */}
           <div>
             <label htmlFor="title" className="block text-sm font-medium text-secondary mb-1">
-              Title <span className="text-error">*</span>
+              Title <span className="text-red-600">*</span>
             </label>
             <input
               id="title"
@@ -118,7 +118,7 @@ export default function NewArticlePage() {
           {/* Content */}
           <div>
             <label htmlFor="content" className="block text-sm font-medium text-secondary mb-1">
-              Content <span className="text-error">*</span>
+              Content <span className="text-red-600">*</span>
             </label>
             <textarea
               id="content"

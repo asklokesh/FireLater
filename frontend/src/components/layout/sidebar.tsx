@@ -33,6 +33,7 @@ import {
   UserCheck,
   KeyRound,
   Building2,
+  Sparkles,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 
@@ -49,6 +50,7 @@ const navigation = [
   { name: 'On-Call', href: '/oncall', icon: Phone },
   { name: 'Cloud', href: '/cloud', icon: Cloud },
   { name: 'Reports', href: '/reports', icon: FileText },
+  { name: 'AI Assistant', href: '/ai-settings', icon: Sparkles },
 ];
 
 const adminNavigation = [
@@ -86,19 +88,19 @@ function NavItem({
       href={item.href}
       onClick={onClick}
       className={`
-        relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors duration-150
+        relative flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-all duration-200 ease-spring active:scale-[0.98]
         ${
           isActive
-            ? 'bg-sidebar-active text-sidebar-active-fg font-medium'
-            : 'text-secondary hover:bg-sidebar-hover hover:text-foreground'
+            ? 'bg-gray-800 text-white font-medium shadow-sm'
+            : 'text-gray-300 hover:bg-gray-700 hover:text-white'
         }
       `}
     >
       {isActive && (
-        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-full" />
+        <span className="absolute left-1 top-1/2 -translate-y-1/2 w-1 h-4 bg-gradient-accent rounded-full" />
       )}
       <item.icon
-        className={`h-[18px] w-[18px] flex-shrink-0 ${isActive ? 'text-sidebar-active-fg' : 'text-muted'}`}
+        className={`h-[18px] w-[18px] flex-shrink-0 ${isActive ? 'text-blue-400' : 'text-gray-400'}`}
       />
       {item.name}
     </Link>
@@ -143,15 +145,15 @@ export function Sidebar({ className = '' }: SidebarProps) {
   const sidebarContent = (
     <>
       {/* Logo */}
-      <div className="flex items-center h-16 px-5 border-b border-border">
+      <div className="flex items-center h-16 px-5 border-b border-gray-700">
         <div className="flex items-center gap-2.5">
-          <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+          <div className="btn-gloss h-8 w-8 rounded-xl bg-gradient-accent flex items-center justify-center flex-shrink-0">
             <span className="text-xs font-bold text-white">FL</span>
           </div>
-          <span className="text-[15px] font-semibold tracking-tight text-foreground">FireLater</span>
+          <span className="text-xl font-bold tracking-tight text-white">FireLater</span>
         </div>
         <button
-          className="ml-auto lg:hidden p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-sidebar-hover transition-colors duration-150"
+          className="ml-auto lg:hidden p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors duration-150"
           onClick={closeMobileMenu}
         >
           <X className="h-5 w-5" />
@@ -171,8 +173,8 @@ export function Sidebar({ className = '' }: SidebarProps) {
 
         {isAdmin && (
           <>
-            <div className="pt-5 pb-2">
-              <p className="px-3 text-xs font-medium uppercase tracking-wider text-muted">
+            <div className="pt-4 mt-4 pb-2 border-t border-gray-700">
+              <p className="px-3 text-xs font-medium uppercase tracking-wider text-gray-400">
                 Administration
               </p>
             </div>
@@ -189,19 +191,20 @@ export function Sidebar({ className = '' }: SidebarProps) {
       </nav>
 
       {/* User footer */}
-      <div className="px-3 py-3 border-t border-border">
+      <div className="px-3 py-3 border-t border-gray-700">
         <div className="flex items-center gap-3 px-2 py-2 rounded-lg">
-          <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+          <div className="btn-gloss h-8 w-8 rounded-full bg-gradient-accent flex items-center justify-center flex-shrink-0">
             <span className="text-xs font-semibold text-white">{initials}</span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground truncate leading-tight">{user?.name}</p>
-            <p className="text-xs text-muted truncate leading-tight">{user?.email}</p>
+            <p className="text-sm font-medium text-white truncate leading-tight">{user?.name}</p>
+            <p className="text-xs text-gray-400 truncate leading-tight">{user?.email}</p>
           </div>
           <button
             onClick={() => logout()}
-            className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-sidebar-hover transition-colors duration-150 flex-shrink-0"
-            title="Sign out"
+            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors duration-150 flex-shrink-0"
+            title="Logout"
+            aria-label="Logout"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -214,7 +217,7 @@ export function Sidebar({ className = '' }: SidebarProps) {
     <>
       {/* Mobile menu button */}
       <button
-        className="fixed top-4 left-4 z-50 lg:hidden p-2 rounded-lg bg-surface border border-border text-secondary shadow-sm"
+        className="fixed top-4 left-4 z-50 lg:hidden p-2 rounded-lg bg-gray-900 text-white shadow-lg"
         onClick={() => setIsMobileMenuOpen(true)}
       >
         <Menu className="h-5 w-5" />
@@ -223,7 +226,7 @@ export function Sidebar({ className = '' }: SidebarProps) {
       {/* Mobile backdrop */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 bg-foreground/20 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden"
           onClick={closeMobileMenu}
         />
       )}
@@ -231,9 +234,10 @@ export function Sidebar({ className = '' }: SidebarProps) {
       {/* Mobile sidebar */}
       <div
         className={`
-          fixed inset-y-0 left-0 z-50 w-64 bg-sidebar border-r border-border
-          transform transition-transform duration-300 ease-in-out lg:hidden
+          glass-dark bg-gray-900 fixed inset-y-0 left-0 z-50 my-2 ml-2 w-64 rounded-[28px]
+          transform transition-all duration-300 ease-in-out lg:hidden
           ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
+          ${isMobileMenuOpen ? '' : 'invisible'}
         `}
       >
         <div className="flex flex-col h-full">{sidebarContent}</div>
@@ -241,7 +245,7 @@ export function Sidebar({ className = '' }: SidebarProps) {
 
       {/* Desktop sidebar */}
       <div
-        className={`hidden lg:flex lg:flex-col lg:h-full lg:w-64 bg-sidebar border-r border-border ${className}`}
+        className={`glass-dark bg-gray-900 hidden lg:flex lg:flex-col lg:w-64 lg:flex-shrink-0 lg:my-3 lg:ml-3 lg:rounded-[28px] ${className}`}
       >
         {sidebarContent}
       </div>

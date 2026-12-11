@@ -18,20 +18,20 @@ import { Button } from '@/components/ui/button';
 import { useProblems, Problem } from '@/hooks/useApi';
 
 const statusColors: Record<string, { bg: string; text: string }> = {
-  new: { bg: 'bg-info-subtle', text: 'text-foreground' },
-  assigned: { bg: 'bg-info-subtle', text: 'text-info' },
-  investigating: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  root_cause_identified: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  known_error: { bg: 'bg-info-subtle', text: 'text-info' },
-  resolved: { bg: 'bg-success-subtle', text: 'text-success' },
-  closed: { bg: 'bg-background', text: 'text-foreground' },
+  new: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  assigned: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  investigating: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  root_cause_identified: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  known_error: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  resolved: { bg: 'bg-green-100', text: 'text-green-800' },
+  closed: { bg: 'bg-gray-100', text: 'text-gray-800' },
 };
 
 const priorityColors: Record<string, { bg: string; text: string; label: string }> = {
-  critical: { bg: 'bg-error-subtle', text: 'text-error', label: 'Critical' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'High' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Medium' },
-  low: { bg: 'bg-info-subtle', text: 'text-foreground', label: 'Low' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800', label: 'Critical' },
+  high: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'High' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Medium' },
+  low: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Low' },
 };
 
 const statusLabels: Record<string, string> = {
@@ -45,8 +45,8 @@ const statusLabels: Record<string, string> = {
 };
 
 const typeColors: Record<string, { bg: string; text: string }> = {
-  reactive: { bg: 'bg-error-subtle', text: 'text-error' },
-  proactive: { bg: 'bg-success-subtle', text: 'text-success' },
+  reactive: { bg: 'bg-red-100', text: 'text-red-800' },
+  proactive: { bg: 'bg-green-100', text: 'text-green-800' },
 };
 
 export default function ProblemsPage() {
@@ -82,9 +82,9 @@ export default function ProblemsPage() {
   if (error) {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-xl p-6 text-center">
-        <AlertTriangle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading problems</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <AlertTriangle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading problems</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -138,7 +138,7 @@ export default function ProblemsPage() {
         </div>
         <div className="bg-surface rounded-xl shadow-sm p-4">
           <div className="flex items-center">
-            <CheckCircle className="h-8 w-8 text-success mr-3" />
+            <CheckCircle className="h-8 w-8 text-green-600 mr-3" />
             <div>
               <p className="text-sm text-muted">Resolved</p>
               <p className="text-2xl font-bold text-foreground">{problems.filter((p: Problem) => p.status === 'resolved').length}</p>
@@ -281,7 +281,7 @@ export default function ProblemsPage() {
                       <td className="px-6 py-4">
                         <div className="flex items-start">
                           <AlertTriangle className={`h-5 w-5 mr-3 mt-0.5 ${
-                            priority === 'critical' || priority === 'high' ? 'text-error' : 'text-warning'
+                            priority === 'critical' || priority === 'high' ? 'text-red-600' : 'text-warning'
                           }`} />
                           <div>
                             <div className="flex items-center gap-2">
@@ -292,7 +292,7 @@ export default function ProblemsPage() {
                                 {problem.problem_number}
                               </Link>
                               {problem.is_known_error && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-info-subtle text-info">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
                                   <Lightbulb className="h-3 w-3 mr-1" />
                                   KEDB
                                 </span>

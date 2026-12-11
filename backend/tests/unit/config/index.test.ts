@@ -401,6 +401,23 @@ describe('Config Schema Validation', () => {
       });
       expect(result.success).toBe(true);
     });
+
+    it.each(['PUT', 'PATCH', 'DELETE'])('lets a browser on another origin send %s', async (method) => {
+      const { config } = await import('../../../src/config/index.js');
+      const { default: Fastify } = await import('fastify');
+      const { default: cors } = await import('@fastify/cors');
+      const app = Fastify();
+      await app.register(cors, { origin: true, methods: config.cors.methods });
+
+      const preflight = await app.inject({
+        method: 'OPTIONS',
+        url: '/v1/ai/settings',
+        headers: { origin: 'http://localhost:3000', 'access-control-request-method': method },
+      });
+
+      expect(String(preflight.headers['access-control-allow-methods']).split(', ')).toContain(method);
+      await app.close();
+    });
   });
 
   describe('Config Object Structure', () => {

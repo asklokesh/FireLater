@@ -35,10 +35,10 @@ interface MakerCheckerRequest {
 type FilterStatus = 'pending' | 'approved' | 'rejected' | 'all';
 
 const statusColors: Record<string, { bg: string; text: string; icon: LucideIcon }> = {
-  pending: { bg: 'bg-warning-subtle', text: 'text-warning', icon: Clock },
-  approved: { bg: 'bg-success-subtle', text: 'text-success', icon: CheckCircle },
-  rejected: { bg: 'bg-error-subtle', text: 'text-error', icon: XCircle },
-  expired: { bg: 'bg-background', text: 'text-foreground', icon: Clock },
+  pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', icon: Clock },
+  approved: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircle },
+  rejected: { bg: 'bg-red-100', text: 'text-red-800', icon: XCircle },
+  expired: { bg: 'bg-gray-100', text: 'text-gray-800', icon: Clock },
 };
 
 export default function MakerCheckerPage() {
@@ -160,12 +160,12 @@ export default function MakerCheckerPage() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="flex items-start gap-3 p-4 text-sm text-error bg-error-subtle rounded-xl">
+        <div className="flex items-start gap-3 p-4 text-sm text-red-600 bg-error-subtle rounded-xl">
           <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1">{error}</div>
           <button
             onClick={() => setError(null)}
-            className="text-error hover:text-error font-medium"
+            className="text-red-600 hover:text-red-600 font-medium"
           >
             Dismiss
           </button>
@@ -173,7 +173,7 @@ export default function MakerCheckerPage() {
       )}
 
       {successMessage && (
-        <div className="flex items-start gap-3 p-4 text-sm text-success bg-success-subtle rounded-xl">
+        <div className="flex items-start gap-3 p-4 text-sm text-green-600 bg-success-subtle rounded-xl">
           <CheckCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1">{successMessage}</div>
         </div>
@@ -198,7 +198,7 @@ export default function MakerCheckerPage() {
             onClick={() => setFilterStatus(status)}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               filterStatus === status
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-secondary hover:text-foreground'
             }`}
           >
@@ -219,10 +219,10 @@ export default function MakerCheckerPage() {
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-info-subtle text-foreground">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                         {request.entity_type}
                       </span>
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-background text-foreground">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
                         {request.action}
                       </span>
                       <span
@@ -296,8 +296,8 @@ export default function MakerCheckerPage() {
                           <span
                             className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
                               approval.decision === 'approved'
-                                ? 'bg-success-subtle text-success'
-                                : 'bg-error-subtle text-error'
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-red-100 text-red-800'
                             }`}
                           >
                             {approval.decision === 'approved' ? 'Approved' : 'Rejected'}
@@ -400,7 +400,7 @@ export default function MakerCheckerPage() {
                       <Button
                         variant="outline"
                         onClick={() => setRejectingRequestId(request.id)}
-                        className="w-full text-error border-red-300 hover:bg-error-subtle"
+                        className="w-full text-red-600 border-red-300 hover:bg-error-subtle"
                         disabled={isSubmitting !== null}
                       >
                         Reject

@@ -45,9 +45,9 @@ const entityTypeLabels: Record<WorkflowEntityType, string> = {
 };
 
 const triggerTypeLabels: Record<WorkflowTriggerType, { label: string; color: string }> = {
-  on_create: { label: 'On Create', color: 'bg-success-subtle text-success' },
-  on_update: { label: 'On Update', color: 'bg-primary-subtle text-primary' },
-  on_status_change: { label: 'Status Change', color: 'bg-info-subtle text-info' },
+  on_create: { label: 'On Create', color: 'bg-green-100 text-green-800' },
+  on_update: { label: 'On Update', color: 'bg-blue-100 text-blue-800' },
+  on_status_change: { label: 'Status Change', color: 'bg-blue-100 text-blue-800' },
   on_assignment: { label: 'On Assignment', color: 'bg-orange-100 text-orange-800' },
   scheduled: { label: 'Scheduled', color: 'bg-surface-hover text-foreground' },
 };
@@ -158,7 +158,7 @@ export default function WorkflowManagementPage() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <WorkflowIcon className="h-5 w-5 text-primary" />
@@ -169,10 +169,10 @@ export default function WorkflowManagementPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
-              <Play className="h-5 w-5 text-success" />
+              <Play className="h-5 w-5 text-green-600" />
             </div>
             <div className="ml-4">
               <p className="text-sm text-muted">Active Rules</p>
@@ -180,7 +180,7 @@ export default function WorkflowManagementPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <Zap className="h-5 w-5 text-info" />
@@ -196,7 +196,7 @@ export default function WorkflowManagementPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-orange-100 flex items-center justify-center">
               <AlertCircle className="h-5 w-5 text-orange-600" />
@@ -221,7 +221,7 @@ export default function WorkflowManagementPage() {
             onClick={() => setActiveTab('rules')}
             className={`py-3 px-1 border-b-2 text-sm font-medium ${
               activeTab === 'rules'
-                ? 'border-blue-500 text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -231,7 +231,7 @@ export default function WorkflowManagementPage() {
             onClick={() => setActiveTab('logs')}
             className={`py-3 px-1 border-b-2 text-sm font-medium ${
               activeTab === 'logs'
-                ? 'border-blue-500 text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -243,7 +243,7 @@ export default function WorkflowManagementPage() {
       {activeTab === 'rules' && (
         <>
           {/* Filters */}
-          <div className="bg-surface rounded-lg shadow p-4">
+          <div className="bg-white rounded-lg shadow p-4">
             <div className="flex items-center gap-4">
               <Filter className="h-4 w-4 text-muted" />
               <label className="text-sm font-medium text-secondary">Entity Type:</label>
@@ -264,7 +264,7 @@ export default function WorkflowManagementPage() {
           {/* Rules List */}
           <div className="space-y-4">
             {rules.length === 0 ? (
-              <div className="bg-surface rounded-lg shadow p-12 text-center">
+              <div className="bg-white rounded-lg shadow p-12 text-center">
                 <WorkflowIcon className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">No Workflow Rules</h3>
                 <p className="text-muted mb-4">
@@ -337,8 +337,8 @@ function RuleCard({
   onToggleActive: () => void;
 }) {
   return (
-    <div className="bg-surface rounded-lg shadow">
-      <div className="p-4 cursor-pointer hover:bg-surface-hover" onClick={onToggleExpand}>
+    <div className="bg-white rounded-lg shadow">
+      <div className="p-4 cursor-pointer hover:bg-gray-100" onClick={onToggleExpand}>
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <div
@@ -347,7 +347,7 @@ function RuleCard({
               }`}
             >
               <WorkflowIcon
-                className={`h-5 w-5 ${rule.is_active ? 'text-success' : 'text-muted'}`}
+                className={`h-5 w-5 ${rule.is_active ? 'text-green-600' : 'text-muted'}`}
               />
             </div>
             <div>
@@ -385,7 +385,7 @@ function RuleCard({
               {rule.is_active ? (
                 <Pause className="h-4 w-4 text-orange-500" />
               ) : (
-                <Play className="h-4 w-4 text-success" />
+                <Play className="h-4 w-4 text-green-600" />
               )}
             </Button>
             <Button
@@ -406,7 +406,7 @@ function RuleCard({
                 onDelete();
               }}
             >
-              <Trash2 className="h-4 w-4 text-error" />
+              <Trash2 className="h-4 w-4 text-red-600" />
             </Button>
             {isExpanded ? (
               <ChevronUp className="h-5 w-5 text-muted" />
@@ -593,7 +593,7 @@ function RuleModal({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
-      <div className="bg-surface rounded-lg shadow-xl max-w-3xl w-full mx-4 my-8">
+      <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full mx-4 my-8">
         <div className="px-6 py-4 border-b border-border">
           <h2 className="text-lg font-semibold text-foreground">
             {rule ? 'Edit Workflow Rule' : 'Create Workflow Rule'}
@@ -732,7 +732,7 @@ function RuleModal({
                         size="sm"
                         onClick={() => removeCondition(idx)}
                       >
-                        <Trash2 className="h-4 w-4 text-error" />
+                        <Trash2 className="h-4 w-4 text-red-600" />
                       </Button>
                     </div>
                   ))}
@@ -813,7 +813,7 @@ function RuleModal({
                         size="sm"
                         onClick={() => removeAction(idx)}
                       >
-                        <Trash2 className="h-4 w-4 text-error" />
+                        <Trash2 className="h-4 w-4 text-red-600" />
                       </Button>
                     </div>
                   ))}
@@ -879,7 +879,7 @@ function ExecutionLogsPanel({
 
   if (logs.length === 0) {
     return (
-      <div className="bg-surface rounded-lg shadow p-12 text-center">
+      <div className="bg-white rounded-lg shadow p-12 text-center">
         <History className="h-12 w-12 text-muted mx-auto mb-4" />
         <h3 className="text-lg font-medium text-foreground mb-2">No Execution Logs</h3>
         <p className="text-muted">
@@ -890,7 +890,7 @@ function ExecutionLogsPanel({
   }
 
   return (
-    <div className="bg-surface rounded-lg shadow overflow-hidden">
+    <div className="bg-white rounded-lg shadow overflow-hidden">
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-surface-hover">
           <tr>
@@ -913,7 +913,7 @@ function ExecutionLogsPanel({
         </thead>
         <tbody className="divide-y divide-border">
           {logs.map((log) => (
-            <tr key={log.id} className="hover:bg-surface-hover">
+            <tr key={log.id} className="hover:bg-gray-100">
               <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                 {new Date(log.executed_at).toLocaleString()}
               </td>
@@ -925,12 +925,12 @@ function ExecutionLogsPanel({
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 {log.error ? (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-error-subtle text-error">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
                     <XCircle className="h-3 w-3 mr-1" />
                     Failed
                   </span>
                 ) : log.conditions_matched ? (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success-subtle text-success">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
                     <CheckCircle className="h-3 w-3 mr-1" />
                     Executed
                   </span>

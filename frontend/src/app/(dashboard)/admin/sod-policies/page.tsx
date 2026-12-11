@@ -121,15 +121,15 @@ export default function SodPoliciesPage() {
   const getSeverityColor = (severity: SeverityLevel) => {
     switch (severity) {
       case 'critical':
-        return 'bg-error-subtle text-error';
+        return 'bg-red-100 text-red-800';
       case 'high':
-        return 'bg-warning-subtle text-warning';
+        return 'bg-yellow-100 text-yellow-800';
       case 'medium':
-        return 'bg-warning-subtle text-warning';
+        return 'bg-yellow-100 text-yellow-800';
       case 'low':
-        return 'bg-info-subtle text-primary';
+        return 'bg-blue-50 text-blue-700';
       default:
-        return 'bg-background text-foreground';
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
@@ -167,12 +167,12 @@ export default function SodPoliciesPage() {
 
       {/* Error Alert */}
       {error && (
-        <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-xl">
+        <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-error-subtle rounded-xl">
           <AlertCircle className="h-4 w-4 flex-shrink-0" />
           {error}
           <button
             onClick={() => setError(null)}
-            className="ml-auto text-error hover:text-error"
+            className="ml-auto text-red-600 hover:text-red-600"
           >
             Dismiss
           </button>
@@ -211,7 +211,7 @@ export default function SodPoliciesPage() {
             </thead>
             <tbody className="bg-surface divide-y divide-border">
               {policies.map((policy) => (
-                <tr key={policy.id} className="hover:bg-surface-hover">
+                <tr key={policy.id} className="hover:bg-gray-100">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
                     {policy.role_a}
                   </td>
@@ -232,11 +232,11 @@ export default function SodPoliciesPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {policy.is_active ? (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-subtle text-success">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                         Active
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-background text-foreground">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
                         Inactive
                       </span>
                     )}
@@ -248,14 +248,14 @@ export default function SodPoliciesPage() {
                       title={policy.is_active ? 'Disable policy' : 'Enable policy'}
                     >
                       {policy.is_active ? (
-                        <ToggleRight className="h-5 w-5 text-success" />
+                        <ToggleRight className="h-5 w-5 text-green-600" />
                       ) : (
                         <ToggleLeft className="h-5 w-5" />
                       )}
                     </button>
                     <button
                       onClick={() => setDeleteConfirm(policy.id)}
-                      className="text-muted hover:text-error"
+                      className="text-muted hover:text-red-600"
                       title="Delete policy"
                     >
                       <Trash2 className="h-5 w-5" />
@@ -300,7 +300,7 @@ export default function SodPoliciesPage() {
             <form onSubmit={handleCreatePolicy} className="flex flex-col flex-1 overflow-hidden">
               <div className="flex-1 overflow-auto p-6 space-y-4">
                 {submitError && (
-                  <div className="p-3 text-sm text-error bg-error-subtle rounded-xl flex items-start gap-2">
+                  <div className="p-3 text-sm text-red-600 bg-error-subtle rounded-xl flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
                     <div>{submitError}</div>
                   </div>
@@ -417,7 +417,7 @@ export default function SodPoliciesPage() {
           <div className="bg-surface rounded-xl shadow-sm-xl max-w-sm w-full">
             <div className="p-6">
               <div className="flex items-center justify-center w-12 h-12 rounded-full bg-error-subtle mx-auto mb-4">
-                <AlertCircle className="h-6 w-6 text-error" />
+                <AlertCircle className="h-6 w-6 text-red-600" />
               </div>
               <h3 className="text-lg font-medium text-foreground text-center mb-2">
                 Delete Policy
