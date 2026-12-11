@@ -34,10 +34,10 @@ const PER_PAGE = 20;
 const BUILDER_DEBOUNCE_MS = 400;
 
 const ENTITY_BADGE: Record<SearchEntityType, string> = {
-  issue: 'bg-error-subtle text-error',
-  problem: 'bg-warning-subtle text-warning',
-  change: 'bg-info-subtle text-info',
-  knowledge: 'bg-success-subtle text-success',
+  issue: 'bg-red-100 text-red-800',
+  problem: 'bg-yellow-100 text-yellow-800',
+  change: 'bg-blue-100 text-blue-800',
+  knowledge: 'bg-green-100 text-green-800',
 };
 
 function formatDate(value: string): string {
@@ -292,7 +292,7 @@ function SearchPageContent() {
                   type="button"
                   aria-label="Clear recent searches"
                   onClick={() => clearHistory.mutate()}
-                  className="p-1 text-muted hover:text-error"
+                  className="p-1 text-muted hover:text-red-600"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -325,8 +325,8 @@ function SearchPageContent() {
 
           {hasCriteria && error && (
             <div className="bg-error-subtle rounded-xl p-6 text-center" role="alert">
-              <AlertTriangle className="h-8 w-8 text-error mx-auto mb-2" />
-              <p className="text-error">{errorMessage ?? 'Search failed. Please try again.'}</p>
+              <AlertTriangle className="h-8 w-8 text-red-600 mx-auto mb-2" />
+              <p className="text-red-600">{errorMessage ?? 'Search failed. Please try again.'}</p>
             </div>
           )}
 

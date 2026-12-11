@@ -52,9 +52,9 @@ interface UserData {
 }
 
 const typeConfig: Record<string, { icon: typeof Users; bg: string; text: string; label: string }> = {
-  team: { icon: Users, bg: 'bg-primary-subtle', text: 'text-primary', label: 'Team' },
-  department: { icon: Building2, bg: 'bg-info-subtle', text: 'text-info', label: 'Department' },
-  distribution: { icon: Send, bg: 'bg-success-subtle', text: 'text-success', label: 'Distribution' },
+  team: { icon: Users, bg: 'bg-blue-100', text: 'text-blue-800', label: 'Team' },
+  department: { icon: Building2, bg: 'bg-blue-100', text: 'text-blue-800', label: 'Department' },
+  distribution: { icon: Send, bg: 'bg-green-100', text: 'text-green-800', label: 'Distribution' },
 };
 
 export default function GroupsPage() {
@@ -234,7 +234,7 @@ export default function GroupsPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <Users className="h-5 w-5 text-primary" />
@@ -245,7 +245,7 @@ export default function GroupsPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <Users className="h-5 w-5 text-primary" />
@@ -256,7 +256,7 @@ export default function GroupsPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <Building2 className="h-5 w-5 text-info" />
@@ -267,10 +267,10 @@ export default function GroupsPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
-              <Send className="h-5 w-5 text-success" />
+              <Send className="h-5 w-5 text-green-600" />
             </div>
             <div className="ml-4">
               <p className="text-sm text-muted">Distribution</p>
@@ -281,7 +281,7 @@ export default function GroupsPage() {
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-surface rounded-lg shadow p-4">
+      <div className="bg-white rounded-lg shadow p-4">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
@@ -324,7 +324,7 @@ export default function GroupsPage() {
       </div>
 
       {/* Groups Table */}
-      <div className="bg-surface rounded-lg shadow overflow-hidden">
+      <div className="bg-white rounded-lg shadow overflow-hidden">
         <table className="min-w-full divide-y divide-border">
           <thead className="bg-surface-hover">
             <tr>
@@ -353,7 +353,7 @@ export default function GroupsPage() {
               const config = typeConfig[group.type] || typeConfig.team;
               const TypeIcon = config.icon;
               return (
-                <tr key={group.id} className="hover:bg-surface-hover">
+                <tr key={group.id} className="hover:bg-gray-100">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       <div className={`h-10 w-10 rounded-lg ${config.bg} flex items-center justify-center`}>
@@ -422,7 +422,7 @@ export default function GroupsPage() {
                           </button>
                           <button
                             onClick={() => handleDelete(group.id)}
-                            className="w-full text-left px-4 py-2 text-sm text-error hover:bg-error-subtle flex items-center"
+                            className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-error-subtle flex items-center"
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
                             Delete Group
@@ -480,7 +480,7 @@ export default function GroupsPage() {
       {/* Create Group Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
               <h2 className="text-lg font-semibold text-foreground">Create Group</h2>
               <button onClick={() => setShowCreateModal(false)} className="text-muted hover:text-secondary">
@@ -489,7 +489,7 @@ export default function GroupsPage() {
             </div>
             <form onSubmit={handleCreate} className="p-6 space-y-4">
               {formError && (
-                <div className="p-3 text-sm text-error bg-error-subtle rounded-xl">
+                <div className="p-3 text-sm text-red-600 bg-error-subtle rounded-xl">
                   {formError}
                 </div>
               )}
@@ -564,7 +564,7 @@ export default function GroupsPage() {
       {/* Members Modal */}
       {showMembersModal && selectedGroup && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden flex flex-col">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
               <div>
                 <h2 className="text-lg font-semibold text-foreground">{selectedGroup.name}</h2>
@@ -642,7 +642,7 @@ export default function GroupsPage() {
                         <span
                           className={`px-2 py-1 text-xs font-medium rounded-full ${
                             member.role === 'lead'
-                              ? 'bg-info-subtle text-info'
+                              ? 'bg-blue-100 text-blue-800'
                               : 'bg-background text-secondary'
                           }`}
                         >
@@ -650,7 +650,7 @@ export default function GroupsPage() {
                         </span>
                         <button
                           onClick={() => handleRemoveMember(member.user_id)}
-                          className="text-error hover:text-error"
+                          className="text-red-600 hover:text-red-600"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

@@ -11,21 +11,21 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses = {
   primary:
-    'bg-primary text-primary-fg hover:bg-primary-hover shadow-sm',
+    'btn-gloss bg-blue-600 text-white hover:bg-blue-700',
   secondary:
-    'bg-surface text-foreground border border-border-strong hover:bg-surface-hover shadow-sm',
+    'btn-gloss bg-gray-600 text-white hover:bg-gray-700',
   outline:
-    'border border-border-strong bg-transparent text-foreground hover:bg-surface-hover',
+    'border border-gray-300 bg-transparent text-gray-800 hover:bg-gray-100',
   ghost:
-    'bg-transparent text-secondary hover:bg-surface-hover hover:text-foreground',
+    'bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900',
   danger:
-    'bg-error text-white hover:brightness-95 shadow-sm',
+    'btn-gloss bg-red-600 text-white hover:bg-red-700',
 };
 
 const sizeClasses = {
   sm: 'px-3 py-1.5 text-sm gap-1.5',
   md: 'px-4 py-2 text-sm gap-2',
-  lg: 'px-5 py-2.5 text-[15px] gap-2',
+  lg: 'px-6 py-3 text-[15px] gap-2',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -35,11 +35,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || isLoading}
         className={`
-          inline-flex items-center justify-center rounded-lg font-medium
-          transition-all duration-150
-          focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background
+          inline-flex items-center justify-center rounded-full font-semibold
+          transition-all duration-200 ease-spring
+          focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background
           disabled:opacity-50 disabled:pointer-events-none
-          active:scale-[0.98]
+          active:scale-95
           ${variantClasses[variant]}
           ${sizeClasses[size]}
           ${className}

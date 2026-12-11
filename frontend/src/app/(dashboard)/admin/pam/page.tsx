@@ -156,10 +156,10 @@ export default function PAMPage() {
 
       {error && (
         <div className="bg-error-subtle border border-red-200 rounded-xl p-4 flex items-start space-x-3">
-          <AlertCircle className="h-5 w-5 text-error mt-0.5" />
+          <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm font-medium text-error">{error}</p>
-            <button onClick={() => setError(null)} className="text-xs text-error mt-1">
+            <p className="text-sm font-medium text-red-600">{error}</p>
+            <button onClick={() => setError(null)} className="text-xs text-red-600 mt-1">
               Dismiss
             </button>
           </div>
@@ -174,7 +174,7 @@ export default function PAMPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center space-x-2 ${
                 activeTab === tab.id
-                  ? 'border-primary text-primary'
+                  ? 'border-blue-500 text-blue-600'
                   : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
               }`}
             >
@@ -182,7 +182,7 @@ export default function PAMPage() {
               {tab.count !== undefined && (
                 <span
                   className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    activeTab === tab.id ? 'bg-info-subtle text-foreground' : 'bg-background text-foreground'
+                    activeTab === tab.id ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'
                   }`}
                 >
                   {tab.count}
@@ -293,7 +293,7 @@ function GrantsTable({
                 <div className="text-sm font-medium text-foreground">{grant.requester_email || grant.requester_id}</div>
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-info-subtle text-foreground">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                   {grant.privilege_type}
                 </span>
               </td>
@@ -304,7 +304,7 @@ function GrantsTable({
                 {grant.requested_duration_hours} hours
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status === 'pending' ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'}`}>
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'}`}>
                   {grant.status.charAt(0).toUpperCase() + grant.status.slice(1)}
                 </span>
               </td>
@@ -321,14 +321,14 @@ function GrantsTable({
                   <>
                     <button
                       onClick={() => onApprove(grant.id)}
-                      className="text-success hover:text-success inline-flex items-center space-x-1"
+                      className="text-green-600 hover:text-green-600 inline-flex items-center space-x-1"
                     >
                       <Check className="h-4 w-4" />
                       <span>Approve</span>
                     </button>
                     <button
                       onClick={() => onRevoke(grant.id)}
-                      className="text-error hover:text-error inline-flex items-center space-x-1"
+                      className="text-red-600 hover:text-red-600 inline-flex items-center space-x-1"
                     >
                       <X className="h-4 w-4" />
                       <span>Reject</span>
@@ -338,7 +338,7 @@ function GrantsTable({
                 {status === 'active' && (
                   <button
                     onClick={() => onRevoke(grant.id)}
-                    className="text-error hover:text-error inline-flex items-center space-x-1"
+                    className="text-red-600 hover:text-red-600 inline-flex items-center space-x-1"
                   >
                     <X className="h-4 w-4" />
                     <span>Revoke</span>
@@ -381,7 +381,7 @@ function ConfigsTab({ configs, onEdit }: { configs: PrivilegeConfig[]; onEdit: (
           {configs.map((config) => (
             <tr key={config.id} className="hover:bg-background">
               <td className="px-6 py-4 whitespace-nowrap">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-info-subtle text-info">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                   {config.privilege_type}
                 </span>
               </td>
@@ -390,14 +390,14 @@ function ConfigsTab({ configs, onEdit }: { configs: PrivilegeConfig[]; onEdit: (
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 {config.requires_approver ? (
-                  <Check className="h-5 w-5 text-success" />
+                  <Check className="h-5 w-5 text-green-600" />
                 ) : (
                   <X className="h-5 w-5 text-muted" />
                 )}
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 {config.auto_approve ? (
-                  <Check className="h-5 w-5 text-success" />
+                  <Check className="h-5 w-5 text-green-600" />
                 ) : (
                   <X className="h-5 w-5 text-muted" />
                 )}

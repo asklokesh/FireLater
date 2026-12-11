@@ -231,8 +231,8 @@ export default function ReportExecutionPage() {
   if (error || !template) {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
-        <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">{error || 'Report not found'}</h3>
+        <AlertCircle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">{error || 'Report not found'}</h3>
         <Link href="/reports">
           <Button variant="outline">Back to Reports</Button>
         </Link>
@@ -279,7 +279,7 @@ export default function ReportExecutionPage() {
         {/* Left Column - Filters & Settings */}
         <div className="space-y-6">
           {/* Filters */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
               <h2 className="text-lg font-medium text-foreground flex items-center">
                 <Filter className="h-5 w-5 mr-2 text-muted" />
@@ -292,7 +292,7 @@ export default function ReportExecutionPage() {
                   <div key={param.name}>
                     <label className="block text-sm font-medium text-secondary mb-1">
                       {param.label}
-                      {param.required && <span className="text-error ml-1">*</span>}
+                      {param.required && <span className="text-red-500 ml-1">*</span>}
                     </label>
                     {param.type === 'date' && (
                       <input
@@ -346,8 +346,8 @@ export default function ReportExecutionPage() {
                       onClick={() => setOutputFormat(format)}
                       className={`px-4 py-2 rounded-md text-sm font-medium ${
                         outputFormat === format
-                          ? 'bg-primary-subtle text-primary border-2 border-blue-500'
-                          : 'bg-surface-hover text-secondary border-2 border-transparent hover:bg-surface-hover'
+                          ? 'bg-blue-100 text-blue-800 border-2 border-blue-500'
+                          : 'bg-surface-hover text-secondary border-2 border-transparent hover:bg-gray-100'
                       }`}
                     >
                       {format.toUpperCase()}
@@ -360,17 +360,17 @@ export default function ReportExecutionPage() {
 
           {/* Current Execution Status */}
           {currentExecution && (
-            <div className="bg-surface rounded-lg shadow">
+            <div className="bg-white rounded-lg shadow">
               <div className="px-6 py-4 border-b border-border">
                 <h2 className="text-lg font-medium text-foreground">Current Execution</h2>
               </div>
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    currentExecution.status === 'completed' ? 'bg-success-subtle text-success' :
-                    currentExecution.status === 'failed' ? 'bg-error-subtle text-error' :
-                    currentExecution.status === 'running' ? 'bg-primary-subtle text-primary' :
-                    'bg-warning-subtle text-warning'
+                    currentExecution.status === 'completed' ? 'bg-green-100 text-green-800' :
+                    currentExecution.status === 'failed' ? 'bg-red-100 text-red-800' :
+                    currentExecution.status === 'running' ? 'bg-blue-100 text-blue-800' :
+                    'bg-yellow-100 text-yellow-800'
                   }`}>
                     {currentExecution.status === 'running' && (
                       <Loader2 className="h-3 w-3 mr-1 animate-spin" />
@@ -394,7 +394,7 @@ export default function ReportExecutionPage() {
 
                 {currentExecution.status === 'failed' && currentExecution.error && (
                   <div className="p-3 bg-error-subtle border border-red-200 rounded-md">
-                    <p className="text-sm text-error">{currentExecution.error}</p>
+                    <p className="text-sm text-red-600">{currentExecution.error}</p>
                   </div>
                 )}
               </div>
@@ -406,7 +406,7 @@ export default function ReportExecutionPage() {
         <div className="lg:col-span-2 space-y-6">
           {/* Preview */}
           {previewData && (
-            <div className="bg-surface rounded-lg shadow">
+            <div className="bg-white rounded-lg shadow">
               <div className="px-6 py-4 border-b border-border flex items-center justify-between">
                 <h2 className="text-lg font-medium text-foreground">Preview (First 20 rows)</h2>
                 <Button variant="ghost" size="sm" onClick={() => setPreviewData(null)}>
@@ -430,7 +430,7 @@ export default function ReportExecutionPage() {
                     </thead>
                     <tbody className="bg-surface divide-y divide-border">
                       {previewData.slice(0, 20).map((row, idx) => (
-                        <tr key={idx} className="hover:bg-surface-hover">
+                        <tr key={idx} className="hover:bg-gray-100">
                           {Object.values(row).map((value, vIdx) => (
                             <td key={vIdx} className="px-4 py-3 text-sm text-foreground whitespace-nowrap">
                               {typeof value === 'object' ? JSON.stringify(value) : String(value || '-')}
@@ -448,7 +448,7 @@ export default function ReportExecutionPage() {
           )}
 
           {/* Execution History */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border flex items-center justify-between">
               <h2 className="text-lg font-medium text-foreground">Execution History</h2>
               <Button variant="ghost" size="sm" onClick={loadExecutions}>
@@ -458,7 +458,7 @@ export default function ReportExecutionPage() {
             {executions.length > 0 ? (
               <div className="divide-y divide-border">
                 {executions.map((execution) => (
-                  <div key={execution.id} className="p-4 flex items-center justify-between hover:bg-surface-hover">
+                  <div key={execution.id} className="p-4 flex items-center justify-between hover:bg-gray-100">
                     <div className="flex items-center">
                       <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
                         execution.status === 'completed' ? 'bg-success-subtle' :
@@ -466,9 +466,9 @@ export default function ReportExecutionPage() {
                         'bg-warning-subtle'
                       }`}>
                         {execution.status === 'completed' ? (
-                          <FileText className="h-5 w-5 text-success" />
+                          <FileText className="h-5 w-5 text-green-600" />
                         ) : execution.status === 'failed' ? (
-                          <AlertCircle className="h-5 w-5 text-error" />
+                          <AlertCircle className="h-5 w-5 text-red-600" />
                         ) : (
                           <Loader2 className="h-5 w-5 text-warning animate-spin" />
                         )}
@@ -476,9 +476,9 @@ export default function ReportExecutionPage() {
                       <div className="ml-4">
                         <div className="flex items-center space-x-2">
                           <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                            execution.status === 'completed' ? 'bg-success-subtle text-success' :
-                            execution.status === 'failed' ? 'bg-error-subtle text-error' :
-                            'bg-warning-subtle text-warning'
+                            execution.status === 'completed' ? 'bg-green-100 text-green-800' :
+                            execution.status === 'failed' ? 'bg-red-100 text-red-800' :
+                            'bg-yellow-100 text-yellow-800'
                           }`}>
                             {execution.status}
                           </span>

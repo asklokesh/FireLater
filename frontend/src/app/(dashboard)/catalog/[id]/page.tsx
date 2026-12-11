@@ -70,7 +70,7 @@ export default function CatalogItemPage() {
   if (error || !item) {
     return (
       <div className="flex flex-col items-center justify-center h-64">
-        <AlertCircle className="h-12 w-12 text-error mb-4" />
+        <AlertCircle className="h-12 w-12 text-red-600 mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">Service not found</h2>
         <p className="text-muted mb-4">The catalog item you&apos;re looking for doesn&apos;t exist or you don&apos;t have access to it.</p>
         <Button onClick={() => router.push('/catalog')}>Back to Catalog</Button>
@@ -92,7 +92,7 @@ export default function CatalogItemPage() {
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center max-w-md">
           <div className="flex justify-center mb-4">
-            <CheckCircle className="h-16 w-16 text-success" />
+            <CheckCircle className="h-16 w-16 text-green-600" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">Request Submitted!</h2>
           <p className="text-secondary mb-6">
@@ -123,7 +123,7 @@ export default function CatalogItemPage() {
       <div className="flex items-center space-x-4">
         <button
           onClick={() => router.back()}
-          className="p-2 hover:bg-background rounded-md"
+          className="p-2 hover:bg-gray-100 rounded-md"
         >
           <ArrowLeft className="h-5 w-5 text-muted" />
         </button>
@@ -145,18 +145,18 @@ export default function CatalogItemPage() {
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
           {/* Description */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">Description</h2>
             <p className="text-secondary">{item.description}</p>
           </div>
 
           {/* What's Included */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">What&apos;s Included</h2>
             <ul className="space-y-2">
               {item.includes?.map((included: string, index: number) => (
                 <li key={index} className="flex items-start">
-                  <CheckCircle className="h-5 w-5 text-success mr-2 flex-shrink-0 mt-0.5" />
+                  <CheckCircle className="h-5 w-5 text-green-600 mr-2 flex-shrink-0 mt-0.5" />
                   <span className="text-secondary">{included}</span>
                 </li>
               ))}
@@ -164,7 +164,7 @@ export default function CatalogItemPage() {
           </div>
 
           {/* Request Form */}
-          <form onSubmit={handleSubmit} className="bg-surface rounded-lg shadow p-6 space-y-6">
+          <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow p-6 space-y-6">
             <h2 className="text-lg font-semibold text-foreground">Request Details</h2>
 
             {item.options?.map((option: CatalogItemOption) => (
@@ -176,7 +176,7 @@ export default function CatalogItemPage() {
                       className="block text-sm font-medium text-secondary mb-1"
                     >
                       {option.name}
-                      {option.required && <span className="text-error ml-1">*</span>}
+                      {option.required && <span className="text-red-500 ml-1">*</span>}
                     </label>
                     <select
                       id={option.id}
@@ -195,7 +195,7 @@ export default function CatalogItemPage() {
                       ))}
                     </select>
                     {errors[option.id] && (
-                      <p className="mt-1 text-sm text-error">{errors[option.id]}</p>
+                      <p className="mt-1 text-sm text-red-600">{errors[option.id]}</p>
                     )}
                   </div>
                 )}
@@ -207,7 +207,7 @@ export default function CatalogItemPage() {
                       className="block text-sm font-medium text-secondary mb-1"
                     >
                       {option.name}
-                      {option.required && <span className="text-error ml-1">*</span>}
+                      {option.required && <span className="text-red-500 ml-1">*</span>}
                     </label>
                     <textarea
                       id={option.id}
@@ -221,7 +221,7 @@ export default function CatalogItemPage() {
                       required={option.required}
                     />
                     {errors[option.id] && (
-                      <p className="mt-1 text-sm text-error">{errors[option.id]}</p>
+                      <p className="mt-1 text-sm text-red-600">{errors[option.id]}</p>
                     )}
                   </div>
                 )}
@@ -252,7 +252,7 @@ export default function CatalogItemPage() {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Quick Info */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">Quick Info</h2>
             <dl className="space-y-4">
               <div className="flex items-center">
@@ -266,7 +266,7 @@ export default function CatalogItemPage() {
                 {item.approvalRequired ? (
                   <AlertCircle className="h-5 w-5 text-warning mr-3" />
                 ) : (
-                  <CheckCircle className="h-5 w-5 text-success mr-3" />
+                  <CheckCircle className="h-5 w-5 text-green-600 mr-3" />
                 )}
                 <div>
                   <dt className="text-sm text-muted">Approval</dt>
@@ -288,7 +288,7 @@ export default function CatalogItemPage() {
           </div>
 
           {/* Requirements */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">Requirements</h2>
             <ul className="space-y-2">
               {item.requirements?.map((req: string, index: number) => (
@@ -301,7 +301,7 @@ export default function CatalogItemPage() {
           </div>
 
           {/* Related Items */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">Related Services</h2>
             <ul className="space-y-3">
               {item.relatedItems?.map((related: { id: string; name: string; estimatedTime: string }) => (

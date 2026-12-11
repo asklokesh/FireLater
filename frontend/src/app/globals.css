@@ -1,44 +1,106 @@
 @import "tailwindcss";
 
+/*
+ * Design system: layered translucent "glass" over a soft colour field, large
+ * radii, specular highlights and short spring motion.
+ *
+ * Pages use Tailwind's stock colour names (bg-blue-600, text-gray-900, ...), so
+ * the palette is redefined here and every screen follows it.
+ */
+@theme {
+  /* Vivid system blue in place of Tailwind's blue */
+  --color-blue-50: #eef6ff;
+  --color-blue-100: #d9ebff;
+  --color-blue-200: #bcdcff;
+  --color-blue-300: #8cc6ff;
+  --color-blue-400: #4fa6ff;
+  --color-blue-500: #1a85ff;
+  --color-blue-600: #0a6cf5;
+  --color-blue-700: #0757d1;
+  --color-blue-800: #0c47a6;
+  --color-blue-900: #103d83;
+  --color-blue-950: #0c2551;
+
+  /* Cool, slightly indigo neutrals */
+  --color-gray-50: #f6f7fb;
+  --color-gray-100: #eef0f6;
+  --color-gray-200: #e2e5ee;
+  --color-gray-300: #ced3e0;
+  --color-gray-400: #9aa1b5;
+  --color-gray-500: #6b7289;
+  --color-gray-600: #4d546b;
+  --color-gray-700: #383e53;
+  --color-gray-800: #232839;
+  --color-gray-900: #131726;
+  --color-gray-950: #0a0d18;
+
+  /* iOS-style system red and green */
+  --color-red-50: #fff1f2;
+  --color-red-100: #ffe2e5;
+  --color-red-500: #ff3b4e;
+  --color-red-600: #e0293e;
+  --color-red-700: #bd1c30;
+  --color-red-800: #9b1b2c;
+  --color-green-50: #ecfbf1;
+  --color-green-100: #d6f6e1;
+  --color-green-500: #2fbf62;
+  --color-green-600: #168a49;
+  --color-green-700: #11703c;
+  --color-green-800: #115933;
+
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+
+  --ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+
+  --shadow-glow: 0 10px 30px -8px rgb(94 92 230 / 0.55), 0 2px 8px rgb(10 108 245 / 0.25);
+}
+
 :root {
-  /* Brand — warm clay/terracotta (Anthropic-inspired) */
-  --color-primary: #c96442;
-  --color-primary-hover: #b5573a;
+  /* Brand */
+  --color-primary: #0a6cf5;
+  --color-primary-hover: #0759d6;
   --color-primary-fg: #ffffff;
-  --color-primary-subtle: #f7ede9;
+  --color-primary-subtle: #e8f1ff;
+  --gradient-accent: linear-gradient(135deg, #0a84ff 0%, #5e5ce6 55%, #bf5af2 100%);
 
-  /* Surfaces — warm ivory, not pure white */
-  --color-background: #faf9f5;
+  /* Surfaces */
+  --color-background: #eef1f8;
   --color-surface: #ffffff;
-  --color-surface-hover: #f5f4ee;
-  --color-header: rgba(255, 255, 255, 0.92);
+  --color-surface-hover: #eef1f8;
+  --color-header: rgb(255 255 255 / 0.6);
 
-  /* Sidebar — light warm stone */
-  --color-sidebar: #f5f4ee;
-  --color-sidebar-hover: #ecebe3;
-  --color-sidebar-active: #efe7e2;
-  --color-sidebar-active-fg: #c96442;
 
-  /* Borders — warm, low contrast */
-  --color-border: #e8e6dd;
-  --color-border-strong: #d8d5c8;
+  /* Glass */
+  --glass-bg: rgb(255 255 255 / 0.62);
+  --glass-bg-strong: rgb(255 255 255 / 0.82);
+  --glass-border: rgb(255 255 255 / 0.75);
+  --glass-blur: 22px;
+  --glass-saturate: 180%;
+  --glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 2px rgb(19 23 38 / 0.04),
+    0 12px 32px -12px rgb(19 23 38 / 0.16);
 
-  /* Text — warm near-black + stone grays */
-  --color-foreground: #1f1e1d;
-  --color-secondary: #57534e;
-  --color-muted: #8a857c;
+  /* Borders */
+  --color-border: rgb(19 23 38 / 0.08);
+  --color-border-strong: rgb(19 23 38 / 0.14);
+
+  /* Text */
+  --color-foreground: #131726;
+  --color-secondary: #4d546b;
+  --color-muted: #6f768c;
 
   /* Status */
-  --color-error: #c0392b;
-  --color-error-subtle: #fbeae7;
-  --color-warning: #b7791f;
-  --color-warning-subtle: #fbf3e2;
-  --color-success: #3f7d52;
-  --color-success-subtle: #e9f3ec;
-  --color-info: #3a6ea5;
-  --color-info-subtle: #e8f0f8;
-
-  --radius: 0.625rem;
+  --color-error: #e0293e;
+  --color-error-subtle: #ffe9ec;
+  --color-warning: #a96400;
+  --color-warning-subtle: #fff4e0;
+  --color-success: #14804a;
+  --color-success-subtle: #e2f7ec;
+  --color-info: #0a6cf5;
+  --color-info-subtle: #e8f1ff;
 }
 
 @theme inline {
@@ -52,13 +114,10 @@
   --color-primary-fg: var(--color-primary-fg);
   --color-primary-subtle: var(--color-primary-subtle);
 
-  --color-sidebar: var(--color-sidebar);
-  --color-sidebar-hover: var(--color-sidebar-hover);
-  --color-sidebar-active: var(--color-sidebar-active);
-  --color-sidebar-active-fg: var(--color-sidebar-active-fg);
 
   --color-border: var(--color-border);
   --color-border-strong: var(--color-border-strong);
+  --color-glass-border: var(--glass-border);
 
   --color-foreground: var(--color-foreground);
   --color-secondary: var(--color-secondary);
@@ -73,24 +132,133 @@
   --color-info: var(--color-info);
   --color-info-subtle: var(--color-info-subtle);
 
-  --font-sans: var(--font-geist-sans);
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-geist-sans), "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono);
-  --radius-lg: var(--radius);
+}
+
+/* ---------- Glass utilities ---------- */
+
+@utility glass {
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+
+/* For panels that sit over page content and must stay readable */
+@utility glass-strong {
+  background-color: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), 0 30px 70px -20px rgb(19 23 38 / 0.35);
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(var(--glass-saturate));
+}
+
+/* Specular highlight on solid buttons; keeps the button's own colour and hover */
+@utility btn-gloss {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0) 55%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 6px 16px -8px rgb(19 23 38 / 0.45);
+}
+
+/* Dark translucent material for the navigation rail */
+@utility glass-dark {
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 24px 48px -20px rgb(19 23 38 / 0.5);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+
+@utility bg-gradient-accent {
+  background-color: #5e5ce6;
+  background-image: var(--gradient-accent);
 }
 
 body {
-  background: var(--color-background);
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(60rem 40rem at 8% -10%, rgb(10 132 255 / 0.20), transparent 60%),
+    radial-gradient(50rem 36rem at 105% 5%, rgb(191 90 242 / 0.17), transparent 60%),
+    radial-gradient(55rem 40rem at 60% 115%, rgb(48 209 188 / 0.16), transparent 60%);
+  background-attachment: fixed;
   color: var(--color-foreground);
-  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, var(--font-geist-sans), "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* Content fade-in for page transitions */
+/*
+ * Existing screens build cards and controls from stock utilities. These rules
+ * restyle them in place; :where() keeps them at utility specificity so hover:
+ * and state classes still win.
+ */
+@layer utilities {
+  /* Cards: translucent over the colour field (no backdrop blur, so long lists stay fast) */
+  .bg-white:where(.rounded-lg, .rounded-xl, .rounded-2xl, .shadow, .shadow-sm) {
+    background-color: rgb(255 255 255 / 0.78);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--glass-shadow);
+  }
+
+  /* Bars and rails built from solid palette classes stay translucent */
+  .glass.bg-white {
+    background-color: var(--glass-bg);
+  }
+
+  .glass-dark.bg-gray-900 {
+    background-color: rgb(19 23 38 / 0.88);
+  }
+
+  .bg-surface:where(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+    background-color: rgb(255 255 255 / 0.78);
+    box-shadow: var(--glass-shadow);
+  }
+
+  /* Full-page wrappers (sign-in and friends) let the colour field through */
+  .min-h-screen:where(.bg-gray-50, .bg-background) {
+    background-color: transparent;
+  }
+
+  :where(button, a):where(.bg-blue-600, .bg-primary) {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0) 55%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 8px 18px -10px rgb(10 108 245 / 0.8);
+  }
+
+  :where(main) :where(button, a):where(.rounded-md, .rounded-lg):where(.bg-blue-600, .bg-primary, .border) {
+    border-radius: 999px;
+  }
+
+  :where(input:not([type="checkbox"], [type="radio"], .chat-input), select, textarea:not(.chat-input)):where(.border) {
+    border-radius: var(--radius-lg);
+  }
+
+  /* Modal scrims (also covers bg-opacity-*, which Tailwind v4 no longer ships) */
+  .fixed.inset-0:where(.bg-black, .bg-gray-500, .bg-gray-600) {
+    background-color: rgb(19 23 38 / 0.4);
+    backdrop-filter: blur(8px);
+  }
+}
+
+/* ---------- Motion ---------- */
+
 @keyframes fade-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -99,20 +267,48 @@ body {
 }
 
 .animate-in {
-  animation: fade-in 0.2s ease-out;
+  animation: fade-in 0.22s ease-out;
+}
+
+.animate-panel {
+  animation: panel-in 0.28s var(--ease-spring);
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Solid surfaces when blur is unsupported or the user asks for less transparency */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-bg: #ffffff;
+    --glass-bg-strong: #ffffff;
+  }
 }
 
 /* Scrollbar styling */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--color-border-strong);
-  border-radius: 3px;
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-muted);

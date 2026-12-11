@@ -29,22 +29,22 @@ import {
 } from '@/hooks/useApi';
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
-  submitted: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Submitted' },
-  pending_approval: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Pending Approval' },
-  approved: { bg: 'bg-success-subtle', text: 'text-success', label: 'Approved' },
-  rejected: { bg: 'bg-error-subtle', text: 'text-error', label: 'Rejected' },
-  assigned: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Assigned' },
-  in_progress: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'In Progress' },
-  pending: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Pending' },
-  completed: { bg: 'bg-success-subtle', text: 'text-success', label: 'Completed' },
-  cancelled: { bg: 'bg-background', text: 'text-foreground', label: 'Cancelled' },
+  submitted: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Submitted' },
+  pending_approval: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pending Approval' },
+  approved: { bg: 'bg-green-100', text: 'text-green-800', label: 'Approved' },
+  rejected: { bg: 'bg-red-100', text: 'text-red-800', label: 'Rejected' },
+  assigned: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Assigned' },
+  in_progress: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'In Progress' },
+  pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pending' },
+  completed: { bg: 'bg-green-100', text: 'text-green-800', label: 'Completed' },
+  cancelled: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Cancelled' },
 };
 
 const priorityColors: Record<string, { bg: string; text: string; label: string }> = {
-  critical: { bg: 'bg-error-subtle', text: 'text-error', label: 'Critical' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'High' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Medium' },
-  low: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Low' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800', label: 'Critical' },
+  high: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'High' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Medium' },
+  low: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Low' },
 };
 
 export default function RequestsPage() {
@@ -113,9 +113,9 @@ export default function RequestsPage() {
   if (error) {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
-        <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading service requests</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <AlertCircle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading service requests</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -147,7 +147,7 @@ export default function RequestsPage() {
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-surface rounded-lg shadow p-4">
+      <div className="bg-white rounded-lg shadow p-4">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
@@ -219,7 +219,7 @@ export default function RequestsPage() {
       </div>
 
       {/* Requests Table */}
-      <div className="bg-surface rounded-lg shadow overflow-hidden">
+      <div className="bg-white rounded-lg shadow overflow-hidden">
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -261,7 +261,7 @@ export default function RequestsPage() {
                   const statusStyle = statusColors[status] || statusColors.submitted;
 
                   return (
-                    <tr key={request.id} className="hover:bg-surface-hover">
+                    <tr key={request.id} className="hover:bg-gray-100">
                       <td className="px-6 py-4">
                         <div className="flex items-start">
                           <FileText className="h-5 w-5 mr-3 mt-0.5 text-muted" />
@@ -324,7 +324,7 @@ export default function RequestsPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-right">
                         <DropdownMenu
                           trigger={
-                            <button className="text-muted hover:text-secondary p-1 rounded hover:bg-surface-hover">
+                            <button className="text-muted hover:text-secondary p-1 rounded hover:bg-gray-100">
                               <MoreHorizontal className="h-5 w-5" />
                             </button>
                           }

@@ -217,6 +217,19 @@ export function mergeValidators(validators: unknown[], fallback?: ValidateOption
 
 export const validate = createValidator;
 
+/** The schemas a route's preHandlers validate with (for code that describes the API). */
+export function validatorSchemas(preHandler: unknown): ValidateOptions {
+  const hooks = [preHandler].flat();
+  const merged: ValidateOptions = {};
+  for (const hook of hooks) {
+    const meta = typeof hook === 'function'
+      ? (hook as unknown as Record<symbol, { options: ValidateOptions } | undefined>)[VALIDATOR_OPTIONS]
+      : undefined;
+    if (meta) Object.assign(merged, meta.options);
+  }
+  return merged;
+}
+
 function isValidator(hook: unknown): boolean {
   return typeof hook === 'function' && (hook as unknown as Record<symbol, boolean>)[VALIDATOR_MARK] === true;
 }

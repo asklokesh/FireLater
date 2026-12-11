@@ -47,10 +47,10 @@ const metricTypeLabels: Record<SlaMetricType, string> = {
 };
 
 const priorityLabels: Record<SlaPriority, { label: string; color: string }> = {
-  critical: { label: 'Critical', color: 'bg-error-subtle text-error' },
+  critical: { label: 'Critical', color: 'bg-red-100 text-red-800' },
   high: { label: 'High', color: 'bg-orange-100 text-orange-800' },
-  medium: { label: 'Medium', color: 'bg-warning-subtle text-warning' },
-  low: { label: 'Low', color: 'bg-success-subtle text-success' },
+  medium: { label: 'Medium', color: 'bg-yellow-100 text-yellow-800' },
+  low: { label: 'Low', color: 'bg-green-100 text-green-800' },
 };
 
 const pauseStatusOptions = [
@@ -150,7 +150,7 @@ export default function SLAManagementPage() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <FileText className="h-5 w-5 text-primary" />
@@ -161,10 +161,10 @@ export default function SLAManagementPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
-              <CheckCircle className="h-5 w-5 text-success" />
+              <CheckCircle className="h-5 w-5 text-green-600" />
             </div>
             <div className="ml-4">
               <p className="text-sm text-muted">Active Policies</p>
@@ -172,7 +172,7 @@ export default function SLAManagementPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <Target className="h-5 w-5 text-info" />
@@ -183,7 +183,7 @@ export default function SLAManagementPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-orange-100 flex items-center justify-center">
               <BarChart3 className="h-5 w-5 text-orange-600" />
@@ -205,7 +205,7 @@ export default function SLAManagementPage() {
             onClick={() => setActiveTab('policies')}
             className={`py-3 px-1 border-b-2 text-sm font-medium ${
               activeTab === 'policies'
-                ? 'border-blue-500 text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -215,7 +215,7 @@ export default function SLAManagementPage() {
             onClick={() => setActiveTab('stats')}
             className={`py-3 px-1 border-b-2 text-sm font-medium ${
               activeTab === 'stats'
-                ? 'border-blue-500 text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -227,7 +227,7 @@ export default function SLAManagementPage() {
       {activeTab === 'policies' && (
         <>
           {/* Filters */}
-          <div className="bg-surface rounded-lg shadow p-4">
+          <div className="bg-white rounded-lg shadow p-4">
             <div className="flex items-center gap-4">
               <label className="text-sm font-medium text-secondary">Entity Type:</label>
               <select
@@ -246,7 +246,7 @@ export default function SLAManagementPage() {
           {/* Policies List */}
           <div className="space-y-4">
             {policies.length === 0 ? (
-              <div className="bg-surface rounded-lg shadow p-12 text-center">
+              <div className="bg-white rounded-lg shadow p-12 text-center">
                 <Clock className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">No SLA Policies</h3>
                 <p className="text-muted mb-4">Create your first SLA policy to get started</p>
@@ -346,9 +346,9 @@ function PolicyCard({
   onToggleActive: () => void;
 }) {
   return (
-    <div className="bg-surface rounded-lg shadow">
+    <div className="bg-white rounded-lg shadow">
       <div
-        className="p-4 cursor-pointer hover:bg-surface-hover"
+        className="p-4 cursor-pointer hover:bg-gray-100"
         onClick={onToggleExpand}
       >
         <div className="flex items-center justify-between">
@@ -356,13 +356,13 @@ function PolicyCard({
             <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
               policy.is_active ? 'bg-success-subtle' : 'bg-surface-hover'
             }`}>
-              <Clock className={`h-5 w-5 ${policy.is_active ? 'text-success' : 'text-muted'}`} />
+              <Clock className={`h-5 w-5 ${policy.is_active ? 'text-green-600' : 'text-muted'}`} />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-medium text-foreground">{policy.name}</h3>
                 {policy.is_default && (
-                  <span className="px-2 py-0.5 text-xs font-medium bg-primary-subtle text-primary rounded">
+                  <span className="px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 rounded">
                     Default
                   </span>
                 )}
@@ -387,9 +387,9 @@ function PolicyCard({
               }}
             >
               {policy.is_active ? (
-                <XCircle className="h-4 w-4 text-error" />
+                <XCircle className="h-4 w-4 text-red-600" />
               ) : (
-                <CheckCircle className="h-4 w-4 text-success" />
+                <CheckCircle className="h-4 w-4 text-green-600" />
               )}
             </Button>
             <Button
@@ -411,7 +411,7 @@ function PolicyCard({
               }}
               disabled={policy.is_default}
             >
-              <Trash2 className="h-4 w-4 text-error" />
+              <Trash2 className="h-4 w-4 text-red-600" />
             </Button>
             {isExpanded ? (
               <ChevronUp className="h-5 w-5 text-muted" />
@@ -487,7 +487,7 @@ function PolicyCard({
                           size="sm"
                           onClick={() => onDeleteTarget(target.id)}
                         >
-                          <Trash2 className="h-3 w-3 text-error" />
+                          <Trash2 className="h-3 w-3 text-red-600" />
                         </Button>
                       </td>
                     </tr>
@@ -564,7 +564,7 @@ function PolicyModal({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div className="px-6 py-4 border-b border-border">
           <h2 className="text-lg font-semibold text-foreground">
             {policy ? 'Edit SLA Policy' : 'Create SLA Policy'}
@@ -686,7 +686,7 @@ function PolicyModal({
                     placeholder="75, 90"
                   />
                   {!warningPercentages && (
-                    <p role="alert" className="mt-1 text-xs text-error">
+                    <p role="alert" className="mt-1 text-xs text-red-600">
                       Enter whole numbers from 1 to 99, separated by commas
                     </p>
                   )}
@@ -754,7 +754,7 @@ function TargetModal({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="px-6 py-4 border-b border-border">
           <h2 className="text-lg font-semibold text-foreground">Add SLA Target</h2>
         </div>
@@ -888,7 +888,7 @@ function SLAStatisticsPanel({
 
   if (!stats) {
     return (
-      <div className="bg-surface rounded-lg shadow p-12 text-center">
+      <div className="bg-white rounded-lg shadow p-12 text-center">
         <BarChart3 className="h-12 w-12 text-muted mx-auto mb-4" />
         <h3 className="text-lg font-medium text-foreground mb-2">No Statistics Available</h3>
         <p className="text-muted">
@@ -904,7 +904,7 @@ function SLAStatisticsPanel({
     <div className="space-y-6">
       {/* Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-surface rounded-lg shadow p-6">
+        <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted">Total Evaluated</p>
@@ -916,37 +916,37 @@ function SLAStatisticsPanel({
           </div>
         </div>
 
-        <div className="bg-surface rounded-lg shadow p-6">
+        <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted">SLA Met</p>
-              <p className="text-3xl font-bold text-success">{stats.met}</p>
+              <p className="text-3xl font-bold text-green-600">{stats.met}</p>
             </div>
             <div className="h-12 w-12 rounded-full bg-success-subtle flex items-center justify-center">
-              <CheckCircle className="h-6 w-6 text-success" />
+              <CheckCircle className="h-6 w-6 text-green-600" />
             </div>
           </div>
         </div>
 
-        <div className="bg-surface rounded-lg shadow p-6">
+        <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted">SLA Breached</p>
-              <p className="text-3xl font-bold text-error">{stats.breached}</p>
+              <p className="text-3xl font-bold text-red-600">{stats.breached}</p>
             </div>
             <div className="h-12 w-12 rounded-full bg-error-subtle flex items-center justify-center">
-              <AlertTriangle className="h-6 w-6 text-error" />
+              <AlertTriangle className="h-6 w-6 text-red-600" />
             </div>
           </div>
         </div>
 
-        <div className="bg-surface rounded-lg shadow p-6">
+        <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted">Compliance Rate</p>
               <p className={`text-3xl font-bold ${
-                stats.met_percentage >= 90 ? 'text-success' :
-                stats.met_percentage >= 70 ? 'text-warning' : 'text-error'
+                stats.met_percentage >= 90 ? 'text-green-600' :
+                stats.met_percentage >= 70 ? 'text-warning' : 'text-red-600'
               }`}>
                 {stats.met_percentage.toFixed(1)}%
               </p>
@@ -956,8 +956,8 @@ function SLAStatisticsPanel({
               stats.met_percentage >= 70 ? 'bg-warning-subtle' : 'bg-error-subtle'
             }`}>
               <BarChart3 className={`h-6 w-6 ${
-                stats.met_percentage >= 90 ? 'text-success' :
-                stats.met_percentage >= 70 ? 'text-warning' : 'text-error'
+                stats.met_percentage >= 90 ? 'text-green-600' :
+                stats.met_percentage >= 70 ? 'text-warning' : 'text-red-600'
               }`} />
             </div>
           </div>
@@ -965,7 +965,7 @@ function SLAStatisticsPanel({
       </div>
 
       {/* Progress Bar */}
-      <div className="bg-surface rounded-lg shadow p-6">
+      <div className="bg-white rounded-lg shadow p-6">
         <h3 className="text-lg font-medium text-foreground mb-4">SLA Compliance Overview</h3>
         <div className="space-y-4">
           <div>

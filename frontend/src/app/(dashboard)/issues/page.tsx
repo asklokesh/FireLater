@@ -23,19 +23,19 @@ import { DropdownMenu, DropdownMenuItem, DropdownMenuDivider } from '@/component
 import { useIssues, Issue, useChangeIssueStatus, useDeleteIssue } from '@/hooks/useApi';
 
 const statusColors: Record<string, { bg: string; text: string; ring: string }> = {
-  new: { bg: 'bg-info-subtle', text: 'text-info', ring: 'ring-info/20' },
-  assigned: { bg: 'bg-info-subtle', text: 'text-info', ring: 'ring-info/20' },
-  in_progress: { bg: 'bg-warning-subtle', text: 'text-warning', ring: 'ring-warning/20' },
-  pending: { bg: 'bg-warning-subtle', text: 'text-warning', ring: 'ring-warning/20' },
-  resolved: { bg: 'bg-success-subtle', text: 'text-success', ring: 'ring-success/20' },
-  closed: { bg: 'bg-surface-hover', text: 'text-secondary', ring: 'ring-border-strong' },
+  new: { bg: 'bg-blue-100', text: 'text-blue-800', ring: 'ring-info/20' },
+  assigned: { bg: 'bg-blue-100', text: 'text-blue-800', ring: 'ring-info/20' },
+  in_progress: { bg: 'bg-yellow-100', text: 'text-yellow-800', ring: 'ring-warning/20' },
+  pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', ring: 'ring-warning/20' },
+  resolved: { bg: 'bg-green-100', text: 'text-green-800', ring: 'ring-success/20' },
+  closed: { bg: 'bg-gray-100', text: 'text-gray-800', ring: 'ring-border-strong' },
 };
 
 const priorityColors: Record<string, { bg: string; text: string; ring: string; label: string }> = {
-  critical: { bg: 'bg-error-subtle', text: 'text-error', ring: 'ring-error/20', label: 'Critical' },
-  high: { bg: 'bg-error-subtle', text: 'text-error', ring: 'ring-error/20', label: 'High' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning', ring: 'ring-warning/20', label: 'Medium' },
-  low: { bg: 'bg-info-subtle', text: 'text-info', ring: 'ring-info/20', label: 'Low' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800', ring: 'ring-error/20', label: 'Critical' },
+  high: { bg: 'bg-red-100', text: 'text-red-800', ring: 'ring-error/20', label: 'High' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800', ring: 'ring-warning/20', label: 'Medium' },
+  low: { bg: 'bg-blue-100', text: 'text-blue-800', ring: 'ring-info/20', label: 'Low' },
 };
 
 const statusLabels: Record<string, string> = {
@@ -104,9 +104,9 @@ export default function IssuesPage() {
   if (error) {
     return (
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
-        <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading issues</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <AlertCircle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading issues</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -253,11 +253,11 @@ export default function IssuesPage() {
                   const statusStyle = statusColors[status] || statusColors.new;
 
                   return (
-                    <tr key={issue.id} className="border-b border-border last:border-0 hover:bg-surface-hover transition-colors duration-150">
+                    <tr key={issue.id} className="border-b border-border last:border-0 hover:bg-gray-100 transition-colors duration-150">
                       <td className="px-4 py-3">
                         <div className="flex items-start">
                           <AlertCircle className={`h-5 w-5 mr-3 mt-0.5 ${
-                            priority === 'critical' || priority === 'high' ? 'text-error' : 'text-muted'
+                            priority === 'critical' || priority === 'high' ? 'text-red-600' : 'text-muted'
                           }`} />
                           <div>
                             <Link
@@ -312,7 +312,7 @@ export default function IssuesPage() {
                       <td className="px-4 py-3 whitespace-nowrap text-right">
                         <DropdownMenu
                           trigger={
-                            <button className="text-muted hover:text-foreground p-1 rounded hover:bg-surface-hover">
+                            <button className="text-muted hover:text-foreground p-1 rounded hover:bg-gray-100">
                               <MoreHorizontal className="h-5 w-5" />
                             </button>
                           }

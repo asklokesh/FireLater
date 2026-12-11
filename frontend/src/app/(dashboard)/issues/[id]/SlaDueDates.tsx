@@ -53,7 +53,7 @@ export function SlaDueDates({ issue }: { issue: Issue }) {
               {formatDue(due, businessHours ? (sla?.timezone ?? null) : null)}
             </dd>
             {remaining !== undefined && remaining !== null && (
-              <dd className={`text-xs ${remaining < 0 ? 'text-error' : 'text-muted'}`}>
+              <dd className={`text-xs ${remaining < 0 ? 'text-red-600' : 'text-muted'}`}>
                 {formatRemaining(remaining, businessHours)}
                 {sla?.paused && ' (clock paused)'}
               </dd>

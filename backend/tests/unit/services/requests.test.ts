@@ -913,6 +913,23 @@ describe('RequestService', () => {
       ).rejects.toThrow(NotFoundError);
     });
 
+    // Columns as created by migration 003: request_approvals has delegated_at (no updated_at),
+    // request_status_history has reason (no notes).
+    it('writes only columns the tables have, and drops cached requests', async () => {
+      const { cacheService } = await import('../../../src/utils/cache.js');
+      mockQuery.mockResolvedValue({ rows: [{ id: 'req-1', name: 'Jane' }] });
+
+      await requestService.delegateApproval(tenantSlug, 'req-1', 'approval-1', 'user-2', 'reason', 'user-1');
+
+      const statements = mockQuery.mock.calls.map((call) => String(call[0]));
+      const update = statements.find((sql) => sql.includes("status = 'delegated'"))!;
+      const history = statements.find((sql) => sql.includes('request_status_history'))!;
+      expect(update).toContain('delegated_at = NOW()');
+      expect(update).not.toContain('updated_at');
+      expect(history).toMatch(/changed_by, reason\)/);
+      expect(cacheService.invalidateTenant).toHaveBeenCalledWith(tenantSlug, 'requests');
+    });
+
     it('should throw BadRequestError if approval not found or not authorized', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [{ id: 'req-1' }] })

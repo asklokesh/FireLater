@@ -356,8 +356,8 @@ export default function ReportBuilderPage() {
       {/* Error */}
       {error && (
         <div className="bg-error-subtle border border-red-200 rounded-lg p-4 flex items-start">
-          <AlertCircle className="h-5 w-5 text-error mr-3 flex-shrink-0" />
-          <p className="text-sm text-error">{error}</p>
+          <AlertCircle className="h-5 w-5 text-red-600 mr-3 flex-shrink-0" />
+          <p className="text-sm text-red-600">{error}</p>
         </div>
       )}
 
@@ -365,7 +365,7 @@ export default function ReportBuilderPage() {
         {/* Left Panel - Configuration */}
         <div className="lg:col-span-1 space-y-6">
           {/* Report Info */}
-          <div className="bg-surface rounded-lg shadow p-4 space-y-4">
+          <div className="bg-white rounded-lg shadow p-4 space-y-4">
             <h2 className="font-medium text-foreground">Report Details</h2>
             <Input
               label="Report Name"
@@ -387,7 +387,7 @@ export default function ReportBuilderPage() {
           </div>
 
           {/* Data Source */}
-          <div className="bg-surface rounded-lg shadow p-4">
+          <div className="bg-white rounded-lg shadow p-4">
             <h2 className="font-medium text-foreground flex items-center mb-4">
               <Database className="h-4 w-4 mr-2 text-muted" />
               Data Source
@@ -416,7 +416,7 @@ export default function ReportBuilderPage() {
           </div>
 
           {/* Output Format */}
-          <div className="bg-surface rounded-lg shadow p-4">
+          <div className="bg-white rounded-lg shadow p-4">
             <h2 className="font-medium text-foreground flex items-center mb-4">
               <FileText className="h-4 w-4 mr-2 text-muted" />
               Output Format
@@ -434,8 +434,8 @@ export default function ReportBuilderPage() {
                   }}
                   className={`px-3 py-1.5 rounded text-xs font-medium uppercase ${
                     outputFormats.includes(format)
-                      ? 'bg-primary-subtle text-primary'
-                      : 'bg-surface-hover text-secondary hover:bg-surface-hover'
+                      ? 'bg-blue-100 text-blue-800'
+                      : 'bg-surface-hover text-secondary hover:bg-gray-100'
                   }`}
                 >
                   {format}
@@ -448,7 +448,7 @@ export default function ReportBuilderPage() {
         {/* Center Panel - Builder */}
         <div className="lg:col-span-2 space-y-4">
           {/* Columns Section */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <button
               onClick={() => setExpandedSection(expandedSection === 'columns' ? null : 'columns')}
               className="w-full px-4 py-3 flex items-center justify-between text-left"
@@ -477,7 +477,7 @@ export default function ReportBuilderPage() {
                           <button
                             key={field.name}
                             onClick={() => addColumn(field)}
-                            className="w-full px-3 py-2 text-left text-sm hover:bg-surface-hover flex items-center justify-between"
+                            className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 flex items-center justify-between"
                           >
                             <span>{field.label}</span>
                             <Plus className="h-3 w-3 text-muted" />
@@ -500,7 +500,7 @@ export default function ReportBuilderPage() {
                           return (
                             <div
                               key={col.id}
-                              className="px-3 py-2 flex items-center justify-between hover:bg-surface-hover"
+                              className="px-3 py-2 flex items-center justify-between hover:bg-gray-100"
                             >
                               <div className="flex items-center">
                                 <GripVertical className="h-3 w-3 text-muted mr-2" />
@@ -525,7 +525,7 @@ export default function ReportBuilderPage() {
                                 )}
                                 <button
                                   onClick={() => removeColumn(col.id)}
-                                  className="text-error hover:text-error"
+                                  className="text-red-500 hover:text-red-700"
                                 >
                                   <Trash2 className="h-3 w-3" />
                                 </button>
@@ -542,7 +542,7 @@ export default function ReportBuilderPage() {
           </div>
 
           {/* Filters Section */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <button
               onClick={() => setExpandedSection(expandedSection === 'filters' ? null : 'filters')}
               className="w-full px-4 py-3 flex items-center justify-between text-left"
@@ -595,7 +595,7 @@ export default function ReportBuilderPage() {
                     />
                     <button
                       onClick={() => removeFilter(filter.id)}
-                      className="text-error hover:text-error"
+                      className="text-red-500 hover:text-red-700"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -610,7 +610,7 @@ export default function ReportBuilderPage() {
           </div>
 
           {/* Sort Section */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <button
               onClick={() => setExpandedSection(expandedSection === 'sort' ? null : 'sort')}
               className="w-full px-4 py-3 flex items-center justify-between text-left"
@@ -672,7 +672,7 @@ export default function ReportBuilderPage() {
 
         {/* Right Panel - Preview */}
         <div className="lg:col-span-1">
-          <div className="bg-surface rounded-lg shadow sticky top-4">
+          <div className="bg-white rounded-lg shadow sticky top-4">
             <div className="px-4 py-3 border-b border-border">
               <h2 className="font-medium text-foreground">Preview</h2>
             </div>
@@ -703,7 +703,7 @@ export default function ReportBuilderPage() {
                     </thead>
                     <tbody className="divide-y divide-border">
                       {previewData.slice(0, 10).map((row, idx) => (
-                        <tr key={idx} className="hover:bg-surface-hover">
+                        <tr key={idx} className="hover:bg-gray-100">
                           {selectedColumns.map((col) => (
                             <td key={col.id} className="px-2 py-1 text-foreground whitespace-nowrap">
                               {String((row as Record<string, unknown>)[col.field] || '-')}

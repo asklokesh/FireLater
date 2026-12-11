@@ -24,7 +24,7 @@ import issueRoutes from './routes/issues.js';
 import catalogRoutes from './routes/catalog.js';
 import requestRoutes from './routes/requests.js';
 import notificationRoutes from './routes/notifications.js';
-import oncallRoutes from './routes/oncall.js';
+import oncallRoutes, { swapAliasUrl } from './routes/oncall.js';
 import changeRoutes from './routes/changes.js';
 import healthRoutes from './routes/health.js';
 import cloudRoutes from './routes/cloud.js';
@@ -56,6 +56,8 @@ import clientErrorRoutes from './routes/clientErrors.js';
 import { installProcessErrorHandlers } from './lib/processErrors.js';
 import searchRoutes from './routes/search.js';
 import wsRoutes from './routes/ws.js';
+import aiRoutes from './routes/ai.js';
+import { routeCatalogPlugin } from './plugins/routeCatalog.js';
 import { realtimeBridge } from './lib/websocket/realtime-bridge.js';
 import { hub as realtimeHub } from './routes/ws.js';
 import { initializeJobs, shutdownJobs } from './jobs/index.js';
@@ -68,6 +70,7 @@ import { registerAuditHooks } from './middleware/auditHooks.js';
 import { auditService } from './services/audit.js';
 
 const app = Fastify({
+  rewriteUrl: (req) => swapAliasUrl(req.url ?? '/'),
   logger: {
     level: config.logging.level,
     transport: config.isDev
@@ -91,6 +94,7 @@ async function registerPlugins() {
   await app.register(cors, {
     origin: config.isDev ? true : config.cors.origin,
     credentials: true,
+    methods: config.cors.methods,
   });
 
   await app.register(helmet, {
@@ -200,6 +204,8 @@ async function registerPlugins() {
 async function registerRoutes() {
   // Unified request sanitization + validation for every route registered below
   await app.register(validationPlugin);
+  // Records the routes below for the AI assistant (after validation, so it sees their schemas)
+  await app.register(routeCatalogPlugin);
 
   // CSRF token endpoint - must be called before any state-changing operations
   app.get('/csrf-token', async (request, reply) => {
@@ -406,6 +412,13 @@ async function registerRoutes() {
       dashboard: [
         { method: 'GET', path: '/v1/dashboard/stats', description: 'Get dashboard statistics' },
       ],
+      ai: [
+        { method: 'GET', path: '/v1/ai/settings', description: 'Get my AI assistant settings (key masked)' },
+        { method: 'PUT', path: '/v1/ai/settings', description: 'Save provider, model and API key' },
+        { method: 'DELETE', path: '/v1/ai/settings', description: 'Remove my API key' },
+        { method: 'POST', path: '/v1/ai/chat', description: 'Chat with the assistant; it acts with my permissions' },
+        { method: 'POST', path: '/v1/ai/actions', description: 'Run an action the assistant asked me to confirm' },
+      ],
       notifications: [
         { method: 'GET', path: '/v1/notifications', description: 'List notifications' },
         { method: 'PUT', path: '/v1/notifications/:id/read', description: 'Mark notification as read' },
@@ -480,6 +493,7 @@ async function registerRoutes() {
   await app.register(vendorRiskRoutes, { prefix: '/v1/vendor-risk' });
   await app.register(clientErrorRoutes, { prefix: '/v1/client-errors' });
   await app.register(searchRoutes, { prefix: '/v1/search' });
+  await app.register(aiRoutes, { prefix: '/v1/ai' });
 
   // Real-time WebSocket endpoint
   await app.register(websocket, { options: { maxPayload: 64 * 1024 } });

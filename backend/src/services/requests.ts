@@ -739,7 +739,7 @@ export class RequestService {
        SET status = 'delegated',
            delegated_to = $1,
            comments = $2,
-           updated_at = NOW()
+           delegated_at = NOW()
        WHERE id = $3
        RETURNING *`,
       [delegateToUserId, comments, approvalId]
@@ -756,10 +756,12 @@ export class RequestService {
 
     // Log activity
     await pool.query(
-      `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by, notes)
+      `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by, reason)
        VALUES ($1, 'pending_approval', 'pending_approval', $2, $3)`,
       [request.id, userId, `Approval delegated to ${delegateUserResult.rows[0].name}`]
     );
+
+    await cacheService.invalidateTenant(tenantSlug, 'requests');
 
     logger.info({ requestId: request.id, approvalId, delegateTo: delegateToUserId }, 'Approval delegated');
 

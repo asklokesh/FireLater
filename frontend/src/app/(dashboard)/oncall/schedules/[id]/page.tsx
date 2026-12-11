@@ -331,7 +331,7 @@ export default function ScheduleEditorPage() {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-xl p-6 text-center">
         <AlertCircle className="h-12 w-12 bg-error-subtle0 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">{error || 'Schedule not found'}</h3>
+        <h3 className="text-lg font-medium text-red-600 mb-2">{error || 'Schedule not found'}</h3>
         <Link href="/oncall">
           <Button variant="outline">Back to On-Call</Button>
         </Link>
@@ -368,7 +368,7 @@ export default function ScheduleEditorPage() {
                 )}
               </h1>
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                schedule.is_active ? 'bg-success-subtle text-success' : 'bg-background text-foreground'
+                schedule.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
               }`}>
                 {schedule.is_active ? 'Active' : 'Inactive'}
               </span>
@@ -449,7 +449,7 @@ export default function ScheduleEditorPage() {
                       </div>
                       {shift && (
                         <div className={`mt-2 p-2 rounded text-xs ${
-                          shift.is_override ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'
+                          shift.is_override ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'
                         }`}>
                           <div className="font-medium">{shift.user_name}</div>
                           {shift.is_override && (
@@ -598,7 +598,7 @@ export default function ScheduleEditorPage() {
                       </div>
                       <button
                         onClick={() => handleRemoveMember(member.id)}
-                        className="bg-error-subtle0 hover:text-error"
+                        className="bg-error-subtle0 hover:text-red-600"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -627,13 +627,13 @@ export default function ScheduleEditorPage() {
                   return (
                     <div className="flex items-center">
                       <div className="h-12 w-12 rounded-full bg-success-subtle flex items-center justify-center">
-                        <Phone className="h-6 w-6 text-success" />
+                        <Phone className="h-6 w-6 text-green-600" />
                       </div>
                       <div className="ml-4">
                         <div className="font-medium text-foreground">{currentShift.user_name}</div>
                         <div className="text-sm text-muted">{currentShift.user_email}</div>
                         {currentShift.is_override && (
-                          <span className="text-xs bg-warning-subtle text-warning px-2 py-0.5 rounded">
+                          <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded">
                             Override
                           </span>
                         )}

@@ -42,10 +42,10 @@ interface RecertItem {
 }
 
 const statusColors: Record<string, { bg: string; text: string }> = {
-  draft: { bg: 'bg-background', text: 'text-foreground' },
-  active: { bg: 'bg-info-subtle', text: 'text-foreground' },
-  completed: { bg: 'bg-success-subtle', text: 'text-success' },
-  cancelled: { bg: 'bg-error-subtle', text: 'text-error' },
+  draft: { bg: 'bg-gray-100', text: 'text-gray-800' },
+  active: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  completed: { bg: 'bg-green-100', text: 'text-green-800' },
+  cancelled: { bg: 'bg-red-100', text: 'text-red-800' },
 };
 
 type ScopeType = 'all_users' | 'role' | 'group' | 'resource';
@@ -210,10 +210,10 @@ export default function AccessRecertificationPage() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-xl">
+        <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-error-subtle rounded-xl">
           <XCircle className="h-4 w-4" />
           {error}
-          <button onClick={() => setError(null)} className="ml-auto text-error hover:text-error">
+          <button onClick={() => setError(null)} className="ml-auto text-red-600 hover:text-red-600">
             Dismiss
           </button>
         </div>
@@ -293,7 +293,7 @@ export default function AccessRecertificationPage() {
                       <div>
                         <p className="text-xs text-muted uppercase tracking-wider">Progress</p>
                         <div className="mt-1 w-full bg-surface-hover rounded-full h-2">
-                          <div className="bg-primary h-2 rounded-full" style={{ width: `${progressPercent}%` }} />
+                          <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${progressPercent}%` }} />
                         </div>
                       </div>
                       <div className="flex gap-2">
@@ -359,10 +359,10 @@ export default function AccessRecertificationPage() {
                                   <span
                                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                       item.status === 'pending'
-                                        ? 'bg-warning-subtle text-warning'
+                                        ? 'bg-yellow-100 text-yellow-800'
                                         : item.status === 'escalated'
-                                          ? 'bg-error-subtle text-error'
-                                          : 'bg-success-subtle text-success'
+                                          ? 'bg-red-100 text-red-800'
+                                          : 'bg-green-100 text-green-800'
                                     }`}
                                   >
                                     {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
@@ -373,10 +373,10 @@ export default function AccessRecertificationPage() {
                                     <span
                                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                         item.decision === 'approved'
-                                          ? 'bg-success-subtle text-success'
+                                          ? 'bg-green-100 text-green-800'
                                           : item.decision === 'revoked'
-                                            ? 'bg-error-subtle text-error'
-                                            : 'bg-info-subtle text-foreground'
+                                            ? 'bg-red-100 text-red-800'
+                                            : 'bg-blue-100 text-blue-800'
                                       }`}
                                     >
                                       {item.decision.charAt(0).toUpperCase() + item.decision.slice(1)}
@@ -390,14 +390,14 @@ export default function AccessRecertificationPage() {
                                     <>
                                       <button
                                         onClick={() => handleDecideItem(item.id, 'approved')}
-                                        className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-medium bg-success-subtle text-success hover:bg-success-subtle"
+                                        className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-medium bg-green-100 text-green-800 hover:bg-success-subtle"
                                       >
                                         <Check className="h-3 w-3 mr-1" />
                                         Approve
                                       </button>
                                       <button
                                         onClick={() => handleDecideItem(item.id, 'revoked')}
-                                        className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-medium bg-error-subtle text-error hover:bg-error-subtle"
+                                        className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-medium bg-red-100 text-red-800 hover:bg-error-subtle"
                                       >
                                         <X className="h-3 w-3 mr-1" />
                                         Revoke

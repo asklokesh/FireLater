@@ -21,36 +21,36 @@ import { Button } from '@/components/ui/button';
 import { useApplication, useApplicationHealth, useIssues, useChanges } from '@/hooks/useApi';
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
-  active: { bg: 'bg-success-subtle', text: 'text-success', label: 'Active' },
-  inactive: { bg: 'bg-background', text: 'text-secondary', label: 'Inactive' },
-  deprecated: { bg: 'bg-error-subtle', text: 'text-error', label: 'Deprecated' },
-  operational: { bg: 'bg-success-subtle', text: 'text-success', label: 'Operational' },
-  degraded: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Degraded' },
-  partial_outage: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Partial Outage' },
-  major_outage: { bg: 'bg-error-subtle', text: 'text-error', label: 'Major Outage' },
-  maintenance: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Maintenance' },
+  active: { bg: 'bg-green-100', text: 'text-green-800', label: 'Active' },
+  inactive: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Inactive' },
+  deprecated: { bg: 'bg-red-100', text: 'text-red-800', label: 'Deprecated' },
+  operational: { bg: 'bg-green-100', text: 'text-green-800', label: 'Operational' },
+  degraded: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Degraded' },
+  partial_outage: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Partial Outage' },
+  major_outage: { bg: 'bg-red-100', text: 'text-red-800', label: 'Major Outage' },
+  maintenance: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Maintenance' },
 };
 
 const criticalityColors: Record<string, { bg: string; text: string }> = {
-  critical: { bg: 'bg-error-subtle', text: 'text-error' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  low: { bg: 'bg-primary-subtle', text: 'text-primary' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800' },
+  high: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  low: { bg: 'bg-blue-100', text: 'text-blue-800' },
 };
 
 const stateColors: Record<string, { bg: string; text: string }> = {
-  new: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  in_progress: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  pending: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  resolved: { bg: 'bg-success-subtle', text: 'text-success' },
-  scheduled: { bg: 'bg-primary-subtle', text: 'text-primary' },
+  new: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  in_progress: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  pending: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  resolved: { bg: 'bg-green-100', text: 'text-green-800' },
+  scheduled: { bg: 'bg-blue-100', text: 'text-blue-800' },
 };
 
 const getHealthScoreColor = (score: number) => {
-  if (score >= 90) return 'text-success';
+  if (score >= 90) return 'text-green-600';
   if (score >= 70) return 'text-warning';
   if (score >= 50) return 'text-warning';
-  return 'text-error';
+  return 'text-red-600';
 };
 
 export default function ApplicationDetailPage() {
@@ -95,7 +95,7 @@ export default function ApplicationDetailPage() {
   if (error || !app) {
     return (
       <div className="flex flex-col items-center justify-center h-64">
-        <AlertCircle className="h-12 w-12 text-error mb-4" />
+        <AlertCircle className="h-12 w-12 text-red-600 mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">Application not found</h2>
         <p className="text-muted mb-4">The application you&apos;re looking for doesn&apos;t exist or you don&apos;t have access to it.</p>
         <Button onClick={() => router.push('/applications')}>Back to Applications</Button>
@@ -116,7 +116,7 @@ export default function ApplicationDetailPage() {
         <div className="flex items-center space-x-4">
           <button
             onClick={() => router.back()}
-            className="p-2 hover:bg-surface-hover rounded-md"
+            className="p-2 hover:bg-gray-100 rounded-md"
           >
             <ArrowLeft className="h-5 w-5 text-secondary" />
           </button>
@@ -129,7 +129,7 @@ export default function ApplicationDetailPage() {
               {app.criticality && (
                 <span
                   className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    criticalityColors[app.criticality]?.bg || 'bg-background'
+                    criticalityColors[app.criticality]?.bg || 'bg-gray-100'
                   } ${criticalityColors[app.criticality]?.text || 'text-secondary'}`}
                 >
                   {app.criticality.charAt(0).toUpperCase() + app.criticality.slice(1)}
@@ -137,7 +137,7 @@ export default function ApplicationDetailPage() {
               )}
               <span
                 className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                  statusColors[status]?.bg || 'bg-background'
+                  statusColors[status]?.bg || 'bg-gray-100'
                 } ${statusColors[status]?.text || 'text-secondary'}`}
               >
                 {status === 'active' && <CheckCircle className="h-3 w-3 mr-1" />}
@@ -161,7 +161,7 @@ export default function ApplicationDetailPage() {
       </div>
 
       {/* Health Score Banner */}
-      <div className="bg-surface rounded-lg shadow-sm p-6">
+      <div className="bg-white rounded-lg shadow-sm p-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <div>
@@ -173,7 +173,7 @@ export default function ApplicationDetailPage() {
                 {healthTrend !== 0 && (
                   <span
                     className={`ml-2 flex items-center text-sm ${
-                      healthTrend > 0 ? 'text-success' : 'text-error'
+                      healthTrend > 0 ? 'text-green-600' : 'text-red-600'
                     }`}
                   >
                     {healthTrend > 0 ? (
@@ -218,7 +218,7 @@ export default function ApplicationDetailPage() {
               onClick={() => setActiveTab(tab as typeof activeTab)}
               className={`py-4 px-1 border-b-2 font-medium text-sm capitalize ${
                 activeTab === tab
-                  ? 'border-primary text-primary'
+                  ? 'border-blue-500 text-blue-600'
                   : 'border-transparent text-muted hover:text-secondary hover:border-border'
               }`}
             >
@@ -232,13 +232,13 @@ export default function ApplicationDetailPage() {
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-surface rounded-lg shadow-sm p-6">
+            <div className="bg-white rounded-lg shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">Description</h2>
               <p className="text-secondary">{app.description}</p>
             </div>
 
             {app.metadata && (app.metadata as Record<string, string>).url && (
-              <div className="bg-surface rounded-lg shadow-sm p-6">
+              <div className="bg-white rounded-lg shadow-sm p-6">
                 <h2 className="text-lg font-semibold text-foreground mb-4">Quick Links</h2>
                 <div className="space-y-3">
                   <a
@@ -256,7 +256,7 @@ export default function ApplicationDetailPage() {
           </div>
 
           <div className="space-y-6">
-            <div className="bg-surface rounded-lg shadow-sm p-6">
+            <div className="bg-white rounded-lg shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">Details</h2>
               <dl className="space-y-4">
                 {app.owner_user_name && (
@@ -299,7 +299,7 @@ export default function ApplicationDetailPage() {
       )}
 
       {activeTab === 'issues' && (
-        <div className="bg-surface rounded-lg shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-lg font-semibold text-foreground">Related Issues</h2>
             <Link href={`/issues/new?application=${params.id}`}>
@@ -312,7 +312,7 @@ export default function ApplicationDetailPage() {
                 <li key={issue.id}>
                   <Link
                     href={`/issues/${issue.id}`}
-                    className="block hover:bg-surface-hover px-6 py-4"
+                    className="block hover:bg-gray-100 px-6 py-4"
                   >
                     <div className="flex items-center justify-between">
                       <div>
@@ -321,7 +321,7 @@ export default function ApplicationDetailPage() {
                       </div>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          stateColors[issue.state]?.bg || 'bg-background'
+                          stateColors[issue.state]?.bg || 'bg-gray-100'
                         } ${stateColors[issue.state]?.text || 'text-secondary'}`}
                       >
                         {issue.state.replace('_', ' ')}
@@ -340,7 +340,7 @@ export default function ApplicationDetailPage() {
       )}
 
       {activeTab === 'changes' && (
-        <div className="bg-surface rounded-lg shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-lg font-semibold text-foreground">Related Changes</h2>
             <Link href={`/changes/new?application=${params.id}`}>
@@ -353,7 +353,7 @@ export default function ApplicationDetailPage() {
                 <li key={change.id}>
                   <Link
                     href={`/changes/${change.id}`}
-                    className="block hover:bg-surface-hover px-6 py-4"
+                    className="block hover:bg-gray-100 px-6 py-4"
                   >
                     <div className="flex items-center justify-between">
                       <div>
@@ -367,7 +367,7 @@ export default function ApplicationDetailPage() {
                       </div>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          stateColors[change.state]?.bg || 'bg-background'
+                          stateColors[change.state]?.bg || 'bg-gray-100'
                         } ${stateColors[change.state]?.text || 'text-secondary'}`}
                       >
                         {change.state.replace('_', ' ')}
@@ -386,7 +386,7 @@ export default function ApplicationDetailPage() {
       )}
 
       {activeTab === 'health' && (
-        <div className="bg-surface rounded-lg shadow-sm p-6">
+        <div className="bg-white rounded-lg shadow-sm p-6">
           <h2 className="text-lg font-semibold text-foreground mb-4">Health History</h2>
           <div className="space-y-4">
             {healthData?.history && healthData.history.length > 0 ? (

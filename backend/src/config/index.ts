@@ -29,6 +29,10 @@ const envSchema = z.object({
   S3_ACCESS_KEY: z.string().optional(),
   S3_SECRET_KEY: z.string().optional(),
   S3_FORCE_PATH_STYLE: z.string().default('false'),
+  // AI assistant provider endpoints (override to use a gateway or proxy)
+  AI_ANTHROPIC_BASE_URL: z.string().url().default('https://api.anthropic.com'),
+  AI_OPENAI_BASE_URL: z.string().url().default('https://api.openai.com'),
+  AI_OPENROUTER_BASE_URL: z.string().url().default('https://openrouter.ai/api'),
   // CORS configuration
   CORS_ORIGIN: z.string().default('http://localhost:3000'),
 });
@@ -78,11 +82,18 @@ export const config = {
     endpoint: parsed.data.S3_ENDPOINT,
     region: parsed.data.S3_REGION,
     bucket: parsed.data.S3_BUCKET,
-    accessKey: parsed.data.S3_ACCESS_KEY,
-    secretKey: parsed.data.S3_SECRET_KEY,
+    accessKey: parsed.data['S3_ACCESS_KEY'],
+    secretKey: parsed.data['S3_SECRET_KEY'],
     forcePathStyle: parsed.data.S3_FORCE_PATH_STYLE === 'true',
   },
   cors: {
     origin: parsed.data.CORS_ORIGIN,
+    // The plugin's default is GET,HEAD,POST, which makes browsers block every update and delete.
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'] as string[],
+  },
+  ai: {
+    anthropicBaseUrl: parsed.data.AI_ANTHROPIC_BASE_URL.replace(/\/+$/, ''),
+    openaiBaseUrl: parsed.data.AI_OPENAI_BASE_URL.replace(/\/+$/, ''),
+    openrouterBaseUrl: parsed.data.AI_OPENROUTER_BASE_URL.replace(/\/+$/, ''),
   },
 } as const;

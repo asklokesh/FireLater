@@ -124,7 +124,7 @@ function downloadBlob(data: Blob, filename: string) {
 function ErrorBanner({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-lg">
+    <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-error-subtle rounded-lg">
       <AlertCircle className="h-4 w-4 flex-shrink-0" />
       {message}
     </div>
@@ -364,11 +364,11 @@ export default function AuditLogsPage() {
 
   const getActionColor = (action: string) => {
     const a = action.toLowerCase();
-    if (a.includes('create')) return 'bg-success-subtle text-success';
-    if (a.includes('delete') || a.includes('revoked') || a.includes('failed')) return 'bg-error-subtle text-error';
-    if (a.includes('update')) return 'bg-info-subtle text-foreground';
-    if (a.includes('view')) return 'bg-background text-foreground';
-    return 'bg-info-subtle text-info';
+    if (a.includes('create')) return 'bg-green-100 text-green-800';
+    if (a.includes('delete') || a.includes('revoked') || a.includes('failed')) return 'bg-red-100 text-red-800';
+    if (a.includes('update')) return 'bg-blue-100 text-blue-800';
+    if (a.includes('view')) return 'bg-gray-100 text-gray-800';
+    return 'bg-blue-100 text-blue-800';
   };
 
   const resetPage = () => setPage(1);
@@ -398,7 +398,7 @@ export default function AuditLogsPage() {
               }}
               className={`px-1 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === tab.id
-                  ? 'border-primary text-primary'
+                  ? 'border-blue-500 text-blue-600'
                   : 'border-transparent text-secondary hover:text-foreground'
               }`}
             >
@@ -571,7 +571,7 @@ export default function AuditLogsPage() {
                   {logs.map((entry) => (
                     <Fragment key={entry.id}>
                       <tr
-                        className="hover:bg-surface-hover cursor-pointer"
+                        className="hover:bg-gray-100 cursor-pointer"
                         onClick={() => setExpanded(expanded === entry.id ? null : entry.id)}
                       >
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-secondary">
@@ -817,7 +817,7 @@ export default function AuditLogsPage() {
             <Button variant="outline" onClick={runRetention} disabled={isRetentionBusy}>
               Run retention now
             </Button>
-            {retentionMessage && <span className="text-sm text-success">{retentionMessage}</span>}
+            {retentionMessage && <span className="text-sm text-green-600">{retentionMessage}</span>}
           </div>
         </div>
       )}
@@ -899,7 +899,7 @@ export default function AuditLogsPage() {
           {verifyResult && (
             <div
               className={`p-4 rounded-lg flex items-start gap-3 ${
-                verifyResult.valid ? 'bg-success-subtle text-success' : 'bg-error-subtle text-error'
+                verifyResult.valid ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
               }`}
             >
               {verifyResult.valid ? (

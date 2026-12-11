@@ -10,6 +10,8 @@ import {
   cancelRequestSchema,
   completeRequestSchema,
   createRequestSchema,
+  delegateApprovalSchema,
+  type DelegateApprovalInput,
   listRequestsQuerySchema,
   requestApprovalParamSchema,
   requestIdParamSchema,
@@ -233,6 +235,25 @@ export default async function requestRoutes(app: FastifyInstance) {
       userId
     );
     reply.send(serviceRequest);
+  });
+
+  // Hand a pending approval to another user
+  app.post<{ Params: { id: string; approvalId: string } }>('/:id/approvals/:approvalId/delegate', {
+    preHandler: [requirePermission('approvals:approve'), validate({ params: requestApprovalParamSchema, body: delegateApprovalSchema })],
+  }, async (request, reply) => {
+    const { tenantSlug, userId } = request.user;
+    const { id, approvalId } = request.params as RequestApprovalParamInput;
+    const body = request.body as DelegateApprovalInput;
+
+    const approval = await requestService.delegateApproval(
+      tenantSlug,
+      id,
+      approvalId,
+      body.delegateTo,
+      body.comments || '',
+      userId
+    );
+    reply.send(approval);
   });
 
   // Get request comments

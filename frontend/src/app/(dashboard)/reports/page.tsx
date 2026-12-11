@@ -87,11 +87,11 @@ const typeIcons: Record<string, typeof FileText> = {
 };
 
 const typeColors: Record<string, string> = {
-  issues: 'bg-error-subtle text-error',
-  changes: 'bg-warning-subtle text-warning',
-  applications: 'bg-info-subtle text-primary',
-  sla: 'bg-info-subtle text-primary',
-  requests: 'bg-success-subtle text-success',
+  issues: 'bg-red-100 text-red-800',
+  changes: 'bg-yellow-100 text-yellow-800',
+  applications: 'bg-blue-50 text-blue-700',
+  sla: 'bg-blue-50 text-blue-700',
+  requests: 'bg-green-100 text-green-800',
   custom: 'bg-background text-secondary',
 };
 
@@ -182,8 +182,8 @@ export default function ReportsPage() {
   };
 
   const statusColors: Record<string, string> = {
-    completed: 'text-success',
-    failed: 'text-error',
+    completed: 'text-green-600',
+    failed: 'text-red-600',
     running: 'text-primary animate-spin',
     pending: 'text-muted',
   };
@@ -223,7 +223,7 @@ export default function ReportsPage() {
             onClick={() => setActiveTab('templates')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'templates'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -238,7 +238,7 @@ export default function ReportsPage() {
             onClick={() => setActiveTab('history')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'history'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -248,13 +248,13 @@ export default function ReportsPage() {
             onClick={() => setActiveTab('scheduled')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'scheduled'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
             Scheduled Reports
             {schedules.filter((s) => s.is_active).length > 0 && (
-              <span className="ml-2 bg-success-subtle text-success px-2 py-0.5 rounded-full text-xs">
+              <span className="ml-2 bg-green-100 text-green-800 px-2 py-0.5 rounded-full text-xs">
                 {schedules.filter((s) => s.is_active).length} active
               </span>
             )}
@@ -270,7 +270,7 @@ export default function ReportsPage() {
               <Loader2 className="h-8 w-8 animate-spin text-muted" />
             </div>
           ) : filteredTemplates.length === 0 ? (
-            <div className="text-center py-12 bg-surface rounded-lg shadow">
+            <div className="text-center py-12 bg-white rounded-lg shadow">
               <FileText className="mx-auto h-12 w-12 text-muted" />
               <h3 className="mt-2 text-sm font-medium text-foreground">No report templates</h3>
               <p className="mt-1 text-sm text-muted">
@@ -291,7 +291,7 @@ export default function ReportsPage() {
                 const Icon = typeIcons[template.report_type] || FileText;
                 const colorClass = typeColors[template.report_type] || typeColors.custom;
                 return (
-                  <div key={template.id} className="bg-surface rounded-lg shadow p-6 relative group">
+                  <div key={template.id} className="bg-white rounded-lg shadow p-6 relative group">
                     <div className="flex items-start justify-between">
                       <div className={`h-10 w-10 rounded-lg ${colorClass} flex items-center justify-center`}>
                         <Icon className="h-5 w-5" />
@@ -300,7 +300,7 @@ export default function ReportsPage() {
                         <button className="text-muted hover:text-secondary p-1">
                           <MoreHorizontal className="h-5 w-5" />
                         </button>
-                        <div className="absolute right-0 mt-1 w-48 bg-surface rounded-lg shadow-lg border border-border hidden group-hover:block z-10">
+                        <div className="absolute right-0 mt-1 w-48 bg-white rounded-lg shadow-lg border border-border hidden group-hover:block z-10">
                           <Link
                             href={`/reports/${template.id}`}
                             className="block px-4 py-2 text-sm text-secondary hover:bg-background"
@@ -310,7 +310,7 @@ export default function ReportsPage() {
                           </Link>
                           <button
                             onClick={() => setShowDeleteConfirm(template.id)}
-                            className="w-full text-left px-4 py-2 text-sm text-error hover:bg-error-subtle"
+                            className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-error-subtle"
                           >
                             <Trash2 className="h-4 w-4 inline mr-2" />
                             Delete
@@ -356,7 +356,7 @@ export default function ReportsPage() {
 
       {/* History Tab */}
       {activeTab === 'history' && (
-        <div className="bg-surface rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-lg shadow overflow-hidden">
           {executionsLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted" />
@@ -410,7 +410,7 @@ export default function ReportsPage() {
                           {execution.status.charAt(0).toUpperCase() + execution.status.slice(1)}
                         </span>
                         {execution.error_message && (
-                          <p className="text-xs text-error mt-1 truncate max-w-xs">
+                          <p className="text-xs text-red-600 mt-1 truncate max-w-xs">
                             {execution.error_message}
                           </p>
                         )}
@@ -421,7 +421,7 @@ export default function ReportsPage() {
                           : formatDate(execution.created_at)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-background text-foreground uppercase">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 uppercase">
                           {execution.output_format}
                         </span>
                       </td>
@@ -452,7 +452,7 @@ export default function ReportsPage() {
 
       {/* Scheduled Tab */}
       {activeTab === 'scheduled' && (
-        <div className="bg-surface rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-lg shadow overflow-hidden">
           {schedulesLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted" />
@@ -522,8 +522,8 @@ export default function ReportsPage() {
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           schedule.is_active
-                            ? 'bg-success-subtle text-success'
-                            : 'bg-background text-foreground'
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-gray-100 text-gray-800'
                         }`}
                       >
                         {schedule.is_active ? 'Active' : 'Paused'}
@@ -536,7 +536,7 @@ export default function ReportsPage() {
                           className={`p-1.5 rounded ${
                             schedule.is_active
                               ? 'text-warning hover:bg-warning-subtle'
-                              : 'text-success hover:bg-success-subtle'
+                              : 'text-green-600 hover:bg-success-subtle'
                           }`}
                           title={schedule.is_active ? 'Pause' : 'Activate'}
                         >
@@ -554,7 +554,7 @@ export default function ReportsPage() {
                         </Link>
                         <button
                           onClick={() => setShowDeleteConfirm(schedule.id)}
-                          className="p-1.5 text-error/60 hover:text-error hover:bg-error-subtle rounded"
+                          className="p-1.5 text-error/60 hover:text-red-600 hover:bg-error-subtle rounded"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -578,7 +578,7 @@ export default function ReportsPage() {
             <div className="inline-block bg-surface rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:p-6 sm:max-w-lg sm:w-full">
               <div className="sm:flex sm:items-start">
                 <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-error-subtle sm:mx-0 sm:h-10 sm:w-10">
-                  <Trash2 className="h-6 w-6 text-error" />
+                  <Trash2 className="h-6 w-6 text-red-600" />
                 </div>
                 <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
                   <h3 className="text-lg leading-6 font-medium text-foreground">Delete Confirmation</h3>

@@ -50,19 +50,19 @@ import {
 import { SlaDueDates } from './SlaDueDates';
 
 const statusColors: Record<string, { bg: string; text: string }> = {
-  new: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  assigned: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  in_progress: { bg: 'bg-warning-subtle', text: 'text-warning' },
-  pending: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  resolved: { bg: 'bg-success-subtle', text: 'text-success' },
-  closed: { bg: 'bg-surface-hover', text: 'text-foreground' },
+  new: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  assigned: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  in_progress: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
+  pending: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  resolved: { bg: 'bg-green-100', text: 'text-green-800' },
+  closed: { bg: 'bg-gray-100', text: 'text-gray-800' },
 };
 
 const priorityColors: Record<string, { bg: string; text: string; label: string }> = {
-  critical: { bg: 'bg-error-subtle', text: 'text-error', label: 'Critical' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'High' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Medium' },
-  low: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Low' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800', label: 'Critical' },
+  high: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'High' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Medium' },
+  low: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Low' },
 };
 
 const statusLabels: Record<string, string> = {
@@ -293,7 +293,7 @@ export default function IssueDetailPage() {
   if (fetchError || !issue) {
     return (
       <div className="flex flex-col items-center justify-center h-64">
-        <AlertCircle className="h-12 w-12 text-error mb-4" />
+        <AlertCircle className="h-12 w-12 text-red-600 mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">Issue not found</h2>
         <p className="text-muted mb-4">The issue you&apos;re looking for doesn&apos;t exist or you don&apos;t have access to it.</p>
         <Button onClick={() => router.push('/issues')}>Back to Issues</Button>
@@ -313,7 +313,7 @@ export default function IssueDetailPage() {
         <div className="flex items-center space-x-4">
           <button
             onClick={() => router.back()}
-            className="p-2 hover:bg-surface-hover rounded-md"
+            className="p-2 hover:bg-gray-100 rounded-md"
           >
             <ArrowLeft className="h-5 w-5 text-muted" />
           </button>
@@ -332,7 +332,7 @@ export default function IssueDetailPage() {
               </span>
               {issue.sla?.paused && (
                 <span
-                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-warning-subtle text-warning"
+                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800"
                   title="The SLA clock is stopped while the issue is in this status"
                 >
                   Paused
@@ -370,7 +370,7 @@ export default function IssueDetailPage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-md">
+        <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-error-subtle rounded-md">
           <AlertCircle className="h-4 w-4" />
           {error}
         </div>
@@ -535,7 +535,7 @@ export default function IssueDetailPage() {
                       </div>
                       <p className="text-sm text-secondary mt-1 whitespace-pre-wrap">{comment.content}</p>
                       {comment.is_internal && (
-                        <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-warning-subtle text-warning">
+                        <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
                           Internal Note
                         </span>
                       )}
@@ -727,7 +727,7 @@ export default function IssueDetailPage() {
                 {issue.sla_breached && (
                   <div>
                     <dt className="text-sm font-medium text-muted">SLA Status</dt>
-                    <dd className="mt-1 text-sm text-error font-medium">Breached</dd>
+                    <dd className="mt-1 text-sm text-red-600 font-medium">Breached</dd>
                   </div>
                 )}
               </dl>
@@ -757,7 +757,7 @@ export default function IssueDetailPage() {
                 {issue.sla_breached_at && (
                   <div>
                     <dt className="text-sm font-medium text-muted">SLA Breached At</dt>
-                    <dd className="mt-1 text-sm text-error font-medium">
+                    <dd className="mt-1 text-sm text-red-600 font-medium">
                       {formatDate(issue.sla_breached_at)}
                     </dd>
                   </div>
@@ -798,7 +798,7 @@ export default function IssueDetailPage() {
                 <div className="space-y-3">
                   <Link
                     href={`/problems/${linkedProblem.id}`}
-                    className="block p-3 border border-border rounded-lg hover:bg-surface-hover"
+                    className="block p-3 border border-border rounded-lg hover:bg-gray-100"
                   >
                     <div className="flex items-start space-x-3">
                       <AlertTriangle className="h-5 w-5 text-warning mt-0.5" />
@@ -809,14 +809,14 @@ export default function IssueDetailPage() {
                         <p className="text-sm text-foreground truncate">{linkedProblem.title}</p>
                         <div className="flex items-center space-x-2 mt-1">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                            linkedProblem.status === 'known_error' ? 'bg-primary-subtle text-primary' :
-                            linkedProblem.status === 'resolved' ? 'bg-success-subtle text-success' :
-                            'bg-warning-subtle text-warning'
+                            linkedProblem.status === 'known_error' ? 'bg-blue-100 text-blue-800' :
+                            linkedProblem.status === 'resolved' ? 'bg-green-100 text-green-800' :
+                            'bg-yellow-100 text-yellow-800'
                           }`}>
                             {linkedProblem.status.replace(/_/g, ' ')}
                           </span>
                           {linkedProblem.is_known_error && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-subtle text-primary">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                               Known Error
                             </span>
                           )}
@@ -838,7 +838,7 @@ export default function IssueDetailPage() {
                       variant="ghost"
                       onClick={handleUnlinkFromProblem}
                       disabled={unlinkFromProblem.isPending}
-                      className="text-error hover:text-error hover:bg-error-subtle"
+                      className="text-red-600 hover:text-red-600 hover:bg-error-subtle"
                     >
                       <Unlink className="h-4 w-4 mr-1" />
                       Unlink
@@ -873,7 +873,7 @@ export default function IssueDetailPage() {
                     <Link
                       key={article.id}
                       href={`/knowledge-base/${article.id}`}
-                      className="block p-3 border border-border rounded-lg hover:bg-surface-hover"
+                      className="block p-3 border border-border rounded-lg hover:bg-gray-100"
                     >
                       <div className="flex items-start space-x-3">
                         <BookOpen className="h-5 w-5 text-primary mt-0.5" />
@@ -886,9 +886,9 @@ export default function IssueDetailPage() {
                           )}
                           <div className="flex items-center space-x-2 mt-1">
                             <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                              article.type === 'troubleshooting' ? 'bg-warning-subtle text-warning' :
-                              article.type === 'how_to' ? 'bg-success-subtle text-success' :
-                              article.type === 'known_error' ? 'bg-primary-subtle text-primary' :
+                              article.type === 'troubleshooting' ? 'bg-yellow-100 text-yellow-800' :
+                              article.type === 'how_to' ? 'bg-green-100 text-green-800' :
+                              article.type === 'known_error' ? 'bg-blue-100 text-blue-800' :
                               'bg-surface-hover text-foreground'
                             }`}>
                               {article.type.replace(/_/g, ' ')}
@@ -931,7 +931,7 @@ export default function IssueDetailPage() {
                     key={user.id}
                     onClick={() => handleAssign(user.id)}
                     disabled={assignIssue.isPending}
-                    className="w-full flex items-center p-3 rounded-lg hover:bg-surface-hover border border-border text-left"
+                    className="w-full flex items-center p-3 rounded-lg hover:bg-gray-100 border border-border text-left"
                   >
                     <div className="h-8 w-8 rounded-full bg-primary-subtle0 flex items-center justify-center text-white text-sm font-medium">
                       {user.name.charAt(0)}

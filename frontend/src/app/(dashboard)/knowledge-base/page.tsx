@@ -24,10 +24,10 @@ import { Button } from '@/components/ui/button';
 import { useKBArticles, useKBCategories, KBArticle, KBCategory } from '@/hooks/useApi';
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
-  draft: { bg: 'bg-surface-hover', text: 'text-foreground', label: 'Draft' },
-  review: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'In Review' },
-  published: { bg: 'bg-success-subtle', text: 'text-success', label: 'Published' },
-  archived: { bg: 'bg-error-subtle', text: 'text-error', label: 'Archived' },
+  draft: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Draft' },
+  review: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'In Review' },
+  published: { bg: 'bg-green-100', text: 'text-green-800', label: 'Published' },
+  archived: { bg: 'bg-red-100', text: 'text-red-800', label: 'Archived' },
 };
 
 const typeIcons: Record<string, typeof BookOpen> = {
@@ -49,9 +49,9 @@ const typeLabels: Record<string, string> = {
 };
 
 const visibilityColors: Record<string, { bg: string; text: string }> = {
-  public: { bg: 'bg-success-subtle', text: 'text-success' },
-  internal: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  restricted: { bg: 'bg-warning-subtle', text: 'text-warning' },
+  public: { bg: 'bg-green-100', text: 'text-green-800' },
+  internal: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  restricted: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
 };
 
 export default function KnowledgeBasePage() {
@@ -89,9 +89,9 @@ export default function KnowledgeBasePage() {
   if (error) {
     return (
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
-        <AlertTriangle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading knowledge base</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <AlertTriangle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading knowledge base</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -127,7 +127,7 @@ export default function KnowledgeBasePage() {
         </div>
         <div className="bg-surface rounded-xl shadow-sm p-4">
           <div className="flex items-center">
-            <Eye className="h-8 w-8 text-success mr-3" />
+            <Eye className="h-8 w-8 text-green-600 mr-3" />
             <div>
               <p className="text-sm text-muted">Published</p>
               <p className="text-2xl font-bold text-foreground">{articles.filter((a: KBArticle) => a.status === 'published').length}</p>
@@ -284,7 +284,7 @@ export default function KnowledgeBasePage() {
                   const TypeIcon = typeIcons[articleType] || BookOpen;
 
                   return (
-                    <tr key={article.id} className="hover:bg-surface-hover">
+                    <tr key={article.id} className="hover:bg-gray-100">
                       <td className="px-6 py-4">
                         <div className="flex items-start">
                           <TypeIcon className="h-5 w-5 mr-3 mt-0.5 text-muted" />

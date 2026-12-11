@@ -96,7 +96,7 @@ export default function EmailIntegrationPage() {
                 flex items-center py-4 px-1 border-b-2 font-medium text-sm
                 ${
                   activeTab === tab.id
-                    ? 'border-primary text-primary'
+                    ? 'border-blue-500 text-blue-600'
                     : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                 }
               `}
@@ -170,9 +170,9 @@ function ConfigurationsTab({
   };
 
   const providerColors: Record<EmailProvider, string> = {
-    sendgrid: 'bg-primary-subtle text-primary',
-    mailgun: 'bg-warning-subtle text-warning',
-    postmark: 'bg-warning-subtle text-warning',
+    sendgrid: 'bg-blue-100 text-blue-800',
+    mailgun: 'bg-yellow-100 text-yellow-800',
+    postmark: 'bg-yellow-100 text-yellow-800',
     smtp: 'bg-background text-secondary',
   };
 
@@ -211,7 +211,7 @@ function ConfigurationsTab({
                   >
                     <Mail
                       className={`h-5 w-5 ${
-                        config.is_active ? 'text-success' : 'text-muted'
+                        config.is_active ? 'text-green-600' : 'text-muted'
                       }`}
                     />
                   </div>
@@ -231,7 +231,7 @@ function ConfigurationsTab({
                   <span
                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                       config.is_active
-                        ? 'bg-success-subtle text-success'
+                        ? 'bg-green-100 text-green-800'
                         : 'bg-background text-secondary'
                     }`}
                   >
@@ -245,13 +245,13 @@ function ConfigurationsTab({
                   <span>Priority: {config.default_priority}</span>
                   {config.auto_reply_enabled && (
                     <span className="flex items-center">
-                      <Check className="h-4 w-4 text-success mr-1" />
+                      <Check className="h-4 w-4 text-green-600 mr-1" />
                       Auto-reply
                     </span>
                   )}
                   {config.spam_filter_enabled && (
                     <span className="flex items-center">
-                      <Check className="h-4 w-4 text-success mr-1" />
+                      <Check className="h-4 w-4 text-green-600 mr-1" />
                       Spam filter
                     </span>
                   )}
@@ -261,8 +261,8 @@ function ConfigurationsTab({
                     onClick={() => handleToggleActive(config)}
                     className={`p-2 rounded-xl ${
                       config.is_active
-                        ? 'text-success hover:bg-success-subtle'
-                        : 'text-muted hover:bg-surface-hover'
+                        ? 'text-green-600 hover:bg-success-subtle'
+                        : 'text-muted hover:bg-gray-100'
                     }`}
                     title={config.is_active ? 'Deactivate' : 'Activate'}
                   >
@@ -274,14 +274,14 @@ function ConfigurationsTab({
                   </button>
                   <button
                     onClick={() => onEdit(config)}
-                    className="p-2 text-muted hover:text-secondary hover:bg-surface-hover rounded-xl"
+                    className="p-2 text-muted hover:text-secondary hover:bg-gray-100 rounded-xl"
                     title="Edit"
                   >
                     <Settings2 className="h-5 w-5" />
                   </button>
                   <button
                     onClick={() => handleDelete(config)}
-                    className="p-2 text-error hover:text-error hover:bg-error-subtle rounded-xl"
+                    className="p-2 text-red-600 hover:text-red-600 hover:bg-error-subtle rounded-xl"
                     title="Delete"
                   >
                     <Trash2 className="h-5 w-5" />
@@ -311,12 +311,12 @@ function LogsTab({
   onFilterChange: (filters: { configId: string; action: string; success: string }) => void;
 }) {
   const actionColors: Record<string, string> = {
-    created_issue: 'bg-success-subtle text-success',
-    added_comment: 'bg-primary-subtle text-primary',
-    rejected_spam: 'bg-warning-subtle text-warning',
+    created_issue: 'bg-green-100 text-green-800',
+    added_comment: 'bg-blue-100 text-blue-800',
+    rejected_spam: 'bg-yellow-100 text-yellow-800',
     rejected_config_disabled: 'bg-background text-secondary',
-    rejected_no_config: 'bg-warning-subtle text-warning',
-    error: 'bg-error-subtle text-error',
+    rejected_no_config: 'bg-yellow-100 text-yellow-800',
+    error: 'bg-red-100 text-red-800',
   };
 
   const actionLabels: Record<string, string> = {
@@ -417,7 +417,7 @@ function LogsTab({
             </thead>
             <tbody className="bg-surface divide-y divide-border">
               {logs.map((log) => (
-                <tr key={log.id} className="hover:bg-surface-hover">
+                <tr key={log.id} className="hover:bg-gray-100">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-foreground">
                       {log.from_name || log.from_email}
@@ -445,18 +445,18 @@ function LogsTab({
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {log.success ? (
-                      <span className="inline-flex items-center text-success">
+                      <span className="inline-flex items-center text-green-600">
                         <Check className="h-4 w-4 mr-1" />
                         Success
                       </span>
                     ) : (
-                      <span className="inline-flex items-center text-error">
+                      <span className="inline-flex items-center text-red-600">
                         <AlertCircle className="h-4 w-4 mr-1" />
                         Failed
                       </span>
                     )}
                     {log.error_message && (
-                      <div className="text-xs text-error mt-1 truncate max-w-xs">
+                      <div className="text-xs text-red-600 mt-1 truncate max-w-xs">
                         {log.error_message}
                       </div>
                     )}
@@ -511,7 +511,7 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
             <div className="border rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
                 <h4 className="font-medium text-foreground">SendGrid Inbound Parse</h4>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-subtle text-primary">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                   Recommended
                 </span>
               </div>
@@ -524,7 +524,7 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
                   className="p-2 text-muted hover:text-secondary hover:bg-background rounded"
                 >
                   {copiedUrl === 'sendgrid' ? (
-                    <Check className="h-5 w-5 text-success" />
+                    <Check className="h-5 w-5 text-green-600" />
                   ) : (
                     <Copy className="h-5 w-5" />
                   )}
@@ -545,7 +545,7 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
                   className="p-2 text-muted hover:text-secondary hover:bg-background rounded"
                 >
                   {copiedUrl === 'mailgun' ? (
-                    <Check className="h-5 w-5 text-success" />
+                    <Check className="h-5 w-5 text-green-600" />
                   ) : (
                     <Copy className="h-5 w-5" />
                   )}
@@ -566,7 +566,7 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
                   className="p-2 text-muted hover:text-secondary hover:bg-background rounded"
                 >
                   {copiedUrl === 'generic' ? (
-                    <Check className="h-5 w-5 text-success" />
+                    <Check className="h-5 w-5 text-green-600" />
                   ) : (
                     <Copy className="h-5 w-5" />
                   )}
@@ -720,7 +720,7 @@ function ConfigModal({
                     py-2 px-1 border-b-2 font-medium text-sm
                     ${
                       activeSettingsTab === tab.id
-                        ? 'border-primary text-primary'
+                        ? 'border-blue-500 text-blue-600'
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }
                   `}
@@ -948,7 +948,7 @@ function ConfigModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 border border-border-strong rounded-xl shadow-sm text-sm font-medium text-secondary bg-surface hover:bg-surface-hover"
+                className="px-4 py-2 border border-border-strong rounded-xl shadow-sm text-sm font-medium text-secondary bg-surface hover:bg-gray-100"
               >
                 Cancel
               </button>

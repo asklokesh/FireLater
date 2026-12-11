@@ -20,22 +20,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={id}
           className={`
-            w-full px-3 py-2 rounded-lg bg-surface text-foreground text-sm
+            w-full px-3.5 py-2.5 rounded-xl bg-surface/80 text-foreground text-sm
             border shadow-sm
             placeholder:text-muted
-            transition-colors duration-150
-            focus:outline-none focus:ring-2
-            disabled:bg-surface-hover disabled:cursor-not-allowed disabled:text-muted
+            transition-all duration-200
+            focus:bg-surface focus:outline-none focus:ring-4
+            disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-500
             ${
               error
-                ? 'border-error focus:border-error focus:ring-error/20'
-                : 'border-border-strong focus:border-primary focus:ring-primary/20'
+                ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+                : 'border-gray-300 focus:border-blue-500 focus:ring-blue-500/20'
             }
             ${className}
           `}
           {...props}
         />
-        {error && <p className="mt-1.5 text-sm text-error">{error}</p>}
+        {error && <p className="mt-1.5 text-sm text-red-600">{error}</p>}
       </div>
     );
   }

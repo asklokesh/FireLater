@@ -96,7 +96,7 @@ export default function NewProblemPage() {
       <div className="flex items-center space-x-4">
         <button
           onClick={() => router.back()}
-          className="p-2 hover:bg-background rounded-md"
+          className="p-2 hover:bg-gray-100 rounded-md"
         >
           <ArrowLeft className="h-5 w-5 text-muted" />
         </button>
@@ -111,7 +111,7 @@ export default function NewProblemPage() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-md">
+          <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-error-subtle rounded-md">
             <AlertTriangle className="h-4 w-4" />
             {error}
           </div>
@@ -136,7 +136,7 @@ export default function NewProblemPage() {
               htmlFor="description"
               className="block text-sm font-medium text-secondary mb-1"
             >
-              Description <span className="text-error">*</span>
+              Description <span className="text-red-600">*</span>
             </label>
             <textarea
               id="description"
@@ -150,7 +150,7 @@ export default function NewProblemPage() {
               required
             />
             {errors.description && (
-              <p className="mt-1 text-sm text-error">{errors.description}</p>
+              <p className="mt-1 text-sm text-red-600">{errors.description}</p>
             )}
           </div>
 

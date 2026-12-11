@@ -23,18 +23,18 @@ import { useQueryClient } from '@tanstack/react-query';
 const AUTO_REFRESH_INTERVAL = 30000;
 
 const statusColors: Record<string, string> = {
-  open: 'bg-error-subtle text-error ring-error/20',
-  in_progress: 'bg-info-subtle text-info ring-info/20',
-  pending: 'bg-warning-subtle text-warning ring-warning/20',
-  resolved: 'bg-success-subtle text-success ring-success/20',
-  scheduled: 'bg-info-subtle text-info ring-info/20',
-  implementing: 'bg-warning-subtle text-warning ring-warning/20',
+  open: 'bg-red-100 text-red-800 ring-error/20',
+  in_progress: 'bg-blue-100 text-blue-800 ring-info/20',
+  pending: 'bg-yellow-100 text-yellow-800 ring-warning/20',
+  resolved: 'bg-green-100 text-green-800 ring-success/20',
+  scheduled: 'bg-blue-100 text-blue-800 ring-info/20',
+  implementing: 'bg-yellow-100 text-yellow-800 ring-warning/20',
 };
 
 const riskColors: Record<string, string> = {
-  low: 'bg-success-subtle text-success ring-success/20',
-  medium: 'bg-warning-subtle text-warning ring-warning/20',
-  high: 'bg-error-subtle text-error ring-error/20',
+  low: 'bg-green-100 text-green-800 ring-success/20',
+  medium: 'bg-yellow-100 text-yellow-800 ring-warning/20',
+  high: 'bg-red-100 text-red-800 ring-error/20',
 };
 
 // Simple line chart component
@@ -75,7 +75,7 @@ function IssueTrendsChart({ data }: { data: { date: string; created: number; res
             Resolved ({totalResolved})
           </span>
         </div>
-        <div className={`flex items-center text-sm ${trend ? 'text-success' : 'text-error'}`}>
+        <div className={`flex items-center text-sm ${trend ? 'text-green-600' : 'text-red-600'}`}>
           {trend ? <ArrowDown className="h-4 w-4 mr-1" /> : <ArrowUp className="h-4 w-4 mr-1" />}
           {trend ? 'Backlog decreasing' : 'Backlog increasing'}
         </div>
@@ -218,9 +218,9 @@ export default function DashboardPage() {
   if (dashboardError) {
     return (
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
-        <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading dashboard</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <AlertCircle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading dashboard</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -265,14 +265,14 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
           <p className="mt-1 text-sm text-secondary">
             Overview of your IT service management metrics
           </p>
         </div>
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-wrap items-center space-x-4">
           {/* Last Updated Indicator */}
           <div className="flex items-center text-sm text-secondary">
             {isAnyFetching && (
@@ -286,8 +286,8 @@ export default function DashboardPage() {
             onClick={() => setAutoRefresh(!autoRefresh)}
             className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
               autoRefresh
-                ? 'bg-success-subtle text-success hover:bg-success/10'
-                : 'bg-surface-hover text-secondary hover:bg-surface-hover'
+                ? 'bg-green-100 text-green-800 hover:bg-success/10'
+                : 'bg-surface-hover text-secondary hover:bg-gray-100'
             }`}
             title={autoRefresh ? 'Auto-refresh enabled (30s)' : 'Auto-refresh disabled'}
           >
@@ -319,8 +319,8 @@ export default function DashboardPage() {
       {/* Stats Grid */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
-          <Link key={stat.name} href={stat.href} className="bg-surface border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center">
+          <Link key={stat.name} href={stat.href} className="bg-white border border-border rounded-xl shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center p-5">
               <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center flex-shrink-0">
                 <stat.icon className="h-5 w-5 text-primary" />
               </div>
@@ -343,7 +343,7 @@ export default function DashboardPage() {
       {/* Issue Trends and Priority Distribution */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Issue Trends Chart */}
-        <div className="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white border border-border rounded-xl shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-border">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-medium text-foreground">Issue Trends (14 days)</h3>
@@ -364,7 +364,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Priority Distribution */}
-        <div className="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white border border-border rounded-xl shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-border">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-medium text-foreground">Open Issues by Priority</h3>
@@ -388,7 +388,7 @@ export default function DashboardPage() {
       {/* Recent Activity and Upcoming Changes */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Recent Activity */}
-        <div className="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white border border-border rounded-xl shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-border">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-medium text-foreground">Recent Activity</h3>
@@ -404,15 +404,15 @@ export default function DashboardPage() {
           ) : recentActivity.length > 0 ? (
             <ul className="divide-y divide-border">
               {recentActivity.slice(0, 5).map((item: { id: string; type: string; reference_id: string; title: string; status: string; created_at: string }) => (
-                <li key={item.id} className="px-5 py-4 hover:bg-surface-hover transition-colors duration-150">
+                <li key={item.id} className="px-5 py-4 hover:bg-gray-100 transition-colors duration-150">
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center space-x-3">
                         <span className="text-sm font-medium text-foreground">{item.reference_id}</span>
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${
-                          item.type === 'issue' ? 'bg-error-subtle text-error ring-error/20' :
-                          item.type === 'change' ? 'bg-warning-subtle text-warning ring-warning/20' :
-                          'bg-info-subtle text-info ring-info/20'
+                          item.type === 'issue' ? 'bg-red-100 text-red-800 ring-error/20' :
+                          item.type === 'change' ? 'bg-yellow-100 text-yellow-800 ring-warning/20' :
+                          'bg-blue-100 text-blue-800 ring-info/20'
                         }`}>
                           {item.type}
                         </span>
@@ -439,7 +439,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Upcoming Changes */}
-        <div className="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white border border-border rounded-xl shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-border">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-medium text-foreground">Upcoming Changes</h3>
@@ -455,7 +455,7 @@ export default function DashboardPage() {
           ) : upcomingChanges.length > 0 ? (
             <ul className="divide-y divide-border">
               {upcomingChanges.slice(0, 5).map((change: { id: string; change_id: string; title: string; risk_level: string; scheduled_start: string; application_name?: string }) => (
-                <li key={change.id} className="px-5 py-4 hover:bg-surface-hover transition-colors duration-150">
+                <li key={change.id} className="px-5 py-4 hover:bg-gray-100 transition-colors duration-150">
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center space-x-3">
@@ -490,35 +490,35 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick Actions */}
-      <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
+      <div className="bg-white border border-border rounded-xl p-5 shadow-sm">
         <h3 className="text-lg font-medium text-foreground mb-4">Quick Actions</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <Link
             href="/issues/new"
-            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-surface-hover transition-colors"
+            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-gray-100 transition-colors"
           >
-            <AlertCircle className="h-8 w-8 text-error mb-2" />
+            <AlertCircle className="h-8 w-8 text-red-600 mb-2" />
             <span className="text-sm font-medium text-foreground">Create Issue</span>
           </Link>
           <Link
             href="/changes/new"
-            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-surface-hover transition-colors"
+            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-gray-100 transition-colors"
           >
             <RefreshCw className="h-8 w-8 text-warning mb-2" />
             <span className="text-sm font-medium text-foreground">New Change</span>
           </Link>
           <Link
             href="/catalog"
-            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-surface-hover transition-colors"
+            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-gray-100 transition-colors"
           >
             <ShoppingCart className="h-8 w-8 text-primary mb-2" />
             <span className="text-sm font-medium text-foreground">Service Request</span>
           </Link>
           <Link
             href="/reports"
-            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-surface-hover transition-colors"
+            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-gray-100 transition-colors"
           >
-            <TrendingUp className="h-8 w-8 text-success mb-2" />
+            <TrendingUp className="h-8 w-8 text-green-600 mb-2" />
             <span className="text-sm font-medium text-foreground">View Reports</span>
           </Link>
         </div>

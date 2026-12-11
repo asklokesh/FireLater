@@ -16,17 +16,17 @@ import { Button } from '@/components/ui/button';
 import { useChanges, Change } from '@/hooks/useApi';
 
 const statusColors: Record<string, { bg: string; text: string; ring: string }> = {
-  draft: { bg: 'bg-surface-hover', text: 'text-secondary', ring: 'ring-border-strong' },
-  submitted: { bg: 'bg-info-subtle', text: 'text-info', ring: 'ring-info/20' },
-  review: { bg: 'bg-warning-subtle', text: 'text-warning', ring: 'ring-warning/20' },
-  approved: { bg: 'bg-success-subtle', text: 'text-success', ring: 'ring-success/20' },
-  rejected: { bg: 'bg-error-subtle', text: 'text-error', ring: 'ring-error/20' },
-  scheduled: { bg: 'bg-info-subtle', text: 'text-info', ring: 'ring-info/20' },
-  implementing: { bg: 'bg-warning-subtle', text: 'text-warning', ring: 'ring-warning/20' },
-  completed: { bg: 'bg-success-subtle', text: 'text-success', ring: 'ring-success/20' },
-  failed: { bg: 'bg-error-subtle', text: 'text-error', ring: 'ring-error/20' },
-  rolled_back: { bg: 'bg-warning-subtle', text: 'text-warning', ring: 'ring-warning/20' },
-  cancelled: { bg: 'bg-surface-hover', text: 'text-secondary', ring: 'ring-border-strong' },
+  draft: { bg: 'bg-gray-100', text: 'text-gray-800', ring: 'ring-border-strong' },
+  submitted: { bg: 'bg-blue-100', text: 'text-blue-800', ring: 'ring-info/20' },
+  review: { bg: 'bg-yellow-100', text: 'text-yellow-800', ring: 'ring-warning/20' },
+  approved: { bg: 'bg-green-100', text: 'text-green-800', ring: 'ring-success/20' },
+  rejected: { bg: 'bg-red-100', text: 'text-red-800', ring: 'ring-error/20' },
+  scheduled: { bg: 'bg-blue-100', text: 'text-blue-800', ring: 'ring-info/20' },
+  implementing: { bg: 'bg-yellow-100', text: 'text-yellow-800', ring: 'ring-warning/20' },
+  completed: { bg: 'bg-green-100', text: 'text-green-800', ring: 'ring-success/20' },
+  failed: { bg: 'bg-red-100', text: 'text-red-800', ring: 'ring-error/20' },
+  rolled_back: { bg: 'bg-yellow-100', text: 'text-yellow-800', ring: 'ring-warning/20' },
+  cancelled: { bg: 'bg-gray-100', text: 'text-gray-800', ring: 'ring-border-strong' },
 };
 
 const statusLabels: Record<string, string> = {
@@ -44,16 +44,16 @@ const statusLabels: Record<string, string> = {
 };
 
 const typeColors: Record<string, { bg: string; text: string; ring: string }> = {
-  standard: { bg: 'bg-info-subtle', text: 'text-info', ring: 'ring-info/20' },
-  normal: { bg: 'bg-surface-hover', text: 'text-secondary', ring: 'ring-border-strong' },
-  emergency: { bg: 'bg-error-subtle', text: 'text-error', ring: 'ring-error/20' },
+  standard: { bg: 'bg-blue-100', text: 'text-blue-800', ring: 'ring-info/20' },
+  normal: { bg: 'bg-gray-100', text: 'text-gray-800', ring: 'ring-border-strong' },
+  emergency: { bg: 'bg-red-100', text: 'text-red-800', ring: 'ring-error/20' },
 };
 
 const riskColors: Record<string, { bg: string; text: string; ring: string }> = {
-  low: { bg: 'bg-success-subtle', text: 'text-success', ring: 'ring-success/20' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning', ring: 'ring-warning/20' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning', ring: 'ring-warning/20' },
-  critical: { bg: 'bg-error-subtle', text: 'text-error', ring: 'ring-error/20' },
+  low: { bg: 'bg-green-100', text: 'text-green-800', ring: 'ring-success/20' },
+  medium: { bg: 'bg-yellow-100', text: 'text-yellow-800', ring: 'ring-warning/20' },
+  high: { bg: 'bg-yellow-100', text: 'text-yellow-800', ring: 'ring-warning/20' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800', ring: 'ring-error/20' },
 };
 
 export default function ChangesPage() {
@@ -110,9 +110,9 @@ export default function ChangesPage() {
   if (error) {
     return (
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
-        <GitBranch className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading changes</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <GitBranch className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading changes</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -262,11 +262,11 @@ export default function ChangesPage() {
                   const statusStyle = statusColors[status] || statusColors.draft;
 
                   return (
-                    <tr key={change.id} className="hover:bg-surface-hover transition-colors duration-150 border-b border-border last:border-0">
+                    <tr key={change.id} className="hover:bg-gray-100 transition-colors duration-150 border-b border-border last:border-0">
                       <td className="px-4 py-3">
                         <div className="flex items-start">
                           <GitBranch className={`h-5 w-5 mr-3 mt-0.5 ${
-                            change.type === 'emergency' ? 'text-error' : 'text-muted'
+                            change.type === 'emergency' ? 'text-red-600' : 'text-muted'
                           }`} />
                           <div>
                             <div className="flex items-center space-x-2">

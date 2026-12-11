@@ -550,4 +550,32 @@ describe('Dashboard SQL Queries', () => {
 
     expect(result).toEqual([]);
   });
+
+  // pg returns COUNT(*) as a string, and the web client adds these values together
+  it('asks for every dashboard count as a number', async () => {
+    const { dashboardService } = await import('../../../src/services/dashboard.js');
+    mockQuery.mockResolvedValue({ rows: [{}] });
+
+    await dashboardService.getOverview('test-tenant');
+    await dashboardService.getIssueTrends('test-tenant');
+    await dashboardService.getIssuesByPriority('test-tenant');
+    await dashboardService.getIssuesByStatus('test-tenant');
+
+    expect(mockQuery).toHaveBeenCalledTimes(8);
+    for (const [sql] of mockQuery.mock.calls) {
+      const counts = String(sql).match(/COUNT\(\*\)/g)!.length;
+      expect(String(sql).match(/::int\b/g)?.length, String(sql)).toBe(counts);
+    }
+  });
+
+  it('counts every unresolved issue as open (there is no "open" status)', async () => {
+    const { dashboardService } = await import('../../../src/services/dashboard.js');
+    mockQuery.mockResolvedValue({ rows: [{}] });
+
+    await dashboardService.getOverview('test-tenant');
+
+    const issues = String(mockQuery.mock.calls[0][0]);
+    expect(issues).toContain("status NOT IN ('resolved', 'closed'))::int as open");
+    expect(issues).not.toContain("status = 'open'");
+  });
 });

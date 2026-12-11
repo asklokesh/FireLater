@@ -103,20 +103,20 @@ interface UserData {
 }
 
 const statusConfig: Record<string, { bg: string; text: string; icon: typeof CheckCircle }> = {
-  submitted: { bg: 'bg-primary-subtle', text: 'text-primary', icon: Clock },
-  pending_approval: { bg: 'bg-warning-subtle', text: 'text-warning', icon: Clock },
-  approved: { bg: 'bg-success-subtle', text: 'text-success', icon: CheckCircle },
-  rejected: { bg: 'bg-error-subtle', text: 'text-error', icon: XCircle },
-  in_progress: { bg: 'bg-primary-subtle', text: 'text-primary', icon: Play },
-  completed: { bg: 'bg-success-subtle', text: 'text-success', icon: CheckCircle },
-  cancelled: { bg: 'bg-background', text: 'text-foreground', icon: Ban },
+  submitted: { bg: 'bg-blue-100', text: 'text-blue-800', icon: Clock },
+  pending_approval: { bg: 'bg-yellow-100', text: 'text-yellow-800', icon: Clock },
+  approved: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircle },
+  rejected: { bg: 'bg-red-100', text: 'text-red-800', icon: XCircle },
+  in_progress: { bg: 'bg-blue-100', text: 'text-blue-800', icon: Play },
+  completed: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircle },
+  cancelled: { bg: 'bg-gray-100', text: 'text-gray-800', icon: Ban },
 };
 
 const priorityConfig: Record<string, { bg: string; text: string }> = {
-  low: { bg: 'bg-background', text: 'text-foreground' },
-  medium: { bg: 'bg-primary-subtle', text: 'text-primary' },
+  low: { bg: 'bg-gray-100', text: 'text-gray-800' },
+  medium: { bg: 'bg-blue-100', text: 'text-blue-800' },
   high: { bg: 'bg-orange-100', text: 'text-orange-800' },
-  critical: { bg: 'bg-error-subtle', text: 'text-error' },
+  critical: { bg: 'bg-red-100', text: 'text-red-800' },
 };
 
 export default function RequestDetailPage() {
@@ -392,8 +392,8 @@ export default function RequestDetailPage() {
   if (error || !request) {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
-        <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">{error || 'Request not found'}</h3>
+        <AlertCircle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">{error || 'Request not found'}</h3>
         <Link href="/catalog">
           <Button variant="outline">Back to Catalog</Button>
         </Link>
@@ -414,12 +414,12 @@ export default function RequestDetailPage() {
     <div className="space-y-6">
       {/* Action Error Alert */}
       {actionError && (
-        <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-md">
+        <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-error-subtle rounded-md">
           <AlertCircle className="h-4 w-4" />
           {actionError}
           <button
             onClick={() => setActionError(null)}
-            className="ml-auto text-error hover:text-error"
+            className="ml-auto text-red-600 hover:text-red-600"
           >
             Dismiss
           </button>
@@ -513,7 +513,7 @@ export default function RequestDetailPage() {
         {/* Left Column - Main Info */}
         <div className="lg:col-span-2 space-y-6">
           {/* Tabs */}
-          <div className="bg-surface rounded-lg shadow">
+          <div className="bg-white rounded-lg shadow">
             <div className="border-b border-border">
               <nav className="flex -mb-px">
                 {[
@@ -527,19 +527,19 @@ export default function RequestDetailPage() {
                     onClick={() => setActiveTab(tab.id as typeof activeTab)}
                     className={`flex items-center px-6 py-4 text-sm font-medium border-b-2 ${
                       activeTab === tab.id
-                        ? 'border-blue-500 text-primary'
+                        ? 'border-blue-500 text-blue-600'
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
                     <tab.icon className="h-4 w-4 mr-2" />
                     {tab.label}
                     {tab.id === 'approvals' && approvals.filter((a) => a.status === 'pending').length > 0 && (
-                      <span className="ml-2 px-2 py-0.5 text-xs bg-warning-subtle text-warning rounded-full">
+                      <span className="ml-2 px-2 py-0.5 text-xs bg-yellow-100 text-yellow-800 rounded-full">
                         {approvals.filter((a) => a.status === 'pending').length}
                       </span>
                     )}
                     {tab.id === 'comments' && comments.length > 0 && (
-                      <span className="ml-2 px-2 py-0.5 text-xs bg-surface-hover text-secondary rounded-full">
+                      <span className="ml-2 px-2 py-0.5 text-xs bg-gray-100 text-gray-700 rounded-full">
                         {comments.length}
                       </span>
                     )}
@@ -594,8 +594,8 @@ export default function RequestDetailPage() {
 
                   {request.cancel_reason && (
                     <div className="bg-error-subtle border border-red-200 rounded-lg p-4">
-                      <h3 className="text-sm font-medium text-error mb-1">Cancellation Reason</h3>
-                      <p className="text-sm text-error">{request.cancel_reason}</p>
+                      <h3 className="text-sm font-medium text-red-600 mb-1">Cancellation Reason</h3>
+                      <p className="text-sm text-red-600">{request.cancel_reason}</p>
                     </div>
                   )}
                 </div>
@@ -617,9 +617,9 @@ export default function RequestDetailPage() {
                             </p>
                           </div>
                           <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            approval.status === 'approved' ? 'bg-success-subtle text-success' :
-                            approval.status === 'rejected' ? 'bg-error-subtle text-error' :
-                            'bg-warning-subtle text-warning'
+                            approval.status === 'approved' ? 'bg-green-100 text-green-800' :
+                            approval.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                            'bg-yellow-100 text-yellow-800'
                           }`}>
                             {approval.status}
                           </span>
@@ -652,7 +652,7 @@ export default function RequestDetailPage() {
                                 disabled={isSubmitting}
                                 variant="outline"
                                 size="sm"
-                                className="text-error border-red-300 hover:bg-error-subtle"
+                                className="text-red-600 border-red-300 hover:bg-error-subtle"
                               >
                                 <XCircle className="h-4 w-4 mr-1" />
                                 Reject
@@ -725,7 +725,7 @@ export default function RequestDetailPage() {
                               </div>
                             </div>
                             {comment.is_internal && (
-                              <span className="text-xs bg-warning-subtle text-warning px-2 py-0.5 rounded">
+                              <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded">
                                 Internal
                               </span>
                             )}
@@ -793,7 +793,7 @@ export default function RequestDetailPage() {
         {/* Right Column - Sidebar */}
         <div className="space-y-6">
           {/* Request Info */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          <div className="bg-white rounded-lg shadow p-6">
             <h3 className="text-lg font-medium text-foreground mb-4">Request Information</h3>
             <dl className="space-y-4">
               <div>
@@ -852,7 +852,7 @@ export default function RequestDetailPage() {
                 <div>
                   <dt className="text-sm text-muted">Completed</dt>
                   <dd className="mt-1 flex items-center">
-                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    <CheckCircle className="h-4 w-4 text-green-600 mr-2" />
                     <span className="text-sm text-foreground">{formatDate(request.completed_at)}</span>
                   </dd>
                 </div>
@@ -861,7 +861,7 @@ export default function RequestDetailPage() {
           </div>
 
           {/* Assignment */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          <div className="bg-white rounded-lg shadow p-6">
             <h3 className="text-lg font-medium text-foreground mb-4">Assignment</h3>
             {request.assigned_to ? (
               <div className="flex items-center">
@@ -898,7 +898,7 @@ export default function RequestDetailPage() {
           </div>
 
           {/* Timeline Summary */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          <div className="bg-white rounded-lg shadow p-6">
             <h3 className="text-lg font-medium text-foreground mb-4">Progress</h3>
             <div className="space-y-3">
               {['submitted', 'pending_approval', 'approved', 'in_progress', 'completed'].map((status, _idx) => {
@@ -927,13 +927,13 @@ export default function RequestDetailPage() {
               {request.status === 'cancelled' && (
                 <div className="flex items-center">
                   <div className="h-3 w-3 rounded-full bg-error" />
-                  <span className="ml-3 text-sm text-error font-medium">Cancelled</span>
+                  <span className="ml-3 text-sm text-red-600 font-medium">Cancelled</span>
                 </div>
               )}
               {request.status === 'rejected' && (
                 <div className="flex items-center">
                   <div className="h-3 w-3 rounded-full bg-error" />
-                  <span className="ml-3 text-sm text-error font-medium">Rejected</span>
+                  <span className="ml-3 text-sm text-red-600 font-medium">Rejected</span>
                 </div>
               )}
             </div>
@@ -944,7 +944,7 @@ export default function RequestDetailPage() {
       {/* Cancel Modal */}
       {showCancelModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">Cancel Request</h2>
             <p className="text-sm text-secondary mb-4">
               Please provide a reason for cancelling this request.

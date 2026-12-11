@@ -42,26 +42,26 @@ class DashboardService {
       // Open issues count
       pool.query(`
         SELECT
-          COUNT(*) as total,
-          COUNT(*) FILTER (WHERE status = 'open') as open,
-          COUNT(*) FILTER (WHERE priority = 'critical' AND status NOT IN ('resolved', 'closed')) as critical_open
+          COUNT(*)::int as total,
+          COUNT(*) FILTER (WHERE status NOT IN ('resolved', 'closed'))::int as open,
+          COUNT(*) FILTER (WHERE priority = 'critical' AND status NOT IN ('resolved', 'closed'))::int as critical_open
         FROM ${schema}.issues
         WHERE created_at >= NOW() - INTERVAL '30 days'
       `),
       // Changes this month
       pool.query(`
         SELECT
-          COUNT(*) as total,
-          COUNT(*) FILTER (WHERE status = 'scheduled') as scheduled,
-          COUNT(*) FILTER (WHERE status = 'implementing') as in_progress
+          COUNT(*)::int as total,
+          COUNT(*) FILTER (WHERE status = 'scheduled')::int as scheduled,
+          COUNT(*) FILTER (WHERE status = 'implementing')::int as in_progress
         FROM ${schema}.change_requests
         WHERE created_at >= NOW() - INTERVAL '30 days'
       `),
       // Pending requests
       pool.query(`
         SELECT
-          COUNT(*) as total,
-          COUNT(*) FILTER (WHERE status IN ('submitted', 'pending_approval', 'in_progress')) as pending
+          COUNT(*)::int as total,
+          COUNT(*) FILTER (WHERE status IN ('submitted', 'pending_approval', 'in_progress'))::int as pending
         FROM ${schema}.service_requests
         WHERE created_at >= NOW() - INTERVAL '30 days'
       `),
@@ -73,13 +73,13 @@ class DashboardService {
           ORDER BY application_id, calculated_at DESC
         )
         SELECT
-          ROUND(AVG(overall_score), 1) as avg_score,
-          COUNT(*) FILTER (WHERE overall_score < 50) as critical
+          ROUND(AVG(overall_score), 1)::float as avg_score,
+          COUNT(*) FILTER (WHERE overall_score < 50)::int as critical
         FROM latest_scores
       `),
       // Application count
       pool.query(`
-        SELECT COUNT(*) as total FROM ${schema}.applications WHERE status = 'active'
+        SELECT COUNT(*)::int as total FROM ${schema}.applications WHERE status = 'active'
       `),
     ]);
 
@@ -111,8 +111,8 @@ class DashboardService {
     const result = await pool.query(`
       SELECT
         DATE(created_at) as date,
-        COUNT(*) as created,
-        COUNT(*) FILTER (WHERE status IN ('resolved', 'closed')) as resolved
+        COUNT(*)::int as created,
+        COUNT(*) FILTER (WHERE status IN ('resolved', 'closed'))::int as resolved
       FROM ${schema}.issues
       WHERE created_at >= NOW() - $1 * INTERVAL '1 day'
       GROUP BY DATE(created_at)
@@ -141,7 +141,7 @@ class DashboardService {
     const result = await pool.query(`
       SELECT
         priority,
-        COUNT(*) as count
+        COUNT(*)::int as count
       FROM ${schema}.issues
       WHERE status NOT IN ('resolved', 'closed')
       GROUP BY priority
@@ -176,7 +176,7 @@ class DashboardService {
     const result = await pool.query(`
       SELECT
         status,
-        COUNT(*) as count
+        COUNT(*)::int as count
       FROM ${schema}.issues
       WHERE created_at >= NOW() - INTERVAL '30 days'
       GROUP BY status

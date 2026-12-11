@@ -53,14 +53,14 @@ const categoryIcons: Record<string, typeof Monitor> = {
 };
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
-  pending: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Pending' },
-  pending_approval: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Pending Approval' },
-  approved: { bg: 'bg-info-subtle', text: 'text-foreground', label: 'Approved' },
-  in_progress: { bg: 'bg-info-subtle', text: 'text-foreground', label: 'In Progress' },
-  fulfilled: { bg: 'bg-success-subtle', text: 'text-success', label: 'Fulfilled' },
-  completed: { bg: 'bg-success-subtle', text: 'text-success', label: 'Completed' },
-  cancelled: { bg: 'bg-error-subtle', text: 'text-error', label: 'Cancelled' },
-  rejected: { bg: 'bg-error-subtle', text: 'text-error', label: 'Rejected' },
+  pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pending' },
+  pending_approval: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pending Approval' },
+  approved: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Approved' },
+  in_progress: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'In Progress' },
+  fulfilled: { bg: 'bg-green-100', text: 'text-green-800', label: 'Fulfilled' },
+  completed: { bg: 'bg-green-100', text: 'text-green-800', label: 'Completed' },
+  cancelled: { bg: 'bg-red-100', text: 'text-red-800', label: 'Cancelled' },
+  rejected: { bg: 'bg-red-100', text: 'text-red-800', label: 'Rejected' },
 };
 
 export default function CatalogPage() {
@@ -106,9 +106,9 @@ export default function CatalogPage() {
   if (catalogError) {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
-        <ShoppingCart className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading catalog</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <ShoppingCart className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading catalog</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -137,7 +137,7 @@ export default function CatalogPage() {
 
       {/* Search Results */}
       {searchQuery && (
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <h3 className="font-medium text-foreground mb-3">Search Results</h3>
           {filteredItems.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -145,7 +145,7 @@ export default function CatalogPage() {
                 <Link
                   key={item.id}
                   href={`/catalog/${item.id}`}
-                  className="p-4 border rounded-lg hover:border-primary hover:bg-surface-hover transition-colors"
+                  className="p-4 border rounded-lg hover:border-primary hover:bg-gray-100 transition-colors"
                 >
                   <h4 className="font-medium text-foreground">{item.name}</h4>
                   <p className="text-sm text-muted mt-1 line-clamp-2">{item.description}</p>
@@ -169,7 +169,7 @@ export default function CatalogPage() {
             onClick={() => setActiveTab('browse')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'browse'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -179,7 +179,7 @@ export default function CatalogPage() {
             onClick={() => setActiveTab('requests')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'requests'
-                ? 'border-primary text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -210,7 +210,7 @@ export default function CatalogPage() {
                     <Link
                       key={item.id}
                       href={`/catalog/${item.id}`}
-                      className="bg-surface rounded-lg shadow hover:shadow-sm transition-shadow p-4"
+                      className="bg-white rounded-lg shadow hover:shadow-sm transition-shadow p-4"
                     >
                       <div className="flex items-start justify-between">
                         <div>
@@ -243,7 +243,7 @@ export default function CatalogPage() {
                       <Link
                         key={category}
                         href={`/catalog?category=${category}`}
-                        className="bg-surface rounded-lg shadow hover:shadow-sm transition-shadow p-6 flex items-start space-x-4"
+                        className="bg-white rounded-lg shadow hover:shadow-sm transition-shadow p-6 flex items-start space-x-4"
                       >
                         <div className="h-12 w-12 rounded-lg bg-info-subtle flex items-center justify-center flex-shrink-0">
                           <Icon className="h-6 w-6 text-primary" />
@@ -263,7 +263,7 @@ export default function CatalogPage() {
 
             {/* Empty state */}
             {catalogItems.length === 0 && !searchQuery && (
-              <div className="bg-surface rounded-lg shadow p-12 text-center">
+              <div className="bg-white rounded-lg shadow p-12 text-center">
                 <ShoppingCart className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">No catalog items</h3>
                 <p className="text-muted">The service catalog is empty</p>
@@ -276,7 +276,7 @@ export default function CatalogPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Link
                   href="/issues/new"
-                  className="flex items-center space-x-3 p-4 bg-surface rounded-lg shadow-sm hover:shadow-sm transition-shadow"
+                  className="flex items-center space-x-3 p-4 bg-white rounded-lg shadow-sm hover:shadow-sm transition-shadow"
                 >
                   <Headphones className="h-8 w-8 text-primary" />
                   <div>
@@ -286,7 +286,7 @@ export default function CatalogPage() {
                 </Link>
                 <Link
                   href="/knowledge"
-                  className="flex items-center space-x-3 p-4 bg-surface rounded-lg shadow-sm hover:shadow-sm transition-shadow"
+                  className="flex items-center space-x-3 p-4 bg-white rounded-lg shadow-sm hover:shadow-sm transition-shadow"
                 >
                   <Star className="h-8 w-8 text-warning" />
                   <div>
@@ -296,9 +296,9 @@ export default function CatalogPage() {
                 </Link>
                 <Link
                   href="/support"
-                  className="flex items-center space-x-3 p-4 bg-surface rounded-lg shadow-sm hover:shadow-sm transition-shadow"
+                  className="flex items-center space-x-3 p-4 bg-white rounded-lg shadow-sm hover:shadow-sm transition-shadow"
                 >
-                  <Users className="h-8 w-8 text-success" />
+                  <Users className="h-8 w-8 text-green-600" />
                   <div>
                     <h3 className="font-medium text-foreground">Contact Support</h3>
                     <p className="text-sm text-muted">Talk to our team</p>
@@ -310,7 +310,7 @@ export default function CatalogPage() {
         )
       ) : (
         /* My Requests Tab */
-        <div className="bg-surface rounded-lg shadow">
+        <div className="bg-white rounded-lg shadow">
           <div className="px-6 py-4 border-b border-border">
             <h2 className="text-lg font-semibold text-foreground">My Service Requests</h2>
           </div>
@@ -338,8 +338,8 @@ export default function CatalogPage() {
                       <div className="flex items-center space-x-3">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            statusColors[request.state]?.bg || 'bg-background'
-                          } ${statusColors[request.state]?.text || 'text-foreground'}`}
+                            statusColors[request.state]?.bg || 'bg-gray-100'
+                          } ${statusColors[request.state]?.text || 'text-gray-800'}`}
                         >
                           {statusColors[request.state]?.label || request.state}
                         </span>

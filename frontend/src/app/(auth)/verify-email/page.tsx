@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { CheckCircle, XCircle, Loader2, Mail } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, Mail, Flame } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { authApi } from '@/lib/api';
@@ -63,10 +63,12 @@ function VerifyEmailContent() {
 
   if (status === 'verifying') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4">
         <div className="w-full max-w-md text-center bg-surface rounded-2xl border border-border shadow-sm p-8">
           <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
+            <div className="btn-gloss h-9 w-9 rounded-xl bg-gradient-accent flex items-center justify-center" aria-hidden="true">
+              <Flame className="h-5 w-5 text-white" />
+            </div>
             <span className="text-xl font-semibold tracking-tight text-foreground">
               FireLater
             </span>
@@ -83,16 +85,18 @@ function VerifyEmailContent() {
 
   if (status === 'success') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4">
         <div className="w-full max-w-md text-center bg-surface rounded-2xl border border-border shadow-sm p-8">
           <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
+            <div className="btn-gloss h-9 w-9 rounded-xl bg-gradient-accent flex items-center justify-center" aria-hidden="true">
+              <Flame className="h-5 w-5 text-white" />
+            </div>
             <span className="text-xl font-semibold tracking-tight text-foreground">
               FireLater
             </span>
           </div>
           <div className="flex justify-center mb-4">
-            <CheckCircle className="h-16 w-16 text-success" />
+            <CheckCircle className="h-16 w-16 text-green-600" />
           </div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Email Verified</h2>
           <p className="text-secondary mb-6">
@@ -108,16 +112,18 @@ function VerifyEmailContent() {
 
   if (status === 'error') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4">
         <div className="w-full max-w-md text-center bg-surface rounded-2xl border border-border shadow-sm p-8">
           <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
+            <div className="btn-gloss h-9 w-9 rounded-xl bg-gradient-accent flex items-center justify-center" aria-hidden="true">
+              <Flame className="h-5 w-5 text-white" />
+            </div>
             <span className="text-xl font-semibold tracking-tight text-foreground">
               FireLater
             </span>
           </div>
           <div className="flex justify-center mb-4">
-            <XCircle className="h-16 w-16 text-error" />
+            <XCircle className="h-16 w-16 text-red-600" />
           </div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Verification Failed</h2>
           <p className="text-secondary mb-6">
@@ -138,11 +144,13 @@ function VerifyEmailContent() {
 
   // Resend form
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-md bg-surface rounded-2xl border border-border shadow-sm p-8">
         <div>
           <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
+            <div className="btn-gloss h-9 w-9 rounded-xl bg-gradient-accent flex items-center justify-center" aria-hidden="true">
+              <Flame className="h-5 w-5 text-white" />
+            </div>
             <span className="text-xl font-semibold tracking-tight text-foreground">
               FireLater
             </span>
@@ -160,8 +168,8 @@ function VerifyEmailContent() {
 
         {resendSuccess ? (
           <div className="mt-8 bg-success-subtle border border-success/20 rounded-lg p-4 text-center">
-            <CheckCircle className="h-8 w-8 text-success mx-auto mb-2" />
-            <p className="text-success">
+            <CheckCircle className="h-8 w-8 text-green-600 mx-auto mb-2" />
+            <p className="text-green-600">
               If your email is registered and not yet verified, a new verification link has been sent.
             </p>
             <Link href="/login" className="mt-4 inline-block">
@@ -171,7 +179,7 @@ function VerifyEmailContent() {
         ) : (
           <form className="mt-8 space-y-6" onSubmit={handleResend}>
             {error && (
-              <div className="flex items-center gap-2 bg-error-subtle border border-error/20 text-error rounded-lg px-4 py-3 text-sm">
+              <div className="flex items-center gap-2 bg-red-100 border border-red-500/20 text-red-700 rounded-lg px-4 py-3 text-sm">
                 <XCircle className="h-4 w-4 flex-shrink-0" />
                 {error}
               </div>
@@ -228,7 +236,7 @@ function VerifyEmailContent() {
 export default function VerifyEmailPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4">
         <div className="w-full max-w-md text-center">
           <div className="flex justify-center mb-4">
             <Loader2 className="h-12 w-12 text-primary animate-spin" />

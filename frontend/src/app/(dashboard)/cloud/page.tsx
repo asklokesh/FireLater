@@ -37,9 +37,9 @@ interface CloudResource {
 }
 
 const providerColors: Record<string, { bg: string; text: string }> = {
-  aws: { bg: 'bg-orange-100', text: 'text-warning' },
-  azure: { bg: 'bg-primary-subtle', text: 'text-primary' },
-  gcp: { bg: 'bg-error-subtle', text: 'text-error' },
+  aws: { bg: 'bg-orange-100', text: 'text-orange-800' },
+  azure: { bg: 'bg-blue-100', text: 'text-blue-800' },
+  gcp: { bg: 'bg-red-100', text: 'text-red-800' },
 };
 
 const providerNames: Record<string, string> = {
@@ -103,9 +103,9 @@ export default function CloudPage() {
   if (accountsError) {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
-        <Cloud className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading cloud data</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <Cloud className="h-12 w-12 text-red-600 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-red-600 mb-2">Error loading cloud data</h3>
+        <p className="text-red-600">Please try refreshing the page</p>
       </div>
     );
   }
@@ -130,7 +130,7 @@ export default function CloudPage() {
 
       {/* Overview Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <Cloud className="h-5 w-5 text-primary" />
@@ -143,10 +143,10 @@ export default function CloudPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
-              <Server className="h-5 w-5 text-success" />
+              <Server className="h-5 w-5 text-green-600" />
             </div>
             <div className="ml-4">
               <p className="text-sm text-muted">Total Resources</p>
@@ -156,7 +156,7 @@ export default function CloudPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <DollarSign className="h-5 w-5 text-info" />
@@ -169,7 +169,7 @@ export default function CloudPage() {
             </div>
           </div>
         </div>
-        <div className="bg-surface rounded-lg shadow p-4">
+        <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center">
             <div className="h-10 w-10 rounded-lg bg-warning-subtle flex items-center justify-center">
               <AlertTriangle className="h-5 w-5 text-warning" />
@@ -191,7 +191,7 @@ export default function CloudPage() {
             onClick={() => setActiveTab('accounts')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'accounts'
-                ? 'border-blue-500 text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -201,7 +201,7 @@ export default function CloudPage() {
             onClick={() => setActiveTab('resources')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'resources'
-                ? 'border-blue-500 text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -211,7 +211,7 @@ export default function CloudPage() {
             onClick={() => setActiveTab('costs')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'costs'
-                ? 'border-blue-500 text-primary'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
@@ -233,7 +233,7 @@ export default function CloudPage() {
               <Link
                 key={account.id}
                 href={`/cloud/accounts/${account.id}`}
-                className="bg-surface rounded-lg shadow hover:shadow-sm transition-shadow p-6"
+                className="bg-white rounded-lg shadow hover:shadow-sm transition-shadow p-6"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-center space-x-3">
@@ -244,8 +244,8 @@ export default function CloudPage() {
                       <h3 className="font-semibold text-foreground">{account.name}</h3>
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                          providerColors[account.provider]?.bg || 'bg-background'
-                        } ${providerColors[account.provider]?.text || 'text-foreground'}`}
+                          providerColors[account.provider]?.bg || 'bg-gray-100'
+                        } ${providerColors[account.provider]?.text || 'text-gray-800'}`}
                       >
                         {providerNames[account.provider] || account.provider}
                       </span>
@@ -254,8 +254,8 @@ export default function CloudPage() {
                   <span
                     className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
                       account.status === 'connected' || account.status === 'active'
-                        ? 'bg-success-subtle text-success'
-                        : 'bg-error-subtle text-error'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-red-100 text-red-800'
                     }`}
                   >
                     {account.status === 'connected' || account.status === 'active' ? (
@@ -286,7 +286,7 @@ export default function CloudPage() {
                       {account.cost_trend !== undefined && account.cost_trend !== 0 && (
                         <span
                           className={`ml-2 flex items-center text-xs ${
-                            account.cost_trend > 0 ? 'text-error' : 'text-success'
+                            account.cost_trend > 0 ? 'text-red-600' : 'text-green-600'
                           }`}
                         >
                           {account.cost_trend > 0 ? (
@@ -310,7 +310,7 @@ export default function CloudPage() {
             ))}
           </div>
         ) : (
-          <div className="bg-surface rounded-lg shadow p-12 text-center">
+          <div className="bg-white rounded-lg shadow p-12 text-center">
             <Cloud className="h-12 w-12 text-muted mx-auto mb-4" />
             <h3 className="text-lg font-medium text-foreground mb-2">No cloud accounts</h3>
             <p className="text-muted mb-4">Add a cloud account to start monitoring resources</p>
@@ -338,7 +338,7 @@ export default function CloudPage() {
                 const resource = data as CloudResource;
                 const Icon = resourceTypeIcons[type] || Cloud;
                 return (
-                  <div key={type} className="bg-surface rounded-lg shadow p-4">
+                  <div key={type} className="bg-white rounded-lg shadow p-4">
                     <div className="flex items-center space-x-3">
                       <Icon className="h-8 w-8 text-primary" />
                       <div>
@@ -353,7 +353,7 @@ export default function CloudPage() {
             </div>
 
             {resources.length === 0 && (
-              <div className="bg-surface rounded-lg shadow p-6 text-center">
+              <div className="bg-white rounded-lg shadow p-6 text-center">
                 <Server className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">No resources discovered</h3>
                 <p className="text-muted">Resources will appear after cloud accounts are synced</p>
@@ -372,7 +372,7 @@ export default function CloudPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="bg-surface rounded-lg shadow p-6">
+            <div className="bg-white rounded-lg shadow p-6">
               <h3 className="text-lg font-semibold text-foreground mb-4">Cost Breakdown by Account</h3>
               {accounts.filter((a: CloudAccount) => (a.monthly_cost || 0) > 0).length > 0 ? (
                 <div className="space-y-4">
@@ -391,7 +391,7 @@ export default function CloudPage() {
                           </div>
                           <div className="w-full bg-surface-hover rounded-full h-2">
                             <div
-                              className="bg-primary h-2 rounded-full"
+                              className="bg-blue-600 h-2 rounded-full"
                               style={{ width: `${percentage}%` }}
                             />
                           </div>
@@ -404,7 +404,7 @@ export default function CloudPage() {
               )}
             </div>
 
-            <div className="bg-surface rounded-lg shadow p-6">
+            <div className="bg-white rounded-lg shadow p-6">
               <h3 className="text-lg font-semibold text-foreground mb-4">Cost Trend</h3>
               <p className="text-muted text-center py-8">
                 Cost trend chart will be displayed here showing monthly spending over time.
