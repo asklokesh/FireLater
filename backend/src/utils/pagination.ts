@@ -2,8 +2,8 @@ import { z } from 'zod';
 import type { PaginationParams, PaginatedResponse } from '../types/index.js';
 
 export const paginationSchema = z.object({
-  page: z.coerce.number().min(1).default(1),
-  per_page: z.coerce.number().min(1).max(100).default(25),
+  page: z.coerce.number().int().min(1).default(1),
+  per_page: z.coerce.number().int().min(1).max(100).default(25),
   sort: z.string().optional(),
   order: z.enum(['asc', 'desc']).default('desc'),
 });
