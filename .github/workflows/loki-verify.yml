@@ -6,4 +6,4 @@ on:
 jobs:
   loki:
     permissions: { contents: read, pull-requests: read, issues: read, checks: write }
-    uses: asklokesh/loki-mode/.github/workflows/loki-verify-pr.yml@v11.247.0
+    uses: asklokesh/loki-mode/.github/workflows/loki-verify-pr.yml@v11.247.1
