@@ -48,6 +48,10 @@ describe('Pagination Utilities', () => {
       expect(result.per_page).toBe(30);
     });
 
+    it('should reject a fractional page', () => {
+      expect(() => paginationSchema.parse({ page: 1.5 })).toThrow();
+    });
+
     it('should reject page less than 1', () => {
       expect(() => paginationSchema.parse({ page: 0 })).toThrow();
       expect(() => paginationSchema.parse({ page: -1 })).toThrow();
