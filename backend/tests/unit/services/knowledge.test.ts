@@ -2,10 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock dependencies before importing service
 const mockQuery = vi.fn();
+const mockConnect = vi.fn();
 
 vi.mock('../../../src/config/database.js', () => ({
   pool: {
     query: (...args: unknown[]) => mockQuery(...args),
+    connect: (...args: unknown[]) => mockConnect(...args),
   },
 }));
 
@@ -530,6 +532,427 @@ describe('KnowledgeService', () => {
 
       expect(mockQuery.mock.calls[0][0]).toContain('view_count = view_count + 1');
       expect(mockQuery.mock.calls[0][1]).toEqual(['art-1']);
+    });
+  });
+
+  // ==================
+  // HISTORY WRITTEN BY CREATE / UPDATE
+  // ==================
+  describe('article history entries', () => {
+    const articleId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const userId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const squash = (sql: string) => sql.replace(/\s+/g, ' ').trim();
+
+    it('createArticle writes a history entry in the same statement as the insert', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [{ current_value: 7 }] })
+        .mockResolvedValueOnce({ rows: [{ id: articleId, article_number: 'KB000007', version: 1 }] });
+
+      await knowledgeService.createArticle(tenantSlug, {
+        title: 'Reset your password',
+        content: 'Steps',
+        summary: 'Short',
+        tags: ['pw'],
+        authorId: userId,
+      });
+
+      // sequence + one combined insert: article and history cannot diverge
+      expect(mockQuery).toHaveBeenCalledTimes(2);
+      const [sql, params] = mockQuery.mock.calls[1];
+      const text = squash(sql);
+      expect(text).toContain('INSERT INTO tenant_test.kb_articles');
+      expect(text).toContain(
+        'INSERT INTO tenant_test.kb_article_history ( article_id, version, changed_by, action, content_snapshot, changes )'
+      );
+      expect(text).toContain("SELECT id, version, author_id, 'created', content, $15::jsonb FROM inserted");
+      // the user is the article author, the version is the one the article was created with
+      expect(params[9]).toBe(userId);
+      expect(JSON.parse(params[14])).toEqual(
+        expect.arrayContaining(['title', 'content', 'type', 'status', 'visibility', 'summary', 'tags'])
+      );
+      expect(JSON.parse(params[14])).not.toContain('keywords');
+      expect(JSON.parse(params[14])).not.toContain('category_id');
+    });
+
+    it('createArticle returns the article row, not the history row', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [{ current_value: 8 }] })
+        .mockResolvedValueOnce({ rows: [{ id: articleId, article_number: 'KB000008', version: 1 }] });
+
+      const result = await knowledgeService.createArticle(tenantSlug, {
+        title: 'Another article',
+        content: 'Body',
+        authorId: userId,
+      });
+
+      expect(result).toMatchObject({ id: articleId, version: 1 });
+    });
+
+    it('updateArticle increments the version and writes a history entry with user, action and changed fields', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: articleId, title: 'New', version: 2 }] });
+
+      const result = await knowledgeService.updateArticle(
+        tenantSlug,
+        articleId,
+        { title: 'A new title', status: 'published', tags: ['a'] },
+        userId
+      );
+
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+      const [sql, params] = mockQuery.mock.calls[0];
+      const text = squash(sql);
+      // version increments inside the same UPDATE
+      expect(text).toContain('version = COALESCE(version, 1) + 1');
+      expect(text).toContain('UPDATE tenant_test.kb_articles SET title = $1, status = $2, tags = $3');
+      expect(text).toContain(
+        "SELECT id, version, $5::uuid, 'updated', content, $6::jsonb FROM updated"
+      );
+      // history carries the version the row has after the update (read from the UPDATE's own result)
+      expect(text).toContain('INSERT INTO tenant_test.kb_article_history');
+      expect(params).toEqual(['A new title', 'published', ['a'], articleId, userId, JSON.stringify(['title', 'status', 'tags'])]);
+      expect(result).toMatchObject({ id: articleId, version: 2 });
+    });
+
+    it('updateArticle records only the fields in the update', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: articleId }] });
+
+      await knowledgeService.updateArticle(
+        tenantSlug,
+        articleId,
+        { categoryId: 'cat-9', reviewerId: 'rev-1', keywords: ['k'] },
+        userId
+      );
+
+      const params = mockQuery.mock.calls[0][1];
+      expect(JSON.parse(params[params.length - 1])).toEqual(['category_id', 'reviewer_id', 'keywords']);
+    });
+
+    it('updateArticle without a user records no user', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: articleId }] });
+
+      await knowledgeService.updateArticle(tenantSlug, articleId, { title: 'Titled again' });
+
+      const params = mockQuery.mock.calls[0][1];
+      expect(params).toEqual(['Titled again', articleId, null, JSON.stringify(['title'])]);
+    });
+
+    it('updateArticle on a missing article throws NotFoundError and the statement writes nothing', async () => {
+      // the history insert reads from the UPDATE's RETURNING rows, so no row updated means no history
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+
+      await expect(
+        knowledgeService.updateArticle(tenantSlug, articleId, { title: 'Nothing here' }, userId)
+      ).rejects.toThrow(NotFoundError);
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    });
+
+    it('updateArticle with no fields throws before touching the database', async () => {
+      await expect(knowledgeService.updateArticle(tenantSlug, articleId, {}, userId)).rejects.toThrow(
+        BadRequestError
+      );
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+  });
+
+  // ==================
+  // AUTHOR AVATAR COLUMN
+  // ==================
+  describe('author avatar', () => {
+    // users has avatar_url, not avatar: reading a column that does not exist fails every list and detail call
+    it('listArticles reads the author avatar from users.avatar_url', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [{ id: 'art-1', author_id: 'user-1', total_count: '1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'user-1', name: 'John', email: 'john@test.com', avatar: null }] });
+
+      await knowledgeService.listArticles(tenantSlug, {}, { page: 1, perPage: 10 });
+
+      const usersSql = mockQuery.mock.calls[1][0] as string;
+      expect(usersSql).toContain('avatar_url AS avatar');
+      expect(usersSql).not.toMatch(/SELECT id, name, email, avatar FROM/);
+    });
+
+    it('getArticleById reads the author avatar from users.avatar_url', async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ id: 'art-1', author_id: 'user-1', author_name: 'John', author_email: 'j@test.com', author_avatar: 'a.png' }],
+      });
+
+      const article = await knowledgeService.getArticleById(tenantSlug, 'art-1');
+
+      expect(mockQuery.mock.calls[0][0]).toContain('au.avatar_url as author_avatar');
+      expect(article.author).toMatchObject({ id: 'user-1', avatar: 'a.png' });
+    });
+  });
+
+  // ==================
+  // GET ARTICLE HISTORY
+  // ==================
+  describe('getArticleHistory', () => {
+    const articleId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+    it('returns the entries newest first', async () => {
+      const entries = [
+        { id: 'h3', version: 3, action: 'updated', created_at: '2026-03-01T00:00:00Z' },
+        { id: 'h2', version: 2, action: 'updated', created_at: '2026-02-01T00:00:00Z' },
+        { id: 'h1', version: 1, action: 'created', created_at: '2026-01-01T00:00:00Z' },
+      ];
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: articleId }] }).mockResolvedValueOnce({ rows: entries });
+
+      const result = await knowledgeService.getArticleHistory(tenantSlug, articleId);
+
+      expect(result).toEqual(entries);
+      const [sql, params] = mockQuery.mock.calls[1];
+      expect(sql).toContain('FROM tenant_test.kb_article_history h');
+      expect(sql).toMatch(/ORDER BY h\.created_at DESC, h\.version DESC/);
+      expect(sql).toContain('u.name AS changed_by_name');
+      expect(params).toEqual([articleId]);
+    });
+
+    it('returns an empty list for an article with no entries', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: articleId }] }).mockResolvedValueOnce({ rows: [] });
+
+      expect(await knowledgeService.getArticleHistory(tenantSlug, articleId)).toEqual([]);
+    });
+
+    it('throws NotFoundError for an article that does not exist', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+
+      await expect(knowledgeService.getArticleHistory(tenantSlug, articleId)).rejects.toThrow(NotFoundError);
+      // only the existence check ran
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    });
+
+    it('treats an id that is not a UUID as a missing article without querying', async () => {
+      await expect(knowledgeService.getArticleHistory(tenantSlug, 'not-a-uuid')).rejects.toThrow(NotFoundError);
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+  });
+
+  // ==================
+  // SUBMIT FEEDBACK
+  // ==================
+  describe('submitFeedback', () => {
+    const articleId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const alice = '11111111-1111-4111-8111-111111111111';
+    const bob = '22222222-2222-4222-8222-222222222222';
+    const carol = '33333333-3333-4333-8333-333333333333';
+    const squash = (sql: string) => sql.replace(/\s+/g, ' ').trim();
+
+    /**
+     * A small stand-in for one tenant's feedback table and article counters. It reads the SQL the
+     * service sends: the vote statement writes the votes, the counter statement recomputes the two
+     * counts from the votes that are stored at that moment.
+     */
+    function fakeDatabase(article: { id: string; status: string } | null) {
+      const votes = new Map<string, { is_helpful: boolean; comment: string | null }>();
+      const counters = { helpful_count: 0, not_helpful_count: 0 };
+      const statements: string[] = [];
+
+      const client = {
+        release: vi.fn(),
+        query: vi.fn(async (sql: string, params: unknown[] = []) => {
+          const text = squash(sql);
+          statements.push(text);
+          if (text === 'BEGIN' || text === 'COMMIT' || text === 'ROLLBACK') return { rows: [] };
+          if (text.startsWith('SELECT id, status FROM tenant_test.kb_articles') && text.endsWith('FOR UPDATE')) {
+            return { rows: article && params[0] === article.id ? [article] : [] };
+          }
+          if (text.startsWith('INSERT INTO tenant_test.kb_article_feedback')) {
+            const [, user, isHelpful, comment] = params as [string, string, boolean, string | null];
+            votes.set(user, { is_helpful: isHelpful, comment }); // ON CONFLICT (article_id, user_id) DO UPDATE
+            return { rows: [{ article_id: articleId, user_id: user, is_helpful: isHelpful, comment }] };
+          }
+          if (text.startsWith('UPDATE tenant_test.kb_articles SET helpful_count')) {
+            const stored = [...votes.values()];
+            counters.helpful_count = stored.filter((v) => v.is_helpful).length;
+            counters.not_helpful_count = stored.filter((v) => !v.is_helpful).length;
+            return { rows: [{ ...counters }] };
+          }
+          throw new Error(`unexpected statement: ${text}`);
+        }),
+      };
+      mockConnect.mockResolvedValue(client);
+      return { client, votes, counters, statements };
+    }
+
+    it('stores a vote with its comment and reports the counts', async () => {
+      const db = fakeDatabase({ id: articleId, status: 'published' });
+
+      const result = await knowledgeService.submitFeedback(tenantSlug, articleId, alice, {
+        isHelpful: true,
+        comment: 'Worked for me',
+      });
+
+      expect(db.votes.get(alice)).toEqual({ is_helpful: true, comment: 'Worked for me' });
+      expect(result).toMatchObject({
+        article_id: articleId,
+        user_id: alice,
+        is_helpful: true,
+        comment: 'Worked for me',
+        helpful_count: 1,
+        not_helpful_count: 0,
+      });
+    });
+
+    it('stores a vote without a comment as a null comment', async () => {
+      const db = fakeDatabase({ id: articleId, status: 'published' });
+
+      await knowledgeService.submitFeedback(tenantSlug, articleId, alice, { isHelpful: false });
+      await knowledgeService.submitFeedback(tenantSlug, articleId, bob, { isHelpful: true, comment: '' });
+
+      expect(db.votes.get(alice)).toEqual({ is_helpful: false, comment: null });
+      expect(db.votes.get(bob)).toEqual({ is_helpful: true, comment: null });
+    });
+
+    it('lets a second vote from the same user replace the first', async () => {
+      const db = fakeDatabase({ id: articleId, status: 'published' });
+
+      await knowledgeService.submitFeedback(tenantSlug, articleId, alice, { isHelpful: true, comment: 'good' });
+      const second = await knowledgeService.submitFeedback(tenantSlug, articleId, alice, {
+        isHelpful: false,
+        comment: 'changed my mind',
+      });
+
+      expect(db.votes.size).toBe(1);
+      expect(db.votes.get(alice)).toEqual({ is_helpful: false, comment: 'changed my mind' });
+      expect(second).toMatchObject({ is_helpful: false, helpful_count: 0, not_helpful_count: 1 });
+    });
+
+    it('upserts on (article_id, user_id) so the replacement is a single stored vote', async () => {
+      const db = fakeDatabase({ id: articleId, status: 'published' });
+
+      await knowledgeService.submitFeedback(tenantSlug, articleId, alice, { isHelpful: true });
+
+      const insert = db.statements.find((s) => s.startsWith('INSERT INTO tenant_test.kb_article_feedback'))!;
+      expect(insert).toContain('ON CONFLICT (article_id, user_id) DO UPDATE SET');
+      expect(insert).toContain('is_helpful = EXCLUDED.is_helpful');
+      expect(insert).toContain('comment = EXCLUDED.comment');
+      const call = db.client.query.mock.calls.find(([s]) => squash(s).startsWith('INSERT INTO'))!;
+      expect(call[1]).toEqual([articleId, alice, true, null]);
+    });
+
+    it('keeps helpful_count and not_helpful_count equal to the stored votes across inserts and replacements', async () => {
+      const db = fakeDatabase({ id: articleId, status: 'published' });
+      const storedCounts = () => ({
+        helpful_count: [...db.votes.values()].filter((v) => v.is_helpful).length,
+        not_helpful_count: [...db.votes.values()].filter((v) => !v.is_helpful).length,
+      });
+
+      const steps: Array<[string, boolean]> = [
+        [alice, true],
+        [bob, true],
+        [carol, false],
+        [alice, false], // replaces alice's helpful vote
+        [bob, true], // same vote again: still one vote
+        [carol, true], // replaces carol's not helpful vote
+        [alice, true],
+      ];
+      for (const [user, isHelpful] of steps) {
+        const result = await knowledgeService.submitFeedback(tenantSlug, articleId, user, { isHelpful });
+        expect(result).toMatchObject(storedCounts());
+        expect(db.counters).toEqual(storedCounts());
+      }
+
+      expect(db.votes.size).toBe(3);
+      expect(db.counters).toEqual({ helpful_count: 3, not_helpful_count: 0 });
+    });
+
+    it('recomputes the counts from the stored votes instead of incrementing them', async () => {
+      const db = fakeDatabase({ id: articleId, status: 'published' });
+
+      await knowledgeService.submitFeedback(tenantSlug, articleId, alice, { isHelpful: true });
+
+      const counter = db.statements.find((s) => s.startsWith('UPDATE tenant_test.kb_articles SET helpful_count'))!;
+      expect(counter).toContain('SELECT COUNT(*)::int FROM tenant_test.kb_article_feedback WHERE article_id = $1 AND is_helpful');
+      expect(counter).toContain('SELECT COUNT(*)::int FROM tenant_test.kb_article_feedback WHERE article_id = $1 AND NOT is_helpful');
+      expect(counter).not.toMatch(/helpful_count \+ 1|helpful_count - 1/);
+    });
+
+    it('runs the vote and the recount in one transaction on a locked article row', async () => {
+      const db = fakeDatabase({ id: articleId, status: 'published' });
+
+      await knowledgeService.submitFeedback(tenantSlug, articleId, alice, { isHelpful: true });
+
+      const order = db.statements.map((s) => s.split(' ').slice(0, 3).join(' '));
+      expect(order).toEqual([
+        'BEGIN',
+        'SELECT id, status',
+        'INSERT INTO tenant_test.kb_article_feedback',
+        'UPDATE tenant_test.kb_articles SET',
+        'COMMIT',
+      ]);
+      expect(db.statements[1]).toMatch(/FOR UPDATE$/);
+      expect(db.client.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('throws NotFoundError for an article that does not exist and stores nothing', async () => {
+      const db = fakeDatabase(null);
+
+      await expect(
+        knowledgeService.submitFeedback(tenantSlug, articleId, alice, { isHelpful: true })
+      ).rejects.toThrow(NotFoundError);
+
+      expect(db.votes.size).toBe(0);
+      expect(db.statements).toEqual([
+        'BEGIN',
+        expect.stringContaining('FOR UPDATE'),
+        'ROLLBACK',
+      ]);
+      expect(db.client.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('treats an id that is not a UUID as a missing article without connecting', async () => {
+      await expect(
+        knowledgeService.submitFeedback(tenantSlug, 'not-a-uuid', alice, { isHelpful: true })
+      ).rejects.toThrow(NotFoundError);
+      expect(mockConnect).not.toHaveBeenCalled();
+    });
+
+    it.each(['draft', 'archived', 'review'])(
+      'throws BadRequestError for a %s article and stores nothing',
+      async (status) => {
+        const db = fakeDatabase({ id: articleId, status });
+
+        await expect(
+          knowledgeService.submitFeedback(tenantSlug, articleId, alice, { isHelpful: true })
+        ).rejects.toThrow(BadRequestError);
+
+        expect(db.votes.size).toBe(0);
+        expect(db.statements).toEqual([
+          'BEGIN',
+          expect.stringContaining('FOR UPDATE'),
+          'ROLLBACK',
+        ]);
+        expect(db.client.release).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it('rolls back and releases the connection when a statement fails', async () => {
+      const db = fakeDatabase({ id: articleId, status: 'published' });
+      const original = db.client.query.getMockImplementation()!;
+      db.client.query.mockImplementation(async (sql: string, params?: unknown[]) => {
+        if (squash(sql).startsWith('UPDATE tenant_test.kb_articles SET helpful_count')) {
+          throw new Error('counter update failed');
+        }
+        return original(sql, params);
+      });
+
+      await expect(
+        knowledgeService.submitFeedback(tenantSlug, articleId, alice, { isHelpful: true })
+      ).rejects.toThrow('counter update failed');
+
+      const sent = db.client.query.mock.calls.map(([s]) => squash(s));
+      expect(sent[sent.length - 1]).toBe('ROLLBACK');
+      expect(sent).not.toContain('COMMIT');
+      expect(db.client.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('invalidates the tenant knowledge base cache after a vote', async () => {
+      fakeDatabase({ id: articleId, status: 'published' });
+      const { cacheService } = await import('../../../src/utils/cache.js');
+
+      await knowledgeService.submitFeedback(tenantSlug, articleId, alice, { isHelpful: true });
+
+      expect(cacheService.invalidateTenant).toHaveBeenCalledWith(tenantSlug, 'kb');
     });
   });
 });

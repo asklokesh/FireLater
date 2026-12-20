@@ -68,6 +68,66 @@ describe('Error Utilities', () => {
       });
     });
 
+    describe('Message Limits', () => {
+      it('should return only the first line of a multi-line message', () => {
+        const error = new Error('Invalid email format\n    at validate (/srv/app/validate.ts:10:5)\n    at run');
+
+        expect(getSafeErrorMessage(error)).toBe('Invalid email format');
+      });
+
+      it('should split lines on \\r\\n and bare \\r as well', () => {
+        expect(getSafeErrorMessage(new Error('Invalid token\r\nsecret detail'))).toBe('Invalid token');
+        expect(getSafeErrorMessage(new Error('Invalid token\rsecret detail'))).toBe('Invalid token');
+      });
+
+      it('should cut a long first line to 200 characters without an ellipsis', () => {
+        const error = new Error(`Invalid ${'x'.repeat(500)}`);
+
+        const message = getSafeErrorMessage(error);
+
+        expect(message).toHaveLength(200);
+        expect(message).toBe(`Invalid ${'x'.repeat(192)}`);
+        expect(message).not.toContain('...');
+      });
+
+      it('should apply both limits together', () => {
+        const error = new Error(`Field is required ${'y'.repeat(300)}\nsecond line`);
+
+        const message = getSafeErrorMessage(error);
+
+        expect(message).toHaveLength(200);
+        expect(message.startsWith('Field is required y')).toBe(true);
+        expect(message).not.toContain('second line');
+      });
+
+      it('should leave a message of exactly 200 characters whole', () => {
+        const text = `Invalid ${'z'.repeat(192)}`;
+        expect(text).toHaveLength(200);
+
+        expect(getSafeErrorMessage(new Error(text))).toBe(text);
+      });
+
+      it('should keep a short single-line message unchanged', () => {
+        expect(getSafeErrorMessage(new Error('Invalid email format'))).toBe('Invalid email format');
+      });
+
+      it('should never split a surrogate pair at the cut', () => {
+        // 199 ASCII characters then an emoji (2 UTF-16 units) straddling the 200 limit
+        const error = new Error(`Invalid ${'a'.repeat(191)}😀 tail`);
+
+        const message = getSafeErrorMessage(error);
+
+        expect(message.length).toBeLessThanOrEqual(200);
+        expect(message).toBe(`Invalid ${'a'.repeat(191)}`);
+      });
+
+      it('should not shorten the default message of a message it does not let through', () => {
+        const long = 'D'.repeat(300);
+
+        expect(getSafeErrorMessage(new Error('Database down'), long)).toBe(long);
+      });
+    });
+
     describe('Non-Error Types', () => {
       it('should return default for string', () => {
         const message = getSafeErrorMessage('string error');

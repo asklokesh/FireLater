@@ -27,6 +27,33 @@ export const updateArticleSchema = z.object({
   keywords: z.array(z.string()).optional(),
 });
 
+/**
+ * One helpful / not helpful vote with an optional comment.
+ * `is_helpful` is the canonical key (the kb_article_feedback column); `isHelpful` is
+ * accepted as an alias because the web client sends it. The parsed value always has `is_helpful`.
+ */
+export const feedbackSchema = z
+  .object({
+    is_helpful: z.boolean().optional(),
+    isHelpful: z.boolean().optional(),
+    comment: z.string().max(2000).nullish(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.is_helpful === undefined && value.isHelpful === undefined) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['is_helpful'], message: 'is_helpful is required' });
+    } else if (
+      value.is_helpful !== undefined &&
+      value.isHelpful !== undefined &&
+      value.is_helpful !== value.isHelpful
+    ) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['isHelpful'], message: 'isHelpful conflicts with is_helpful' });
+    }
+  })
+  .transform(({ is_helpful, isHelpful, comment }) => ({
+    is_helpful: (is_helpful ?? isHelpful) as boolean,
+    comment,
+  }));
 
 export type CreateArticleInput = z.infer<typeof createArticleSchema>;
 export type UpdateArticleInput = z.infer<typeof updateArticleSchema>;
+export type FeedbackInput = z.infer<typeof feedbackSchema>;

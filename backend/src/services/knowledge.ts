@@ -6,6 +6,14 @@ import type { PaginationParams } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
+import { z } from 'zod';
+
+const articleIdSchema = z.string().uuid();
+
+interface FeedbackParams {
+  isHelpful: boolean;
+  comment?: string | null;
+}
 
 interface CreateArticleParams {
   title: string;
@@ -200,7 +208,7 @@ class KnowledgeService {
 
       if (userIds.size > 0) {
         const usersResult = await pool.query(
-          `SELECT id, name, email, avatar FROM ${schema}.users WHERE id = ANY($1)`,
+          `SELECT id, name, email, avatar_url AS avatar FROM ${schema}.users WHERE id = ANY($1)`,
           [Array.from(userIds)]
         );
 
@@ -264,7 +272,7 @@ class KnowledgeService {
         au.id as author_id,
         au.name as author_name,
         au.email as author_email,
-        au.avatar as author_avatar,
+        au.avatar_url as author_avatar,
         rv.id as reviewer_id,
         rv.name as reviewer_name,
         rv.email as reviewer_email,
@@ -355,13 +363,31 @@ class KnowledgeService {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
 
+    // Fields this create sets; recorded as the 'changes' of the history entry
+    const changedFields = ['title', 'content', 'type', 'status', 'visibility'];
+    if (params.summary) changedFields.push('summary');
+    if (params.categoryId) changedFields.push('category_id');
+    if (params.tags && params.tags.length > 0) changedFields.push('tags');
+    if (params.keywords && params.keywords.length > 0) changedFields.push('keywords');
+    if (params.relatedProblemId) changedFields.push('related_problem_id');
+    if (params.relatedIssueId) changedFields.push('related_issue_id');
+
+    // One statement, so the article and its history entry are written together or not at all
     const result = await pool.query(
-      `INSERT INTO ${schema}.kb_articles (
-        article_number, title, slug, content, summary,
-        type, status, visibility, category_id, author_id,
-        tags, keywords, related_problem_id, related_issue_id
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-      RETURNING *`,
+      `WITH inserted AS (
+        INSERT INTO ${schema}.kb_articles (
+          article_number, title, slug, content, summary,
+          type, status, visibility, category_id, author_id,
+          tags, keywords, related_problem_id, related_issue_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        RETURNING *
+      ), history AS (
+        INSERT INTO ${schema}.kb_article_history (
+          article_id, version, changed_by, action, content_snapshot, changes
+        )
+        SELECT id, version, author_id, 'created', content, $15::jsonb FROM inserted
+      )
+      SELECT * FROM inserted`,
       [
         articleNumber,
         params.title,
@@ -376,7 +402,8 @@ class KnowledgeService {
         params.tags || [],
         params.keywords || [],
         params.relatedProblemId || null,
-        params.relatedIssueId || null
+        params.relatedIssueId || null,
+        JSON.stringify(changedFields)
       ]
     );
 
@@ -391,7 +418,12 @@ class KnowledgeService {
   /**
    * Update article
    */
-  async updateArticle(tenantSlug: string, articleId: string, params: UpdateArticleParams) {
+  async updateArticle(
+    tenantSlug: string,
+    articleId: string,
+    params: UpdateArticleParams,
+    userId?: string
+  ) {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const updates: string[] = [];
@@ -463,16 +495,38 @@ class KnowledgeService {
       throw new BadRequestError('No fields to update');
     }
 
+    // Columns this update sets; recorded as the 'changes' of the history entry
+    const changedFields = updates.map((u) => u.slice(0, u.indexOf(' = ')));
+
     updates.push(`updated_at = NOW()`);
+    updates.push(`version = COALESCE(version, 1) + 1`);
 
     paramCount++;
     values.push(articleId);
+    const idParam = paramCount;
 
+    paramCount++;
+    values.push(userId ?? null);
+    const userParam = paramCount;
+
+    paramCount++;
+    values.push(JSON.stringify(changedFields));
+    const changesParam = paramCount;
+
+    // One statement, so the update, the version bump and the history entry succeed or fail together
     const query = `
-      UPDATE ${schema}.kb_articles
-      SET ${updates.join(', ')}
-      WHERE id = $${paramCount}
-      RETURNING *
+      WITH updated AS (
+        UPDATE ${schema}.kb_articles
+        SET ${updates.join(', ')}
+        WHERE id = $${idParam}
+        RETURNING *
+      ), history AS (
+        INSERT INTO ${schema}.kb_article_history (
+          article_id, version, changed_by, action, content_snapshot, changes
+        )
+        SELECT id, version, $${userParam}::uuid, 'updated', content, $${changesParam}::jsonb FROM updated
+      )
+      SELECT * FROM updated
     `;
 
     const result = await pool.query(query, values);
@@ -572,6 +626,143 @@ class KnowledgeService {
     });
 
     return categories;
+  }
+
+  /**
+   * Record a helpful / not helpful vote. One vote per user and article: a second vote
+   * replaces the first. helpful_count and not_helpful_count are recomputed from the stored
+   * votes in the same transaction, with the article row locked so concurrent votes cannot
+   * leave the counts out of step.
+   */
+  async submitFeedback(
+    tenantSlug: string,
+    articleId: string,
+    userId: string,
+    params: FeedbackParams
+  ) {
+    const schema = tenantService.getSchemaName(tenantSlug);
+
+    // An id that is not a UUID cannot name an article
+    if (!articleIdSchema.safeParse(articleId).success) {
+      throw new NotFoundError('Article', articleId);
+    }
+
+    const client = await pool.connect();
+    let feedback: Record<string, unknown>;
+    let counts: { helpful_count: number; not_helpful_count: number };
+
+    try {
+      await client.query('BEGIN');
+
+      const article = await client.query(
+        `SELECT id, status FROM ${schema}.kb_articles WHERE id = $1 FOR UPDATE`,
+        [articleId]
+      );
+
+      if (article.rows.length === 0) {
+        throw new NotFoundError('Article', articleId);
+      }
+      if (article.rows[0].status !== 'published') {
+        throw new BadRequestError('Feedback can only be given on published articles');
+      }
+
+      const vote = await client.query(
+        `INSERT INTO ${schema}.kb_article_feedback (article_id, user_id, is_helpful, comment)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (article_id, user_id)
+         DO UPDATE SET is_helpful = EXCLUDED.is_helpful, comment = EXCLUDED.comment, created_at = NOW()
+         RETURNING *`,
+        [articleId, userId, params.isHelpful, params.comment || null]
+      );
+      feedback = vote.rows[0];
+
+      const updated = await client.query(
+        `UPDATE ${schema}.kb_articles
+         SET helpful_count = (
+               SELECT COUNT(*)::int FROM ${schema}.kb_article_feedback
+               WHERE article_id = $1 AND is_helpful
+             ),
+             not_helpful_count = (
+               SELECT COUNT(*)::int FROM ${schema}.kb_article_feedback
+               WHERE article_id = $1 AND NOT is_helpful
+             )
+         WHERE id = $1
+         RETURNING helpful_count, not_helpful_count`,
+        [articleId]
+      );
+      counts = updated.rows[0];
+
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    logger.info(`Recorded KB feedback on article ${articleId} in tenant ${tenantSlug}`);
+
+    // Article details and lists carry the counts
+    await this.invalidateCache(tenantSlug);
+
+    return {
+      ...feedback,
+      helpful_count: counts.helpful_count,
+      not_helpful_count: counts.not_helpful_count,
+    };
+  }
+
+  /**
+   * Version history of an article, newest first
+   */
+  async getArticleHistory(tenantSlug: string, articleId: string) {
+    // An id that is not a UUID cannot name an article (and must not become a cache key)
+    if (!articleIdSchema.safeParse(articleId).success) {
+      throw new NotFoundError('Article', articleId);
+    }
+
+    const cacheKey = `${tenantSlug}:kb:history:${articleId}`;
+
+    return cacheService.getOrSet(
+      cacheKey,
+      async () => this.getArticleHistoryUncached(tenantSlug, articleId),
+      { ttl: 300 }
+    );
+  }
+
+  /**
+   * Internal uncached implementation of getArticleHistory
+   */
+  private async getArticleHistoryUncached(tenantSlug: string, articleId: string) {
+    const schema = tenantService.getSchemaName(tenantSlug);
+
+    const article = await pool.query(
+      `SELECT id FROM ${schema}.kb_articles WHERE id = $1`,
+      [articleId]
+    );
+    if (article.rows.length === 0) {
+      throw new NotFoundError('Article', articleId);
+    }
+
+    const result = await pool.query(
+      `SELECT
+        h.id,
+        h.article_id,
+        h.version,
+        h.changed_by,
+        u.name AS changed_by_name,
+        h.action,
+        h.content_snapshot,
+        h.changes,
+        h.created_at
+      FROM ${schema}.kb_article_history h
+      LEFT JOIN ${schema}.users u ON u.id = h.changed_by
+      WHERE h.article_id = $1
+      ORDER BY h.created_at DESC, h.version DESC NULLS LAST, h.id DESC`,
+      [articleId]
+    );
+
+    return result.rows;
   }
 
   /**
