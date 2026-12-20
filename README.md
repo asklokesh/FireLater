@@ -40,7 +40,7 @@ A critical or high priority issue pages the on-call engineers, and keeps escalat
 | POST | `/v1/oncall/alerts/:id/acknowledge` | A user paged at the current or an earlier step, or `oncall:manage` |
 | POST | `/v1/oncall/alerts/:id/resolve` | Same as acknowledge |
 
-Each alert reports `time_to_acknowledge_seconds` and `acknowledged_step`. Run `npm run migrate` in `backend/` after upgrading.
+Each alert reports `seconds_to_acknowledge` (whole seconds, truncated, between `triggered_at` and `acknowledged_at`; `null` until acknowledged; also served as `time_to_acknowledge_seconds`) and `acknowledged_step`. Run `npm run migrate` in `backend/` after upgrading.
 
 ## Tech Stack
 

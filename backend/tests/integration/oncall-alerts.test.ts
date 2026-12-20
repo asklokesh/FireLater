@@ -288,6 +288,32 @@ describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () =>
     expect(webhookPosts).toHaveLength(posts);
   }, 90 * SECOND);
 
+  it('reports whole seconds to acknowledge, and rejects a second acknowledge without changes', async () => {
+    const { alert } = await triggered();
+
+    const before = (await call('GET', `/alerts/${alert.id}`, 'admin', ['admin'])).json();
+    expect(before.seconds_to_acknowledge).toBeNull();
+
+    expect((await call('POST', `/alerts/${alert.id}/acknowledge`, 'override')).statusCode).toBe(200);
+    // Put triggered_at 2.9 seconds before acknowledged_at: truncated, not rounded.
+    await m.pool.query(
+      `UPDATE ${S}.oncall_alerts SET triggered_at = acknowledged_at - interval '2.9 seconds' WHERE id = $1`,
+      [alert.id]
+    );
+    const acked = await alertRow(alert.id);
+    const read = await call('GET', `/alerts/${alert.id}`, 'admin', ['admin']);
+    expect(read.statusCode).toBe(200);
+    expect(read.json().seconds_to_acknowledge).toBe(2);
+
+    const again = await call('POST', `/alerts/${alert.id}/acknowledge`, 'admin', ['admin']);
+    expect(again.statusCode).toBe(409);
+    const after = await alertRow(alert.id);
+    expect(after).toEqual(acked);
+    expect((await eventsFor(alert.id)).filter((e) => e.event_type === 'acknowledged')).toHaveLength(1);
+    // Leave no acknowledged alert behind for the history test.
+    await m.issueService.close('acme', alert.issue_id, users.admin);
+  }, 90 * SECOND);
+
   it('creates no alert for medium or low priority, or an unlinked application', async () => {
     const other = (await m.pool.query(
       `INSERT INTO ${S}.applications (app_id, name, tier) VALUES ('APP-2', 'Wiki', 'P3') RETURNING id`
