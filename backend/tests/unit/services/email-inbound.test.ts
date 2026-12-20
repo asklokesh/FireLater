@@ -71,6 +71,11 @@ describe('EmailInboundService', () => {
       expect(result.email).toContain('@');
     });
 
+    it('should keep the whole local part of a plain address', () => {
+      expect(emailInboundService.parseEmailAddress('jane@customer.test')).toEqual({ email: 'jane@customer.test' });
+      expect(emailInboundService.parseEmailAddress('Jane.Doe@Customer.test')).toEqual({ email: 'jane.doe@customer.test' });
+    });
+
     it('should lowercase email addresses', () => {
       const result = emailInboundService.parseEmailAddress('JOHN@EXAMPLE.COM');
       // Test actual behavior - lowercase is applied
