@@ -292,9 +292,6 @@ class OncallAlertService {
              WHERE i.id = a.issue_id AND COALESCE(i.status, '') <> ALL($2::text[])
            )
          RETURNING a.id, a.current_step, a.cycle
-       ), cancelled AS (
-         UPDATE ${schema}.oncall_alert_events SET delivery_status = 'cancelled'
-         WHERE alert_id IN (SELECT id FROM closed) AND delivery_status = 'pending'
        ), logged AS (
          INSERT INTO ${schema}.oncall_alert_events (alert_id, event_type, step_number, cycle, user_id, details)
          SELECT id, 'resolved', NULLIF(current_step, 0), cycle, $3::uuid, '{"reason": "issue_closed"}'::jsonb
@@ -304,6 +301,16 @@ class OncallAlertService {
       [issueIds, CLOSED_ISSUE_STATUSES, userId ?? null]
     );
     const alertIds: string[] = result.rows.map((r: { id: string }) => r.id);
+    if (alertIds.length > 0) {
+      // A separate statement: it takes a new snapshot, so it also sees the pending
+      // notifications of a step that was firing (and had to commit first, as it
+      // holds the alert row lock) while the statement above waited for that lock.
+      await pool.query(
+        `UPDATE ${schema}.oncall_alert_events SET delivery_status = 'cancelled'
+         WHERE alert_id = ANY($1::uuid[]) AND delivery_status = 'pending'`,
+        [alertIds]
+      );
+    }
     await cancelJobs(alertIds);
     return alertIds;
   }
@@ -592,6 +599,14 @@ class OncallAlertService {
     const schema = tenantService.getSchemaName(tenantSlug);
     await this.resolveForClosedIssues(tenantSlug, null);
 
+    // Nothing is sent for an alert that is resolved or acknowledged, so a
+    // notification still pending on one is residue; clear it so it is not queued forever.
+    await pool.query(
+      `UPDATE ${schema}.oncall_alert_events SET delivery_status = 'cancelled'
+       WHERE delivery_status = 'pending'
+         AND alert_id IN (SELECT id FROM ${schema}.oncall_alerts WHERE status IN ('resolved', 'acknowledged'))`
+    );
+
     const open = await pool.query(
       `SELECT a.id,
               CASE WHEN EXISTS (SELECT 1 FROM ${schema}.oncall_alert_events e
@@ -601,7 +616,8 @@ class OncallAlertService {
               END AS delay_ms
        FROM ${schema}.oncall_alerts a
        WHERE a.status = 'triggered'
-          OR a.id IN (SELECT alert_id FROM ${schema}.oncall_alert_events WHERE delivery_status = 'pending')`
+          OR (a.status = 'exhausted'
+              AND a.id IN (SELECT alert_id FROM ${schema}.oncall_alert_events WHERE delivery_status = 'pending'))`
     );
     for (const row of open.rows) {
       await scheduleEscalation(tenantSlug, row.id, Number(row.delay_ms ?? 0));

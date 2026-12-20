@@ -976,6 +976,33 @@ describe('OnCallService', () => {
 
         expect(result.step_number).toBe(1);
       });
+
+      it('keeps an explicit delay of 0 minutes instead of replacing it with the default', async () => {
+        mockQuery.mockResolvedValueOnce({ rows: [{ id: 'step-1', step_number: 1, delay_minutes: 0 }] });
+
+        await escalationPolicyService.addStep('test-tenant', 'policy-1', {
+          stepNumber: 1,
+          notifyType: 'user',
+          userId: 'user-1',
+          delayMinutes: 0,
+        });
+
+        const insertParams = mockQuery.mock.calls[mockQuery.mock.calls.length - 1][1] as unknown[];
+        expect(insertParams[2]).toBe(0);
+      });
+
+      it('defaults the delay to 5 minutes only when none is given', async () => {
+        mockQuery.mockResolvedValueOnce({ rows: [{ id: 'step-1', step_number: 1, delay_minutes: 5 }] });
+
+        await escalationPolicyService.addStep('test-tenant', 'policy-1', {
+          stepNumber: 1,
+          notifyType: 'user',
+          userId: 'user-1',
+        });
+
+        const insertParams = mockQuery.mock.calls[mockQuery.mock.calls.length - 1][1] as unknown[];
+        expect(insertParams[2]).toBe(5);
+      });
     });
 
     describe('updateStep', () => {
