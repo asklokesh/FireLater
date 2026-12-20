@@ -2,9 +2,13 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { authService } from '../services/auth.js';
 import { tenantService } from '../services/tenant.js';
 import { validate } from '../middleware/validation.js';
-import { authenticate } from '../middleware/auth.js';
+import { authenticate, requirePermission } from '../middleware/auth.js';
 import { BadRequestError, ConflictError } from '../utils/errors.js';
+import { config } from '../config/index.js';
+import { parseDurationSeconds } from '../lib/duration.js';
+import type { ClientContext } from '../services/session-repository.js';
 import {
+  sessionParamsSchema, userSessionsParamsSchema, authAuditQuerySchema,
   loginSchema, refreshSchema, changePasswordSchema, forgotPasswordSchema, resetPasswordSchema,
   verifyEmailSchema, resendVerificationSchema, registerTenantSchema, registerUserSchema,
   type LoginInput, type RefreshInput, type ChangePasswordInput, type ForgotPasswordInput,
@@ -13,7 +17,7 @@ import {
   type RegisterTenantInput,
 } from '../schemas/auth.js';
 import { logger } from '../utils/logger.js';
-import { auditService } from '../services/audit.js';
+import { auditService, type AuditAction } from '../services/audit.js';
 
 // Security warning: log if secure cookies are disabled in production
 const isSecureCookiesDisabled = process.env.NODE_ENV === 'production' && process.env.DISABLE_SECURE_COOKIES === 'true';
@@ -30,8 +34,19 @@ const getRefreshTokenCookieOptions = () => ({
   secure: process.env.NODE_ENV === 'production' && !isSecureCookiesDisabled,
   sameSite: 'strict' as const,
   path: '/',
-  maxAge: 7 * 24 * 60 * 60, // 7 days
+  maxAge: parseDurationSeconds(config.jwt.refreshExpiry, 7 * 24 * 60 * 60),
 });
+
+/** Who is calling: IP, User-Agent and the optional client device id (header or body). */
+const clientContext = (request: FastifyRequest, bodyDeviceId?: string): ClientContext => {
+  const header = request.headers['x-device-id'];
+  return {
+    ipAddress: request.ip,
+    userAgent: request.headers['user-agent'],
+    deviceId: (Array.isArray(header) ? header[0] : header) || bodyDeviceId || undefined,
+    requestId: request.id,
+  };
+};
 
 export default async function authRoutes(app: FastifyInstance) {
   // Register endpoint - handles both tenant creation and user registration
@@ -79,6 +94,7 @@ export default async function authRoutes(app: FastifyInstance) {
           tenantSlug,
           email: body.email,
           password: body.password,
+          context: clientContext(request),
         },
         (payload) => app.jwt.sign(payload)
       );
@@ -109,6 +125,7 @@ export default async function authRoutes(app: FastifyInstance) {
           tenantSlug: body.tenantSlug,
           email: body.adminEmail,
           password: body.adminPassword,
+          context: clientContext(request),
         },
         (payload) => app.jwt.sign(payload)
       );
@@ -142,6 +159,7 @@ export default async function authRoutes(app: FastifyInstance) {
           tenantSlug,
           email: body.email,
           password: body.password,
+          context: clientContext(request, body.deviceId),
         },
         (payload) => app.jwt.sign(payload)
       );
@@ -192,9 +210,7 @@ export default async function authRoutes(app: FastifyInstance) {
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     const refreshToken = request.cookies.refreshToken;
 
-    if (refreshToken) {
-      await authService.logout(refreshToken, request.user.tenantSlug);
-    }
+    await authService.logout(refreshToken, request.user.tenantSlug, clientContext(request), request.user.sid);
 
     reply.clearCookie('refreshToken', { path: '/' });
     reply.send({ message: 'Logged out successfully' });
@@ -219,7 +235,8 @@ export default async function authRoutes(app: FastifyInstance) {
     const result = await authService.refresh(
       refreshToken,
       tenantSlug,
-      (payload) => app.jwt.sign(payload)
+      (payload) => app.jwt.sign(payload),
+      clientContext(request, body.deviceId)
     );
 
     reply.setCookie('refreshToken', result.refreshToken, getRefreshTokenCookieOptions());
@@ -278,10 +295,97 @@ export default async function authRoutes(app: FastifyInstance) {
       userId,
       body.oldPassword,
       body.newPassword,
-      schema
+      schema,
+      tenantSlug
     );
 
+    reply.clearCookie('refreshToken', { path: '/' });
     reply.send({ message: 'Password changed successfully' });
+  });
+
+  // ---- Session management ----
+
+  const presentSession = (session: Awaited<ReturnType<typeof authService.listSessions>>[number], currentSid?: string) => ({
+    id: session.id,
+    ipAddress: session.ip_address,
+    userAgent: session.user_agent,
+    deviceId: session.device_id,
+    deviceBound: !!session.device_fingerprint,
+    createdAt: session.created_at,
+    lastUsedAt: session.last_used_at,
+    expiresAt: session.expires_at,
+    rotationCount: session.rotation_count,
+    current: session.id === currentSid,
+  });
+
+  // Active sessions of the signed-in user
+  app.get('/sessions', {
+    preHandler: [authenticate],
+  }, async (request: FastifyRequest) => {
+    const { userId, tenantSlug, sid } = request.user;
+    const sessions = await authService.listSessions(tenantSlug, userId);
+    return { sessions: sessions.map((s) => presentSession(s, sid)) };
+  });
+
+  // Revoke every session of the signed-in user (including this one)
+  app.post('/sessions/revoke-all', {
+    preHandler: [authenticate],
+  }, async (request: FastifyRequest, reply: FastifyReply) => {
+    const { userId, tenantSlug, email } = request.user;
+    const revoked = await authService.revokeAllSessions(
+      tenantSlug, userId, 'revoked_all', { userId, email }, clientContext(request)
+    );
+    reply.clearCookie('refreshToken', { path: '/' });
+    reply.send({ revoked });
+  });
+
+  // Revoke one of the signed-in user's sessions
+  app.delete('/sessions/:sessionId', {
+    preHandler: [authenticate, validate({ params: sessionParamsSchema })],
+  }, async (request: FastifyRequest, reply: FastifyReply) => {
+    const { sessionId } = request.params as { sessionId: string };
+    const { userId, tenantSlug, email } = request.user;
+    await authService.revokeSession(tenantSlug, userId, sessionId, { userId, email }, clientContext(request));
+    reply.send({ message: 'Session revoked' });
+  });
+
+  // Admin: sessions of any user
+  app.get('/users/:userId/sessions', {
+    preHandler: [requirePermission('admin:read'), validate({ params: userSessionsParamsSchema })],
+  }, async (request: FastifyRequest) => {
+    const { userId } = request.params as { userId: string };
+    const sessions = await authService.listSessions(request.user.tenantSlug, userId);
+    return { sessions: sessions.map((s) => presentSession(s)) };
+  });
+
+  // Admin: revoke every session of a user (compromised account, offboarding)
+  app.post('/users/:userId/revoke-sessions', {
+    preHandler: [requirePermission('admin:write'), validate({ params: userSessionsParamsSchema })],
+  }, async (request: FastifyRequest, reply: FastifyReply) => {
+    const { userId } = request.params as { userId: string };
+    const { tenantSlug, userId: actorId, email } = request.user;
+    const revoked = await authService.revokeAllSessions(
+      tenantSlug, userId, 'admin_revoked', { userId: actorId, email }, clientContext(request)
+    );
+    reply.send({ revoked });
+  });
+
+  // Admin: security review of authentication events (issue, refresh, revoke, reuse, device mismatch)
+  app.get('/audit', {
+    preHandler: [requirePermission('admin:read'), validate({ query: authAuditQuerySchema })],
+  }, async (request: FastifyRequest) => {
+    const q = request.query as {
+      userId?: string; action?: string; limit?: number; offset?: number; startDate?: Date; endDate?: Date;
+    };
+    return auditService.query(request.user.tenantSlug, {
+      entityType: 'auth',
+      userId: q.userId,
+      action: q.action as AuditAction | undefined,
+      startDate: q.startDate,
+      endDate: q.endDate,
+      limit: q.limit,
+      offset: q.offset,
+    });
   });
 
   // Forgot password - request reset token

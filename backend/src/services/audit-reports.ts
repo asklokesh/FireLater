@@ -79,6 +79,12 @@ export function controlFor(
       case 'login':
       case 'logout':
       case 'login_failed':
+      case 'token_issued':
+      case 'token_refreshed':
+      case 'token_refresh_failed':
+      case 'token_revoked':
+      case 'token_reuse_detected':
+      case 'device_mismatch':
       case 'api_key_created':
       case 'api_key_revoked':
       case 'view':
@@ -103,6 +109,12 @@ export function controlFor(
     case 'login':
     case 'logout':
     case 'login_failed':
+    case 'token_issued':
+    case 'token_refreshed':
+    case 'token_refresh_failed':
+    case 'token_revoked':
+    case 'token_reuse_detected':
+    case 'device_mismatch':
     case 'api_key_created':
     case 'api_key_revoked':
       return ISO_CONTROLS['A.8.5'];

@@ -30,7 +30,13 @@ export type AuditAction =
   | 'api_key_created'
   | 'api_key_revoked'
   | 'retention_run'
-  | 'legal_hold';
+  | 'legal_hold'
+  | 'token_issued'
+  | 'token_refreshed'
+  | 'token_refresh_failed'
+  | 'token_revoked'
+  | 'token_reuse_detected'
+  | 'device_mismatch';
 
 export interface AuditLogEntry {
   userId?: string;

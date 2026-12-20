@@ -12,6 +12,8 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32),
   JWT_ACCESS_EXPIRY: z.string().default('1h'),
   JWT_REFRESH_EXPIRY: z.string().default('7d'),
+  // Bind refresh tokens to the device (User-Agent + client device id) that logged in.
+  AUTH_DEVICE_BINDING: z.enum(['true', 'false']).default('false'),
   ENCRYPTION_KEY: z.string().min(32).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   // Email configuration
@@ -56,6 +58,7 @@ export const config = {
     secret: parsed.data.JWT_SECRET,
     accessExpiry: parsed.data.JWT_ACCESS_EXPIRY,
     refreshExpiry: parsed.data.JWT_REFRESH_EXPIRY,
+    deviceBinding: parsed.data.AUTH_DEVICE_BINDING === 'true',
   },
   encryption: {
     key: parsed.data.ENCRYPTION_KEY,

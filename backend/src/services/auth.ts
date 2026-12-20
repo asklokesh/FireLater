@@ -6,12 +6,21 @@ import { tenantService } from './tenant.js';
 import { emailService } from './email.js';
 import { UnauthorizedError, NotFoundError, BadRequestError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
+import { config } from '../config/index.js';
+import { parseDurationSeconds } from '../lib/duration.js';
+import { computeDeviceFingerprint } from '../lib/device-fingerprint.js';
+import { auditService, type AuditLogEntry } from './audit.js';
+import { sessionRepository, type ClientContext, type AuthSession } from './session-repository.js';
+import { tokenRevocation } from './token-revocation.js';
 import type { JwtPayload } from '../types/index.js';
+
+export type { ClientContext } from './session-repository.js';
 
 interface LoginParams {
   tenantSlug: string;
   email: string;
   password: string;
+  context?: ClientContext;
 }
 
 interface LoginResult {
@@ -36,7 +45,27 @@ interface User {
 }
 
 export class AuthService {
-  private refreshTokenExpiry = 7 * 24 * 60 * 60 * 1000; // 7 days in ms
+  private refreshTokenExpiry = parseDurationSeconds(config.jwt.refreshExpiry, 7 * 24 * 60 * 60) * 1000;
+
+  private fingerprintFor(context?: ClientContext): string | null {
+    return config.jwt.deviceBinding ? computeDeviceFingerprint(context?.userAgent, context?.deviceId) : null;
+  }
+
+  /** Auth events go to the tenant audit log (entity type "auth"); never blocks or fails the caller. */
+  private audit(
+    tenantSlug: string,
+    context: ClientContext | undefined,
+    entry: Pick<AuditLogEntry, 'action'> & Partial<AuditLogEntry>
+  ): void {
+    void auditService.logSafe(tenantSlug, {
+      entityType: 'auth',
+      ipAddress: context?.ipAddress,
+      userAgent: context?.userAgent,
+      requestId: context?.requestId,
+      httpMethod: 'POST',
+      ...entry,
+    });
+  }
 
   async login(
     params: LoginParams,
@@ -124,17 +153,30 @@ export class AuthService {
 
     // Generate tokens
     const roles = user.roles.filter(Boolean);
+    const tokenVersion = (user as { refresh_token_version?: number }).refresh_token_version ?? 0;
+    const { session, refreshToken } = await this.startSession(schema, user.id, tokenVersion, params.context);
+
     const payload: JwtPayload = {
       userId: user.id,
       tenantId: tenant.id,
       tenantSlug: params.tenantSlug,
       email: user.email,
       roles,
+      sid: session.id,
+      rtv: tokenVersion,
     };
-
     const accessToken = signToken(payload);
-    const refreshToken = await this.createRefreshToken(user.id, schema);
 
+    this.audit(params.tenantSlug, params.context, {
+      action: 'token_issued',
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.name,
+      entityId: session.id,
+      sessionId: session.id,
+      newValues: { sessionId: session.id, generation: 0, deviceBound: !!session.device_fingerprint },
+      statusCode: 200,
+    });
     logger.info({ userId: user.id, tenantSlug: params.tenantSlug }, 'User logged in');
 
     return {
@@ -149,10 +191,15 @@ export class AuthService {
     };
   }
 
+  /**
+   * Exchange a refresh token for a new access token and a new refresh token.
+   * The presented token is single use: replaying it revokes the whole session.
+   */
   async refresh(
     refreshToken: string,
     tenantSlug: string,
-    signToken: (payload: JwtPayload) => string
+    signToken: (payload: JwtPayload) => string,
+    context?: ClientContext
   ): Promise<{ accessToken: string; refreshToken: string }> {
     const tenant = await tenantService.findBySlug(tenantSlug);
     if (!tenant) {
@@ -161,80 +208,324 @@ export class AuthService {
 
     const schema = tenantService.getSchemaName(tenantSlug);
     const tokenHash = this.hashToken(refreshToken);
+    const invalid = (reason: string, extra: Partial<AuditLogEntry> = {}): never => {
+      this.audit(tenantSlug, context, {
+        action: 'token_refresh_failed',
+        outcome: 'failure',
+        severity: 'low',
+        statusCode: 401,
+        metadata: { reason },
+        ...extra,
+      });
+      throw new UnauthorizedError('Invalid or expired refresh token');
+    };
 
-    // Verify refresh token
-    const tokenResult = await pool.query(
-      `SELECT rt.*, u.email, u.status,
-              array_agg(r.name) as roles
-       FROM ${schema}.refresh_tokens rt
-       JOIN ${schema}.users u ON rt.user_id = u.id
-       LEFT JOIN ${schema}.user_roles ur ON u.id = ur.user_id
-       LEFT JOIN ${schema}.roles r ON ur.role_id = r.id
-       WHERE rt.token_hash = $1
-         AND rt.expires_at > NOW()
-         AND rt.revoked_at IS NULL
-       GROUP BY rt.id, u.id`,
-      [tokenHash]
-    );
+    // Fast negative path: explicitly revoked (logout, admin revoke, session kill).
+    if (await tokenRevocation.isRefreshTokenRevoked(tenantSlug, tokenHash)) {
+      return invalid('revoked');
+    }
 
-    if (tokenResult.rows.length === 0) {
+    const existing = await sessionRepository.findToken(schema, tokenHash);
+    if (!existing) {
+      return invalid('unknown_token');
+    }
+
+    // A token that was already exchanged is being replayed: assume theft and kill the session.
+    if (existing.rotated_at) {
+      if (existing.session_id) {
+        await this.terminateSession(tenantSlug, schema, existing.session_id, 'reuse_detected');
+      }
+      this.audit(tenantSlug, context, {
+        action: 'token_reuse_detected',
+        userId: existing.user_id,
+        entityId: existing.session_id ?? undefined,
+        sessionId: existing.session_id ?? undefined,
+        severity: 'high',
+        outcome: 'denied',
+        statusCode: 401,
+        metadata: { generation: existing.generation },
+      });
       throw new UnauthorizedError('Invalid or expired refresh token');
     }
 
-    const tokenData = tokenResult.rows[0];
-
-    if (tokenData.status !== 'active') {
-      throw new UnauthorizedError('Account is not active');
+    if (existing.revoked_at || new Date(existing.expires_at) <= new Date()) {
+      return invalid('revoked_or_expired', { userId: existing.user_id });
     }
 
-    // Revoke old token (rotation)
-    await pool.query(
-      `UPDATE ${schema}.refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1`,
-      [tokenHash]
-    );
+    const session = existing.session_id ? await sessionRepository.findById(schema, existing.session_id) : null;
+    if (existing.session_id && (!session || session.revoked_at || new Date(session.expires_at) <= new Date())) {
+      return invalid('session_ended', { userId: existing.user_id, sessionId: existing.session_id });
+    }
 
-    // Create new tokens
-    const roles = tokenData.roles.filter(Boolean);
-    const payload: JwtPayload = {
-      userId: tokenData.user_id,
+    const userResult = await pool.query(
+      `SELECT u.id, u.email, u.status, u.refresh_token_version,
+              COALESCE(array_agg(r.name) FILTER (WHERE r.name IS NOT NULL), '{}') AS roles
+       FROM ${schema}.users u
+       LEFT JOIN ${schema}.user_roles ur ON u.id = ur.user_id
+       LEFT JOIN ${schema}.roles r ON ur.role_id = r.id
+       WHERE u.id = $1
+       GROUP BY u.id`,
+      [existing.user_id]
+    );
+    const user = userResult.rows[0];
+    if (!user) {
+      return invalid('unknown_user', { userId: existing.user_id });
+    }
+    if (user.status !== 'active') {
+      throw new UnauthorizedError('Account is not active');
+    }
+    if (session && session.token_version < user.refresh_token_version) {
+      await this.terminateSession(tenantSlug, schema, session.id, 'version_mismatch');
+      return invalid('version_mismatch', { userId: user.id, sessionId: session.id });
+    }
+
+    // Device binding: the session only refreshes from the device that logged in.
+    if (config.jwt.deviceBinding && session?.device_fingerprint) {
+      if (this.fingerprintFor(context) !== session.device_fingerprint) {
+        await this.terminateSession(tenantSlug, schema, session.id, 'device_mismatch');
+        this.audit(tenantSlug, context, {
+          action: 'device_mismatch',
+          userId: user.id,
+          userEmail: user.email,
+          entityId: session.id,
+          sessionId: session.id,
+          severity: 'high',
+          outcome: 'denied',
+          statusCode: 401,
+          oldValues: { ipAddress: session.ip_address, userAgent: session.user_agent },
+        });
+        throw new UnauthorizedError('Invalid or expired refresh token');
+      }
+    }
+
+    // Rotate: consume the old token, issue the next generation, in one transaction.
+    const expiresAt = new Date(Date.now() + this.refreshTokenExpiry);
+    const newToken = crypto.randomBytes(64).toString('hex');
+    const client = await pool.connect();
+    let activeSession: AuthSession | null = session;
+    let generation = existing.generation + 1;
+    try {
+      await client.query('BEGIN');
+      const consumed = await sessionRepository.consumeToken(schema, tokenHash, client);
+      if (!consumed) {
+        // Lost a race with another request presenting the same token.
+        await client.query('ROLLBACK');
+        client.release();
+        if (existing.session_id) {
+          await this.terminateSession(tenantSlug, schema, existing.session_id, 'reuse_detected');
+        }
+        this.audit(tenantSlug, context, {
+          action: 'token_reuse_detected',
+          userId: user.id,
+          entityId: existing.session_id ?? undefined,
+          sessionId: existing.session_id ?? undefined,
+          severity: 'high',
+          outcome: 'denied',
+          statusCode: 401,
+          metadata: { generation: existing.generation, concurrent: true },
+        });
+        throw new UnauthorizedError('Invalid or expired refresh token');
+      }
+      if (activeSession) {
+        await sessionRepository.touch(schema, activeSession.id, expiresAt, client);
+      } else {
+        // Token issued before sessions existed: adopt it into a new session.
+        activeSession = await sessionRepository.create(
+          schema,
+          {
+            userId: user.id,
+            tokenVersion: user.refresh_token_version,
+            expiresAt,
+            ipAddress: context?.ipAddress,
+            userAgent: context?.userAgent,
+            deviceId: context?.deviceId,
+            deviceFingerprint: this.fingerprintFor(context),
+          },
+          client
+        );
+        generation = 1;
+      }
+      await sessionRepository.insertToken(
+        schema,
+        {
+          userId: user.id,
+          sessionId: activeSession.id,
+          tokenHash: this.hashToken(newToken),
+          generation,
+          expiresAt,
+        },
+        client
+      );
+      await client.query('COMMIT');
+      client.release();
+    } catch (error) {
+      if (!(error instanceof UnauthorizedError)) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        client.release();
+      }
+      throw error;
+    }
+
+    const roles: string[] = user.roles;
+    const accessToken = signToken({
+      userId: user.id,
       tenantId: tenant.id,
       tenantSlug,
-      email: tokenData.email,
+      email: user.email,
       roles,
-    };
+      sid: activeSession.id,
+      rtv: user.refresh_token_version,
+    });
 
-    const newAccessToken = signToken(payload);
-    const newRefreshToken = await this.createRefreshToken(tokenData.user_id, schema);
+    this.audit(tenantSlug, context, {
+      action: 'token_refreshed',
+      userId: user.id,
+      userEmail: user.email,
+      entityId: activeSession.id,
+      sessionId: activeSession.id,
+      newValues: { sessionId: activeSession.id, generation },
+      statusCode: 200,
+    });
 
-    return {
-      accessToken: newAccessToken,
-      refreshToken: newRefreshToken,
-    };
+    return { accessToken, refreshToken: newToken };
   }
 
-  async logout(refreshToken: string, tenantSlug: string): Promise<void> {
+  /** End the session a refresh token (or access token) belongs to. */
+  async logout(
+    refreshToken: string | undefined,
+    tenantSlug: string,
+    context?: ClientContext,
+    accessSessionId?: string
+  ): Promise<void> {
     const schema = tenantService.getSchemaName(tenantSlug);
-    const tokenHash = this.hashToken(refreshToken);
+    let sessionId = accessSessionId;
+    let userId: string | undefined;
 
-    await pool.query(
-      `UPDATE ${schema}.refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1`,
-      [tokenHash]
-    );
+    if (refreshToken) {
+      const tokenHash = this.hashToken(refreshToken);
+      const token = await sessionRepository.findToken(schema, tokenHash);
+      if (token) {
+        userId = token.user_id;
+        sessionId = token.session_id ?? sessionId;
+        if (!token.session_id) {
+          await pool.query(
+            `UPDATE ${schema}.refresh_tokens SET revoked_at = COALESCE(revoked_at, NOW()) WHERE token_hash = $1`,
+            [tokenHash]
+          );
+        }
+      }
+      await tokenRevocation.revokeRefreshToken(tenantSlug, tokenHash);
+    }
+
+    if (sessionId) {
+      await this.terminateSession(tenantSlug, schema, sessionId, 'logout');
+    }
+
+    this.audit(tenantSlug, context, {
+      action: 'token_revoked',
+      userId,
+      entityId: sessionId,
+      sessionId,
+      metadata: { reason: 'logout' },
+      statusCode: 200,
+    });
   }
 
-  async revokeAllUserTokens(userId: string, schema: string): Promise<void> {
-    await pool.query(
-      `UPDATE ${schema}.refresh_tokens SET revoked_at = NOW()
-       WHERE user_id = $1 AND revoked_at IS NULL`,
-      [userId]
-    );
+  /** Revoke one session everywhere (database, Redis refresh and access-token lists). */
+  private async terminateSession(
+    tenantSlug: string,
+    schema: string,
+    sessionId: string,
+    reason: string,
+    userId?: string
+  ): Promise<boolean> {
+    const hashes = await sessionRepository.revoke(schema, sessionId, reason, userId);
+    if (hashes === null) return false;
+    await Promise.all([
+      tokenRevocation.revokeSession(tenantSlug, sessionId),
+      ...hashes.map((h) => tokenRevocation.revokeRefreshToken(tenantSlug, h)),
+    ]);
+    return true;
+  }
+
+  async listSessions(tenantSlug: string, userId: string): Promise<AuthSession[]> {
+    return sessionRepository.listActiveForUser(tenantService.getSchemaName(tenantSlug), userId);
+  }
+
+  /** Revoke one of a user's sessions. `actor` is who asked (the user themself or an admin). */
+  async revokeSession(
+    tenantSlug: string,
+    userId: string,
+    sessionId: string,
+    actor: { userId: string; email?: string },
+    context?: ClientContext
+  ): Promise<void> {
+    const schema = tenantService.getSchemaName(tenantSlug);
+    const revoked = await this.terminateSession(tenantSlug, schema, sessionId, 'revoked', userId);
+    if (!revoked) {
+      throw new NotFoundError('Session', sessionId);
+    }
+    this.audit(tenantSlug, context, {
+      action: 'token_revoked',
+      userId: actor.userId,
+      userEmail: actor.email,
+      entityId: sessionId,
+      sessionId,
+      metadata: { reason: 'revoked', targetUserId: userId },
+      statusCode: 200,
+    });
+  }
+
+  /**
+   * Revoke every session and refresh token of a user and bump their
+   * refresh_token_version. With a tenant slug the Redis revocation list is
+   * updated too, so access tokens already issued stop working immediately.
+   * Returns the number of sessions ended.
+   */
+  async revokeAllUserTokens(
+    userId: string,
+    schema: string,
+    tenantSlug?: string,
+    reason = 'revoked'
+  ): Promise<number> {
+    const { sessionIds, tokenHashes, version } = await sessionRepository.revokeAllForUser(schema, userId, reason);
+    if (tenantSlug) {
+      await Promise.all([
+        version !== null ? tokenRevocation.setMinimumVersion(tenantSlug, userId, version) : Promise.resolve(),
+        ...sessionIds.map((id) => tokenRevocation.revokeSession(tenantSlug, id)),
+        ...tokenHashes.map((h) => tokenRevocation.revokeRefreshToken(tenantSlug, h)),
+      ]);
+    }
+    return sessionIds.length;
+  }
+
+  /** Revoke all of a user's sessions on behalf of `actor` and audit it. */
+  async revokeAllSessions(
+    tenantSlug: string,
+    userId: string,
+    reason: string,
+    actor?: { userId: string; email?: string },
+    context?: ClientContext
+  ): Promise<number> {
+    const schema = tenantService.getSchemaName(tenantSlug);
+    const count = await this.revokeAllUserTokens(userId, schema, tenantSlug, reason);
+    this.audit(tenantSlug, context, {
+      action: 'token_revoked',
+      userId: actor?.userId ?? userId,
+      userEmail: actor?.email,
+      entityId: userId,
+      metadata: { reason, targetUserId: userId, sessions: count },
+      statusCode: 200,
+    });
+    return count;
   }
 
   async changePassword(
     userId: string,
     oldPassword: string,
     newPassword: string,
-    schema: string
+    schema: string,
+    tenantSlug?: string
   ): Promise<void> {
     const userResult = await pool.query(
       `SELECT password_hash FROM ${schema}.users WHERE id = $1`,
@@ -257,30 +548,43 @@ export class AuthService {
       [newHash, userId]
     );
 
-    // Revoke all refresh tokens
-    await this.revokeAllUserTokens(userId, schema);
+    // Revoke all sessions (and, via the version bump, outstanding access tokens)
+    await this.revokeAllUserTokens(userId, schema, tenantSlug, 'password_changed');
 
     logger.info({ userId }, 'Password changed');
   }
 
-  private async createRefreshToken(userId: string, schema: string): Promise<string> {
+  /** Create a session and its first refresh token (generation 0). */
+  private async startSession(
+    schema: string,
+    userId: string,
+    tokenVersion: number,
+    context?: ClientContext
+  ): Promise<{ session: AuthSession; refreshToken: string }> {
     const token = crypto.randomBytes(64).toString('hex');
-    const tokenHash = this.hashToken(token);
     const expiresAt = new Date(Date.now() + this.refreshTokenExpiry);
 
-    await pool.query(
-      `INSERT INTO ${schema}.refresh_tokens (user_id, token_hash, expires_at)
-       VALUES ($1, $2, $3)`,
-      [userId, tokenHash, expiresAt]
-    );
+    const session = await sessionRepository.create(schema, {
+      userId,
+      tokenVersion,
+      expiresAt,
+      ipAddress: context?.ipAddress,
+      userAgent: context?.userAgent,
+      deviceId: context?.deviceId,
+      deviceFingerprint: this.fingerprintFor(context),
+    });
+    await sessionRepository.insertToken(schema, {
+      userId,
+      sessionId: session.id,
+      tokenHash: this.hashToken(token),
+      generation: 0,
+      expiresAt,
+    });
 
-    // Clean up expired tokens periodically
-    await pool.query(
-      `DELETE FROM ${schema}.refresh_tokens
-       WHERE expires_at < NOW() OR revoked_at < NOW() - INTERVAL '7 days'`
-    );
+    // Clean up expired sessions and tokens opportunistically
+    await sessionRepository.purgeExpired(schema).catch((err) => logger.warn({ err }, 'Session purge failed'));
 
-    return token;
+    return { session, refreshToken: token };
   }
 
   private hashToken(token: string): string {
@@ -413,8 +717,8 @@ export class AuthService {
       logger.warn({ error, userId }, 'Failed to delete used password reset token from Redis');
     }
 
-    // Revoke all refresh tokens
-    await this.revokeAllUserTokens(userId, schema);
+    // Revoke all sessions (and, via the version bump, outstanding access tokens)
+    await this.revokeAllUserTokens(userId, schema, tenantSlug, 'password_reset');
 
     logger.info({ userId, email }, 'Password reset completed');
   }
