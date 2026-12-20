@@ -25,6 +25,14 @@ describe('buildRedisConnection', () => {
     expect(conn.password).toBe('p@ss/w:rd%');
   });
 
+  it('decodes a percent-encoded user name', () => {
+    const conn = buildRedisConnection('redis://my%40app:pw@host:6379');
+    expect(conn.username).toBe('my@app');
+    expect(conn.password).toBe('pw');
+    expect(conn.host).toBe('host');
+    expect(conn.port).toBe(6379);
+  });
+
   it('gives host and port only when the URL has no password', () => {
     const conn = buildRedisConnection('redis://localhost:6379');
     expect(conn.host).toBe('localhost');
