@@ -86,7 +86,7 @@ jobs:
 
   ios:
     name: Test iPhone workspace and build packages
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v7

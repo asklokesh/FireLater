@@ -78,7 +78,11 @@ services:
   cache-replica:
     environment: { LAB_CACHE_KEY: "${LAB_SECRET}" }
     image: redis:7-alpine
-    command: ["redis-server","--replicaof","cache","6379","--requirepass","${LAB_SECRET}","--masterauth","${LAB_SECRET}"]
+    # Replicate by address: looking up a stopped container stalls Redis and Sentinel.
+    command:
+      - sh
+      - -ec
+      - exec redis-server --replicaof "$$(getent hosts cache | awk '{print $$1; exit}')" 6379 --requirepass "$$LAB_CACHE_KEY" --masterauth "$$LAB_CACHE_KEY"
     depends_on: [cache]
   sentinel-a: *sentinel
   sentinel-b: *sentinel
