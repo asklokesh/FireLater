@@ -1,7 +1,8 @@
 import { validate } from '../middleware/validation.js';
 import { FastifyInstance } from 'fastify';
 import { issueService } from '../services/issues.js';
-import { requirePermission } from '../middleware/auth.js';
+import { getImportedHistory } from '../services/migration/record-items.js';
+import { requirePermission, userHasPermission } from '../middleware/auth.js';
 import {
   createIssueSchema, updateIssueSchema, assignSchema, resolveSchema, statusChangeSchema,
   commentSchema, worklogSchema, linkProblemSchema, issueIdParamSchema, listIssuesQuerySchema,
@@ -26,11 +27,12 @@ export default async function issueRoutes(app: FastifyInstance) {
     const filters = {
       status: validatedQuery.status,
       priority: validatedQuery.priority,
-      assignedTo: validatedQuery.assigned_to,
+      assignedTo: validatedQuery.assigned_to === 'me' ? request.user.userId : validatedQuery.assigned_to,
       assignedGroup: validatedQuery.assigned_group,
       applicationId: validatedQuery.application_id,
       reporterId: validatedQuery.reporter_id,
       search: validatedQuery.search || validatedQuery.q,
+      activeOnly: validatedQuery.active_only === 'true' || undefined,
       slaBreached: validatedQuery.sla_breached === 'true' ? true : validatedQuery.sla_breached === 'false' ? false : undefined,
     };
 
@@ -107,7 +109,11 @@ export default async function issueRoutes(app: FastifyInstance) {
     const { tenantSlug, userId } = request.user;
     const { id } = request.params as IssueIdParams;
 
-    const issue = await issueService.escalate(tenantSlug, id, userId);
+    const key = request.headers['idempotency-key'];
+    if (key !== undefined && (typeof key !== 'string' || !key.trim() || key.length > 128)) {
+      return reply.code(400).send({ message: 'Idempotency-Key must contain 1 to 128 characters.' });
+    }
+    const issue = await issueService.escalate(tenantSlug, id, userId, key);
     reply.send(issue);
   });
 
@@ -147,7 +153,7 @@ export default async function issueRoutes(app: FastifyInstance) {
     const { tenantSlug, userId } = request.user;
     const { id } = request.params as IssueIdParams;
 
-    const issue = await issueService.changeStatus(tenantSlug, id, 'in_progress', userId, 'Reopened');
+    const issue = await issueService.changeStatus(tenantSlug, id, 'in_progress', userId, 'Reopened', true);
     reply.send(issue);
   });
 
@@ -158,6 +164,7 @@ export default async function issueRoutes(app: FastifyInstance) {
     const { tenantSlug, userId } = request.user;
     const { id } = request.params as IssueIdParams;
     const body = request.body as IssueStatusChangeInput;
+    if (body.status === 'resolved') await requirePermission('issues:resolve')(request, reply);
 
     const issue = await issueService.changeStatus(
       tenantSlug,
@@ -180,7 +187,8 @@ export default async function issueRoutes(app: FastifyInstance) {
     const { tenantSlug } = request.user;
     const { id } = request.params as IssueIdParams;
 
-    const comments = await issueService.getComments(tenantSlug, id);
+    const includeInternal = await userHasPermission(request, 'issues:update');
+    const comments = await issueService.getComments(tenantSlug, id, includeInternal);
     reply.send({ data: comments });
   });
 
@@ -242,6 +250,10 @@ export default async function issueRoutes(app: FastifyInstance) {
   // ========================================
 
   // Get status history
+  app.get<{Params:{id:string}}>('/:id/import-history', {
+    preHandler:[requirePermission('issues:read'), validate({params:issueIdParamSchema})],
+  }, async request=>getImportedHistory(request.user.tenantSlug,'incident',request.params.id,await userHasPermission(request,'issues:update'),request.user.roles.includes('admin')));
+
   app.get<{ Params: { id: string } }>('/:id/history', {
     preHandler: [requirePermission('issues:read'), validate({ params: issueIdParamSchema })],
   }, async (request, reply) => {

@@ -1,10 +1,10 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 
-export async function migration023IcalSubscriptions(pool: Pool): Promise<void> {
+export async function migration023IcalSubscriptions(pool: MigrationDatabase): Promise<void> {
   await up(pool);
 }
 
-async function up(pool: Pool, tenantSlug?: string): Promise<void> {
+async function up(pool: MigrationDatabase, tenantSlug?: string): Promise<void> {
   const schemas: string[] = [];
 
   if (tenantSlug) {
@@ -64,7 +64,7 @@ async function up(pool: Pool, tenantSlug?: string): Promise<void> {
 }
 
 // Rollback function - kept for future migration reversal functionality
-async function _down(pool: Pool, tenantSlug?: string): Promise<void> {
+async function _down(pool: MigrationDatabase, tenantSlug?: string): Promise<void> {
   const schemas: string[] = [];
 
   if (tenantSlug) {

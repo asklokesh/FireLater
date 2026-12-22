@@ -428,28 +428,28 @@ describe('ApplicationsPage', () => {
     it('shows green icon for score >= 90', () => {
       render(<ApplicationsPage />);
       const customerPortalCard = screen.getByText('Customer Portal').closest('a');
-      const healthScore = customerPortalCard?.querySelector('.text-green-600');
+      const healthScore = customerPortalCard?.querySelector('.text-success');
       expect(healthScore).toBeInTheDocument();
     });
 
     it('shows yellow icon for score 70-89', () => {
       render(<ApplicationsPage />);
       const dashboardCard = screen.getByText('Internal Dashboard').closest('a');
-      const healthScore = dashboardCard?.querySelector('.text-yellow-600');
+      const healthScore = dashboardCard?.querySelector('.text-warning');
       expect(healthScore).toBeInTheDocument();
     });
 
     it('shows red icon for score < 50', () => {
       render(<ApplicationsPage />);
       const billingCard = screen.getByText('Legacy Billing System').closest('a');
-      const healthScore = billingCard?.querySelector('.text-red-600');
+      const healthScore = billingCard?.querySelector('.text-error');
       expect(healthScore).toBeInTheDocument();
     });
 
     it('shows gray for no health score', () => {
       render(<ApplicationsPage />);
       const mobileCard = screen.getByText('Mobile App Backend').closest('a');
-      const healthScore = mobileCard?.querySelector('.text-gray-400');
+      const healthScore = mobileCard?.querySelector('.text-muted');
       expect(healthScore).toBeInTheDocument();
     });
   });

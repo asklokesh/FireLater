@@ -1,5 +1,5 @@
 import { Queue, Worker } from 'bullmq';
-import { config } from '../config/index.js';
+import { queueConnection as connection } from '../config/queue-connection.js';
 import { pool } from '../config/database.js';
 import { logger } from '../utils/logger.js';
 import { captureJobFailure } from '../lib/jobErrors.js';
@@ -16,10 +16,6 @@ export const SLA_MONITOR_SCHEDULER_ID = 'sla-monitor-sweep';
 const SWEEP_JOB = 'sweep';
 const SWEEP_INTERVAL_MS = 60_000;
 
-const connection = {
-  host: new URL(config.redis.url).hostname || 'localhost',
-  port: parseInt(new URL(config.redis.url).port || '6379', 10),
-};
 
 export async function runSlaSweep(): Promise<void> {
   const tenants = await pool.query(`SELECT slug FROM tenants WHERE status = 'active'`);

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import IssueDetailPage from '../page';
+import { usePermission } from '@/stores/auth';
+vi.mock('@/stores/auth', () => ({ usePermission: vi.fn(() => false) }));
 import * as apiHooks from '@/hooks/useApi';
 
 // Mock Next.js navigation
@@ -30,6 +32,8 @@ vi.mock('@/hooks/useApi', async () => {
     useChangeIssueStatus: vi.fn(),
     useAddIssueComment: vi.fn(),
     useIssueComments: vi.fn(),
+    useIssueHistory: vi.fn(),
+    useEscalateIssue: vi.fn(),
     useAssignIssue: vi.fn(),
     useUsers: vi.fn(),
     useGroups: vi.fn(),
@@ -112,12 +116,16 @@ describe('IssueDetailPage', () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
+    vi.mocked(usePermission).mockImplementation(permission => ['issues:resolve', 'issues:update'].includes(permission));
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
       },
     });
     vi.clearAllMocks();
+
+    vi.mocked(apiHooks.useIssueHistory).mockReturnValue({ data: [] } as any);
+    vi.mocked(apiHooks.useEscalateIssue).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as any);
 
     // Default mock implementations
     vi.mocked(apiHooks.useIssue).mockReturnValue({
@@ -202,6 +210,29 @@ describe('IssueDetailPage', () => {
       </QueryClientProvider>
     );
   };
+
+  it('shows the escalation outcome and reuses the request key after a failed submission', async () => {
+    const mutate = vi.fn().mockRejectedValueOnce(new Error('Connection interrupted')).mockResolvedValueOnce({});
+    vi.mocked(apiHooks.useEscalateIssue).mockReturnValue({ mutateAsync: mutate } as any);
+    vi.mocked(apiHooks.useIssueHistory).mockReturnValue({ data: [{
+      id: 'event-1', changed_by_name: 'Jane Smith', reason: 'Manually escalated to level 1. On-call paging queued.',
+      from_status: 'new', to_status: 'new', created_at: '2026-12-11T12:00:00Z',
+    }] } as any);
+    vi.mocked(usePermission).mockReturnValue(true);
+    try {
+      renderComponent();
+      expect(screen.getByText('Manually escalated to level 1. On-call paging queued.')).toBeInTheDocument();
+      const action = screen.getByRole('button', { name: 'Escalate issue' });
+      fireEvent.click(action);
+      await screen.findByText('Connection interrupted');
+      fireEvent.click(action);
+      await waitFor(() => expect(mutate).toHaveBeenCalledTimes(2));
+      expect(mutate.mock.calls[0][0]).toEqual({ id: 'issue-123', requestKey: expect.any(String) });
+      expect(mutate.mock.calls[1]).toEqual(mutate.mock.calls[0]);
+    } finally {
+      vi.mocked(usePermission).mockReturnValue(false);
+    }
+  });
 
   describe('Loading State', () => {
     it('displays loading spinner while fetching issue', () => {
@@ -368,6 +399,65 @@ describe('IssueDetailPage', () => {
       });
     });
 
+    const conflict = { isAxiosError: true, response: { status: 409 } };
+
+    function prepareConcurrentEdit(latest: Partial<typeof mockIssue> & { version: string }) {
+      const refetch = vi.fn().mockResolvedValue({ data: { ...mockIssue, ...latest } });
+      vi.mocked(apiHooks.useIssue).mockReturnValue({ data: { ...mockIssue, version: 'version-one' }, refetch } as any);
+      const mutate = vi.fn().mockRejectedValueOnce(conflict).mockResolvedValue({});
+      vi.mocked(apiHooks.useUpdateIssue).mockReturnValue({ mutateAsync: mutate } as any);
+      renderComponent();
+      fireEvent.click(screen.getByRole('button', { name: /edit/i }));
+      fireEvent.change(screen.getByLabelText(/title/i), { target: { value: 'My title' } });
+      return { mutate, refetch };
+    }
+
+    it('keeps a concurrent change to another field and retries only the dirty field against the latest revision', async () => {
+      const { mutate } = prepareConcurrentEdit({ description: 'Another operator updated the description', version: 'version-two' });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(mutate).toHaveBeenCalledTimes(2));
+      expect(mutate.mock.calls.map(([input]) => input.data)).toEqual([
+        { title: 'My title', expectedVersion: 'version-one' },
+        { title: 'My title', expectedVersion: 'version-two' },
+      ]);
+    });
+
+    it('preserves overlapping edits, requires an explicit decision and protects the chosen write with the latest revision', async () => {
+      const { mutate } = prepareConcurrentEdit({ title: 'Their title', version: 'version-two' });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByRole('heading', { name: 'Choose which changes to save' })).toBeVisible();
+      expect(screen.getByLabelText('Title', { selector: 'input' })).toHaveValue('My title');
+      expect(screen.getByText('Their title')).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      expect(mutate).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Keep my title' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(mutate).toHaveBeenCalledTimes(2));
+      expect(mutate.mock.lastCall?.[0].data).toEqual({ title: 'My title', expectedVersion: 'version-two' });
+    });
+
+    it('allows the latest value to win while still applying a separate draft edit', async () => {
+      const { mutate } = prepareConcurrentEdit({ title: 'Their title', version: 'version-two' });
+      fireEvent.change(screen.getByPlaceholderText('Describe the issue...'), { target: { value: 'My note' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Use latest title' }));
+      expect(screen.getByLabelText('Title', { selector: 'input' })).toHaveValue('Their title');
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(mutate).toHaveBeenCalledTimes(2));
+      expect(mutate.mock.lastCall?.[0].data).toEqual({ description: 'My note', expectedVersion: 'version-two' });
+    });
+
+    it('retains the draft if the current issue cannot be loaded and refreshes before another write', async () => {
+      const { mutate, refetch } = prepareConcurrentEdit({ title: 'Their title', version: 'version-two' });
+      refetch.mockRejectedValueOnce(new Error('Connection closed'));
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText(/Could not load the latest issue/)).toBeVisible();
+      expect(screen.getByLabelText('Title', { selector: 'input' })).toHaveValue('My title');
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByRole('button', { name: 'Keep my title' })).toBeVisible();
+      expect(mutate).toHaveBeenCalledTimes(1);
+    });
+
     it('exits edit mode on successful save', async () => {
       const mockUpdate = vi.fn().mockResolvedValue({});
       vi.mocked(apiHooks.useUpdateIssue).mockReturnValue({
@@ -394,6 +484,7 @@ describe('IssueDetailPage', () => {
 
       renderComponent();
       fireEvent.click(screen.getByRole('button', { name: /edit/i }));
+      fireEvent.change(screen.getByLabelText(/title/i), { target: { value: 'Updated title' } });
       fireEvent.click(screen.getByRole('button', { name: /save/i }));
 
       await waitFor(() => {
@@ -599,6 +690,14 @@ describe('IssueDetailPage', () => {
   });
 
   describe('Status Changes', () => {
+    it('requires resolve permission to offer resolution of an in-progress issue', () => {
+      vi.mocked(usePermission).mockImplementation(permission => permission === 'issues:update');
+      vi.mocked(apiHooks.useIssue).mockReturnValue({ data: { ...mockIssue, status: 'in_progress' } } as any);
+      renderComponent();
+      expect(screen.getByRole('button', { name: 'Put On Hold' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Resolve' })).not.toBeInTheDocument();
+    });
+
     it('calls changeStatus API when status action clicked', async () => {
       const mockChangeStatus = vi.fn().mockResolvedValue({});
       vi.mocked(apiHooks.useChangeIssueStatus).mockReturnValue({

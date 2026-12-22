@@ -1,5 +1,7 @@
 'use client';
 
+import { localDateTimeInput } from '@/lib/local-date-time';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -220,8 +222,8 @@ export default function CabMeetingsPage() {
     setFormData({
       title: meeting.title,
       description: meeting.description || '',
-      meetingDate: meeting.meeting_date ? meeting.meeting_date.slice(0, 16) : '',
-      endDate: meeting.end_date ? meeting.end_date.slice(0, 16) : '',
+      meetingDate: localDateTimeInput(meeting.meeting_date),
+      endDate: localDateTimeInput(meeting.meeting_end ?? meeting.end_date),
       location: meeting.location || '',
       meetingLink: meeting.meeting_link || '',
     });
@@ -478,6 +480,7 @@ export default function CabMeetingsPage() {
                   </label>
                   <input
                     type="datetime-local"
+                    aria-label="Start date and time"
                     value={formData.meetingDate}
                     onChange={(e) => setFormData({ ...formData, meetingDate: e.target.value })}
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -513,6 +516,7 @@ export default function CabMeetingsPage() {
               </div>
             </div>
 
+            {createMeeting.isError && <p role="alert" className="text-error">Could not schedule the meeting. Check its title, dates and meeting link.</p>}
             <div className="mt-6 flex justify-end space-x-3">
               <Button variant="outline" onClick={() => {
                 setShowCreateModal(false);
@@ -788,7 +792,8 @@ function OverviewTab({
             <label className="block text-sm font-medium text-secondary mb-1">Start Date/Time</label>
             <input
               type="datetime-local"
-              value={formData.meetingDate}
+              aria-label="Start date and time"
+                    value={formData.meetingDate}
               onChange={(e) => setFormData({ ...formData, meetingDate: e.target.value })}
               className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
@@ -854,12 +859,12 @@ function OverviewTab({
               {formatDate(meeting.meeting_date)}
             </dd>
           </div>
-          {meeting.end_date && (
+          {(meeting.meeting_end || meeting.end_date) && (
             <div>
               <dt className="text-sm text-muted">End Time</dt>
               <dd className="mt-1 flex items-center text-sm text-foreground">
                 <Clock className="h-4 w-4 mr-2 text-muted" />
-                {formatDate(meeting.end_date)}
+                {formatDate((meeting.meeting_end || meeting.end_date)!)}
               </dd>
             </div>
           )}
@@ -954,12 +959,14 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
         </div>
       )}
 
+      {(addAttendee.isError || removeAttendee.isError) && <p role="alert" className="text-error">Could not update the attendee list. Check the selected user and try again.</p>}
       {showAddUser && (
         <div className="bg-surface-hover rounded-lg p-4">
           <div className="flex items-end space-x-4">
             <div className="flex-1">
               <label className="block text-sm font-medium text-secondary mb-1">User</label>
               <select
+                aria-label="Attendee"
                 value={selectedUserId}
                 onChange={(e) => setSelectedUserId(e.target.value)}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -1016,7 +1023,8 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
               </div>
               {canEdit && (
                 <button
-                  onClick={() => handleRemoveAttendee(attendee.id)}
+                  aria-label={'Remove '+attendee.user_name}
+                  onClick={() => handleRemoveAttendee(attendee.user_id)}
                   className="text-error hover:text-error"
                 >
                   <Trash2 className="h-4 w-4" />

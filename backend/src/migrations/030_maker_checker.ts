@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration030MakerChecker(pool: Pool): Promise<void> {
+export async function migration030MakerChecker(pool: MigrationDatabase): Promise<void> {
   // Apply to tenant_template first
   await pool.query(`
     -- ============================================

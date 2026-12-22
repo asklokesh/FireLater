@@ -1,3 +1,4 @@
+vi.mock('@/stores/auth', () => ({ usePermission: () => true }));
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import OnCallPage from '../page';
@@ -98,21 +99,17 @@ const mockWhoIsOnCall = [
   {
     schedule_id: '1',
     schedule_name: 'Primary On-Call',
-    user: {
-      id: 'user1',
-      name: 'John Doe',
-      phone: '+1234567890',
-    },
+    user_id: 'user1',
+    user_name: 'John Doe',
+    phone: '+1234567890',
     start_time: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
     end_time: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString(),
   },
   {
     schedule_id: '2',
     schedule_name: 'Database On-Call',
-    user: {
-      id: 'user2',
-      name: 'Jane Smith',
-    },
+    user_id: 'user2',
+    user_name: 'Jane Smith',
     end_time: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
   },
 ];
@@ -327,7 +324,7 @@ describe('OnCallPage', () => {
     it('shows current on-call user', () => {
       render(<OnCallPage />);
       expect(screen.getByText('John Doe')).toBeInTheDocument();
-      expect(screen.getByText('Currently on-call')).toBeInTheDocument();
+      expect(screen.getAllByText('Currently on-call')).toHaveLength(2);
     });
 
     it('shows escalation policy name', () => {
@@ -343,7 +340,8 @@ describe('OnCallPage', () => {
       expect(timeTexts.length).toBeGreaterThan(0);
     });
 
-    it('shows no one on-call when current_on_call is missing', () => {
+    it('shows a coverage gap when that schedule has no active shift', () => {
+      vi.mocked(hooks.useWhoIsOnCall).mockReturnValue({ data: { data: [mockWhoIsOnCall[0]] } } as any);
       render(<OnCallPage />);
       expect(screen.getByText('No one currently on-call')).toBeInTheDocument();
     });
@@ -1002,6 +1000,7 @@ describe('OnCallPage', () => {
     });
 
     it('shows "Ending soon" for rotations ending within an hour', () => {
+      vi.mocked(hooks.useWhoIsOnCall).mockReturnValue({ data: { data: [] } } as any);
       const soonSchedule = {
         ...mockSchedules[0],
         rotation_end: new Date(Date.now() + 30 * 60 * 1000).toISOString(), // 30 mins
@@ -1018,6 +1017,7 @@ describe('OnCallPage', () => {
     });
 
     it('shows "No rotation scheduled" when rotation_end is missing', () => {
+      vi.mocked(hooks.useWhoIsOnCall).mockReturnValue({ data: { data: [] } } as any);
       const noRotationSchedule = {
         ...mockSchedules[0],
         rotation_end: undefined,
@@ -1066,13 +1066,13 @@ describe('OnCallPage', () => {
       render(<OnCallPage />);
 
       const schedulesTab = screen.getByText('Schedules');
-      expect(schedulesTab.className).toContain('border-blue-500');
+      expect(schedulesTab.className).toContain('border-primary');
 
       const incidentsTab = screen.getByText('Incidents');
       expect(incidentsTab.className).toContain('border-transparent');
 
       fireEvent.click(incidentsTab);
-      expect(incidentsTab.className).toContain('border-blue-500');
+      expect(incidentsTab.className).toContain('border-primary');
       expect(schedulesTab.className).toContain('border-transparent');
     });
   });

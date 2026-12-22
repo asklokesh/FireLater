@@ -10,6 +10,7 @@ out/
 
 # Environment files
 .env
+.env.docker
 .env.local
 .env.*.local
 *.env
@@ -83,3 +84,13 @@ credentials/
 .netlify/
 .aider*
 .claude/
+
+# Private local runtime and attachments
+.firelater/
+backend/uploads/
+
+__pycache__/
+
+playwright-report/
+
+test-results/

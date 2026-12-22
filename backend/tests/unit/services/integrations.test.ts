@@ -10,6 +10,10 @@ const mockDecrypt = vi.hoisted(() => vi.fn());
 const mockValidateUrlForSSRF = vi.hoisted(() => vi.fn());
 
 // Mock database pool
+vi.mock('../../../src/utils/public-webhook.js', () => ({
+  requestPublicWebhook: (url: string, options: RequestInit) => fetch(url, options),
+}));
+
 vi.mock('../../../src/config/database.js', () => ({
   pool: {
     query: mockPoolQuery,
@@ -378,7 +382,7 @@ describe('Integrations Service', () => {
           events: ['issue.created'],
         });
 
-        expect(result).toEqual(mockCreatedWebhook);
+        expect(result).toEqual({ ...mockCreatedWebhook, secret: expect.stringMatching(/^[a-f0-9]{64}$/) });
       });
 
       it('should validate URL for SSRF', async () => {
@@ -408,15 +412,15 @@ describe('Integrations Service', () => {
       it('should generate secret if not provided', async () => {
         mockPoolQuery.mockResolvedValueOnce({ rows: [{ id: 'wh-new' }] });
 
-        await webhooksService.create('test-tenant', 'user-1', {
+        const created = await webhooksService.create('test-tenant', 'user-1', {
           name: 'Test',
           url: 'https://example.com/hook',
           events: ['issue.created'],
         });
 
         const insertCall = mockPoolQuery.mock.calls[0];
-        // Secret should be generated (64 hex chars)
-        expect(insertCall[1][3]).toMatch(/^[a-f0-9]{64}$/);
+        expect(created.secret).toMatch(/^[a-f0-9]{64}$/);
+        expect(insertCall[1][3]).toBe('fl1.encrypted:' + created.secret);
       });
     });
 
@@ -474,7 +478,7 @@ describe('Integrations Service', () => {
 
         expect(mockPoolQuery).toHaveBeenCalledWith(
           expect.stringContaining('WHERE wd.webhook_id = $1'),
-          ['wh-1']
+          ['wh-1', 50, 0]
         );
       });
     });

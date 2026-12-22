@@ -5,6 +5,8 @@ import ProblemDetailPage from '../page';
 import * as useApiModule from '@/hooks/useApi';
 
 // Mock Next.js modules
+vi.mock('@/stores/auth', () => ({usePermission: (permission: string) => permission === 'problems:update'}));
+
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: '1' }),
   useRouter: () => ({
@@ -21,8 +23,8 @@ vi.mock('next/link', () => ({
 
 // Mock UI components
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, variant, size, disabled, className }: any) => (
-    <button onClick={onClick} disabled={disabled} className={className}>
+  Button: ({ children, onClick, variant, size, disabled, className, 'aria-label': label }: any) => (
+    <button aria-label={label} onClick={onClick} disabled={disabled} className={className}>
       {children}
     </button>
   ),
@@ -701,6 +703,27 @@ describe('ProblemDetailPage', () => {
         expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
       });
+    });
+
+    it('submits only changed fields and keeps the draft after another editor changes the title', async () => {
+      const user = userEvent.setup();
+      const update = vi.fn().mockRejectedValueOnce({isAxiosError:true,response:{status:409}}).mockResolvedValueOnce({});
+      const latest = { ...mockProblem, title: 'Other editor title', priority: 'low' };
+      vi.mocked(useApiModule.useUpdateProblem).mockReturnValue({ mutateAsync:update } as any);
+      vi.mocked(useApiModule.useProblem).mockReturnValue({data:mockProblem,refetch:vi.fn().mockResolvedValue({data:latest})} as any);
+      render(<ProblemDetailPage />);
+      await user.click(screen.getByRole('button',{name:'Edit'}));
+      const title = screen.getByPlaceholderText('Problem title');
+      await user.clear(title);
+      await user.type(title, 'My local title');
+      await user.click(screen.getByRole('button',{name:'Save'}));
+      expect(update).toHaveBeenNthCalledWith(1,{id:'1',data:{title:'My local title',expectedFields:{title:mockProblem.title}}});
+      expect(await screen.findByText('Other editor title')).toBeVisible();
+      expect(screen.getByRole('button',{name:'Save'})).toBeDisabled();
+      expect(title).toHaveValue('My local title');
+      await user.click(screen.getByRole('button',{name:'Keep my title'}));
+      await user.click(screen.getByRole('button',{name:'Save'}));
+      expect(update).toHaveBeenNthCalledWith(2,{id:'1',data:{title:'My local title',expectedFields:{title:latest.title}}});
     });
 
     it('cancels edit mode when cancel is clicked', async () => {

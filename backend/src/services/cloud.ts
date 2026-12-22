@@ -32,6 +32,12 @@ interface CloudAccountData {
   regions?: string[];
 }
 
+// Project metadata at the database boundary so neither API responses nor Redis contain secrets.
+const accountColumns = `id, provider, account_id, name, description, credential_type, role_arn,
+  sync_enabled, sync_interval, sync_resources, sync_costs, sync_metrics, regions, last_sync_at,
+  last_sync_status, last_sync_error, next_sync_at, status, created_at, updated_at,
+  (credentials IS NOT NULL AND credentials NOT IN ('null'::jsonb, '{}'::jsonb, '""'::jsonb)) AS has_credentials`;
+
 class CloudAccountService {
   /**
    * List cloud accounts
@@ -42,7 +48,7 @@ class CloudAccountService {
     pagination: PaginationParams,
     filters?: { provider?: string; status?: string }
   ): Promise<{ accounts: unknown[]; total: number }> {
-    const cacheKey = `${tenantSlug}:cloud:accounts:list:${JSON.stringify({ pagination, filters })}`;
+    const cacheKey = `${tenantSlug}:cloud:accounts:public:list:${JSON.stringify({ pagination, filters })}`;
 
     return cacheService.getOrSet(
       cacheKey,
@@ -71,7 +77,13 @@ class CloudAccountService {
 
         values.push(pagination.perPage, offset);
         const result = await pool.query(
-          `SELECT * FROM ${schema}.cloud_accounts
+          `SELECT ${accountColumns},
+             (SELECT COUNT(*)::int FROM ${schema}.cloud_resources cr WHERE cr.cloud_account_id = ca.id AND NOT cr.is_deleted) AS resource_count,
+             (SELECT COALESCE(SUM(cc.total_cost), 0)::float8 FROM ${schema}.cloud_cost_reports cc
+                WHERE cc.cloud_account_id = ca.id AND cc.application_id IS NULL AND cc.currency = 'USD'
+                  AND cc.period_type = 'daily' AND cc.period_start >= DATE_TRUNC('month', CURRENT_DATE)
+                  AND cc.period_start <= CURRENT_DATE) AS monthly_cost
+           FROM ${schema}.cloud_accounts ca
            WHERE 1=1 ${whereClause}
            ORDER BY created_at DESC
            LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
@@ -89,14 +101,14 @@ class CloudAccountService {
    * Caches results for 10 minutes
    */
   async findById(tenantSlug: string, id: string): Promise<unknown | null> {
-    const cacheKey = `${tenantSlug}:cloud:account:${id}`;
+    const cacheKey = `${tenantSlug}:cloud:account:public:${id}`;
 
     return cacheService.getOrSet(
       cacheKey,
       async () => {
         const schema = tenantService.getSchemaName(tenantSlug);
         const result = await pool.query(
-          `SELECT * FROM ${schema}.cloud_accounts WHERE id = $1`,
+          `SELECT ${accountColumns} FROM ${schema}.cloud_accounts WHERE id = $1`,
           [id]
         );
         return result.rows[0] || null;
@@ -119,31 +131,30 @@ class CloudAccountService {
     }
 
     // Encrypt credentials before storing
-    const encryptedCredentials = data.credentials
-      ? encryptCredentials(data.credentials)
-      : '';
+    const encryptedCredentials = data.credentials && Object.keys(data.credentials).length ? encryptCredentials(data.credentials) : null;
+    if (data.syncEnabled && !encryptedCredentials) throw new BadRequestError('Add cloud credentials before enabling synchronization.');
 
     const result = await pool.query(
       `INSERT INTO ${schema}.cloud_accounts (
         provider, account_id, name, description,
-        credential_type, credentials_encrypted, role_arn, external_id,
+        credential_type, credentials, role_arn, external_id,
         sync_enabled, sync_interval, sync_resources, sync_costs, sync_metrics,
         regions
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-      RETURNING *`,
+      RETURNING ${accountColumns}`,
       [
         data.provider,
         data.accountId,
         data.name,
         data.description || null,
         data.credentialType,
-        encryptedCredentials,
+        encryptedCredentials ? JSON.stringify(encryptedCredentials) : null,
         data.roleArn || null,
         data.externalId || null,
-        data.syncEnabled ?? true,
+        data.syncEnabled ?? Boolean(encryptedCredentials),
         data.syncInterval ?? 3600,
         data.syncResources ?? true,
-        data.syncCosts ?? true,
+        data.syncCosts ?? (data.provider !== 'gcp' || Boolean(data.credentials?.billingDataset && data.credentials?.billingTable)),
         data.syncMetrics ?? false,
         data.regions || null,
       ]
@@ -152,10 +163,7 @@ class CloudAccountService {
     // Invalidate cache
     await cacheService.invalidateTenant(tenantSlug, 'cloud');
 
-    // Remove encrypted credentials from response
-    const account = result.rows[0];
-    delete account.credentials_encrypted;
-    return account;
+    return result.rows[0];
   }
 
   async update(
@@ -170,6 +178,9 @@ class CloudAccountService {
       throw new NotFoundError('Cloud account', id);
     }
 
+    const current = existing as { has_credentials?: boolean; sync_enabled?: boolean };
+    const hasCredentials = data.credentials === undefined ? current.has_credentials : Object.keys(data.credentials).length > 0;
+    if ((data.syncEnabled ?? current.sync_enabled) && !hasCredentials) throw new BadRequestError('Add cloud credentials before enabling synchronization.');
     const fields: string[] = [];
     const values: unknown[] = [];
     let paramIndex = 1;
@@ -195,7 +206,7 @@ class CloudAccountService {
         const value = data[key as keyof typeof data];
         // Encrypt credentials before storing
         if (key === 'credentials') {
-          values.push(encryptCredentials(value as Record<string, unknown>));
+          values.push(hasCredentials ? JSON.stringify(encryptCredentials(value as Record<string, unknown>)) : null);
         } else {
           values.push(value);
         }
@@ -210,7 +221,7 @@ class CloudAccountService {
     values.push(id);
 
     const result = await pool.query(
-      `UPDATE ${schema}.cloud_accounts SET ${fields.join(', ')} WHERE id = $${paramIndex} RETURNING *`,
+      `UPDATE ${schema}.cloud_accounts SET ${fields.join(', ')} WHERE id = $${paramIndex} RETURNING ${accountColumns}`,
       values
     );
 
@@ -252,6 +263,7 @@ class CloudAccountService {
        WHERE id = $1`,
       [id, status, error || null]
     );
+    await cacheService.invalidateTenant(tenantSlug, 'cloud');
   }
 
   async testConnection(tenantSlug: string, id: string): Promise<{ success: boolean; message: string }> {
@@ -270,11 +282,11 @@ class CloudAccountService {
 
     try {
       // Decrypt credentials
-      const credentials = await decryptCredentials(account.credentials_encrypted || '{}');
+      const credentials = await decryptCredentials(account.credentials);
 
       switch (account.provider) {
         case 'aws': {
-          const awsCreds = credentials as { accessKeyId?: string; secretAccessKey?: string; region?: string };
+          const awsCreds = credentials as { accessKeyId?: string; secretAccessKey?: string; region?: string; sessionToken?: string };
           if (!awsCreds.accessKeyId || !awsCreds.secretAccessKey) {
             return { success: false, message: 'AWS credentials not configured' };
           }
@@ -283,7 +295,7 @@ class CloudAccountService {
             region: awsCreds.region || 'us-east-1',
             credentials: {
               accessKeyId: awsCreds.accessKeyId,
-              secretAccessKey: awsCreds.secretAccessKey,
+              secretAccessKey: awsCreds.secretAccessKey, sessionToken: awsCreds.sessionToken,
             },
           });
 
@@ -341,9 +353,8 @@ class CloudAccountService {
           return { success: false, message: `Unsupported provider: ${account.provider}` };
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Connection test failed';
-      logger.error({ error, accountId: id, provider: account.provider }, 'Cloud connection test failed');
-      return { success: false, message };
+      logger.error({ errorType: error instanceof Error ? error.name : 'Error', accountId: id, provider: account.provider }, 'Cloud connection test failed');
+      return { success: false, message: 'The provider connection failed. Check the configured credentials and read permissions.' };
     }
   }
 }

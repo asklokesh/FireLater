@@ -1,5 +1,6 @@
 'use client';
 
+import { useAuthStore } from '@/stores/auth';
 import { useQuery, useMutation, useQueryClient, UseQueryOptions } from '@tanstack/react-query';
 import {
   issuesApi,
@@ -47,6 +48,8 @@ export interface IssueSlaSummary {
 }
 
 export interface Issue {
+  version?: string;
+  escalation_level?: number;
   id: string;
   issue_number: string;
   title: string;
@@ -192,6 +195,7 @@ export interface ChangeActivity {
 }
 
 export interface Change {
+  revision?: string;
   id: string;
   change_number: string;
   title: string;
@@ -228,6 +232,7 @@ export interface Change {
   outcome?: 'successful' | 'failed' | 'rolled_back';
   outcome_notes?: string;
   cab_required?: boolean;
+  approval_count?: number;
   cab_date?: string;
   cab_notes?: string;
   created_at: string;
@@ -286,8 +291,12 @@ export interface Notification {
 export interface CatalogItemOption {
   id: string;
   name: string;
-  type: 'text' | 'textarea' | 'select';
+  type: 'text' | 'textarea' | 'select' | 'radio' | 'multi_select' | 'email' | 'date' | 'datetime' | 'number' | 'phone' | 'checkbox' | 'file' | 'user_picker' | 'application_picker' | 'group_picker';
   required: boolean;
+  defaultValue?: string | number | boolean | string[] | null;
+  helpText?: string;
+  conditional?: { field: string; operator: 'equals' | 'not_equals' | 'contains' | 'not_empty'; value: string | number | boolean | null };
+  validation?: { min?: number; max?: number; maxLength?: number; minLength?: number; pattern?: string };
   placeholder?: string;
   choices?: { value: string; label: string }[];
 }
@@ -366,11 +375,14 @@ export function useIssues(params?: {
   status?: string;
   priority?: string;
   assignedTo?: string;
+  applicationId?: string;
+  activeOnly?: boolean;
   search?: string;
-}) {
+}, enabled = true) {
   return useQuery({
     queryKey: queryKeys.issues.list(params),
     queryFn: () => issuesApi.list(params),
+    enabled,
   });
 }
 
@@ -412,10 +424,11 @@ export function useUpdateIssue() {
         title: string;
         description: string;
         priority: 'critical' | 'high' | 'medium' | 'low';
-        severity: 'S1' | 'S2' | 'S3' | 'S4';
-        assignedTo: string;
-        assignedGroup: string;
-        applicationId: string;
+        severity: 'S1' | 'S2' | 'S3' | 'S4' | null;
+        assignedTo: string | null;
+        assignedGroup: string | null;
+        applicationId: string | null;
+        expectedVersion: string;
       }>
     }) => issuesApi.update(id, data),
     onSuccess: (_, { id }) => {
@@ -434,6 +447,18 @@ export function useAddIssueComment() {
       queryClient.invalidateQueries({ queryKey: queryKeys.issues.detail(id) });
       queryClient.invalidateQueries({ queryKey: [...queryKeys.issues.detail(id), 'comments'] });
     },
+  });
+}
+
+export function useIssueHistory(id: string) {
+  return useQuery({ queryKey: [...queryKeys.issues.detail(id), 'history'], queryFn: () => issuesApi.history(id), enabled: Boolean(id) });
+}
+
+export function useEscalateIssue() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, requestKey }: { id: string; requestKey: string }) => issuesApi.escalate(id, requestKey),
+    onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.issues.all }),
   });
 }
 
@@ -624,8 +649,8 @@ export function useUpdateProblem() {
         title: string;
         description: string;
         priority: 'critical' | 'high' | 'medium' | 'low';
-        impact: 'widespread' | 'significant' | 'moderate' | 'minor';
-        urgency: 'immediate' | 'high' | 'medium' | 'low';
+        impact: 'widespread' | 'significant' | 'moderate' | 'minor' | null;
+        urgency: 'immediate' | 'high' | 'medium' | 'low' | null;
         categoryId: string;
         assignedTo: string | null;
         assignedGroup: string | null;
@@ -635,6 +660,9 @@ export function useUpdateProblem() {
         resolution: string;
         resolutionCode: string;
         tags: string[];
+        expectedFields: Record<string, string | null>;
+        expectedRca: Record<string, unknown>;
+        rcaPatch: Record<string, unknown>;
         rcaData: {
           fiveWhys?: Array<{ why: string; answer: string }>;
           fishbone?: {
@@ -760,10 +788,11 @@ export function useConvertToKnownError() {
 }
 
 // Changes Hooks
-export function useChanges(params?: { page?: number; limit?: number; status?: string; type?: string; riskLevel?: string }) {
+export function useChanges(params?: { page?: number; limit?: number; status?: string; type?: string; riskLevel?: string; applicationId?: string; activeOnly?: boolean; search?: string }, enabled = true) {
   return useQuery({
     queryKey: queryKeys.changes.list(params),
     queryFn: () => changesApi.list(params),
+    enabled,
   });
 }
 
@@ -787,6 +816,8 @@ export function useCreateChange() {
       riskLevel?: 'low' | 'medium' | 'high' | 'critical';
       impact?: 'none' | 'minor' | 'moderate' | 'significant' | 'major';
       applicationId?: string;
+      assignedGroup?: string;
+      implementerId?: string;
       plannedStart?: string;
       plannedEnd?: string;
       implementationPlan?: string;
@@ -805,20 +836,21 @@ export function useUpdateChange() {
     mutationFn: ({ id, data }: {
       id: string;
       data: Partial<{
+        expectedRevision: string;
         title: string;
         description: string;
         justification: string;
         type: 'standard' | 'normal' | 'emergency';
         riskLevel: 'low' | 'medium' | 'high' | 'critical';
-        impact: 'none' | 'minor' | 'moderate' | 'significant' | 'major';
-        applicationId: string;
-        plannedStart: string;
-        plannedEnd: string;
+        impact: 'none' | 'minor' | 'moderate' | 'significant' | 'major' | null;
+        applicationId: string | null;
+        plannedStart: string | null;
+        plannedEnd: string | null;
         implementationPlan: string;
         rollbackPlan: string;
         testPlan: string;
-        assignedGroup: string;
-        implementerId: string;
+        assignedGroup: string | null;
+        implementerId: string | null;
       }>;
     }) => changesApi.update(id, data),
     onSuccess: (_, { id }) => {
@@ -882,7 +914,7 @@ export function useAddChangeComment() {
 }
 
 // Applications Hooks
-export function useApplications(params?: { page?: number; limit?: number }) {
+export function useApplications(params?: Parameters<typeof applicationsApi.list>[0]) {
   return useQuery({
     queryKey: queryKeys.applications.list(params),
     queryFn: () => applicationsApi.list(params),
@@ -1001,7 +1033,7 @@ export function useCatalogRequests(params?: { page?: number; limit?: number; sta
 }
 
 // Users Hooks
-export function useUsers(params?: { page?: number; limit?: number; search?: string }) {
+export function useUsers(params?: { page?: number; limit?: number; search?: string; status?: string }) {
   return useQuery({
     queryKey: queryKeys.users.list(params),
     queryFn: () => usersApi.list(params),
@@ -1017,9 +1049,9 @@ export function useUser(id: string) {
 }
 
 // Groups Hooks
-export function useGroups(params?: { page?: number; limit?: number }) {
+export function useGroups(params?: { page?: number; limit?: number; search?: string }) {
   return useQuery({
-    queryKey: queryKeys.groups,
+    queryKey: params ? [...queryKeys.groups, params] : queryKeys.groups,
     queryFn: () => groupsApi.list(params),
   });
 }
@@ -1650,6 +1682,7 @@ export function useWhoIsOnCall(params?: { schedule_id?: string; application_id?:
   return useQuery({
     queryKey: oncallQueryKeys.whoIsOnCall(params),
     queryFn: () => oncallApi.whoIsOnCall(params),
+    refetchInterval: 60_000,
   });
 }
 
@@ -1938,6 +1971,8 @@ export interface KBArticle {
   view_count: number;
   helpful_count: number;
   not_helpful_count: number;
+  related_issues?: Array<{ id: string; number: string; title: string }>;
+  related_problems?: Array<{ id: string; number: string; title: string }>;
   related_problem_id?: string;
   related_problem_number?: string;
   related_problem_title?: string;
@@ -2060,6 +2095,7 @@ export function useUpdateKBArticle() {
     mutationFn: ({ id, data }: {
       id: string;
       data: {
+        expectedVersion?: number;
         title?: string;
         content?: string;
         summary?: string;
@@ -2228,7 +2264,9 @@ export function useLinkKBArticle() {
   return useMutation({
     mutationFn: ({ id, problemId, issueId }: { id: string; problemId?: string; issueId?: string }) =>
       kbApi.linkArticle(id, { problemId, issueId }),
-    onSuccess: (_, { id }) => {
+    onSuccess: (_, { id, issueId, problemId }) => {
+      if (issueId) queryClient.invalidateQueries({ queryKey: kbQueryKeys.forIssue(issueId) });
+      if (problemId) queryClient.invalidateQueries({ queryKey: kbQueryKeys.forProblem(problemId) });
       queryClient.invalidateQueries({ queryKey: kbQueryKeys.articles.detail(id) });
       queryClient.invalidateQueries({ queryKey: kbQueryKeys.articles.all });
     },
@@ -2546,7 +2584,7 @@ export interface WorkflowExecutionLog {
 export interface WorkflowField {
   field: string;
   label: string;
-  type: 'text' | 'select' | 'user' | 'group';
+  type: 'text' | 'select' | 'user' | 'group' | 'uuid';
 }
 
 export interface WorkflowActionMeta {
@@ -3736,6 +3774,24 @@ export function useCancelServiceRequest() {
   });
 }
 
+export function usePendingRequestApprovals() {
+  const user = useAuthStore(state => state.user);
+  return useQuery({
+    queryKey: [...requestQueryKeys.pendingApprovals(), user?.tenantSlug, user?.id],
+    queryFn: requestsApi.getPendingApprovals,
+    enabled: !!user,
+  });
+}
+
+export function useApprovalDelegates(search: string) {
+  const user = useAuthStore(state => state.user);
+  return useQuery({
+    queryKey: ['requests', 'approval-delegates', user?.tenantSlug, user?.id, search],
+    queryFn: () => requestsApi.approvalDelegates(search),
+    enabled: !!user,
+  });
+}
+
 export function useRequestApprovals(id: string) {
   return useQuery({
     queryKey: requestQueryKeys.approvals(id),
@@ -3834,6 +3890,7 @@ export interface CabMeeting {
   title: string;
   description?: string;
   meeting_date: string;
+  meeting_end?: string;
   end_date?: string;
   location?: string;
   meeting_link?: string;

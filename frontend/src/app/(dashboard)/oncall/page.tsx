@@ -2,6 +2,7 @@
 
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';
+import { usePermission } from '@/stores/auth';
 import {
   Plus,
   Phone,
@@ -77,6 +78,11 @@ interface Issue {
 interface OncallEntry {
   schedule_id: string;
   schedule_name: string;
+  shift_id?: string;
+  user_id?: string;
+  user_name?: string;
+  user_email?: string;
+  phone?: string;
   user?: OncallUser;
   start_time?: string;
   end_time?: string;
@@ -875,14 +881,25 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
 }
 
 export default function OnCallPage() {
+  const canManage = usePermission('oncall:manage');
   const [activeTab, setActiveTab] = useState<'schedules' | 'incidents' | 'shifts' | 'swaps'>('schedules');
 
   const { data: schedulesData, isLoading: schedulesLoading, error: schedulesError } = useOncallSchedules({ is_active: true });
   const { data: whoIsOnCallData, isLoading: whoIsOnCallLoading } = useWhoIsOnCall();
   const { data: issuesData, isLoading: issuesLoading } = useIssues({ status: 'new' });
 
-  const schedules = schedulesData?.data ?? [];
-  const whoIsOnCall = whoIsOnCallData?.data ?? [];
+  const whoIsOnCall: OncallEntry[] = (whoIsOnCallData?.data ?? []).map((entry: OncallEntry) => ({
+    ...entry,
+    user: entry.user_id ? { id: entry.user_id, name: entry.user_name || '', email: entry.user_email, phone: entry.phone } : entry.user,
+  }));
+  const schedules = (schedulesData?.data ?? []).map((schedule: OncallSchedule) => {
+    const coverage = whoIsOnCall.find(entry => entry.schedule_id === schedule.id);
+    return {
+      ...schedule,
+      current_on_call: coverage?.user ?? schedule.current_on_call,
+      rotation_end: coverage?.end_time ?? schedule.rotation_end,
+    };
+  });
   // Filter for high priority open issues as "active incidents"
   const activeIncidents = (issuesData?.data ?? []).filter(
     (issue: Issue) => issue.priority === 'critical' || issue.priority === 'high'
@@ -931,12 +948,10 @@ export default function OnCallPage() {
             Manage on-call schedules and incidents
           </p>
         </div>
-        <Link href="/oncall/schedules/new">
-          <Button>
+        {canManage && <Link href="/oncall/schedules/new" className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-fg">
             <Plus className="h-4 w-4 mr-2" />
             New Schedule
-          </Button>
-        </Link>
+          </Link>}
       </div>
 
       {/* Active Incidents Alert */}
@@ -979,7 +994,7 @@ export default function OnCallPage() {
 
       {/* Tabs */}
       <div className="border-b border-border">
-        <nav className="-mb-px flex space-x-8">
+        <nav className="-mb-px flex gap-4 sm:gap-8 overflow-x-auto">
           <button
             onClick={() => setActiveTab('schedules')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
@@ -1089,12 +1104,10 @@ export default function OnCallPage() {
             <Phone className="h-12 w-12 text-muted mx-auto mb-4" />
             <h3 className="text-lg font-medium text-foreground mb-2">No schedules found</h3>
             <p className="text-muted">Create your first on-call schedule</p>
-            <Link href="/oncall/schedules/new">
-              <Button className="mt-4">
+            {canManage && <Link href="/oncall/schedules/new" className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-fg">
                 <Plus className="h-4 w-4 mr-2" />
                 New Schedule
-              </Button>
-            </Link>
+              </Link>}
           </div>
         )
       )}
@@ -1180,7 +1193,7 @@ export default function OnCallPage() {
           ) : whoIsOnCall.length > 0 ? (
             <ul className="divide-y divide-border">
               {whoIsOnCall.map((entry: OncallEntry) => (
-                <li key={entry.schedule_id} className="px-6 py-4">
+                <li key={entry.shift_id ?? entry.schedule_id} className="px-6 py-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-foreground">{entry.schedule_name}</p>

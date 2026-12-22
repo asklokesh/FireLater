@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Plus,
@@ -49,36 +51,25 @@ export default function UsersPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [users, setUsers] = useState<UserData[]>([]);
   const [total, setTotal] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const limit = 20;
 
-  const loadUsers = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const params: Record<string, string | number> = {
-        page,
-        limit,
-      };
-      if (searchQuery) params.search = searchQuery;
-      if (statusFilter !== 'all') params.status = statusFilter;
-
-      const response = await usersApi.list(params);
+  const fetchUsers = useCallback(() => {
+    const params: Record<string, string | number> = { page, limit };
+    if (searchQuery) params.search = searchQuery;
+    if (statusFilter !== 'all') params.status = statusFilter;
+    return usersApi.list(params);
+  }, [page, searchQuery, statusFilter]);
+  const { loading: isLoading } = useAdminLoad(
+    fetchUsers,
+    response => {
       setUsers(response.data || []);
       setTotal(response.pagination?.total || 0);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load users';
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page, searchQuery, statusFilter]);
-
-  useEffect(() => {
-    loadUsers();
-  }, [loadUsers]);
+      setError(null);
+    },
+    err => setError(err instanceof Error ? err.message : 'Failed to load users'),
+  );
 
   // Filter by role on frontend since API may not support it
   const filteredUsers = users.filter((user) => {

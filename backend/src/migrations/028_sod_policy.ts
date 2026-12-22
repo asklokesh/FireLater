@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration028SodPolicy(pool: Pool): Promise<void> {
+export async function migration028SodPolicy(pool: MigrationDatabase): Promise<void> {
   // ============================================
   // SOD POLICY TABLES (tenant_template + existing tenants)
   // ============================================

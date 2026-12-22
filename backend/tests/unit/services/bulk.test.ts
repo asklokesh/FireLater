@@ -32,13 +32,14 @@ const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0'
 const makeIds = (n: number) => Array.from({ length: n }, (_, i) => uid(i + 1));
 
 // Default mock: SELECT returns one row per requested id, everything else succeeds
-function installDefaultQuery() {
+function installDefaultQuery(status = 'new') {
   mockClientQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
     if (sql.startsWith('SELECT 1')) return { rows: [{ '?column?': 1 }], rowCount: 1 };
     if (sql.startsWith('SELECT')) {
       const ids = (params?.[0] as string[]) || [];
-      return { rows: ids.map((id) => ({ id, status: 'new', issue_number: 'ISS-1', assigned_to: null })), rowCount: ids.length };
+      return { rows: ids.map((id) => ({ id, status, issue_number: 'ISS-1', assigned_to: null })), rowCount: ids.length };
     }
+    if (sql.startsWith('WITH previous')) return { rows: [], rowCount: (params![0] as string[]).length };
     if (sql.startsWith('UPDATE') || sql.startsWith('DELETE')) {
       return { rows: [], rowCount: (params?.[0] as string[]).length };
     }
@@ -80,7 +81,7 @@ describe('bulk validation', () => {
   it('validates status per entity', () => {
     expect(getBulkSchema('issues', 'status').safeParse({ ids: [uid(1)], status: 'resolved' }).success).toBe(true);
     expect(getBulkSchema('issues', 'status').safeParse({ ids: [uid(1)], status: 'draft' }).success).toBe(false);
-    expect(getBulkSchema('changes', 'status').safeParse({ ids: [uid(1)], status: 'draft' }).success).toBe(true);
+    expect(getBulkSchema('changes', 'status').safeParse({ ids: [uid(1)], status: 'draft' }).success).toBe(false);
   });
 
   it('assign needs a user or group and rejects bad webhook urls', () => {
@@ -136,7 +137,8 @@ describe('executeBulk', () => {
         const ids = params![0] as string[];
         return { rows: ids.map((id) => ({ id })), rowCount: ids.length };
       }
-      if (sql.startsWith('UPDATE')) throw Object.assign(new Error('fk'), { code: '23503' });
+      if (sql.startsWith('WITH previous')) return { rows: [], rowCount: (params![0] as string[]).length };
+    if (sql.startsWith('UPDATE')) throw Object.assign(new Error('fk'), { code: '23503' });
       return { rows: [], rowCount: 0 };
     });
     await expect(
@@ -179,10 +181,11 @@ describe('executeBulk', () => {
   });
 
   it('status change to resolved stamps resolution columns', async () => {
+    installDefaultQuery('assigned');
     await executeBulk(actor, 'issues', 'status', { ids: [uid(1)], status: 'resolved' });
-    const update = mockClientQuery.mock.calls.find((c) => String(c[0]).startsWith('UPDATE'))!;
-    expect(update[0]).toContain('resolved_at = NOW()');
-    expect(update[0]).toContain('resolved_by = $3::uuid');
+    const update = mockClientQuery.mock.calls.find((c) => String(c[0]).startsWith('WITH previous'))!;
+    expect(update[0]).toContain('resolved_at = $6::timestamptz');
+    expect(update[0]).toContain('resolved_by = $4::uuid');
   });
 
   it('delete snapshots old values into the audit log', async () => {

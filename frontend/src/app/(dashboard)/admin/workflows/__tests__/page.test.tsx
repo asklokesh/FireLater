@@ -1,10 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { screen, waitFor, fireEvent, within } from '@testing-library/react';
 import WorkflowManagementPage from '../page';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as renderBase } from '@testing-library/react';
+import type { ReactElement } from 'react';
+const render = (element: ReactElement) => renderBase(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>{element}</QueryClientProvider>);
+const permission = vi.hoisted(() => vi.fn(() => true));
+vi.mock('@/stores/auth', () => ({usePermission: permission}));
+vi.mock('@/lib/api', () => ({usersApi:{list:vi.fn(async () => ({data:[]}))},groupsApi:{list:vi.fn(async () => ({data:[{id:'12345678-1234-4234-8234-123456789abc',name:'On-call'}]}))}}));
 
 const mockUseWorkflowRules = vi.fn();
 const mockUseWorkflowLogs = vi.fn();
 const mockUseWorkflowFields = vi.fn();
+const mockUseWorkflowActions = vi.fn();
 const mockUseCreateWorkflowRule = vi.fn();
 const mockUseUpdateWorkflowRule = vi.fn();
 const mockUseDeleteWorkflowRule = vi.fn();
@@ -14,6 +22,7 @@ vi.mock('@/hooks/useApi', () => ({
   useWorkflowRules: () => mockUseWorkflowRules(),
   useWorkflowLogs: () => mockUseWorkflowLogs(),
   useWorkflowFields: () => mockUseWorkflowFields(),
+  useWorkflowActions: () => mockUseWorkflowActions(),
   useCreateWorkflowRule: () => mockUseCreateWorkflowRule(),
   useUpdateWorkflowRule: () => mockUseUpdateWorkflowRule(),
   useDeleteWorkflowRule: () => mockUseDeleteWorkflowRule(),
@@ -41,7 +50,7 @@ const mockRules = [
       {
         id: 'a1',
         action_type: 'assign_to_group' as const,
-        parameters: { group: 'on-call' },
+        parameters: { groupId: '12345678-1234-4234-8234-123456789abc' },
         order: 0,
       },
     ],
@@ -108,9 +117,9 @@ const mockLogs = [
 ];
 
 const mockFields = [
-  { field: 'status', label: 'Status' },
-  { field: 'priority', label: 'Priority' },
-  { field: 'assigned_to', label: 'Assigned To' },
+  { field: 'status', label: 'Status', type:'select', writable:true, options:['new','approved'], destinations:['new'] },
+  { field: 'priority', label: 'Priority', type:'select', writable:true, options:['low','critical'] },
+  { field: 'assigned_to', label: 'Assigned To', type:'user', writable:true },
 ];
 
 // Mock window methods globally
@@ -120,6 +129,12 @@ global.alert = vi.fn();
 describe('WorkflowManagementPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    permission.mockReturnValue(true);
+    mockUseWorkflowActions.mockReturnValue({data:{data:[
+      {action_type:'assign_to_group',label:'Assign to Group'}, {action_type:'add_comment',label:'Add Comment'},
+      {action_type:'change_status',label:'Change Status'}, {action_type:'set_field',label:'Set Field'},
+      {action_type:'send_notification',label:'Send Notification'},
+    ]}});
     (global.alert as any) = vi.fn();
     (global.confirm as any) = vi.fn(() => true);
 
@@ -987,4 +1002,71 @@ describe('WorkflowManagementPage', () => {
       }
     });
   });
+  describe('workflow definition contract', () => {
+    const open = async () => {
+      fireEvent.click(screen.getAllByRole('button', {name:'Create Rule', exact:true})[0]);
+      return within(await screen.findByRole('dialog'));
+    };
+
+    it('submits typed condition values and a configured internal comment with the chosen rule order', async () => {
+      const save = vi.fn().mockResolvedValue({});
+      mockUseCreateWorkflowRule.mockReturnValue({mutateAsync:save});
+      render(<WorkflowManagementPage/>);
+      const modal = await open();
+      fireEvent.change(modal.getByLabelText(/Rule Name/), {target:{value:'Triage'}});
+      fireEvent.click(modal.getByRole('button',{name:'Add Condition'}));
+      fireEvent.change(modal.getByLabelText('Condition field'), {target:{value:'priority'}});
+      fireEvent.change(modal.getByLabelText('Comparison',{exact:true}), {target:{value:'in_list'}});
+      const values = modal.getByLabelText('Matching values') as HTMLSelectElement;
+      for(const option of Array.from(values.options)) option.selected = true;
+      fireEvent.change(values);
+      fireEvent.click(modal.getByRole('button',{name:'Add Action'}));
+      fireEvent.change(modal.getByLabelText('Action type'),{target:{value:'add_comment'}});
+      fireEvent.change(modal.getByLabelText('Comment text'),{target:{value:'Check network history'}});
+      fireEvent.click(modal.getByLabelText('Internal note'));
+      fireEvent.change(modal.getByLabelText('Execution order'),{target:{value:'17'}});
+      fireEvent.click(modal.getByRole('button',{name:'Create Rule',exact:true}));
+      await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
+        name:'Triage', entityType:'issue', triggerType:'on_create', executionOrder:17,
+        conditions:[{field:'priority',operator:'in_list',logical_operator:'AND',value:['low','critical']}],
+        actions:[{action_type:'add_comment',parameters:{content:'Check network history',isInternal:true},order:0}],
+      })));
+    });
+
+    it('allows observing approval states and excludes them from automatic status destinations', async () => {
+      render(<WorkflowManagementPage/>);
+      const modal = await open();
+      fireEvent.change(modal.getByLabelText(/Entity Type/),{target:{value:'change'}});
+      fireEvent.click(modal.getByRole('button',{name:'Add Condition'}));
+      fireEvent.change(modal.getByLabelText('Comparison value'),{target:{value:'approved'}});
+      fireEvent.click(modal.getByRole('button',{name:'Add Action'}));
+      fireEvent.change(modal.getByLabelText('Action type'),{target:{value:'change_status'}});
+      expect(within(modal.getByLabelText('Destination status')).queryByRole('option',{name:'Approved'})).toBeNull();
+      expect(within(modal.getByLabelText('Action type')).queryByRole('option',{name:'Send Email'})).toBeNull();
+      expect(modal.getByRole('button',{name:'Create Rule',exact:true})).toBeDisabled();
+    });
+
+    it('keeps a rejected change open for correction and sends only the modified setting', async () => {
+      const save = vi.fn().mockRejectedValue(new Error('Save rejected'));
+      mockUseUpdateWorkflowRule.mockReturnValue({mutateAsync:save});
+      render(<WorkflowManagementPage/>);
+      fireEvent.click(screen.getByRole('button',{name:'Edit Auto-assign critical issues'}));
+      const modal = within(await screen.findByRole('dialog'));
+      fireEvent.change(modal.getByLabelText(/Rule Name/),{target:{value:'Amended rule'}});
+      fireEvent.click(modal.getByRole('button',{name:'Update Rule'}));
+      expect(await modal.findByRole('alert')).toBeInTheDocument();
+      expect(save).toHaveBeenCalledWith({id:'1',data:{name:'Amended rule'}});
+      expect(modal.getByLabelText(/Rule Name/)).toHaveValue('Amended rule');
+    });
+
+    it('shows rule details and logs to readers without management actions', () => {
+      permission.mockReturnValue(false);
+      render(<WorkflowManagementPage/>);
+      expect(screen.queryByRole('button',{name:'Create Rule'})).toBeNull();
+      expect(screen.queryByRole('button',{name:'Edit Auto-assign critical issues'})).toBeNull();
+      fireEvent.click(screen.getByRole('button',{name:'Details for Auto-assign critical issues'}));
+      expect(screen.getByText('Actions (THEN)')).toBeVisible();
+    });
+  });
+
 });

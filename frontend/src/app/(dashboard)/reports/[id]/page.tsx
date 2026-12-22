@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -72,6 +74,7 @@ export default function ReportExecutionPage() {
   const [groups, setGroups] = useState<GroupData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Execution state
   const [isExecuting, setIsExecuting] = useState(false);
@@ -83,11 +86,10 @@ export default function ReportExecutionPage() {
   const [previewData, setPreviewData] = useState<Record<string, unknown>[] | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
 
-  const loadTemplate = useCallback(async () => {
-    try {
-      setIsLoading(true);
+  const loadTemplate = useCallback((signal?: AbortSignal) => {
+    return reportsApi.getTemplate(templateId).then((data) => {
+      if (signal?.aborted) return;
       setError(null);
-      const data = await reportsApi.getTemplate(templateId);
       setTemplate(data);
 
       // Set default filter values
@@ -103,40 +105,46 @@ export default function ReportExecutionPage() {
       if (data.output_format?.length > 0) {
         setOutputFormat(data.output_format[0]);
       }
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load template:', err);
       setError('Failed to load report template');
-    } finally {
+    }).finally(() => {
+      if (signal?.aborted) return;
       setIsLoading(false);
-    }
+    });
   }, [templateId]);
 
-  const loadExecutions = useCallback(async () => {
-    try {
-      const response = await reportsApi.listExecutions({ templateId });
+  const loadExecutions = useCallback((signal?: AbortSignal) => {
+    return reportsApi.listExecutions({ templateId }).then((response) => {
+      if (signal?.aborted) return;
       setExecutions(response.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load executions:', err);
-    }
+    });
   }, [templateId]);
 
-  const loadReferenceData = useCallback(async () => {
-    try {
-      const [appsRes, groupsRes] = await Promise.all([
+  const loadReferenceData = useCallback((signal?: AbortSignal) => {
+    return Promise.all([
         applicationsApi.list({ limit: 100 }),
         groupsApi.list({ limit: 100 }),
-      ]);
+      ]).then(([appsRes, groupsRes]) => {
+      if (signal?.aborted) return;
       setApplications(appsRes.data || []);
       setGroups(groupsRes.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load reference data:', err);
-    }
+    });
   }, []);
 
   useEffect(() => {
-    loadTemplate();
-    loadExecutions();
-    loadReferenceData();
+    const controller = new AbortController();
+    loadTemplate(controller.signal);
+    loadExecutions(controller.signal);
+    loadReferenceData(controller.signal);
+    return () => controller.abort();
   }, [loadTemplate, loadExecutions, loadReferenceData]);
 
   // Poll for execution status
@@ -163,14 +171,16 @@ export default function ReportExecutionPage() {
 
   const handleExecute = async () => {
     try {
+      setActionError(null);
       setIsExecuting(true);
       const execution = await reportsApi.execute(templateId, {
         filters: filterValues,
         outputFormat,
       });
       setCurrentExecution(execution);
+      await loadExecutions();
     } catch (err) {
-      console.error('Failed to execute report:', err);
+      setActionError(err instanceof Error ? err.message : 'Unable to run report.');
     } finally {
       setIsExecuting(false);
     }
@@ -178,20 +188,21 @@ export default function ReportExecutionPage() {
 
   const handlePreview = async () => {
     try {
+      setActionError(null);
       setIsLoadingPreview(true);
       const data = await reportsApi.preview(templateId, filterValues);
       setPreviewData(data.rows || []);
     } catch (err) {
-      console.error('Failed to load preview:', err);
+      setActionError(err instanceof Error ? err.message : 'Unable to preview report.');
     } finally {
       setIsLoadingPreview(false);
     }
   };
 
-  const handleDownload = (execution: ReportExecution) => {
-    if (execution.result_url) {
-      window.open(execution.result_url, '_blank');
-    }
+  const handleDownload = async (execution: ReportExecution) => {
+    try { await reportsApi.downloadExecution(execution.id, execution.output_format); }
+    catch { setActionError('Unable to download the report. Check your export access and try again.'); }
+
   };
 
   const formatDate = (dateString: string | null) => {
@@ -242,6 +253,7 @@ export default function ReportExecutionPage() {
 
   return (
     <div className="space-y-6">
+      {actionError && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{actionError}</p>}
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="flex items-start space-x-4">
@@ -251,7 +263,7 @@ export default function ReportExecutionPage() {
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">{template.name}</h1>
+            <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={template.name} />{template.name}</h1>
             <p className="mt-1 text-sm text-muted">{template.description}</p>
           </div>
         </div>
@@ -385,7 +397,7 @@ export default function ReportExecutionPage() {
                   )}
                 </div>
 
-                {currentExecution.status === 'completed' && currentExecution.result_url && (
+                {currentExecution.status === 'completed' && (
                   <Button onClick={() => handleDownload(currentExecution)} className="w-full">
                     <Download className="h-4 w-4 mr-2" />
                     Download Report
@@ -433,7 +445,7 @@ export default function ReportExecutionPage() {
                         <tr key={idx} className="hover:bg-surface-hover">
                           {Object.values(row).map((value, vIdx) => (
                             <td key={vIdx} className="px-4 py-3 text-sm text-foreground whitespace-nowrap">
-                              {typeof value === 'object' ? JSON.stringify(value) : String(value || '-')}
+                              {typeof value === 'object' ? JSON.stringify(value) : String(value ?? '-')}
                             </td>
                           ))}
                         </tr>
@@ -451,7 +463,7 @@ export default function ReportExecutionPage() {
           <div className="bg-surface rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border flex items-center justify-between">
               <h2 className="text-lg font-medium text-foreground">Execution History</h2>
-              <Button variant="ghost" size="sm" onClick={loadExecutions}>
+              <Button variant="ghost" size="sm" onClick={() => loadExecutions()}>
                 <RefreshCw className="h-4 w-4" />
               </Button>
             </div>
@@ -490,7 +502,7 @@ export default function ReportExecutionPage() {
                         </p>
                       </div>
                     </div>
-                    {execution.status === 'completed' && execution.result_url && (
+                    {execution.status === 'completed' && (
                       <Button variant="outline" size="sm" onClick={() => handleDownload(execution)}>
                         <Download className="h-4 w-4" />
                       </Button>

@@ -15,6 +15,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const mockQuery = vi.fn();
 vi.mock('../../../src/config/database.js', () => ({
   pool: {
+    connect: async () => ({ query: (...args: unknown[]) => mockQuery(...args), release: vi.fn() }),
     query: (...args: unknown[]) => mockQuery(...args),
   },
 }));
@@ -676,339 +677,78 @@ describe('ChangesService', () => {
       });
     });
 
-    describe('Status Transitions - Approval Workflow', () => {
-      describe('approve', () => {
-        it('should allow approve from submitted status', async () => {
-          const submittedChange = { id: 'change-1', status: 'submitted' };
-          const approvedChange = { id: 'change-1', status: 'approved' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [submittedChange] })  // findById check
-            .mockResolvedValueOnce({ rowCount: 1 })              // INSERT approval
-            .mockResolvedValueOnce({ rows: [submittedChange] })  // findById in updateStatus
-            .mockResolvedValueOnce({ rowCount: 1 })              // UPDATE status
-            .mockResolvedValueOnce({ rowCount: 1 })              // INSERT status_history
-            .mockResolvedValueOnce({ rows: [approvedChange] });  // final findById
+    describe('workflow state and side effects', () => {
+      const tenant = 'test-tenant', id = 'change-1', actor = 'reviewer-1';
+      const actions = {
+        submit: () => changeRequestService.submit(tenant, id, actor),
+        approve: () => changeRequestService.approve(tenant, id, actor),
+        reject: () => changeRequestService.reject(tenant, id, actor, 'Reschedule'),
+        schedule: () => changeRequestService.schedule(tenant, id, actor),
+        start: () => changeRequestService.start(tenant, id, actor),
+        complete: () => changeRequestService.complete(tenant, id, actor, 'Verified'),
+        fail: () => changeRequestService.fail(tenant, id, actor, 'Timeout'),
+        rollback: () => changeRequestService.rollback(tenant, id, actor, 'Restored'),
+        cancel: () => changeRequestService.cancel(tenant, id, actor),
+      };
+      const permitted: Record<string, Partial<Record<keyof typeof actions, string>>> = {
+        draft: { submit: 'submitted', cancel: 'cancelled' },
+        submitted: { approve: 'approved', reject: 'rejected', cancel: 'cancelled' },
+        review: { approve: 'approved', reject: 'rejected', cancel: 'cancelled' },
+        approved: { schedule: 'scheduled', cancel: 'cancelled' },
+        scheduled: { start: 'implementing', cancel: 'cancelled' },
+        implementing: { complete: 'completed', fail: 'failed', rollback: 'rolled_back' },
+        completed: {}, failed: {}, rolled_back: {}, rejected: {}, cancelled: {},
+      };
 
-          const result = await changeRequestService.approve(
-            'test-tenant',
-            'change-1',
-            'user-1',
-            'Looks good'
-          );
-
-          expect(result).toEqual(approvedChange);
+      function fixture(status: string | null, options: { cab?: boolean; votes?: string[] } = {}) {
+        let saved = status;
+        mockQuery.mockImplementation(async (sql: string, args: unknown[] = []) => {
+          if (sql.includes('FOR UPDATE')) return { rows: status ? [{ id, status, cab_required: !!options.cab }] : [] };
+          if (sql.includes('SELECT DISTINCT approver_id')) return { rows: (options.votes ?? []).map(approver_id => ({ approver_id })) };
+          if (sql.includes('UPDATE tenant_test.change_requests')) saved = args[0] as string;
+          if (sql.includes('SELECT c.*')) return { rows: [{ id, status: saved }] };
+          return { rows: [], rowCount: 1 };
         });
+      }
 
-        it('should allow approve from review status', async () => {
-          const reviewChange = { id: 'change-1', status: 'review' };
-          const approvedChange = { id: 'change-1', status: 'approved' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [reviewChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [reviewChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [approvedChange] });
-
-          const result = await changeRequestService.approve('test-tenant', 'change-1', 'user-1');
-
-          expect(result).toEqual(approvedChange);
-        });
-
-        it('should not allow approve from draft status', async () => {
-          const draftChange = { id: 'change-1', status: 'draft' };
-          mockQuery.mockResolvedValueOnce({ rows: [draftChange] });
-
-          await expect(
-            changeRequestService.approve('test-tenant', 'change-1', 'user-1')
-          ).rejects.toThrow(BadRequestError);
-        });
-
-        it('should throw NotFoundError for nonexistent change', async () => {
-          mockQuery.mockResolvedValueOnce({ rows: [] });
-
-          await expect(
-            changeRequestService.approve('test-tenant', 'nonexistent', 'user-1')
-          ).rejects.toThrow(NotFoundError);
-        });
+      for (const [status, allowed] of Object.entries(permitted)) {
+        for (const action of Object.keys(actions) as (keyof typeof actions)[]) {
+          it(status + ' / ' + action, async () => {
+            fixture(status);
+            const destination = allowed[action];
+            if (destination) {
+              expect(await actions[action]()).toMatchObject({ status: destination });
+              const history = mockQuery.mock.calls.find(([sql]) => sql.includes('INSERT INTO tenant_test.change_status_history'));
+              expect(history?.[1].slice(0, 4)).toEqual([id, status, destination, actor]);
+              expect(mockQuery).toHaveBeenCalledWith('COMMIT');
+            } else {
+              await expect(actions[action]()).rejects.toThrow(BadRequestError);
+              expect(mockQuery).not.toHaveBeenCalledWith(expect.stringMatching(/INSERT INTO|UPDATE tenant_test/), expect.anything());
+              expect(mockQuery).toHaveBeenCalledWith('ROLLBACK');
+            }
+          });
+        }
+      }
+      it('reports missing records before writing', async () => {
+        fixture(null);
+        await expect(actions.start()).rejects.toThrow(NotFoundError);
       });
-
-      describe('reject', () => {
-        it('should allow reject from submitted status', async () => {
-          const submittedChange = { id: 'change-1', status: 'submitted' };
-          const rejectedChange = { id: 'change-1', status: 'rejected' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [submittedChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [submittedChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [rejectedChange] });
-
-          const result = await changeRequestService.reject(
-            'test-tenant',
-            'change-1',
-            'user-1',
-            'Missing rollback plan'
-          );
-
-          expect(result).toEqual(rejectedChange);
-        });
-
-        it('should not allow reject from draft status', async () => {
-          const draftChange = { id: 'change-1', status: 'draft' };
-          mockQuery.mockResolvedValueOnce({ rows: [draftChange] });
-
-          await expect(
-            changeRequestService.reject('test-tenant', 'change-1', 'user-1', 'reason')
-          ).rejects.toThrow(BadRequestError);
-        });
+      it('keeps CAB changes in review until a second approver votes', async () => {
+        fixture('submitted', { cab: true });
+        expect(await actions.approve()).toMatchObject({ status: 'review' });
       });
-    });
-
-    describe('Status Transitions - Scheduling', () => {
-      describe('schedule', () => {
-        it('should allow schedule from approved status', async () => {
-          const approvedChange = { id: 'change-1', status: 'approved', cab_required: false };
-          const scheduledChange = { id: 'change-1', status: 'scheduled' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [approvedChange] })
-            .mockResolvedValueOnce({ rows: [approvedChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [scheduledChange] });
-
-          const result = await changeRequestService.schedule('test-tenant', 'change-1', 'user-1');
-
-          expect(result).toEqual(scheduledChange);
-        });
-
-        it('should not allow schedule from submitted status', async () => {
-          const submittedChange = { id: 'change-1', status: 'submitted' };
-          mockQuery.mockResolvedValueOnce({ rows: [submittedChange] });
-
-          await expect(
-            changeRequestService.schedule('test-tenant', 'change-1', 'user-1')
-          ).rejects.toThrow(BadRequestError);
-        });
-
-        it('should enforce CAB approval requirement', async () => {
-          const cabRequiredChange = {
-            id: 'change-1',
-            status: 'approved',
-            cab_required: true,
-          };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [cabRequiredChange] })
-            .mockResolvedValueOnce({ rows: [{ count: '1' }] }); // Only 1 approval
-
-          await expect(
-            changeRequestService.schedule('test-tenant', 'change-1', 'user-1')
-          ).rejects.toThrow(/CAB approval required/);
-        });
-
-        it('should allow schedule with sufficient CAB approvals', async () => {
-          const cabRequiredChange = {
-            id: 'change-1',
-            status: 'approved',
-            cab_required: true,
-          };
-          const scheduledChange = { id: 'change-1', status: 'scheduled' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [cabRequiredChange] })
-            .mockResolvedValueOnce({ rows: [{ count: '3' }] })  // 3 approvals
-            .mockResolvedValueOnce({ rows: [cabRequiredChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [scheduledChange] });
-
-          const result = await changeRequestService.schedule('test-tenant', 'change-1', 'user-1');
-
-          expect(result).toEqual(scheduledChange);
-        });
+      it('does not count a repeated approval', async () => {
+        fixture('review', { cab: true, votes: [actor] });
+        await expect(actions.approve()).rejects.toThrow(/already approved/);
       });
-    });
-
-    describe('Status Transitions - Execution', () => {
-      describe('start', () => {
-        it('should allow start from scheduled status', async () => {
-          const scheduledChange = { id: 'change-1', status: 'scheduled' };
-          const implementingChange = { id: 'change-1', status: 'implementing' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [scheduledChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })  // actual_start update
-            .mockResolvedValueOnce({ rows: [scheduledChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [implementingChange] });
-
-          const result = await changeRequestService.start('test-tenant', 'change-1', 'user-1');
-
-          expect(result).toEqual(implementingChange);
-        });
-
-        it('should set actual_start timestamp', async () => {
-          const scheduledChange = { id: 'change-1', status: 'scheduled' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [scheduledChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [scheduledChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [{ ...scheduledChange, status: 'implementing' }] });
-
-          await changeRequestService.start('test-tenant', 'change-1', 'user-1');
-
-          expect(mockQuery).toHaveBeenCalledWith(
-            expect.stringContaining('actual_start = NOW()'),
-            expect.any(Array)
-          );
-        });
+      it('supports finishing approval on previously approved CAB records', async () => {
+        fixture('approved', { cab: true, votes: ['other'] });
+        expect(await actions.approve()).toMatchObject({ status: 'approved' });
       });
-
-      describe('complete', () => {
-        it('should allow complete from implementing status', async () => {
-          const implementingChange = { id: 'change-1', status: 'implementing' };
-          const completedChange = { id: 'change-1', status: 'completed' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [implementingChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })  // outcome update
-            .mockResolvedValueOnce({ rows: [implementingChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [completedChange] });
-
-          const result = await changeRequestService.complete(
-            'test-tenant',
-            'change-1',
-            'user-1',
-            'Change implemented successfully'
-          );
-
-          expect(result).toEqual(completedChange);
-        });
-
-        it('should set outcome to successful', async () => {
-          const implementingChange = { id: 'change-1', status: 'implementing' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [implementingChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [implementingChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [{ ...implementingChange, status: 'completed' }] });
-
-          await changeRequestService.complete('test-tenant', 'change-1', 'user-1');
-
-          expect(mockQuery).toHaveBeenCalledWith(
-            expect.stringContaining("outcome = 'successful'"),
-            expect.any(Array)
-          );
-        });
-      });
-
-      describe('fail', () => {
-        it('should allow fail from implementing status', async () => {
-          const implementingChange = { id: 'change-1', status: 'implementing' };
-          const failedChange = { id: 'change-1', status: 'failed' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [implementingChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [implementingChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [failedChange] });
-
-          const result = await changeRequestService.fail(
-            'test-tenant',
-            'change-1',
-            'user-1',
-            'Database migration failed'
-          );
-
-          expect(result).toEqual(failedChange);
-        });
-      });
-
-      describe('rollback', () => {
-        // NOTE: The rollback() method attempts to transition to 'rolled_back' status,
-        // but this is not in the VALID_CHANGE_TRANSITIONS map. This test documents
-        // the current behavior - rollback will throw BadRequestError due to invalid transition.
-        // The outcome is still set to 'rolled_back' in the DB before the transition fails.
-        it('should throw BadRequestError because rolled_back is not a valid transition', async () => {
-          const implementingChange = { id: 'change-1', status: 'implementing' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [implementingChange] })  // findById in rollback
-            .mockResolvedValueOnce({ rowCount: 1 })                 // UPDATE outcome
-            .mockResolvedValueOnce({ rows: [implementingChange] }); // findById in updateStatus
-
-          // Rollback fails because 'rolled_back' is not in VALID_CHANGE_TRANSITIONS
-          await expect(
-            changeRequestService.rollback(
-              'test-tenant',
-              'change-1',
-              'user-1',
-              'Rollback due to performance issues'
-            )
-          ).rejects.toThrow(BadRequestError);
-        });
-      });
-    });
-
-    describe('Status Transitions - Cancellation', () => {
-      describe('cancel', () => {
-        it('should allow cancel from draft status', async () => {
-          const draftChange = { id: 'change-1', status: 'draft' };
-          const cancelledChange = { id: 'change-1', status: 'cancelled' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [draftChange] })
-            .mockResolvedValueOnce({ rows: [draftChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [cancelledChange] });
-
-          const result = await changeRequestService.cancel(
-            'test-tenant',
-            'change-1',
-            'user-1',
-            'No longer needed'
-          );
-
-          expect(result).toEqual(cancelledChange);
-        });
-
-        it('should allow cancel from scheduled status', async () => {
-          const scheduledChange = { id: 'change-1', status: 'scheduled' };
-          const cancelledChange = { id: 'change-1', status: 'cancelled' };
-          mockQuery
-            .mockResolvedValueOnce({ rows: [scheduledChange] })
-            .mockResolvedValueOnce({ rows: [scheduledChange] })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rowCount: 1 })
-            .mockResolvedValueOnce({ rows: [cancelledChange] });
-
-          const result = await changeRequestService.cancel('test-tenant', 'change-1', 'user-1');
-
-          expect(result).toEqual(cancelledChange);
-        });
-
-        it('should not allow cancel from implementing status', async () => {
-          const implementingChange = { id: 'change-1', status: 'implementing' };
-          mockQuery.mockResolvedValueOnce({ rows: [implementingChange] });
-
-          await expect(
-            changeRequestService.cancel('test-tenant', 'change-1', 'user-1')
-          ).rejects.toThrow(BadRequestError);
-        });
-
-        it('should not allow cancel from completed status', async () => {
-          const completedChange = { id: 'change-1', status: 'completed' };
-          mockQuery.mockResolvedValueOnce({ rows: [completedChange] });
-
-          await expect(
-            changeRequestService.cancel('test-tenant', 'change-1', 'user-1')
-          ).rejects.toThrow(BadRequestError);
-        });
+      it.each([0, 1, 2])('checks %i recorded CAB approvals when scheduling', async (count) => {
+        fixture('approved', { cab: true, votes: ['first', 'second'].slice(0, count) });
+        if (count < 2) await expect(actions.schedule()).rejects.toThrow(/CAB approval required/);
+        else expect(await actions.schedule()).toMatchObject({ status: 'scheduled' });
       });
     });
 

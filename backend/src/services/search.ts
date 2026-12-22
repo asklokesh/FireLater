@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { visibleArticleSql, type ArticleAccess } from '../lib/knowledge-access.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { cacheService } from '../utils/cache.js';
@@ -67,6 +68,7 @@ export interface SearchCaller {
   userId: string;
   /** Entity types this caller is permitted to read */
   allowedTypes: SearchEntityType[];
+  knowledge?: ArticleAccess;
 }
 
 export interface SearchResultItem {
@@ -190,7 +192,7 @@ function buildBranch(
   entity: SearchEntityDef,
   tree: FilterGroup,
   params: SqlParams,
-  userId: string,
+  caller: SearchCaller,
   textParam: string | null,
   numbersParam: string | null,
   limit: { orderBy: string; count: number } | null
@@ -211,9 +213,10 @@ function buildBranch(
     }
   }
 
-  const filterSql = buildFilterSql(tree, entity, alias, params, { userId });
+  const filterSql = buildFilterSql(tree, entity, alias, params, { userId: caller.userId });
   const col = (name: string | null, cast: string) => (name ? `${alias}.${name}::${cast}` : `NULL::${cast}`);
 
+  const visible = entity.type === 'knowledge' ? visibleArticleSql(alias, caller.knowledge, value => params.add(value)) : 'TRUE';
   let sql = `SELECT '${entity.type}'::text AS entity_type,
       ${alias}.id,
       ${numberCol}::text AS number,
@@ -226,7 +229,7 @@ function buildBranch(
       ${alias}.updated_at,
       (${rank})::float8 AS rank
     FROM ${schema}.${entity.table} ${alias}
-    WHERE ${textCond} AND ${filterSql}`;
+    WHERE ${textCond} AND ${filterSql} AND ${visible}`;
 
   if (limit) {
     sql = `(${sql} ORDER BY ${limit.orderBy} LIMIT ${limit.count})`;
@@ -312,11 +315,10 @@ export class SearchService {
         perPage,
         sort,
       });
-      const cached = await cacheService.getOrSet(
-        cacheKey,
-        () => this.executeSearch(tenantSlug, caller.userId, types, parsed.text, parsed.numbers, tree, page, perPage, sort),
-        { ttl: RESULT_CACHE_TTL_SECONDS }
-      );
+      const execute = () => this.executeSearch(tenantSlug, caller, types, parsed.text, parsed.numbers, tree, page, perPage, sort);
+      // A changed publication or reviewer must take effect on the very next search.
+      const cached = types.includes('knowledge') ? await execute() :
+        await cacheService.getOrSet(cacheKey, execute, { ttl: RESULT_CACHE_TTL_SECONDS });
       response = {
         ...cached,
         query: { text: parsed.text, entityTypes: types, sort, warnings },
@@ -336,7 +338,7 @@ export class SearchService {
 
   private async executeSearch(
     tenantSlug: string,
-    userId: string,
+    caller: SearchCaller,
     types: SearchEntityType[],
     text: string,
     numbers: string[],
@@ -355,7 +357,7 @@ export class SearchService {
     const fText = hasText ? facetParams.add(text) : null;
     const fNumbers = hasText && numbers.length ? facetParams.add(numbers) : null;
     const facetBranches = types.map((t) =>
-      buildBranch(schema, SEARCH_ENTITIES[t], tree, facetParams, userId, fText, fNumbers, null).sql
+      buildBranch(schema, SEARCH_ENTITIES[t], tree, facetParams, caller, fText, fNumbers, null).sql
     );
     const facetSql = `WITH matched AS (${facetBranches.join(' UNION ALL ')})
       SELECT entity_type, status, priority, COUNT(*)::int AS count,
@@ -369,7 +371,7 @@ export class SearchService {
     const pText = hasText ? pageParams.add(text) : null;
     const pNumbers = hasText && numbers.length ? pageParams.add(numbers) : null;
     const pageBranches = types.map((t) =>
-      buildBranch(schema, SEARCH_ENTITIES[t], tree, pageParams, userId, pText, pNumbers, {
+      buildBranch(schema, SEARCH_ENTITIES[t], tree, pageParams, caller, pText, pNumbers, {
         orderBy,
         count: offset + perPage,
       }).sql
@@ -558,11 +560,12 @@ export class SearchService {
       const branches = caller.allowedTypes.map((type) => {
         const entity = SEARCH_ENTITIES[type];
         const vector = entity.vector('t');
+        const visible = type === 'knowledge' ? visibleArticleSql('t', caller.knowledge, value => params.add(value)) : 'TRUE';
         const query = `to_tsquery('${SEARCH_LANGUAGE}', ${qParam})`;
         return `(SELECT '${type}'::text AS entity_type, t.id, t.${entity.numberColumn}::text AS number, t.${entity.titleColumn}::text AS title,
                   ts_rank_cd(${RANK_WEIGHTS}, ${vector}, ${query}) AS rank, t.updated_at
                 FROM ${schema}.${entity.table} t
-                WHERE (${vector}) @@ ${query}
+                WHERE (${vector}) @@ ${query} AND ${visible}
                 ORDER BY rank DESC, t.updated_at DESC NULLS LAST
                 LIMIT ${safeLimit})`;
       });

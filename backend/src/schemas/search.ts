@@ -49,7 +49,7 @@ export const templateSchema = z.object({
   isShared: z.boolean().optional(),
 });
 
-export const idParamSchema = z.object({ id: z.string().uuid() });
+export const idParamSchema = z.object({ id: z.guid() });
 
 
 export type EntityTypeInput = z.infer<typeof entityTypeSchema>;

@@ -1,42 +1,24 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, ReactNode } from 'react';
-import dynamic from 'next/dynamic';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useAuthStore } from '@/stores/auth';
 
-// Only load devtools in development
-const ReactQueryDevtools = dynamic(
-  () =>
-    import('@tanstack/react-query-devtools').then((mod) => ({
-      default: mod.ReactQueryDevtools,
-    })),
-  { ssr: false }
-);
-
-interface QueryProviderProps {
-  children: ReactNode;
+function ScopedQueryProvider({ children }: { children: ReactNode }) {
+  const [client] = useState(() => new QueryClient({
+    defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false, retry: 1 } },
+  }));
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-export function QueryProvider({ children }: QueryProviderProps) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60 * 1000, // 1 minute
-            refetchOnWindowFocus: false,
-            retry: 1,
-          },
-        },
-      })
-  );
-
-  return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-      {process.env.NODE_ENV === 'development' && (
-        <ReactQueryDevtools initialIsOpen={false} />
-      )}
-    </QueryClientProvider>
-  );
+export function QueryProvider({ children }: { children: ReactNode }) {
+  const scope = useAuthStore(state => JSON.stringify([state.tenantSlug, state.user?.id]));
+  useEffect(() => {
+    const expireSession = () => useAuthStore.setState({
+      user: null, tenantSlug: null, isAuthenticated: false, isLoading: false,
+    });
+    window.addEventListener('firelater:session-expired', expireSession);
+    return () => window.removeEventListener('firelater:session-expired', expireSession);
+  }, []);
+  return <ScopedQueryProvider key={scope}>{children}</ScopedQueryProvider>;
 }

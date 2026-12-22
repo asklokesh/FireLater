@@ -16,6 +16,8 @@ import { registerDefaultRecoveryHandlers } from './lib/errorRecovery.js';
 
 import { validationPlugin } from './middleware/validation.js';
 import authRoutes from './routes/auth.js';
+import { registerAssistant } from './routes/assistant.js';
+import { ActionCatalog } from './services/assistant/actions.js';
 import userRoutes from './routes/users.js';
 import groupRoutes from './routes/groups.js';
 import roleRoutes from './routes/roles.js';
@@ -32,6 +34,7 @@ import reportingRoutes from './routes/reporting.js';
 import jobsRoutes from './routes/jobs.js';
 import attachmentsRoutes from './routes/attachments.js';
 import auditRoutes from './routes/audit.js';
+import myWorkRoutes from './routes/my-work.js';
 import dashboardRoutes from './routes/dashboard.js';
 import settingsRoutes from './routes/settings.js';
 import problemRoutes from './routes/problems.js';
@@ -63,12 +66,17 @@ import { startSlaMonitorJob, stopSlaMonitorJob } from './jobs/slaMonitorJob.js';
 import { startBulkWorker, stopBulkWorker } from './jobs/processors/bulkOperations.js';
 import { closeBulkQueue } from './jobs/bulkQueue.js';
 import bulkRoutes from './routes/bulk.js';
+import directoryRoutes from './routes/directory.js';
+import scimRoutes from './routes/scim.js';
 import { setupSwagger } from './docs/swagger.js';
 import { registerAuditHooks } from './middleware/auditHooks.js';
 import { auditService } from './services/audit.js';
 
 const app = Fastify({
   logger: {
+    serializers: {
+      req: req => ({ method: req.method, url: req.url?.split('?')[0], remoteAddress: req.ip }),
+    },
     level: config.logging.level,
     transport: config.isDev
       ? {
@@ -89,8 +97,10 @@ async function registerPlugins() {
   await setupSwagger(app);
 
   await app.register(cors, {
-    origin: config.isDev ? true : config.cors.origin,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    origin: config.cors.origin.split(',').map(origin => origin.trim()),
     credentials: true,
+    exposedHeaders: ['Content-Disposition'],
   });
 
   await app.register(helmet, {
@@ -106,7 +116,7 @@ async function registerPlugins() {
       signed: true,
       httpOnly: true,
       sameSite: 'strict',
-      secure: config.isProd,
+      secure: config.isProd && process.env.DISABLE_SECURE_COOKIES !== 'true',
     },
     sessionPlugin: '@fastify/cookie',
   });
@@ -128,7 +138,7 @@ async function registerPlugins() {
     if (shouldLog && duration > SLOW_ENDPOINT_THRESHOLD) {
       logger.warn({
         method: request.method,
-        url: request.url,
+        url: request.url.split('?')[0],
         statusCode: reply.statusCode,
         duration,
         ip: request.ip,
@@ -137,45 +147,18 @@ async function registerPlugins() {
     }
   });
 
-  // CSRF protection hook for state-changing operations
-  // Note: JWT bearer tokens already provide CSRF protection since browsers
-  // cannot be forced to send custom Authorization headers cross-origin.
-  // This adds defense-in-depth for any cookie-based flows.
-  app.addHook('preHandler', async (request, reply) => {
-    const isStateChanging = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method);
-    const isPublicRoute = request.url.startsWith('/health') ||
-                          request.url.startsWith('/ready') ||
-                          request.url === '/csrf-token' ||
-                          request.url.startsWith('/v1/auth/login') ||
-                          request.url.startsWith('/v1/auth/register') ||
-                          request.url.startsWith('/v1/auth/refresh') ||
-                          request.url.startsWith('/v1/auth/forgot-password') ||
-                          request.url.startsWith('/v1/auth/reset-password') ||
-                          request.url.startsWith('/v1/sso/login') ||
-                          request.url.startsWith('/v1/sso/callback') ||
-                          request.url.startsWith('/v1/sso/logout') ||
-                          request.url.startsWith('/v1/sso/metadata');
-
-    // Apply CSRF protection to state-changing operations on protected routes
-    if (isStateChanging && !isPublicRoute) {
-      // Check if using JWT bearer token (primary auth method)
-      const authHeader = request.headers.authorization;
-      const hasJWT = authHeader && authHeader.startsWith('Bearer ');
-
-      // If using JWT, CSRF protection is inherent (browsers can't force custom headers)
-      // If not using JWT (e.g., API key or cookie auth), require CSRF token
-      if (!hasJWT && request.csrfProtection) {
-        try {
-          await request.csrfProtection();
-        } catch (_error) {
-          reply.code(403).send({
-            statusCode: 403,
-            error: 'Forbidden',
-            message: 'Invalid CSRF token',
-          });
-        }
-      }
+  const publicWrites = new Set([
+    '/v1/auth/login', '/v1/auth/register', '/v1/auth/refresh', '/v1/auth/forgot-password',
+    '/v1/auth/reset-password', '/v1/auth/verify-email', '/v1/auth/resend-verification',
+  ]);
+  app.addHook('onRequest', (request, reply, done) => {
+    const path = request.routeOptions.url ?? '';
+    const protectedMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method);
+    const providerCallback = path.startsWith('/v1/email/webhook/') || path === '/v1/sso/callback/:tenantSlug/:providerId';
+    if (protectedMethod && !publicWrites.has(path) && !providerCallback && !request.headers.authorization?.startsWith('Bearer ')) {
+      return app.csrfProtection(request, reply, done);
     }
+    done();
   });
 
   await app.register(jwt, {
@@ -187,7 +170,16 @@ async function registerPlugins() {
 
   await app.register(rateLimit, {
     global: true,
-    max: 100,
+    max: config.isDev ? 1200 : 300,
+    keyGenerator: async request => {
+      if (request.headers.authorization?.startsWith('Bearer ')) {
+        try {
+          await request.jwtVerify();
+          return 'account:' + request.user.tenantId + ':' + request.user.userId;
+        } catch { /* Count invalid credentials against the source IP. */ }
+      }
+      return 'ip:' + request.ip;
+    },
     timeWindow: '1 minute',
     redis,
   });
@@ -440,6 +432,11 @@ async function registerRoutes() {
   // Application-wide audit trail (actions, field-level changes, denied access)
   registerAuditHooks(app);
 
+  const assistantActions = new ActionCatalog();
+  assistantActions.observe(app);
+  await registerAssistant(app, assistantActions);
+  await app.register(directoryRoutes, {prefix:'/v1/directory'});
+  await app.register(scimRoutes, {prefix:'/scim/v2/:tenant'});
   await app.register(authRoutes, { prefix: '/v1/auth' });
   await app.register(userRoutes, { prefix: '/v1/users' });
   await app.register(groupRoutes, { prefix: '/v1/groups' });
@@ -457,6 +454,7 @@ async function registerRoutes() {
   await app.register(jobsRoutes, { prefix: '/v1/jobs' });
   await app.register(attachmentsRoutes, { prefix: '/v1/attachments' });
   await app.register(auditRoutes, { prefix: '/v1/audit' });
+  await app.register(myWorkRoutes, { prefix: '/v1/my-work' });
   await app.register(dashboardRoutes, { prefix: '/v1/dashboard' });
   await app.register(settingsRoutes, { prefix: '/v1/settings' });
   await app.register(problemRoutes, { prefix: '/v1/problems' });

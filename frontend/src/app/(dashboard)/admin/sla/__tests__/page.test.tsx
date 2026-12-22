@@ -150,7 +150,7 @@ describe('SLAManagementPage', () => {
 
     it('displays Active Policies count', () => {
       render(<SLAManagementPage />);
-      const activePoliciesCard = screen.getByText('Active Policies').closest('.bg-white');
+      const activePoliciesCard = screen.getByText('Active Policies').closest('.bg-surface');
       expect(activePoliciesCard).toHaveTextContent('1');
     });
 
@@ -190,7 +190,7 @@ describe('SLAManagementPage', () => {
     it('defaults to Policies tab', () => {
       render(<SLAManagementPage />);
       const policiesTab = screen.getByText('Policies').closest('button');
-      expect(policiesTab).toHaveClass('border-blue-500', 'text-blue-600');
+      expect(policiesTab).toHaveClass('border-blue-500', 'text-primary');
     });
 
     it('switches to Statistics tab', () => {
@@ -198,7 +198,7 @@ describe('SLAManagementPage', () => {
       fireEvent.click(screen.getByText('Statistics'));
 
       const statsTab = screen.getByText('Statistics').closest('button');
-      expect(statsTab).toHaveClass('border-blue-500', 'text-blue-600');
+      expect(statsTab).toHaveClass('border-blue-500', 'text-primary');
     });
   });
 
@@ -508,8 +508,8 @@ describe('SLAManagementPage', () => {
       const criticalBadges = screen.getAllByText('Critical');
       expect(criticalBadges.length).toBeGreaterThan(0);
       criticalBadges.forEach(badge => {
-        expect(badge.className).toContain('bg-red-100');
-        expect(badge.className).toContain('text-red-800');
+        expect(badge.className).toContain('bg-error-subtle');
+        expect(badge.className).toContain('text-error');
       });
     });
   });

@@ -1,0 +1,24 @@
+# Microsoft Entra provisioning
+
+Open **Administration → Directory provisioning** as a workspace administrator. FireLater supports Entra pushing assigned users and groups through SCIM and an administrator pulling a directory snapshot through Microsoft Graph. Enterprise sign-in is configured separately under **Enterprise sign-in**.
+
+## Configure automatic provisioning
+
+1. In FireLater, generate a provisioning token. Copy the SCIM tenant URL and token. A production tenant needs a publicly reachable HTTPS endpoint with a trusted certificate. A Microsoft cloud service cannot reach a localhost address.
+2. In the Microsoft Entra admin center, open the enterprise application and its **Provisioning** settings. Enter the tenant URL and secret token in the administrator credentials. Test the connection.
+3. Map Entra's immutable object identifier to `externalId`, an email-form sign-in identifier to `userName`, the account state to `active`, and group names and direct user memberships to their corresponding attributes. Select the users and groups to provision. Use **Provision on demand** for one assigned identity and verify it in FireLater before starting the scheduled service. [Microsoft provisioning guide](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups)
+
+Tokens belong to one workspace. FireLater reveals a newly generated token once and retains only its digest. Rotating or revoking it immediately prevents further use of the old token. Rotation requires updating the secret in Entra.
+
+The tenant-scoped SCIM v2 endpoint supports Users and Groups, schema discovery, equality lookup, paging, creation, retrieval, replacement, patching, membership addition and removal, deactivation and deletion. Provisioned users initially have the Requester role. Local administrators manage role grants. A duplicate existing sign-in address or group name requires administrator review. Directory provisioning cannot adopt unrelated local identities or modify a workspace administrator. Disabling a directory-managed account revokes its refresh credentials and invalidates existing directory-versioned sessions. An existing SSO provider can sign in a provisioned user when its verified identity matches. [Microsoft SCIM interoperability requirements](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-build-users-and-groups-endpoints)
+
+## Preview and reconcile using Microsoft Graph
+
+1. Register an application in the Microsoft directory. Grant the application permissions `User.Read.All` and `Group.Read.All` and obtain administrator consent. Reading hidden group memberships also requires `Member.Read.Hidden`. Use the commercial Microsoft cloud endpoints. [Application credentials flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow), [Microsoft Graph group memberships](https://learn.microsoft.com/en-us/graph/api/group-list-members?view=graph-rest-1.0)
+2. Enter the Microsoft tenant ID, application client ID and secret in FireLater. Test both collections. FireLater encrypts the stored secret. Disconnecting removes that secret and cancels outstanding previews.
+3. Select **Preview changes** to retrieve the users, groups and direct user memberships visible to that application. The Graph preview covers the connected directory. For provisioning limited to enterprise-application assignments, use Entra's SCIM assignment scope. Resolve collisions before applying the preview.
+4. Review the proposed creations, updates, deactivations and group retirements. **Apply reviewed changes** commits the reviewed snapshot in one database transaction. The submitting administrator can apply the preview once within 30 minutes. A changed workspace revision requires a fresh preview. Removing a locally granted permission or transferring ownership of an existing account requires a local administrator.
+
+Previously imported Graph users absent from a complete scan are deactivated. Retired groups retain their native identity for existing reference records. Membership reconciliation preserves manual local grants. Nested groups, devices and service principals are excluded from user membership. A preview supports up to 10,000 entries in either collection and 50,000 direct membership links. An incomplete scan fails before applying changes. Live Microsoft tenant consent, selected assignments and identity-provider policies must be verified in that tenant.
+
+The [database acceptance fixture](../backend/tests/integration/entra-directory.db.test.ts) exercises the SCIM HTTP API, credential boundaries, stale previews, encrypted connection storage, pagination, atomic changes and a controlled Graph provider. The [browser journey](../backend/tests/e2e/entra-directory.browser.ts) covers administration and provisioning.

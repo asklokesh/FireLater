@@ -13,7 +13,7 @@ function getEncryptionKey(): Buffer {
   }
 
   // If key is hex string, convert to buffer
-  if (key.length === 64) {
+  if (/^[0-9a-f]{64}$/i.test(key)) {
     return Buffer.from(key, 'hex');
   }
 

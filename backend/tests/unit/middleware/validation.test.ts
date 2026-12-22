@@ -26,7 +26,7 @@ async function build(): Promise<FastifyInstance> {
     })],
   }, async (req) => ({ body: req.body, query: req.query }));
   app.post('/items/:id', {
-    preHandler: [app.validate({ params: z.object({ id: z.string().uuid() }) })],
+    preHandler: [app.validate({ params: z.object({ id: z.guid() }) })],
   }, async (req) => ({ params: req.params }));
   app.post('/limited', {
     preHandler: [app.validate({ rateLimit: { max: 2, windowMs: 60_000 } })],
@@ -234,7 +234,7 @@ describe('several validate() calls on one route are merged', () => {
     await app.register(validationPlugin);
     app.post('/v1/things/:id', {
       preHandler: [
-        app.validate({ params: z.object({ id: z.string().uuid() }) }),
+        app.validate({ params: z.object({ id: z.guid() }) }),
         app.validate({ body: z.object({ n: z.number() }), rateLimit: { max: 2, windowMs: 60_000 } }),
       ],
     }, async (req) => req.body);

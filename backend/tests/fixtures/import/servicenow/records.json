@@ -1,0 +1,16 @@
+{
+  "result": [
+    {
+      "sys_id": "sourcechange009",
+      "number": "CHG0042",
+      "short_description": "Archive the billing release",
+      "type": "normal",
+      "risk": "high",
+      "state": "3",
+      "start_date": "2025-05-17T21:00:00Z",
+      "end_date": "2025-05-17T23:00:00Z",
+      "implementation_plan": "Deploy billing release",
+      "backout_plan": "Restore previous release"
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 'use client';
 
+import { RichText } from '@/components/ui/rich-text';
+
+import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -61,17 +65,15 @@ export default function ApplicationDetailPage() {
   const appId = params.id as string;
   const { data: app, isLoading, error } = useApplication(appId);
   const { data: healthData } = useApplicationHealth(appId);
-  // Fetch related issues and changes for this application
-  const { data: issuesData } = useIssues({ limit: 10 });
-  const { data: changesData } = useChanges({ limit: 10 });
-
-  // Filter issues and changes related to this application
-  const relatedIssues = issuesData?.data?.filter((issue: { application?: { id: string } }) =>
-    issue.application?.id === appId
-  ) || [];
-  const relatedChanges = changesData?.data?.filter((change: { application?: { id: string } }) =>
-    change.application?.id === appId
-  ) || [];
+  const [issuePage, setIssuePage] = useState(1);
+  const [changePage, setChangePage] = useState(1);
+  const applicationId = app?.id;
+  const { data: issuesData, isError: issuesFailed } = useIssues({ applicationId, limit: 10, page: issuePage }, !!applicationId && activeTab === 'issues');
+  const { data: changesData, isError: changesFailed } = useChanges({ applicationId, limit: 10, page: changePage }, !!applicationId && activeTab === 'changes');
+  const { data: openIssues } = useIssues({ applicationId, activeOnly: true, limit: 1 }, !!applicationId);
+  const { data: pendingChanges } = useChanges({ applicationId, activeOnly: true, limit: 1 }, !!applicationId);
+  const relatedIssues = issuesData?.data || [];
+  const relatedChanges = changesData?.data || [];
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -107,7 +109,6 @@ export default function ApplicationDetailPage() {
   const healthScore = app.health_score ?? healthData?.score ?? 0;
   const healthTrend = healthData?.trend ?? 0;
   const status: string = app.status || 'active';
-  const openIssueCount = relatedIssues.filter((i: { state: string }) => i.state !== 'resolved' && i.state !== 'closed').length;
 
   return (
     <div className="space-y-6">
@@ -115,6 +116,7 @@ export default function ApplicationDetailPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <button
+            aria-label="Back to previous page"
             onClick={() => router.back()}
             className="p-2 hover:bg-surface-hover rounded-md"
           >
@@ -125,7 +127,7 @@ export default function ApplicationDetailPage() {
           </div>
           <div>
             <div className="flex items-center space-x-3">
-              <h1 className="text-2xl font-bold text-foreground">{app.name}</h1>
+              <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={app.name} />{app.name}</h1>
               {app.criticality && (
                 <span
                   className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -190,12 +192,12 @@ export default function ApplicationDetailPage() {
             <div>
               <p className="text-sm text-muted">Open Issues</p>
               <p className="text-2xl font-semibold text-foreground">
-                {openIssueCount}
+                {openIssues?.pagination?.total ?? '…'}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted">Pending Changes</p>
-              <p className="text-2xl font-semibold text-foreground">{relatedChanges.length}</p>
+              <p className="text-2xl font-semibold text-foreground">{pendingChanges?.pagination?.total ?? '…'}</p>
             </div>
           </div>
           <div className="flex space-x-2">
@@ -234,7 +236,7 @@ export default function ApplicationDetailPage() {
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-surface rounded-lg shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">Description</h2>
-              <p className="text-secondary">{app.description}</p>
+              <RichText className="text-secondary" value={app.description} />
             </div>
 
             {app.metadata && (app.metadata as Record<string, string>).url && (
@@ -306,9 +308,9 @@ export default function ApplicationDetailPage() {
               <Button size="sm">New Issue</Button>
             </Link>
           </div>
-          {relatedIssues.length > 0 ? (
+          {issuesFailed ? <p className="p-6 text-error" role="alert">Could not load related issues.</p> : relatedIssues.length > 0 ? (
             <ul className="divide-y divide-border">
-              {relatedIssues.map((issue: { id: string; number: string; short_description: string; state: string }) => (
+              {relatedIssues.map((issue: { id: string; issue_number: string; title: string; status: string }) => (
                 <li key={issue.id}>
                   <Link
                     href={`/issues/${issue.id}`}
@@ -316,15 +318,15 @@ export default function ApplicationDetailPage() {
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-primary">{issue.number}</p>
-                        <p className="text-sm text-foreground mt-1">{issue.short_description}</p>
+                        <p className="text-sm font-medium text-primary">{issue.issue_number}</p>
+                        <p className="text-sm text-foreground mt-1">{issue.title}</p>
                       </div>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          stateColors[issue.state]?.bg || 'bg-background'
-                        } ${stateColors[issue.state]?.text || 'text-secondary'}`}
+                          stateColors[issue.status]?.bg || 'bg-background'
+                        } ${stateColors[issue.status]?.text || 'text-secondary'}`}
                       >
-                        {issue.state.replace('_', ' ')}
+                        {issue.status.replace('_', ' ')}
                       </span>
                     </div>
                   </Link>
@@ -336,6 +338,11 @@ export default function ApplicationDetailPage() {
               <p className="text-muted">No related issues</p>
             </div>
           )}
+          {issuesData?.pagination?.totalPages > 1 && <div className="flex items-center justify-end gap-3 border-t border-border p-3">
+            <Button variant="outline" size="sm" disabled={issuePage <= 1} onClick={() => setIssuePage(issuePage - 1)}>Previous</Button>
+            <span>Page {issuePage} of {issuesData.pagination.totalPages}</span>
+            <Button variant="outline" size="sm" disabled={issuePage >= issuesData.pagination.totalPages} onClick={() => setIssuePage(issuePage + 1)}>Next</Button>
+          </div>}
         </div>
       )}
 
@@ -347,9 +354,9 @@ export default function ApplicationDetailPage() {
               <Button size="sm">New Change</Button>
             </Link>
           </div>
-          {relatedChanges.length > 0 ? (
+          {changesFailed ? <p className="p-6 text-error" role="alert">Could not load related changes.</p> : relatedChanges.length > 0 ? (
             <ul className="divide-y divide-border">
-              {relatedChanges.map((change: { id: string; number: string; short_description: string; state: string; planned_start: string }) => (
+              {relatedChanges.map((change: { id: string; change_number: string; title: string; status: string; planned_start: string }) => (
                 <li key={change.id}>
                   <Link
                     href={`/changes/${change.id}`}
@@ -357,8 +364,8 @@ export default function ApplicationDetailPage() {
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-primary">{change.number}</p>
-                        <p className="text-sm text-foreground mt-1">{change.short_description}</p>
+                        <p className="text-sm font-medium text-primary">{change.change_number}</p>
+                        <p className="text-sm text-foreground mt-1">{change.title}</p>
                         {change.planned_start && (
                           <p className="text-xs text-muted mt-1">
                             Scheduled: {formatDate(change.planned_start)}
@@ -367,10 +374,10 @@ export default function ApplicationDetailPage() {
                       </div>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          stateColors[change.state]?.bg || 'bg-background'
-                        } ${stateColors[change.state]?.text || 'text-secondary'}`}
+                          stateColors[change.status]?.bg || 'bg-background'
+                        } ${stateColors[change.status]?.text || 'text-secondary'}`}
                       >
-                        {change.state.replace('_', ' ')}
+                        {change.status.replace('_', ' ')}
                       </span>
                     </div>
                   </Link>
@@ -382,6 +389,11 @@ export default function ApplicationDetailPage() {
               <p className="text-muted">No related changes</p>
             </div>
           )}
+          {changesData?.pagination?.totalPages > 1 && <div className="flex items-center justify-end gap-3 border-t border-border p-3">
+            <Button variant="outline" size="sm" disabled={changePage <= 1} onClick={() => setChangePage(changePage - 1)}>Previous</Button>
+            <span>Page {changePage} of {changesData.pagination.totalPages}</span>
+            <Button variant="outline" size="sm" disabled={changePage >= changesData.pagination.totalPages} onClick={() => setChangePage(changePage + 1)}>Next</Button>
+          </div>}
         </div>
       )}
 

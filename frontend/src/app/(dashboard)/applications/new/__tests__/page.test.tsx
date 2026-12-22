@@ -254,18 +254,17 @@ describe('NewApplicationPage', () => {
       expect(criticalitySelect).toBeTruthy();
 
       // Check default value
-      expect(criticalitySelect).toHaveValue('medium');
+      expect(criticalitySelect).toHaveValue('business_operational');
     });
 
     it('should have status dropdown with options', async () => {
       render(<NewApplicationPage />);
 
-      const statusLabel = screen.getByText('Status');
-      const statusSelect = statusLabel.parentElement?.querySelector('select');
+      const statusSelect = screen.getByRole('combobox', { name: 'Status' });
       expect(statusSelect).toBeTruthy();
 
       // Check default value
-      expect(statusSelect).toHaveValue('operational');
+      expect(statusSelect).toHaveValue('active');
     });
   });
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { richTextPreview } from '@/lib/rich-text';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -298,7 +300,7 @@ export default function KnowledgeBasePage() {
                             <p className="text-sm text-foreground mt-1">{article.title}</p>
                             {article.summary && (
                               <p className="text-xs text-muted mt-1 line-clamp-1">
-                                {article.summary}
+                                {richTextPreview(article.summary)}
                               </p>
                             )}
                           </div>

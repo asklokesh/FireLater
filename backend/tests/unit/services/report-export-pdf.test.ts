@@ -14,25 +14,6 @@ vi.mock('fs', () => ({
   },
 }));
 
-// Mock ExcelJS (needed for module import)
-vi.mock('exceljs', () => ({
-  default: {
-    Workbook: vi.fn().mockImplementation(() => ({
-      creator: '',
-      created: null,
-      addWorksheet: vi.fn().mockReturnValue({
-        addRow: vi.fn().mockReturnValue({ font: {}, fill: {}, getCell: () => ({ font: {} }) }),
-        mergeCells: vi.fn(),
-        getRow: vi.fn().mockReturnValue({ font: {} }),
-        columns: [],
-      }),
-      xlsx: {
-        writeBuffer: vi.fn().mockResolvedValue(Buffer.from('excel-content')),
-      },
-    })),
-  },
-}));
-
 // Mock logger
 vi.mock('../../../src/utils/logger.js', () => ({
   logger: {
@@ -44,11 +25,12 @@ vi.mock('../../../src/utils/logger.js', () => ({
 }));
 
 // Mock puppeteer-core with successful behavior
-const mockPdfBuffer = Buffer.from('PDF-CONTENT-GENERATED-BY-PUPPETEER');
+const mockPdfBuffer = Buffer.from('%PDF-1.7\nrenderer fixture\n%%EOF\n');
 const mockClose = vi.fn();
 const mockPdf = vi.fn().mockResolvedValue(mockPdfBuffer);
 const mockSetContent = vi.fn().mockResolvedValue(undefined);
 const mockNewPage = vi.fn().mockResolvedValue({
+  setJavaScriptEnabled: vi.fn().mockResolvedValue(undefined),
   setContent: mockSetContent,
   pdf: mockPdf,
 });
@@ -111,26 +93,16 @@ describe('ReportExportService - PDF with Puppeteer', () => {
       expect(mockLaunch).toHaveBeenCalledWith({
         executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
         headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
       });
       expect(mockNewPage).toHaveBeenCalled();
       expect(mockSetContent).toHaveBeenCalledWith(
         expect.stringContaining('<!DOCTYPE html>'),
-        { waitUntil: 'networkidle0' }
+        { waitUntil: 'load' }
       );
-      expect(mockPdf).toHaveBeenCalledWith({
-        format: 'A4',
-        printBackground: true,
-        margin: {
-          top: '20mm',
-          bottom: '20mm',
-          left: '15mm',
-          right: '15mm',
-        },
-      });
+      expect(mockPdf).toHaveBeenCalledWith(expect.objectContaining({ format: 'A4', printBackground: true, displayHeaderFooter: true }));
       expect(mockClose).toHaveBeenCalled();
       expect(logger.info).toHaveBeenCalledWith(
-        { title: 'Test Report' },
+        { bytes: mockPdfBuffer.length },
         'PDF generated successfully'
       );
     });
@@ -290,76 +262,47 @@ describe('ReportExportService - PDF with Puppeteer', () => {
   // ============================================
 
   describe('exportToPdf error handling', () => {
-    it('should fall back to HTML when puppeteer.launch throws', async () => {
-      mockExistsSync.mockImplementation((path: string) => {
-        return path === '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-      });
+    it.each(['<!DOCTYPE html><p>not a PDF</p>', '%PDF-1.7\ntruncated content'])('rejects incomplete or mislabeled renderer output', async invalid => {
+      mockExistsSync.mockReturnValue(true);
+      mockPdf.mockResolvedValueOnce(Buffer.from(invalid));
+      await expect(reportExportService.export(sampleReport, 'pdf')).rejects.toMatchObject({ statusCode: 503 });
+      expect(mockClose).toHaveBeenCalledOnce();
+    });
+
+    it('escapes user-provided titles, columns, values and summary text before printing', async () => {
+      mockExistsSync.mockReturnValue(true);
+      const input = '<img src=x> & A';
+      await reportExportService.exportToPdf({ ...sampleReport, title: input, data: [{ [input]: input }], summary: { total: input } });
+      const html = mockSetContent.mock.lastCall![0] as string;
+      expect(html).not.toContain('<img');
+      expect(html).toContain('&lt;img src&#x3D;x&gt; &amp; A');
+      expect(html).toContain("default-src 'none'");
+    });
+    it('returns a service error when the browser cannot launch', async () => {
+      mockExistsSync.mockReturnValue(true);
       mockLaunch.mockRejectedValueOnce(new Error('Browser failed to launch'));
-
-      const result = await reportExportService.exportToPdf(sampleReport);
-
-      // Should return HTML fallback
-      const html = result.toString('utf-8');
-      expect(html).toContain('<!DOCTYPE html>');
-      expect(html).toContain('Test Report');
-      expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({ error: expect.any(Error) }),
-        'Puppeteer not available, returning HTML for client-side PDF generation'
-      );
+      await expect(reportExportService.exportToPdf(sampleReport)).rejects.toMatchObject({ statusCode: 503 });
+      expect(logger.warn).toHaveBeenCalled();
     });
 
-    it('should fall back to HTML when page.setContent throws', async () => {
-      mockExistsSync.mockImplementation((path: string) => {
-        return path === '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-      });
-      mockSetContent.mockRejectedValueOnce(new Error('Page navigation failed'));
-
-      const result = await reportExportService.exportToPdf(sampleReport);
-
-      const html = result.toString('utf-8');
-      expect(html).toContain('<!DOCTYPE html>');
+    it.each([mockSetContent, mockPdf])('closes the browser and returns a service error when the page fails', async stage => {
+      mockExistsSync.mockReturnValue(true);
+      stage.mockRejectedValueOnce(new Error('Renderer failed'));
+      await expect(reportExportService.exportToPdf(sampleReport)).rejects.toMatchObject({ statusCode: 503 });
+      expect(mockClose).toHaveBeenCalledOnce();
     });
 
-    it('should fall back to HTML when page.pdf throws', async () => {
-      mockExistsSync.mockImplementation((path: string) => {
-        return path === '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-      });
-      mockPdf.mockRejectedValueOnce(new Error('PDF generation failed'));
-
-      const result = await reportExportService.exportToPdf(sampleReport);
-
-      const html = result.toString('utf-8');
-      expect(html).toContain('<!DOCTYPE html>');
-    });
-
-    it('should fall back to HTML when no Chrome is found', async () => {
-      // All paths return false
+    it('reports a missing renderer without a file attachment', async () => {
       mockExistsSync.mockReturnValue(false);
-
-      const result = await reportExportService.exportToPdf(sampleReport);
-
-      const html = result.toString('utf-8');
-      expect(html).toContain('<!DOCTYPE html>');
-      // puppeteer.launch should NOT be called
+      await expect(reportExportService.export(sampleReport, 'pdf')).rejects.toMatchObject({ statusCode: 503 });
       expect(mockLaunch).not.toHaveBeenCalled();
     });
   });
 
-  // ============================================
-  // CHROME DETECTION (findChrome)
-  // ============================================
-
   describe('Chrome detection edge cases', () => {
-    it('should handle fs.existsSync throwing an error', async () => {
-      mockExistsSync.mockImplementation(() => {
-        throw new Error('Permission denied');
-      });
-
-      const result = await reportExportService.exportToPdf(sampleReport);
-
-      // Should fall back to HTML when all paths throw
-      const html = result.toString('utf-8');
-      expect(html).toContain('<!DOCTYPE html>');
+    it('handles inaccessible executable paths', async () => {
+      mockExistsSync.mockImplementation(() => { throw new Error('Permission denied'); });
+      await expect(reportExportService.exportToPdf(sampleReport)).rejects.toMatchObject({ statusCode: 503 });
       expect(mockLaunch).not.toHaveBeenCalled();
     });
 

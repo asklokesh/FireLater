@@ -47,6 +47,21 @@ afterEach(() => {
 });
 
 describe('Export Utilities', () => {
+  it('prints user-entered report labels and cell values as literal text', async () => {
+    const write = vi.fn();
+    const popup = { document: { open: vi.fn(), write, close: vi.fn() }, print: vi.fn(), close: vi.fn(), onload: null as (() => void) | null };
+    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    const { exportToPDF } = await import('../export');
+    exportToPDF([{ '<b>field</b>': '<b>value & label</b>' }], { title: '<b>title</b>', filename: 'report' });
+    const html = write.mock.lastCall![0] as string;
+    expect(html).toContain('&lt;b&gt;value &amp; label&lt;/b&gt;');
+    expect(html).toContain('&lt;b&gt;title&lt;/b&gt;');
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('<script>');
+    popup.onload?.();
+    expect(popup.print).toHaveBeenCalledOnce();
+  });
+
   describe('exportToCSV', () => {
     it('should create a CSV file with headers and data', async () => {
       const { exportToCSV } = await import('../export');

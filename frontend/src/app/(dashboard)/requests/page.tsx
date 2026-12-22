@@ -154,6 +154,7 @@ export default function RequestsPage() {
             <input
               type="text"
               placeholder="Search by request number or catalog item..."
+              maxLength={200}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -190,9 +191,7 @@ export default function RequestsPage() {
                 <option value="pending_approval">Pending Approval</option>
                 <option value="approved">Approved</option>
                 <option value="rejected">Rejected</option>
-                <option value="assigned">Assigned</option>
                 <option value="in_progress">In Progress</option>
-                <option value="pending">Pending</option>
                 <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
               </select>

@@ -129,11 +129,11 @@ export default function SearchAnalyticsPage() {
               <div className="h-64" data-testid="searches-per-day-chart">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.searchesPerDay}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e8e6dd" vertical={false} />
-                    <XAxis dataKey="day" tick={{ fontSize: 12 }} tickLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={36} />
-                    <Tooltip />
-                    <Bar dataKey="count" name="Searches" fill="#c96442" radius={[4, 4, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                    <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--color-muted)' }} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--color-muted)' }} tickLine={false} axisLine={false} width={36} />
+                    <Tooltip contentStyle={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-foreground)', borderColor: 'var(--color-border)' }} />
+                    <Bar dataKey="count" name="Searches" fill="var(--chart-created)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

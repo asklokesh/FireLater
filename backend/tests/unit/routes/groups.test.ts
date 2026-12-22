@@ -39,10 +39,10 @@ describe('Groups Routes', () => {
       name: z.string().min(2).max(255),
       description: z.string().max(1000).optional(),
       type: z.enum(['team', 'department', 'distribution']).optional(),
-      parentId: z.string().uuid().optional(),
-      managerId: z.string().uuid().optional(),
+      parentId: z.guid().optional(),
+      managerId: z.guid().optional(),
       email: z.string().email().optional(),
-      settings: z.record(z.unknown()).optional(),
+      settings: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should require name of at least 2 characters', () => {
@@ -146,10 +146,10 @@ describe('Groups Routes', () => {
       name: z.string().min(2).max(255).optional(),
       description: z.string().max(1000).optional(),
       type: z.enum(['team', 'department', 'distribution']).optional(),
-      parentId: z.string().uuid().optional(),
-      managerId: z.string().uuid().optional(),
+      parentId: z.guid().optional(),
+      managerId: z.guid().optional(),
       email: z.string().email().optional(),
-      settings: z.record(z.unknown()).optional(),
+      settings: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should accept partial update', () => {
@@ -177,7 +177,7 @@ describe('Groups Routes', () => {
 
   describe('Add Member Schema', () => {
     const addMemberSchema = z.object({
-      userId: z.string().uuid(),
+      userId: z.guid(),
       role: z.enum(['member', 'lead']).optional(),
     });
 
@@ -225,7 +225,7 @@ describe('Groups Routes', () => {
 
   describe('Group ID Parameter Schema', () => {
     const groupIdParamSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {
@@ -243,8 +243,8 @@ describe('Groups Routes', () => {
 
   describe('Group Member Parameter Schema', () => {
     const groupMemberParamSchema = z.object({
-      id: z.string().uuid(),
-      userId: z.string().uuid(),
+      id: z.guid(),
+      userId: z.guid(),
     });
 
     it('should require both id and userId', () => {

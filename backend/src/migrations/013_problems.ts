@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration013Problems(pool: Pool): Promise<void> {
+export async function migration013Problems(pool: MigrationDatabase): Promise<void> {
   // Add problem sequence to the id_sequences table
   await pool.query(`
     -- ============================================

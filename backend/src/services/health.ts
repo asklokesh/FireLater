@@ -57,7 +57,19 @@ class HealthScoreConfigService {
       async () => {
         const schema = tenantService.getSchemaName(tenantSlug);
         const result = await pool.query(
-          `SELECT * FROM ${schema}.health_score_config WHERE tier = $1`,
+          `SELECT *, tier_weight::float8 AS "tierWeight",
+             critical_threshold::float8 AS "criticalThreshold",
+             warning_threshold::float8 AS "warningThreshold",
+             good_threshold::float8 AS "goodThreshold",
+             critical_issue_penalty::float8 AS "criticalIssuePenalty",
+             high_issue_penalty::float8 AS "highIssuePenalty",
+             medium_issue_penalty::float8 AS "mediumIssuePenalty",
+             low_issue_penalty::float8 AS "lowIssuePenalty",
+             issue_weight::float8 AS "issueWeight",
+             change_weight::float8 AS "changeWeight",
+             sla_weight::float8 AS "slaWeight",
+             uptime_weight::float8 AS "uptimeWeight"
+           FROM ${schema}.health_score_config WHERE tier = $1`,
           [tier]
         );
         return result.rows[0] as HealthScoreConfig || null;
@@ -191,19 +203,19 @@ class HealthScoreService {
 
     // Get tier config
     const config = await healthScoreConfigService.findByTier(tenantSlug, tier);
-    const tierWeight = config?.tierWeight || 1.0;
-    const issueWeight = config?.issueWeight || 0.40;
-    const changeWeight = config?.changeWeight || 0.25;
-    const slaWeight = config?.slaWeight || 0.25;
-    const uptimeWeight = config?.uptimeWeight || 0.10;
+    const tierWeight = config?.tierWeight ?? 1.0;
+    const issueWeight = config?.issueWeight ?? 0.40;
+    const changeWeight = config?.changeWeight ?? 0.25;
+    const slaWeight = config?.slaWeight ?? 0.25;
+    const uptimeWeight = config?.uptimeWeight ?? 0.10;
 
     // Calculate issue score (0-100)
     const issueStats = await this.getIssueStats(schema, applicationId);
     let issueScore = 100;
-    issueScore -= (issueStats.critical * (config?.criticalIssuePenalty || 15));
-    issueScore -= (issueStats.high * (config?.highIssuePenalty || 8));
-    issueScore -= (issueStats.medium * (config?.mediumIssuePenalty || 3));
-    issueScore -= (issueStats.low * (config?.lowIssuePenalty || 1));
+    issueScore -= (issueStats.critical * (config?.criticalIssuePenalty ?? 15));
+    issueScore -= (issueStats.high * (config?.highIssuePenalty ?? 8));
+    issueScore -= (issueStats.medium * (config?.mediumIssuePenalty ?? 3));
+    issueScore -= (issueStats.low * (config?.lowIssuePenalty ?? 1));
     issueScore = Math.max(0, Math.min(100, issueScore));
 
     // Calculate change score (0-100)
@@ -263,7 +275,7 @@ class HealthScoreService {
         issueWeight, changeWeight, slaWeight, uptimeWeight,
         issueStats.total, issueStats.critical, issueStats.high,
         changeStats.total, changeStats.failed, changeStats.rolledBack,
-        0, 0, uptimeScore,
+        slaStats.breached, slaStats.total, uptimeScore,
         tier, tierWeight, scoreChange, trend,
       ]
     );

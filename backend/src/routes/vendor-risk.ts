@@ -35,7 +35,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:read')],
   }, async (request, reply) => {
     const query = request.query as { riskTier?: string; isActive?: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const filters: { riskTier?: string; isActive?: boolean } = {};
 
@@ -56,14 +56,14 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
   fastify.post('/vendors', {
     preHandler: [requirePermission('admin:write'), validate({ body: createVendorSchema })],
   }, async (request, reply) => {
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
-    const user = (request as unknown as { user: { id: string; email: string } }).user;
+    const tenantSlug = request.user.tenantSlug;
+    const user = request.user;
 
     const body = request.body as CreateVendorInput;
 
     const vendor = await vendorRiskService.createVendor(tenantSlug, {
       ...body,
-      createdBy: user?.email ?? user?.id,
+      createdBy: user.email ?? user.userId,
     });
 
     return reply.status(201).send({ vendor });
@@ -73,7 +73,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
   fastify.get('/vendors/export', {
     preHandler: [requirePermission('admin:read')],
   }, async (request, reply) => {
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const register = await vendorRiskService.exportRegister(tenantSlug);
 
@@ -87,7 +87,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
   fastify.get('/vendors/summary', {
     preHandler: [requirePermission('admin:read')],
   }, async (request, reply) => {
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const summary = await vendorRiskService.getRiskSummary(tenantSlug);
 
@@ -99,7 +99,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:read')],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const [vendor, applications] = await Promise.all([
       vendorRiskService.getVendor(tenantSlug, id),
@@ -114,7 +114,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:write'), validate({ body: updateVendorSchema })],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const body = request.body as UpdateVendorInput;
 
@@ -128,7 +128,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:write')],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     await vendorRiskService.deleteVendor(tenantSlug, id);
 
@@ -140,7 +140,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:write'), validate({ body: linkApplicationSchema })],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const body = request.body as LinkApplicationInput;
 
@@ -160,7 +160,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:write')],
   }, async (request, reply) => {
     const { id, appId } = request.params as { id: string; appId: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     await vendorRiskService.unlinkApplication(tenantSlug, id, appId);
 
@@ -172,7 +172,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:read')],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const applications = await vendorRiskService.getVendorApplications(tenantSlug, id);
 
@@ -184,7 +184,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:read')],
   }, async (request, reply) => {
     const { appId } = request.params as { appId: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const impact = await vendorRiskService.getChangeImpactVendors(tenantSlug, appId);
 
@@ -196,7 +196,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:read')],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const reviews = await vendorRiskService.listReviews(tenantSlug, id);
 
@@ -208,7 +208,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:write'), validate({ body: createReviewSchema })],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const body = request.body as CreateReviewInput;
 
@@ -228,7 +228,7 @@ export async function vendorRiskRoutes(fastify: FastifyInstance): Promise<void> 
     preHandler: [requirePermission('admin:write'), validate({ body: updateReviewSchema })],
   }, async (request, reply) => {
     const { reviewId } = request.params as { reviewId: string };
-    const tenantSlug = (request as unknown as { tenant: { slug: string } }).tenant.slug;
+    const tenantSlug = request.user.tenantSlug;
 
     const body = request.body as UpdateReviewInput;
 

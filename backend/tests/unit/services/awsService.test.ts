@@ -2,9 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock CircuitBreaker
 vi.mock('../../../src/utils/circuitBreaker', () => ({
-  CircuitBreaker: vi.fn().mockImplementation(() => ({
+  CircuitBreaker: vi.fn().mockImplementation(function () { return {
     call: vi.fn().mockImplementation(async (fn) => fn()),
-  })),
+  }; }),
 }));
 
 import awsService from '../../../src/services/awsService.js';

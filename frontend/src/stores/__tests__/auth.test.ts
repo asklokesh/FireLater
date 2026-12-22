@@ -274,7 +274,7 @@ describe('Auth Store', () => {
 
       (getTenantSlug as ReturnType<typeof vi.fn>).mockReturnValue('test-tenant');
       (getAccessToken as ReturnType<typeof vi.fn>).mockReturnValue('expired-token');
-      (authApi.me as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Unauthorized'));
+      (authApi.me as ReturnType<typeof vi.fn>).mockRejectedValue(Object.assign(new Error('Unauthorized'), { response: { status: 401 } }));
 
       await act(async () => {
         await useAuthStore.getState().checkAuth();
@@ -352,7 +352,7 @@ describe('Auth Store', () => {
 
       (getTenantSlug as ReturnType<typeof vi.fn>).mockReturnValue('test-tenant');
       (getAccessToken as ReturnType<typeof vi.fn>).mockReturnValue(null);
-      (authApi.me as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Unauthorized'));
+      (authApi.me as ReturnType<typeof vi.fn>).mockRejectedValue(Object.assign(new Error('Unauthorized'), { response: { status: 401 } }));
 
       await act(async () => {
         await useAuthStore.getState().checkAuth();

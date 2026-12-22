@@ -1,3 +1,9 @@
+import type { IssueStatus, ProblemStatus } from '../types/index.js';
+import { applyIssueTransition, checkIssueTransition } from './issue-lifecycle.js';
+import { applyProblemTransition, type ProblemState } from './problem-lifecycle.js';
+import { changeRequestService } from './changes.js';
+import { requestService } from './requests.js';
+import { cacheService } from '../utils/cache.js';
 import { z } from 'zod';
 import type { PoolClient } from 'pg';
 import { pool } from '../config/database.js';
@@ -5,7 +11,7 @@ import { tenantService } from './tenant.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
-import { trySyncSlaClock } from './sla-clock.js';
+import { syncSlaInTransaction } from './sla-clock.js';
 
 // ============================================
 // LIMITS
@@ -28,7 +34,7 @@ export type BulkEntity = (typeof BULK_ENTITIES)[number];
 export const BULK_OPERATIONS = ['update', 'delete', 'status', 'assign'] as const;
 export type BulkOperation = (typeof BULK_OPERATIONS)[number];
 
-const uuid = z.string().uuid();
+const uuid = z.guid();
 const priority4 = z.enum(['critical', 'high', 'medium', 'low']);
 const impact4 = z.enum(['widespread', 'significant', 'moderate', 'minor']);
 const urgency4 = z.enum(['immediate', 'high', 'medium', 'low']);
@@ -45,8 +51,6 @@ interface EntityDef {
   statuses: readonly [string, ...string[]];
   /** Payload key -> column used by the assign operation. */
   assignFields: { user: { key: string; column: string }; group: { key: string; column: string } };
-  /** Extra SQL assignments applied per target status. `$USER` is the acting user parameter. */
-  statusSideEffects: Record<string, string[]>;
   /** Assigning a record in this status moves it to `assigned`. */
   assignAdvancesNew: boolean;
 }
@@ -75,10 +79,6 @@ export const ENTITY_DEFS: Record<BulkEntity, EntityDef> = {
       user: { key: 'assignedTo', column: 'assigned_to' },
       group: { key: 'assignedGroup', column: 'assigned_group' },
     },
-    statusSideEffects: {
-      resolved: ['resolved_at = NOW()', 'resolved_by = $USER'],
-      closed: ['closed_at = NOW()', 'closed_by = $USER'],
-    },
     assignAdvancesNew: true,
   },
   problems: {
@@ -102,10 +102,6 @@ export const ENTITY_DEFS: Record<BulkEntity, EntityDef> = {
       user: { key: 'assignedTo', column: 'assigned_to' },
       group: { key: 'assignedGroup', column: 'assigned_group' },
     },
-    statusSideEffects: {
-      resolved: ['resolved_at = NOW()', 'resolved_by = $USER'],
-      closed: ['closed_at = NOW()', 'closed_by = $USER'],
-    },
     assignAdvancesNew: true,
   },
   changes: {
@@ -125,14 +121,13 @@ export const ENTITY_DEFS: Record<BulkEntity, EntityDef> = {
       assignedGroup: { column: 'assigned_group', schema: uuid.nullable() },
     },
     statuses: [
-      'draft', 'submitted', 'review', 'approved', 'rejected', 'scheduled',
+      'submitted', 'approved', 'rejected', 'scheduled',
       'implementing', 'completed', 'failed', 'rolled_back', 'cancelled',
     ],
     assignFields: {
       user: { key: 'assignedTo', column: 'implementer_id' },
       group: { key: 'assignedGroup', column: 'assigned_group' },
     },
-    statusSideEffects: {},
     assignAdvancesNew: false,
   },
   requests: {
@@ -146,14 +141,10 @@ export const ENTITY_DEFS: Record<BulkEntity, EntityDef> = {
       assignedTo: { column: 'assigned_to', schema: uuid.nullable() },
       fulfillmentGroupId: { column: 'fulfillment_group_id', schema: uuid.nullable() },
     },
-    statuses: ['submitted', 'pending_approval', 'approved', 'rejected', 'in_progress', 'completed', 'cancelled'],
+    statuses: ['in_progress', 'completed', 'cancelled'],
     assignFields: {
       user: { key: 'assignedTo', column: 'assigned_to' },
       group: { key: 'assignedGroup', column: 'fulfillment_group_id' },
-    },
-    statusSideEffects: {
-      completed: ['completed_at = NOW()', 'completed_by = $USER'],
-      cancelled: ['cancelled_at = NOW()', 'cancelled_by = $USER'],
     },
     assignAdvancesNew: false,
   },
@@ -184,6 +175,17 @@ const commonOptions = {
   reason: z.string().max(500).optional(),
 };
 
+function requiresStatusReason(entity: BulkEntity, status: string) {
+  return (entity === 'requests' && status === 'cancelled')
+    || (entity === 'changes' && ['failed', 'rejected', 'rolled_back'].includes(status));
+}
+
+export function elevatedStatusPermission(entity: BulkEntity, status: unknown): string | undefined {
+  if (entity === 'issues' && status === 'resolved') return 'issues:resolve';
+  if (entity === 'changes' && ['approved', 'rejected'].includes(String(status))) return 'changes:approve';
+  if (entity === 'changes' && ['implementing', 'completed', 'failed', 'rolled_back'].includes(String(status))) return 'changes:implement';
+}
+
 function buildChangesSchema(entity: BulkEntity) {
   const shape: Record<string, z.ZodTypeAny> = {};
   for (const [key, def] of Object.entries(ENTITY_DEFS[entity].fields)) {
@@ -202,7 +204,7 @@ function buildChangesSchema(entity: BulkEntity) {
  * update accepts either `ids` + `changes` (same values for all) or
  * `items` (different values per record).
  */
-export function getBulkSchema(entity: BulkEntity, operation: BulkOperation) {
+export function getBulkSchema(entity: BulkEntity, operation: BulkOperation, permits: (permission: string) => boolean = () => true) {
   const def = ENTITY_DEFS[entity];
   switch (operation) {
     case 'update': {
@@ -230,10 +232,18 @@ export function getBulkSchema(entity: BulkEntity, operation: BulkOperation) {
     }
     case 'delete':
       return z.object({ ids: idList, ...commonOptions }).strict();
-    case 'status':
+    case 'status': {
+      const allowed = def.statuses.filter(status => {
+        const permission = elevatedStatusPermission(entity, status);
+        return !permission || permits(permission);
+      });
       return z
-        .object({ ids: idList, status: z.enum(def.statuses), ...commonOptions })
-        .strict();
+        .object({ ids: idList, status: z.enum(allowed), ...commonOptions })
+        .strict()
+        .refine(({ status, reason }) => !requiresStatusReason(entity, status) || Boolean(reason?.trim()), {
+          message: 'A reason is required for this transition', path: ['reason'],
+        });
+    }
     case 'assign':
       return z
         .object({
@@ -377,7 +387,6 @@ interface Assignment {
 
 /**
  * Apply the same column assignments to one chunk of ids and audit them.
- * `extraSql` carries computed assignments (timestamps) that have no parameter.
  */
 async function applyAssignments(
   client: Pick<PoolClient, 'query'>,
@@ -386,7 +395,6 @@ async function applyAssignments(
   entity: BulkEntity,
   ids: string[],
   assignments: Assignment[],
-  extraSql: string[],
   auditAction: 'update' | 'assign',
   metadata: Record<string, unknown>,
   advanceNew = false,
@@ -404,17 +412,21 @@ async function applyAssignments(
     effects?.raisedIssueIds.push(...ids.filter((id) => rows.get(id)!.priority !== priority));
   }
 
+  if (entity === 'issues' && auditAction === 'assign') {
+    effects?.slaIssueIds.push(...ids.filter(id => rows.get(id)!.sla_policy_id));
+  }
   const params: unknown[] = [ids];
   const sets: string[] = [];
   for (const a of assignments) {
     params.push(a.value);
     sets.push(`${a.column} = $${params.length}`);
   }
-  if (extraSql.length > 0) {
-    params.push(actor.userId);
-    for (const s of extraSql) sets.push(s.replace('$USER', `$${params.length}::uuid`));
+  const promotesNew = advanceNew && assignments.some(a => a.value != null);
+  if (promotesNew) sets.push("status = CASE WHEN status = 'new' THEN 'assigned' ELSE status END");
+  if (entity === 'issues' && auditAction === 'assign' && assignments.some(a => a.column === 'assigned_to' && a.value != null)) {
+    sets.push('first_response_at = COALESCE(first_response_at, NOW())',
+      'time_to_first_response = CASE WHEN first_response_at IS NULL THEN EXTRACT(EPOCH FROM (NOW() - created_at))/60 ELSE time_to_first_response END');
   }
-  if (advanceNew) sets.push(`status = CASE WHEN status = 'new' THEN 'assigned' ELSE status END`);
   sets.push('updated_at = NOW()');
 
   const result = await client.query(
@@ -422,6 +434,17 @@ async function applyAssignments(
     params
   );
 
+  if (promotesNew && (entity === 'issues' || entity === 'problems')) {
+    const promoted = ids.filter(id => rows.get(id)!.status === 'new');
+    if (promoted.length) {
+      const record = entity === 'issues' ? 'issue' : 'problem';
+      await client.query(
+        `INSERT INTO ${schema}.${record}_status_history (${record}_id, from_status, to_status, changed_by, reason)
+         SELECT id, 'new', 'assigned', $2::uuid, $3::text FROM unnest($1::uuid[]) AS changed(id)`,
+        [promoted, actor.userId, metadata.reason ?? null],
+      );
+    }
+  }
   const touched = assignments.map((a) => a.column);
   const newVals: Record<string, unknown> = {};
   for (const a of assignments) newVals[a.column] = a.value ?? null;
@@ -529,7 +552,7 @@ export async function runBulkInTransaction(
       const assignments = toAssignments(def, group.changes);
       for (const ids of chunk(group.ids, BULK_CHUNK_SIZE)) {
         affected += await applyAssignments(
-          client, schema, actor, entity, ids, assignments, [], 'update', metadata, false, effects
+          client, schema, actor, entity, ids, assignments, 'update', metadata, false, effects
         );
         await advance(ids.length);
       }
@@ -543,7 +566,7 @@ export async function runBulkInTransaction(
     switch (operation) {
       case 'update':
         affected += await applyAssignments(
-          client, schema, actor, entity, ids_, toAssignments(def, payload.changes || {}), [], 'update', metadata,
+          client, schema, actor, entity, ids_, toAssignments(def, payload.changes || {}), 'update', metadata,
           false, effects
         );
         break;
@@ -556,13 +579,12 @@ export async function runBulkInTransaction(
           assignments.push({ column: def.assignFields.group.column, value: payload.assignedGroup });
         }
         affected += await applyAssignments(
-          client, schema, actor, entity, ids_, assignments, [], 'assign', metadata, def.assignAdvancesNew
+          client, schema, actor, entity, ids_, assignments, 'assign', metadata, def.assignAdvancesNew, effects
         );
         break;
       }
       case 'status': {
-        const extra = def.statusSideEffects[payload.status as string] || [];
-        affected += await applyStatus(client, schema, actor, entity, ids_, payload.status as string, extra, metadata);
+        affected += await applyStatus(client, schema, actor, entity, ids_, payload.status as string, metadata, effects);
         break;
       }
       case 'delete': {
@@ -597,32 +619,44 @@ async function applyStatus(
   entity: BulkEntity,
   ids: string[],
   status: string,
-  extraSql: string[],
-  metadata: Record<string, unknown>
+  metadata: Record<string, unknown>,
+  effects?: BulkEffects,
 ): Promise<number> {
-  const def = ENTITY_DEFS[entity];
-  const rows = await lockRows(client, schema, def, ids);
-  const params: unknown[] = [ids, status];
-  const sets = ['status = $2'];
-  if (extraSql.length > 0) {
-    params.push(actor.userId);
-    for (const s of extraSql) sets.push(s.replace('$USER', `$${params.length}::uuid`));
+  const rows = await lockRows(client, schema, ENTITY_DEFS[entity], ids);
+  const reason = metadata.reason as string | undefined;
+  if (!ENTITY_DEFS[entity].statuses.includes(status)) throw new BadRequestError('Use the dedicated operation for this status.');
+  if (requiresStatusReason(entity, status) && !reason?.trim()) throw new BadRequestError('A reason is required for this transition.');
+  const audit: AuditRow[] = [];
+  if (entity === 'issues') {
+    const targets = ids.map(id => ({ id, status: String(rows.get(id)!.status) })).filter(row => row.status !== status);
+    for (const row of targets) {
+      checkIssueTransition(row.status, status);
+      const before = rows.get(row.id)!;
+      if (before.sla_policy_id) effects?.slaIssueIds.push(row.id);
+      if (isClosedIssueStatus(row.status) && !isClosedIssueStatus(status) && before.application_id && isPageablePriority(before.priority)) {
+        effects?.raisedIssueIds.push(row.id);
+      }
+      audit.push({ entityId: row.id, oldValues: { status: row.status }, newValues: { status } });
+    }
+    await applyIssueTransition(client, schema, targets, status as IssueStatus, actor.userId, { reason });
+  } else {
+    for (const id of ids) {
+      const row = rows.get(id)!;
+      let actualStatus = status;
+      if (entity === 'problems') {
+        if (row.status === status) continue;
+        await applyProblemTransition(client, schema, row as unknown as ProblemState, status as ProblemStatus, actor.userId, reason);
+      } else if (entity === 'changes') {
+        type Destination = Parameters<typeof changeRequestService.transitionInTransaction>[4];
+        actualStatus = await changeRequestService.transitionInTransaction(client, actor.tenantSlug, id, actor.userId, status as Destination, { reason });
+      } else {
+        await requestService.transitionInTransaction(client, actor.tenantSlug, id, status as 'in_progress' | 'completed' | 'cancelled', actor.userId, reason);
+      }
+      audit.push({ entityId: id, oldValues: { status: row.status }, newValues: { status: actualStatus } });
+    }
   }
-  sets.push('updated_at = NOW()');
-  const result = await client.query(
-    `UPDATE ${schema}.${def.table} SET ${sets.join(', ')} WHERE id = ANY($1::uuid[])`,
-    params
-  );
-  await writeAudit(
-    client, schema, actor, entity, 'update',
-    ids.map((id) => ({
-      entityId: id,
-      oldValues: { status: rows.get(id)!.status ?? null },
-      newValues: { status },
-    })),
-    metadata
-  );
-  return result.rowCount ?? 0;
+  await writeAudit(client, schema, actor, entity, 'update', audit, metadata);
+  return audit.length;
 }
 
 function toAssignments(def: EntityDef, changes: Record<string, unknown>): Assignment[] {
@@ -662,23 +696,15 @@ export async function executeBulk(
   operationId?: string
 ): Promise<BulkResult> {
   const client = await pool.connect();
+  const effects: BulkEffects = { raisedIssueIds: [], slaIssueIds: [] };
+  let result: BulkResult;
   try {
     await client.query('BEGIN');
-    const effects: BulkEffects = { raisedIssueIds: [], slaIssueIds: [] };
-    const result = await runBulkInTransaction(
+    result = await runBulkInTransaction(
       client, actor, entity, operation, payload, onProgress, operationId, effects
     );
+    if (effects.slaIssueIds.length) await syncSlaInTransaction(client, tenantService.getSchemaName(actor.tenantSlug), dedupe(effects.slaIssueIds), new Date());
     await client.query('COMMIT');
-    logger.info({ ...result, tenantSlug: actor.tenantSlug, userId: actor.userId }, 'Bulk operation committed');
-    if (entity === 'issues') {
-      await syncOncallAlerts(actor, operation, payload, effects);
-      // Status and priority changes move SLA clocks.
-      const movedClocks = operation === 'status' || operation === 'assign'
-        ? dedupe(payload.ids || [])
-        : effects.slaIssueIds;
-      await trySyncSlaClock(actor.tenantSlug, movedClocks);
-    }
-    return result;
   } catch (error) {
     try {
       await client.query('ROLLBACK');
@@ -690,4 +716,10 @@ export async function executeBulk(
   } finally {
     client.release();
   }
+  logger.info({ ...result, tenantSlug: actor.tenantSlug, userId: actor.userId }, 'Bulk operation committed');
+  if (entity === 'issues') {
+    await syncOncallAlerts(actor, operation, payload, effects);
+  }
+  await Promise.all([cacheService.invalidateTenant(actor.tenantSlug, entity), cacheService.invalidateTenant(actor.tenantSlug, 'dashboard')]);
+  return result;
 }

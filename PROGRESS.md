@@ -1,4 +1,6 @@
 # Firelater Build Progress
+
+See the [current modernization stories and acceptance record](docs/MODERNIZATION-ROADMAP.md) for the running local release.
 ## Status: PHASE 5 COMPLETE
 
 ### Phases

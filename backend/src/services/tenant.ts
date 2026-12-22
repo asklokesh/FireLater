@@ -1,5 +1,5 @@
 import { pool } from '../config/database.js';
-import { NotFoundError, ConflictError } from '../utils/errors.js';
+import { NotFoundError, ConflictError, BadRequestError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { cacheService } from '../utils/cache.js';
 import format from 'pg-format';
@@ -69,6 +69,9 @@ export class TenantService {
   }
 
   async create(params: CreateTenantParams): Promise<Tenant> {
+    if (!/^[a-z0-9-]{2,56}$/.test(params.slug) || params.slug === 'template') {
+      throw new BadRequestError('Choose an organization slug between 2 and 56 lowercase letters, digits or hyphens.');
+    }
     const client = await pool.connect();
 
     try {
@@ -157,6 +160,8 @@ export class TenantService {
         )
       );
 
+      await client.query('SELECT public.install_tenant_relations($1, true)', [schemaName]);
+
       // Create admin user for this tenant
       const bcrypt = await import('bcrypt');
       const passwordHash = await bcrypt.hash(params.adminPassword, 12);
@@ -185,7 +190,7 @@ export class TenantService {
 
       await client.query('COMMIT');
 
-      // Invalidate tenant cache
+      // Invalidate tenant lookups after the transaction commits.
       await cacheService.invalidate('cache:global:tenants:*');
 
       logger.info({ tenantId: tenant.id, slug: params.slug }, 'Tenant created');
@@ -215,7 +220,7 @@ export class TenantService {
 
       await client.query('COMMIT');
 
-      // Invalidate tenant cache
+      // Invalidate tenant lookups after the transaction commits.
       await cacheService.invalidate('cache:global:tenants:*');
       // Also invalidate any tenant-specific cache
       await cacheService.invalidateTenant(slug);

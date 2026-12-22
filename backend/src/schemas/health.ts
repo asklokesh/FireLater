@@ -5,7 +5,7 @@ export const tierParamSchema = z.object({
 });
 
 export const applicationIdParamSchema = z.object({
-  applicationId: z.string().uuid(),
+  applicationId: z.guid(),
 });
 
 export const _listScoresQuerySchema = z.object({

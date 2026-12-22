@@ -1,5 +1,9 @@
 'use client';
 
+import { RichText } from '@/components/ui/rich-text';
+
+import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+
 import { useState, FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -13,7 +17,8 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { api, getErrorMessage } from '@/lib/api';
+import CatalogField, { type CatalogValue } from '@/components/catalog/catalog-field';
 import { useCatalogItem, useSubmitCatalogRequest, CatalogItemOption } from '@/hooks/useApi';
 
 export default function CatalogItemPage() {
@@ -21,42 +26,60 @@ export default function CatalogItemPage() {
   const router = useRouter();
   const [submitted, setSubmitted] = useState(false);
   const [requestNumber, setRequestNumber] = useState<string | null>(null);
-  const [formData, setFormData] = useState<Record<string, string>>({});
+  const [formData, setFormData] = useState<Record<string, CatalogValue>>({});
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [uploaded, setUploaded] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const itemId = id as string;
   const { data: item, isLoading, error } = useCatalogItem(itemId);
   const submitRequest = useSubmitCatalogRequest();
 
-  const validateForm = () => {
-    if (!item?.options) return true;
+  const options: CatalogItemOption[] = item?.options || [];
+  const values = Object.fromEntries(options.map(field => [field.id, formData[field.id] ?? field.defaultValue ?? '']));
+  const visibleFields = options.filter(({ conditional }) => {
+    if (!conditional) return true;
+    const value = values[conditional.field];
+    if (conditional.operator === 'not_empty') return value != null && String(value).trim() !== '';
+    if (conditional.operator === 'not_equals') return value !== conditional.value;
+    if (conditional.operator === 'contains') return Array.isArray(value) ? value.includes(String(conditional.value)) : String(value ?? '').includes(String(conditional.value));
+    return value === conditional.value;
+  });
 
-    const newErrors: Record<string, string> = {};
-
-    item.options.forEach((option: { id: string; name: string; required: boolean }) => {
-      if (option.required && !formData[option.id]?.trim()) {
-        newErrors[option.id] = `${option.name} is required`;
-      }
-    });
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-
-    if (!validateForm()) {
-      return;
-    }
-
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (submitRequest.isPending || uploading) return;
+    const missing = Object.fromEntries(visibleFields.filter(field => field.required && (values[field.id] == null || values[field.id] === false || String(values[field.id]).trim() === '')).map(field => [field.id, field.name + ' is required']));
+    setErrors(missing);
+    if (Object.keys(missing).length) return;
+    setSubmitError('');
+    setUploading(true);
+    let requestId = createdId;
     try {
-      const result = await submitRequest.mutateAsync({ itemId, formData });
-      setRequestNumber(result?.number || null);
+      if (!requestId) {
+        const fields = Object.fromEntries(visibleFields.filter(field => values[field.id] !== '').map(field => {
+          const value = values[field.id];
+          return [field.id, value instanceof File ? value.name : value];
+        }));
+        const request = await submitRequest.mutateAsync({ itemId, formData: fields });
+        requestId = request?.id;
+        setCreatedId(requestId);
+        setRequestNumber(request?.request_number || request?.number || null);
+      }
+      for (const field of visibleFields) {
+        const file = values[field.id];
+        if (!(file instanceof File) || uploaded.includes(field.id)) continue;
+        const data = new FormData();
+        data.append('file', file);
+        await api.post('/v1/attachments/request/' + requestId, data, { headers: { 'Content-Type': undefined } });
+        setUploaded(previous => [...previous, field.id]);
+      }
       setSubmitted(true);
-    } catch (err) {
-      console.error('Failed to submit request:', err);
-    }
+    } catch (error) {
+      setSubmitError(requestId ? 'Request created. Retry to upload the remaining files. ' + getErrorMessage(error) : getErrorMessage(error));
+    } finally { setUploading(false); }
   };
 
   if (isLoading) {
@@ -78,15 +101,6 @@ export default function CatalogItemPage() {
     );
   }
 
-  const handleChange = (field: string) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => {
-    setFormData((prev) => ({ ...prev, [field]: e.target.value }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: '' }));
-    }
-  };
-
   if (submitted) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
@@ -97,7 +111,7 @@ export default function CatalogItemPage() {
           <h2 className="text-2xl font-bold text-foreground mb-2">Request Submitted!</h2>
           <p className="text-secondary mb-6">
             Your request for &quot;{item.name}&quot; has been submitted successfully.
-            You will receive an email confirmation shortly.
+            You can track its progress in My requests.
           </p>
           {requestNumber && (
             <p className="text-sm text-muted mb-6">
@@ -133,11 +147,11 @@ export default function CatalogItemPage() {
               Service Catalog
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <Link href={`/catalog/category/${item.category.id}`} className="hover:text-secondary">
-              {item.category.name}
+            <Link href={`/catalog?category=${encodeURIComponent(item.category?.name || item.category_name || 'other')}`} className="hover:text-secondary">
+              {item.category?.name || item.category_name || 'Other'}
             </Link>
           </div>
-          <h1 className="text-2xl font-bold text-foreground">{item.name}</h1>
+          <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={item.name} />{item.name}</h1>
         </div>
       </div>
 
@@ -147,11 +161,11 @@ export default function CatalogItemPage() {
           {/* Description */}
           <div className="bg-surface rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">Description</h2>
-            <p className="text-secondary">{item.description}</p>
+            <RichText className="text-secondary" value={item.description} />
           </div>
 
           {/* What's Included */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          {!!item.includes?.length && <div className="bg-surface rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">What&apos;s Included</h2>
             <ul className="space-y-2">
               {item.includes?.map((included: string, index: number) => (
@@ -161,89 +175,24 @@ export default function CatalogItemPage() {
                 </li>
               ))}
             </ul>
-          </div>
+          </div>}
 
           {/* Request Form */}
           <form onSubmit={handleSubmit} className="bg-surface rounded-lg shadow p-6 space-y-6">
             <h2 className="text-lg font-semibold text-foreground">Request Details</h2>
 
-            {item.options?.map((option: CatalogItemOption) => (
-              <div key={option.id}>
-                {option.type === 'select' && (
-                  <div>
-                    <label
-                      htmlFor={option.id}
-                      className="block text-sm font-medium text-secondary mb-1"
-                    >
-                      {option.name}
-                      {option.required && <span className="text-error ml-1">*</span>}
-                    </label>
-                    <select
-                      id={option.id}
-                      value={formData[option.id] || ''}
-                      onChange={handleChange(option.id)}
-                      className={`w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 ${
-                        errors[option.id] ? 'border-red-500' : 'border-border-strong'
-                      }`}
-                      required={option.required}
-                    >
-                      <option value="">Select an option</option>
-                      {option.choices?.map((choice) => (
-                        <option key={choice.value} value={choice.value}>
-                          {choice.label}
-                        </option>
-                      ))}
-                    </select>
-                    {errors[option.id] && (
-                      <p className="mt-1 text-sm text-error">{errors[option.id]}</p>
-                    )}
-                  </div>
-                )}
-
-                {option.type === 'textarea' && (
-                  <div>
-                    <label
-                      htmlFor={option.id}
-                      className="block text-sm font-medium text-secondary mb-1"
-                    >
-                      {option.name}
-                      {option.required && <span className="text-error ml-1">*</span>}
-                    </label>
-                    <textarea
-                      id={option.id}
-                      rows={4}
-                      placeholder={option.placeholder}
-                      value={formData[option.id] || ''}
-                      onChange={handleChange(option.id)}
-                      className={`w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 ${
-                        errors[option.id] ? 'border-red-500' : 'border-border-strong'
-                      }`}
-                      required={option.required}
-                    />
-                    {errors[option.id] && (
-                      <p className="mt-1 text-sm text-error">{errors[option.id]}</p>
-                    )}
-                  </div>
-                )}
-
-                {option.type === 'text' && (
-                  <Input
-                    id={option.id}
-                    type="text"
-                    label={option.name}
-                    placeholder={option.placeholder}
-                    value={formData[option.id] || ''}
-                    onChange={handleChange(option.id)}
-                    error={errors[option.id]}
-                    required={option.required}
-                  />
-                )}
-              </div>
-            ))}
+            {submitError && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{submitError}</p>}
+            <fieldset disabled={!!createdId || uploading} className="space-y-5">
+              {visibleFields.map(field => <CatalogField key={field.id} option={field} value={values[field.id]} error={errors[field.id]}
+                onChange={value => {
+                  setFormData(previous => ({ ...previous, [field.id]: value }));
+                  setErrors(previous => ({ ...previous, [field.id]: '' }));
+                }} />)}
+            </fieldset>
 
             <div className="pt-4 border-t border-border">
-              <Button type="submit" className="w-full" isLoading={submitRequest.isPending}>
-                Submit Request
+              <Button type="submit" className="w-full" isLoading={submitRequest.isPending || uploading}>
+                {createdId ? 'Retry upload' : 'Submit Request'}
               </Button>
             </div>
           </form>
@@ -275,7 +224,7 @@ export default function CatalogItemPage() {
                   </dd>
                 </div>
               </div>
-              <div className="flex items-center">
+              {item.popularity != null && <div className="flex items-center">
                 <Star className="h-5 w-5 text-yellow-400 mr-3" />
                 <div>
                   <dt className="text-sm text-muted">Popularity</dt>
@@ -283,12 +232,12 @@ export default function CatalogItemPage() {
                     {item.popularity} requests this month
                   </dd>
                 </div>
-              </div>
+              </div>}
             </dl>
           </div>
 
           {/* Requirements */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          {!!item.requirements?.length && <div className="bg-surface rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">Requirements</h2>
             <ul className="space-y-2">
               {item.requirements?.map((req: string, index: number) => (
@@ -298,10 +247,10 @@ export default function CatalogItemPage() {
                 </li>
               ))}
             </ul>
-          </div>
+          </div>}
 
           {/* Related Items */}
-          <div className="bg-surface rounded-lg shadow p-6">
+          {!!item.relatedItems?.length && <div className="bg-surface rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">Related Services</h2>
             <ul className="space-y-3">
               {item.relatedItems?.map((related: { id: string; name: string; estimatedTime: string }) => (
@@ -319,7 +268,7 @@ export default function CatalogItemPage() {
                 </li>
               ))}
             </ul>
-          </div>
+          </div>}
         </div>
       </div>
     </div>

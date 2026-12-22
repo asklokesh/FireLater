@@ -1,0 +1,20 @@
+{
+  "result": [
+    {
+      "sys_id": "journal1",
+      "element_id": "sourcechange009",
+      "element": "comments",
+      "sys_created_by": "legacy.reviewer",
+      "sys_created_on": "2025-05-18T07:04:12Z",
+      "value": "The original change review comment."
+    },
+    {
+      "sys_id": "journal2",
+      "element_id": "sourcechange009",
+      "element": "work_notes",
+      "sys_created_by": "legacy.operator",
+      "sys_created_on": "2025-05-18T07:04:12Z",
+      "value": "Internal source work note."
+    }
+  ]
+}

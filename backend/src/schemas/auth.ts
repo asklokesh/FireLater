@@ -39,7 +39,7 @@ export const resendVerificationSchema = z.object({
 
 export const registerTenantSchema = z.object({
   tenantName: z.string().min(2).max(255),
-  tenantSlug: z.string().min(2).max(100).regex(/^[a-z0-9-]+$/),
+  tenantSlug: z.string().min(2).max(56).regex(/^[a-z0-9-]+$/).refine(slug => slug !== 'template', 'Reserved organization slug'),
   adminEmail: z.string().email(),
   adminName: z.string().min(2).max(255),
   adminPassword: z.string().min(8),

@@ -1,3 +1,4 @@
+import { notificationBaseUrl } from '../notification-url.js';
 import sgMail from '@sendgrid/mail';
 import Handlebars from 'handlebars';
 import { config } from '../../config/index.js';
@@ -184,7 +185,7 @@ const inlineTemplates: Record<string, { subject: string; body: string; text: str
           <tr><td>Requested By</td><td>{{requestedBy}}</td></tr>
         </table>
       </div>
-      <a href="{{baseUrl}}/changes/{{changeUuid}}/approve" class="button">Review Change</a>
+      <a href="{{baseUrl}}/changes/{{changeUuid}}" class="button">Review Change</a>
     `,
     text: 'Change {{changeId}} ({{title}}) requires your approval. Risk: {{riskLevel}}. Scheduled: {{scheduledStart}}',
   },
@@ -269,6 +270,11 @@ const inlineTemplates: Record<string, { subject: string; body: string; text: str
     text: 'CRITICAL: {{appName}} health score is {{score}}. Trend: {{trend}}. Immediate attention required.',
   },
 
+  scheduled_report: {
+    subject: '{{subject}}',
+    body: '<h2>{{reportName}}</h2><p>{{message}}</p><p>The report is attached.</p>',
+    text: '{{reportName}} — {{message}} The report is attached.',
+  },
   report_ready: {
     subject: 'Report Ready - {{reportName}}',
     body: `
@@ -283,7 +289,7 @@ const inlineTemplates: Record<string, { subject: string; body: string; text: str
           <tr><td>Format</td><td>{{format}}</td></tr>
         </table>
       </div>
-      <a href="{{baseUrl}}/reports/{{reportId}}/download" class="button">Download Report</a>
+      <a href="{{baseUrl}}/reports/{{reportId}}" class="button">View Report</a>
     `,
     text: 'Report "{{reportName}}" is ready for download.',
   },
@@ -350,6 +356,7 @@ function compileTemplate(type: string, data: Record<string, unknown>): EmailTemp
 // ============================================
 
 export interface SendEmailOptions {
+  attachments?: { content: string; filename: string; type: string; disposition: 'attachment' }[];
   to: string | string[];
   type: string;
   data: Record<string, unknown>;
@@ -373,7 +380,7 @@ class EmailService {
     const { to, type, data, tenantSlug } = options;
 
     // Add base URL to data - use environment variable or sensible default
-    const baseUrl = process.env.APP_BASE_URL || (config.isDev ? 'http://localhost:3000' : 'https://app.firelater.io');
+    const baseUrl = notificationBaseUrl(config.isDev ? 'http://localhost:3000' : 'https://app.firelater.io');
     const templateData = { ...data, baseUrl };
 
     // Compile template
@@ -399,6 +406,7 @@ class EmailService {
         subject,
         html,
         text,
+        ...(options.attachments?.length ? { attachments: options.attachments } : {}),
       };
 
       const [response] = await sgMail.send(msg);

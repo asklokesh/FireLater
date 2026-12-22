@@ -123,6 +123,16 @@ describe('ThemeProvider', () => {
       expect(screen.getByTestId('current-theme')).toHaveTextContent('dark');
     });
 
+    it('falls back to the system for invalid stored settings and reacts to another tab', () => {
+      localStorageMock.setItem('firelater-theme', 'old-value');
+      render(<ThemeProvider><ThemeSelector /></ThemeProvider>);
+      expect(screen.getByRole('combobox', { name: 'Color scheme' })).toHaveValue('system');
+      localStorageMock.setItem('firelater-theme', 'dark');
+      fireEvent(window, new Event('storage'));
+      expect(screen.getByRole('combobox', { name: 'Color scheme' })).toHaveValue('dark');
+      expect(document.documentElement).toHaveClass('dark');
+    });
+
     it('uses custom storageKey', () => {
       localStorageMock.setItem('custom-key', 'light');
       render(

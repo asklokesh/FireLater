@@ -285,8 +285,7 @@ describe('StorageService', () => {
 
       const url = await storageService.getDownloadUrl('test-tenant', 'attachment-1');
 
-      expect(url).toContain('/api/attachments/attachment-1/download');
-      expect(url).toContain('tenant=test-tenant');
+      expect(url).toContain('/v1/attachments/file/attachment-1/download');
     });
   });
 
@@ -315,8 +314,7 @@ describe('StorageService', () => {
 
       const url = await storageService.getViewUrl('test-tenant', 'attachment-1');
 
-      expect(url).toContain('/api/attachments/attachment-1/view');
-      expect(url).toContain('tenant=test-tenant');
+      expect(url).toContain('/v1/attachments/file/attachment-1/download');
     });
   });
 
@@ -592,7 +590,7 @@ describe('StorageService', () => {
         1000
       );
 
-      expect(result.uploadUrl).toContain('/api/attachments/upload');
+      expect(result.uploadUrl).toContain('/v1/attachments/issue/issue-1');
       expect(result.storageKey).toContain('test-tenant/issue/issue-1');
       expect(result.expiresAt).toBeInstanceOf(Date);
     });

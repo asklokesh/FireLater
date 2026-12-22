@@ -135,7 +135,7 @@ describe('ProblemsPage', () => {
   describe('Quick Stats', () => {
     it('displays correct stats for open problems', async () => {
       vi.mocked(useApiModule.useProblems).mockReturnValue({
-        data: { data: mockProblems, pagination: { page: 1, limit: 20, total: 3, totalPages: 1 } },
+        data: { data: mockProblems, summary: {open: 47, knownErrors: 8, investigating: 12, resolved: 9}, pagination: { page: 1, limit: 20, total: 3, totalPages: 1 } },
         isLoading: false,
         error: null,
         mutate: vi.fn(),
@@ -144,9 +144,8 @@ describe('ProblemsPage', () => {
       render(<ProblemsPage />);
 
       await waitFor(() => {
-        const statsCards = screen.getAllByText(/\d+/);
-        // Open Problems: 2 (investigating, known_error)
-        expect(screen.getByText('Open Problems')).toBeInTheDocument();
+        expect(screen.getByText('Open Problems').parentElement).toHaveTextContent('47');
+        expect(screen.getByText('Known Errors').parentElement).toHaveTextContent('8');
       });
     });
 

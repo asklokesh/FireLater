@@ -38,13 +38,13 @@ vi.mock('../../../../src/services/tenant.js', () => ({
 
 // Mock BullMQ Worker, Queue, and QueueEvents to prevent actual Redis connection
 vi.mock('bullmq', () => ({
-  Worker: vi.fn().mockImplementation(() => ({
+  Worker: vi.fn().mockImplementation(function () { return {
     on: vi.fn(),
     close: vi.fn(),
     isRunning: vi.fn().mockReturnValue(true),
     name: 'health-scores',
-  })),
-  Queue: vi.fn().mockImplementation(() => ({
+  }; }),
+  Queue: vi.fn().mockImplementation(function () { return {
     add: vi.fn().mockResolvedValue({ id: 'job-1' }),
     close: vi.fn(),
     getJobs: vi.fn().mockResolvedValue([]),
@@ -52,11 +52,11 @@ vi.mock('bullmq', () => ({
     resume: vi.fn(),
     obliterate: vi.fn(),
     clean: vi.fn(),
-  })),
-  QueueEvents: vi.fn().mockImplementation(() => ({
+  }; }),
+  QueueEvents: vi.fn().mockImplementation(function () { return {
     on: vi.fn(),
     close: vi.fn(),
-  })),
+  }; }),
   Job: vi.fn(),
 }));
 

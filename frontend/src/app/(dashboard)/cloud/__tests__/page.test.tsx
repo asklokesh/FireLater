@@ -131,7 +131,7 @@ describe('CloudPage', () => {
       render(<CloudPage />);
       const tabs = screen.getAllByRole('button');
       const accountsTab = tabs.find(tab => tab.textContent === 'Cloud Accounts');
-      expect(accountsTab).toHaveClass('border-blue-500', 'text-blue-600');
+      expect(accountsTab).toHaveClass('border-blue-500', 'text-primary');
     });
   });
 
@@ -182,7 +182,7 @@ describe('CloudPage', () => {
       const resourcesTab = tabs.find(tab => tab.textContent === 'Resources');
       if (resourcesTab) {
         fireEvent.click(resourcesTab);
-        expect(resourcesTab).toHaveClass('border-blue-500', 'text-blue-600');
+        expect(resourcesTab).toHaveClass('border-blue-500', 'text-primary');
       }
     });
 
@@ -191,7 +191,7 @@ describe('CloudPage', () => {
       const costsTab = screen.getByText('Cost Analysis');
       fireEvent.click(costsTab);
 
-      expect(costsTab).toHaveClass('border-blue-500', 'text-blue-600');
+      expect(costsTab).toHaveClass('border-blue-500', 'text-primary');
     });
 
     it('switches back to Cloud Accounts tab when clicked', () => {
@@ -202,10 +202,10 @@ describe('CloudPage', () => {
 
       if (resourcesTab && accountsTab) {
         fireEvent.click(resourcesTab);
-        expect(resourcesTab).toHaveClass('border-blue-500', 'text-blue-600');
+        expect(resourcesTab).toHaveClass('border-blue-500', 'text-primary');
 
         fireEvent.click(accountsTab);
-        expect(accountsTab).toHaveClass('border-blue-500', 'text-blue-600');
+        expect(accountsTab).toHaveClass('border-blue-500', 'text-primary');
       }
     });
   });
@@ -225,10 +225,11 @@ describe('CloudPage', () => {
       expect(screen.getByText('GCP')).toBeInTheDocument();
     });
 
-    it('displays connected status for active accounts', () => {
+    it('distinguishes confirmed connections from active accounts', () => {
       render(<CloudPage />);
       const connectedBadges = screen.getAllByText('Connected');
-      expect(connectedBadges.length).toBe(2); // connected and active
+      expect(connectedBadges.length).toBe(1);
+      expect(screen.getByText('Active')).toBeInTheDocument();
     });
 
     it('displays error status for errored accounts', () => {
@@ -276,19 +277,19 @@ describe('CloudPage', () => {
     it('applies correct provider colors for AWS', () => {
       render(<CloudPage />);
       const awsBadge = screen.getByText('AWS');
-      expect(awsBadge).toHaveClass('bg-orange-100', 'text-orange-800');
+      expect(awsBadge).toHaveClass('bg-orange-100', 'text-warning');
     });
 
     it('applies correct provider colors for Azure', () => {
       render(<CloudPage />);
       const azureBadge = screen.getByText('Azure');
-      expect(azureBadge).toHaveClass('bg-blue-100', 'text-blue-800');
+      expect(azureBadge).toHaveClass('bg-primary-subtle', 'text-primary');
     });
 
     it('applies correct provider colors for GCP', () => {
       render(<CloudPage />);
       const gcpBadge = screen.getByText('GCP');
-      expect(gcpBadge).toHaveClass('bg-red-100', 'text-red-800');
+      expect(gcpBadge).toHaveClass('bg-error-subtle', 'text-error');
     });
   });
 
@@ -355,7 +356,7 @@ describe('CloudPage', () => {
     });
 
     it('displays progress bars for cost breakdown', () => {
-      const progressBars = document.querySelectorAll('.bg-blue-600.h-2.rounded-full');
+      const progressBars = document.querySelectorAll('.bg-primary.h-2.rounded-full');
       expect(progressBars.length).toBe(3); // One for each account with cost
     });
   });
@@ -483,10 +484,11 @@ describe('CloudPage', () => {
       expect(connectedBadges.length).toBeGreaterThan(0);
     });
 
-    it('displays Connected for active status', () => {
+    it('displays Active for active status', () => {
       render(<CloudPage />);
       const connectedBadges = screen.getAllByText('Connected');
-      expect(connectedBadges.length).toBe(2); // One for connected, one for active
+      expect(connectedBadges.length).toBe(1);
+      expect(screen.getByText('Active')).toBeInTheDocument();
     });
 
     it('displays Error for error status', () => {
@@ -498,14 +500,14 @@ describe('CloudPage', () => {
       render(<CloudPage />);
       const connectedBadges = screen.getAllByText('Connected');
       connectedBadges.forEach(badge => {
-        expect(badge).toHaveClass('bg-green-100', 'text-green-800');
+        expect(badge).toHaveClass('bg-success-subtle', 'text-success');
       });
     });
 
     it('applies red badge color for error accounts', () => {
       render(<CloudPage />);
       const errorBadge = screen.getByText('Error');
-      expect(errorBadge).toHaveClass('bg-red-100', 'text-red-800');
+      expect(errorBadge).toHaveClass('bg-error-subtle', 'text-error');
     });
   });
 
@@ -550,13 +552,13 @@ describe('CloudPage', () => {
     it('shows positive trend in red', () => {
       render(<CloudPage />);
       const positiveTrend = screen.getByText('15%');
-      expect(positiveTrend).toHaveClass('text-red-600');
+      expect(positiveTrend).toHaveClass('text-error');
     });
 
     it('shows negative trend in green', () => {
       render(<CloudPage />);
       const negativeTrend = screen.getByText('5%');
-      expect(negativeTrend).toHaveClass('text-green-600');
+      expect(negativeTrend).toHaveClass('text-success');
     });
   });
 
@@ -599,7 +601,7 @@ describe('CloudPage', () => {
 
       render(<CloudPage />);
       const customBadge = screen.getByText('custom');
-      expect(customBadge).toHaveClass('bg-gray-100', 'text-gray-800');
+      expect(customBadge).toHaveClass('bg-background', 'text-foreground');
     });
   });
 
@@ -612,7 +614,7 @@ describe('CloudPage', () => {
         fireEvent.click(resourcesTab);
       }
 
-      const resourceCards = document.querySelectorAll('.bg-white.rounded-lg.shadow.p-4');
+      const resourceCards = document.querySelectorAll('.bg-surface.rounded-lg.shadow.p-4');
       expect(resourceCards.length).toBeGreaterThan(0);
     });
   });

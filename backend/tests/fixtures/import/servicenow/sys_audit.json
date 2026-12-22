@@ -1,0 +1,13 @@
+{
+  "result": [
+    {
+      "sys_id": "audit1",
+      "documentkey": "sourcechange009",
+      "fieldname": "state",
+      "oldvalue": "0",
+      "newvalue": "3",
+      "sys_created_by": "legacy.reviewer",
+      "sys_created_on": "2025-05-18T07:04:12Z"
+    }
+  ]
+}

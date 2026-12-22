@@ -81,6 +81,7 @@ import {
   type WorkflowAction,
   type WorkflowRule,
 } from '../../../src/services/workflow.js';
+import { issueService } from '../../../src/services/issues.js';
 import { cacheService } from '../../../src/utils/cache.js';
 
 describe('Workflow Service', () => {
@@ -992,8 +993,8 @@ describe('Workflow Service', () => {
     });
 
     describe('assign_to_user action', () => {
-      it('should assign entity to user and update status if new', async () => {
-        mockQuery.mockResolvedValueOnce({ rows: [] });
+      it('should use the canonical assignment lifecycle', async () => {
+        const assign = vi.spyOn(issueService, 'assign').mockResolvedValueOnce({ id: 'issue-1' } as never);
 
         const action: WorkflowAction = {
           action_type: 'assign_to_user',
@@ -1004,10 +1005,7 @@ describe('Workflow Service', () => {
         const result = await executeWorkflowAction('test-tenant', action, 'issue', 'issue-1', { status: 'new' });
 
         expect(result.success).toBe(true);
-        expect(mockQuery).toHaveBeenCalledWith(
-          expect.stringContaining("SET assigned_to = $1, status = CASE WHEN status = 'new' THEN 'assigned' ELSE status END"),
-          ['user-123', 'issue-1']
-        );
+        expect(assign).toHaveBeenCalledWith('test-tenant', 'issue-1', 'user-123', undefined, null);
       });
     });
 
@@ -1036,22 +1034,11 @@ describe('Workflow Service', () => {
     });
 
     describe('change_status action', () => {
-      it('should change entity status', async () => {
-        mockQuery.mockResolvedValueOnce({ rows: [] });
-
-        const action: WorkflowAction = {
-          action_type: 'change_status',
-          parameters: { status: 'in_progress' },
-          order: 1,
-        };
-
+      it('requires an authenticated actor for change decisions', async () => {
+        const action: WorkflowAction = { action_type: 'change_status', parameters: { status: 'approved' }, order: 1 };
         const result = await executeWorkflowAction('test-tenant', action, 'change', 'change-1', {});
-
-        expect(result.success).toBe(true);
-        expect(mockQuery).toHaveBeenCalledWith(
-          expect.stringContaining('UPDATE tenant_test.changes'),
-          ['in_progress', 'change-1']
-        );
+        expect(result).toEqual({success:false,error:expect.stringContaining('authenticated lifecycle')});
+        expect(mockQuery).not.toHaveBeenCalled();
       });
     });
 
@@ -1185,27 +1172,12 @@ describe('Workflow Service', () => {
     });
 
     describe('escalate action', () => {
-      it('should log escalation trigger', async () => {
-        const { logger } = await import('../../../src/utils/logger.js');
-
-        const action: WorkflowAction = {
-          action_type: 'escalate',
-          parameters: { escalationLevel: 2 },
-          order: 1,
-        };
-
-        const result = await executeWorkflowAction('test-tenant', action, 'issue', 'issue-1', {});
-
-        expect(result.success).toBe(true);
-        expect(logger.info).toHaveBeenCalledWith(
-          expect.objectContaining({
-            tenantSlug: 'test-tenant',
-            entityType: 'issue',
-            entityId: 'issue-1',
-            escalationLevel: 2,
-          }),
-          'Escalation triggered by workflow'
-        );
+      it('records a system escalation through the incident on-call lifecycle', async () => {
+        const escalate = vi.spyOn(issueService, 'escalate').mockResolvedValueOnce({} as never);
+        const action: WorkflowAction = { action_type: 'escalate', parameters: { escalationLevel: 2 }, order: 1 };
+        expect(await executeWorkflowAction('test-tenant', action, 'issue', 'issue-1', {})).toEqual({success:true});
+        expect(escalate).toHaveBeenCalledWith('test-tenant', 'issue-1', null, undefined, 2);
+        expect((await executeWorkflowAction('test-tenant', action, 'request', 'r1', {})).success).toBe(false);
       });
     });
 
@@ -1264,8 +1236,7 @@ describe('Workflow Service', () => {
           stop_on_match: false,
         }],
       });
-      // Execute action
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      vi.spyOn(issueService, 'assign').mockResolvedValueOnce({ id: 'issue-1' } as never);
       // Log execution
       mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -1435,8 +1406,7 @@ describe('Workflow Service', () => {
           stop_on_match: false,
         }],
       });
-      // Action fails
-      mockQuery.mockRejectedValueOnce(new Error('Column does not exist'));
+      // The unsupported field is rejected before any SQL is issued.
       // Log still succeeds
       mockQuery.mockResolvedValueOnce({ rows: [] });
 

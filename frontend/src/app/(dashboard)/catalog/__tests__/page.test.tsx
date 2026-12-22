@@ -358,21 +358,21 @@ describe('CatalogPage', () => {
 
     it('applies correct status colors', () => {
       const pendingApprovalBadge = screen.getByText('Pending Approval');
-      expect(pendingApprovalBadge).toHaveClass('bg-yellow-100', 'text-yellow-800');
+      expect(pendingApprovalBadge).toHaveClass('bg-warning-subtle', 'text-warning');
 
       const inProgressBadge = screen.getByText('In Progress');
-      expect(inProgressBadge).toHaveClass('bg-blue-100', 'text-blue-800');
+      expect(inProgressBadge).toHaveClass('bg-info-subtle', 'text-foreground');
 
       const fulfilledBadge = screen.getByText('Fulfilled');
-      expect(fulfilledBadge).toHaveClass('bg-green-100', 'text-green-800');
+      expect(fulfilledBadge).toHaveClass('bg-success-subtle', 'text-success');
 
       const cancelledBadge = screen.getByText('Cancelled');
-      expect(cancelledBadge).toHaveClass('bg-red-100', 'text-red-800');
+      expect(cancelledBadge).toHaveClass('bg-error-subtle', 'text-error');
     });
 
     it('links to request detail page', () => {
       const req001Link = screen.getByText('REQ-001').closest('a');
-      expect(req001Link).toHaveAttribute('href', '/catalog/requests/req-1');
+      expect(req001Link).toHaveAttribute('href', '/requests/req-1');
     });
   });
 
@@ -516,13 +516,13 @@ describe('CatalogPage', () => {
     it('links to knowledge base page', () => {
       render(<CatalogPage />);
       const kbLink = screen.getByText('Knowledge Base').closest('a');
-      expect(kbLink).toHaveAttribute('href', '/knowledge');
+      expect(kbLink).toHaveAttribute('href', '/knowledge-base');
     });
 
     it('links to support page', () => {
       render(<CatalogPage />);
       const supportLink = screen.getByText('Contact Support').closest('a');
-      expect(supportLink).toHaveAttribute('href', '/support');
+      expect(supportLink).toHaveAttribute('href', '/oncall');
     });
   });
 

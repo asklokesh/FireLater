@@ -1,5 +1,12 @@
 'use client';
 
+import { Temporal } from '@js-temporal/polyfill';
+import { useQueryClient } from '@tanstack/react-query';
+import { getErrorMessage } from '@/lib/errorMessages';
+import { usePermission } from '@/stores/auth';
+import { defaultRotation, RotationFields, rotationPayload, rotationLabels, type Rotation } from '@/components/oncall-schedule-fields';
+import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -11,6 +18,8 @@ import {
   Edit,
   Trash2,
   ChevronLeft,
+  ChevronUp,
+  ChevronDown,
   ChevronRight,
   Phone,
   Loader2,
@@ -28,8 +37,10 @@ interface ScheduleData {
   name: string;
   description: string | null;
   timezone: string;
-  rotation_type: 'daily' | 'weekly' | 'custom';
-  rotation_interval: number;
+  rotation_type: Rotation;
+  rotation_length: number;
+  rotation_enabled: boolean;
+  rotation_start_at: string | null;
   handoff_time: string;
   handoff_day: number | null;
   is_active: boolean;
@@ -55,7 +66,10 @@ interface ShiftData {
   user_email: string;
   start_time: string;
   end_time: string;
-  is_override: boolean;
+  shift_type?: 'primary' | 'secondary' | 'override';
+  is_override?: boolean;
+  generated?: boolean;
+  segment_id?: string;
   notes: string | null;
 }
 
@@ -70,13 +84,13 @@ interface GroupData {
   name: string;
 }
 
-const rotationTypeLabels: Record<string, string> = {
-  daily: 'Daily',
-  weekly: 'Weekly',
-  custom: 'Custom',
-};
-
 export default function ScheduleEditorPage() {
+  const client = useQueryClient();
+  const refreshLists = () => client.invalidateQueries({ queryKey: ['oncall'] });
+  const canManage = usePermission('oncall:manage');
+  const canReadUsers = usePermission('users:read');
+  const canReadGroups = usePermission('groups:read');
+  const [actionError, setActionError] = useState('');
   const params = useParams();
   const scheduleId = params.id as string;
 
@@ -93,11 +107,7 @@ export default function ScheduleEditorPage() {
   const [editForm, setEditForm] = useState({
     name: '',
     description: '',
-    timezone: 'America/New_York',
-    rotation_type: 'weekly' as 'daily' | 'weekly' | 'custom',
-    rotation_interval: 1,
-    handoff_time: '09:00',
-    handoff_day: 1,
+    ...defaultRotation,
     is_active: true,
     group_id: '',
   });
@@ -114,6 +124,13 @@ export default function ScheduleEditorPage() {
 
   // Override modal
   const [showOverrideModal, setShowOverrideModal] = useState(false);
+  const [shiftKind, setShiftKind] = useState<'primary' | 'override'>('override');
+  const shiftAction = shiftKind === 'override' ? 'Create Override' : 'Schedule shift';
+  function openShift(kind: 'primary' | 'override') {
+    setActionError('');
+    setShiftKind(kind);
+    setShowOverrideModal(true);
+  }
   const [overrideForm, setOverrideForm] = useState({
     userId: '',
     startDate: '',
@@ -124,144 +141,179 @@ export default function ScheduleEditorPage() {
   });
   const [isCreatingOverride, setIsCreatingOverride] = useState(false);
 
-  const loadSchedule = useCallback(async () => {
-    try {
-      setIsLoading(true);
+  const loadSchedule = useCallback((signal?: AbortSignal) => {
+    return oncallApi.getSchedule(scheduleId).then((data) => {
+      if (signal?.aborted) return;
       setError(null);
-      const data = await oncallApi.getSchedule(scheduleId);
       setSchedule(data);
       setEditForm({
         name: data.name,
         description: data.description || '',
         timezone: data.timezone,
         rotation_type: data.rotation_type,
-        rotation_interval: data.rotation_interval,
-        handoff_time: data.handoff_time,
-        handoff_day: data.handoff_day || 1,
+        rotation_length: data.rotation_length ?? 1,
+        rotation_enabled: Boolean(data.rotation_enabled),
+        handoff_time: data.handoff_time?.slice(0, 5) ?? '09:00',
+        handoff_day: data.handoff_day ?? 1,
         is_active: data.is_active,
         group_id: data.group_id || '',
       });
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load schedule:', err);
       setError('Failed to load schedule');
-    } finally {
+    }).finally(() => {
+      if (signal?.aborted) return;
       setIsLoading(false);
-    }
+    });
   }, [scheduleId]);
 
-  const loadRotationMembers = useCallback(async () => {
-    try {
-      const response = await oncallApi.getRotations(scheduleId);
+  const loadRotationMembers = useCallback((signal?: AbortSignal) => {
+    return oncallApi.getRotations(scheduleId).then((response) => {
+      if (signal?.aborted) return;
       setRotationMembers(response.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load rotation members:', err);
-    }
+    });
   }, [scheduleId]);
 
-  const loadShifts = useCallback(async () => {
+  const loadShifts = useCallback((signal?: AbortSignal) => {
     const startDate = new Date(currentDate);
     startDate.setDate(startDate.getDate() - 7);
     const endDate = new Date(currentDate);
     endDate.setDate(endDate.getDate() + 30);
 
-    try {
-      const response = await oncallApi.getShifts(scheduleId, {
+    
+    return oncallApi.getShifts(scheduleId, {
         start_date: startDate.toISOString().split('T')[0],
         end_date: endDate.toISOString().split('T')[0],
-      });
+      }).then((response) => {
+      if (signal?.aborted) return;
       setShifts(response.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load shifts:', err);
-    }
+    });
   }, [scheduleId, currentDate]);
 
-  const loadUsers = useCallback(async () => {
-    try {
-      const response = await usersApi.list({ limit: 100 });
+  const loadUsers = useCallback((signal?: AbortSignal) => {
+    return usersApi.list({ limit: 100 }).then((response) => {
+      if (signal?.aborted) return;
       setUsers(response.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load users:', err);
-    }
+    });
   }, []);
 
-  const loadGroups = useCallback(async () => {
-    try {
-      const response = await groupsApi.list({ limit: 100 });
+  const loadGroups = useCallback((signal?: AbortSignal) => {
+    return groupsApi.list({ limit: 100 }).then((response) => {
+      if (signal?.aborted) return;
       setGroups(response.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load groups:', err);
-    }
+    });
   }, []);
 
   useEffect(() => {
-    loadSchedule();
-    loadRotationMembers();
-    loadShifts();
-    loadUsers();
-    loadGroups();
-  }, [loadSchedule, loadRotationMembers, loadShifts, loadUsers, loadGroups]);
+    const controller = new AbortController();
+    loadSchedule(controller.signal);
+    loadRotationMembers(controller.signal);
+    loadShifts(controller.signal);
+    if (canManage && canReadUsers) loadUsers(controller.signal);
+    if (canManage && canReadGroups) loadGroups(controller.signal);
+    return () => controller.abort();
+  }, [loadSchedule, loadRotationMembers, loadShifts, loadUsers, loadGroups, canManage, canReadUsers, canReadGroups]);
 
   const handleSave = async () => {
     try {
+      if (!canManage) return;
+      if (editForm.name.trim().length < 2 || !editForm.handoff_time || editForm.rotation_length < 1 || editForm.rotation_length > 52) {
+        setActionError('Enter a schedule name, a handoff time and a rotation length between 1 and 52.');
+        return;
+      }
+      setActionError('');
       setIsSaving(true);
       await oncallApi.updateSchedule(scheduleId, {
-        name: editForm.name,
-        description: editForm.description || undefined,
-        timezone: editForm.timezone,
-        rotationType: editForm.rotation_type as 'daily' | 'weekly' | 'bi_weekly' | 'custom' | undefined,
-        rotationLength: editForm.rotation_interval,
-        handoffTime: editForm.handoff_time,
-        handoffDay: editForm.rotation_type === 'weekly' ? editForm.handoff_day : undefined,
+        name: editForm.name.trim(),
+        description: editForm.description.trim(),
+        ...rotationPayload(editForm),
         isActive: editForm.is_active,
-        groupId: editForm.group_id || undefined,
+        groupId: editForm.group_id || null,
       });
       setIsEditing(false);
-      loadSchedule();
+      await refreshLists();
+      await Promise.all([loadSchedule(), loadShifts()]);
     } catch (err) {
-      console.error('Failed to save schedule:', err);
+      setActionError(getErrorMessage(err));
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleAddMember = async () => {
-    if (!selectedUserId) return;
+    if (!canManage || !selectedUserId) return;
 
     try {
+      setActionError('');
       setIsAddingMember(true);
-      await oncallApi.addToRotation(scheduleId, selectedUserId, rotationMembers.length);
+      await oncallApi.addToRotation(scheduleId, selectedUserId);
       setShowAddMember(false);
       setSelectedUserId('');
-      loadRotationMembers();
+      await refreshLists();
+      await Promise.all([loadRotationMembers(), loadShifts()]);
     } catch (err) {
-      console.error('Failed to add member:', err);
+      setActionError(getErrorMessage(err));
     } finally {
       setIsAddingMember(false);
     }
   };
 
+  async function moveMember(id: string, position: number) {
+    if (!canManage) return;
+    try {
+      setActionError('');
+      await oncallApi.updateRotationPosition(scheduleId, id, position);
+      await Promise.all([loadRotationMembers(), loadShifts(), refreshLists()]);
+    } catch (err) {
+      setActionError(getErrorMessage(err));
+    }
+  }
+
   const handleRemoveMember = async (rotationId: string) => {
-    if (!confirm('Are you sure you want to remove this member from the rotation?')) return;
+    if (!canManage || !confirm('Are you sure you want to remove this member from the rotation?')) return;
 
     try {
+      setActionError('');
       await oncallApi.removeFromRotation(scheduleId, rotationId);
-      loadRotationMembers();
+      await refreshLists();
+      await Promise.all([loadRotationMembers(), loadShifts()]);
     } catch (err) {
-      console.error('Failed to remove member:', err);
+      setActionError(getErrorMessage(err));
     }
   };
 
   const handleCreateOverride = async () => {
-    if (!overrideForm.userId || !overrideForm.startDate || !overrideForm.endDate) return;
+    if (!canManage || !overrideForm.userId || !overrideForm.startDate || !overrideForm.endDate) return;
 
     try {
+      setActionError('');
+      const zone = schedule?.timezone || 'UTC';
+      const start = Temporal.PlainDateTime.from(`${overrideForm.startDate}T${overrideForm.startTime}`).toZonedDateTime(zone);
+      const end = Temporal.PlainDateTime.from(`${overrideForm.endDate}T${overrideForm.endTime}`).toZonedDateTime(zone);
+      if (end.epochMilliseconds <= start.epochMilliseconds) {
+        setActionError('The shift must end after its start.');
+        return;
+      }
       setIsCreatingOverride(true);
-      await oncallApi.createOverride(scheduleId, {
-        userId: overrideForm.userId,
-        startTime: `${overrideForm.startDate}T${overrideForm.startTime}:00`,
-        endTime: `${overrideForm.endDate}T${overrideForm.endTime}:00`,
-        reason: overrideForm.notes || undefined,
-      });
+      const times = { userId: overrideForm.userId, startTime: start.toInstant().toString(), endTime: end.toInstant().toString() };
+      if (shiftKind === 'override') {
+        await oncallApi.createOverride(scheduleId, { ...times, reason: overrideForm.notes || undefined });
+      } else {
+        await oncallApi.createShift(scheduleId, { ...times, shiftType: 'primary' });
+      }
       setShowOverrideModal(false);
       setOverrideForm({
         userId: '',
@@ -271,52 +323,25 @@ export default function ScheduleEditorPage() {
         endTime: '09:00',
         notes: '',
       });
-      loadShifts();
+      await refreshLists();
+      await Promise.all([loadSchedule(), loadShifts()]);
     } catch (err) {
-      console.error('Failed to create override:', err);
+      setActionError(getErrorMessage(err));
     } finally {
       setIsCreatingOverride(false);
     }
   };
 
-  const getWeekDays = () => {
-    const start = new Date(currentDate);
-    start.setDate(start.getDate() - start.getDay());
-    const days = [];
-    for (let i = 0; i < 7; i++) {
-      const day = new Date(start);
-      day.setDate(start.getDate() + i);
-      days.push(day);
-    }
-    return days;
-  };
-
-  const getShiftForDate = (date: Date) => {
-    const dateStr = date.toISOString().split('T')[0];
-    return shifts.find((s) => {
-      const shiftStart = s.start_time.split('T')[0];
-      const shiftEnd = s.end_time.split('T')[0];
-      return dateStr >= shiftStart && dateStr < shiftEnd;
-    });
-  };
+  function shiftsForDay(day: Temporal.PlainDate, zone: string) {
+    const start = day.toZonedDateTime(zone).epochMilliseconds;
+    const end = day.add({ days: 1 }).toZonedDateTime(zone).epochMilliseconds;
+    return shifts.filter(s => new Date(s.start_time).getTime() < end && new Date(s.end_time).getTime() > start);
+  }
 
   const navigateWeek = (direction: 'prev' | 'next') => {
     const newDate = new Date(currentDate);
     newDate.setDate(newDate.getDate() + (direction === 'next' ? 7 : -7));
     setCurrentDate(newDate);
-  };
-
-  const _formatDate = (date: Date) => {
-    return date.toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    });
-  };
-
-  const isToday = (date: Date) => {
-    const today = new Date();
-    return date.toDateString() === today.toDateString();
   };
 
   if (isLoading) {
@@ -330,7 +355,7 @@ export default function ScheduleEditorPage() {
   if (error || !schedule) {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-xl p-6 text-center">
-        <AlertCircle className="h-12 w-12 bg-error-subtle0 mx-auto mb-4" />
+        <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{error || 'Schedule not found'}</h3>
         <Link href="/oncall">
           <Button variant="outline">Back to On-Call</Button>
@@ -339,15 +364,21 @@ export default function ScheduleEditorPage() {
     );
   }
 
-  const weekDays = getWeekDays();
+  let zone = schedule.timezone || 'UTC';
+  try { new Intl.DateTimeFormat('en', { timeZone: zone }); } catch { zone = 'UTC'; }
+  const dayOfWeek = Temporal.Instant.fromEpochMilliseconds(currentDate.getTime()).toZonedDateTimeISO(zone).toPlainDate();
+  const firstDay = dayOfWeek.subtract({ days: dayOfWeek.dayOfWeek % 7 });
+  const weekDays = Array.from({ length: 7 }, (_, index) => firstDay.add({ days: index }));
+  const todayInZone = Temporal.Now.plainDateISO(zone);
   const availableUsers = users.filter(
     (u) => !rotationMembers.some((m) => m.user_id === u.id)
   );
 
   return (
     <div className="space-y-6">
+      {actionError && !showAddMember && !showOverrideModal && <p role="alert" className="text-error">{actionError}</p>}
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start space-x-4">
           <Link href="/oncall" className="mt-1">
             <Button variant="ghost" size="sm">
@@ -356,9 +387,9 @@ export default function ScheduleEditorPage() {
           </Link>
           <div>
             <div className="flex items-center space-x-3">
-              <h1 className="text-2xl font-bold text-foreground">
+              <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={schedule.name} />
                 {isEditing ? (
-                  <Input
+                  <Input aria-label="Schedule name" maxLength={255}
                     value={editForm.name}
                     onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
                     className="text-2xl font-bold"
@@ -374,7 +405,7 @@ export default function ScheduleEditorPage() {
               </span>
             </div>
             <p className="mt-1 text-sm text-muted">
-              {rotationTypeLabels[schedule.rotation_type]} rotation | {schedule.timezone}
+              {rotationLabels[schedule.rotation_type]} rotation | {schedule.timezone}
             </p>
           </div>
         </div>
@@ -391,7 +422,7 @@ export default function ScheduleEditorPage() {
               </Button>
             </>
           ) : (
-            <Button onClick={() => setIsEditing(true)}>
+            <Button disabled={!canManage} onClick={() => setIsEditing(true)}>
               <Edit className="h-4 w-4 mr-2" />
               Edit Schedule
             </Button>
@@ -401,18 +432,18 @@ export default function ScheduleEditorPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column - Calendar */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 min-w-0 space-y-6">
           {/* Calendar Header */}
           <div className="bg-surface rounded-xl shadow-sm">
-            <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-4 border-b border-border flex flex-wrap gap-2 items-center justify-between">
               <div className="flex items-center space-x-4">
-                <button onClick={() => navigateWeek('prev')} className="p-1 hover:bg-background rounded">
+                <button aria-label="Previous week" onClick={() => navigateWeek('prev')} className="p-1 hover:bg-background rounded">
                   <ChevronLeft className="h-5 w-5 text-secondary" />
                 </button>
                 <h2 className="text-lg font-medium text-foreground">
-                  {weekDays[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                  {weekDays[0].toLocaleString('en-US', { month: 'long', year: 'numeric' })}
                 </h2>
-                <button onClick={() => navigateWeek('next')} className="p-1 hover:bg-background rounded">
+                <button aria-label="Next week" onClick={() => navigateWeek('next')} className="p-1 hover:bg-background rounded">
                   <ChevronRight className="h-5 w-5 text-secondary" />
                 </button>
               </div>
@@ -420,7 +451,8 @@ export default function ScheduleEditorPage() {
                 <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>
                   Today
                 </Button>
-                <Button onClick={() => setShowOverrideModal(true)}>
+                <Button variant="outline" disabled={!canManage} onClick={() => openShift('primary')}>Add shift</Button>
+                <Button disabled={!canManage} onClick={() => openShift('override')}>
                   <Plus className="h-4 w-4 mr-2" />
                   Add Override
                 </Button>
@@ -428,35 +460,36 @@ export default function ScheduleEditorPage() {
             </div>
 
             {/* Calendar Grid */}
-            <div className="p-6">
-              <div className="grid grid-cols-7 gap-2">
+            <div role="region" aria-label="Weekly coverage" className="p-3 sm:p-6 overflow-x-auto">
+              <div className="grid min-w-[28rem] grid-cols-7 gap-2">
                 {weekDays.map((day) => {
-                  const shift = getShiftForDate(day);
-                  const today = isToday(day);
+                  const dayShifts = shiftsForDay(day, zone);
+                  const today = day.equals(todayInZone);
 
                   return (
                     <div
-                      key={day.toISOString()}
+                      key={day.toString()}
                       className={`border rounded-xl p-3 min-h-[100px] ${
                         today ? 'border-blue-500 bg-primary-subtle' : 'border-border'
                       }`}
                     >
                       <div className="text-xs text-muted">
-                        {day.toLocaleDateString('en-US', { weekday: 'short' })}
+                        {day.toLocaleString('en-US', { weekday: 'short' })}
                       </div>
                       <div className={`text-lg font-medium ${today ? 'text-primary' : 'text-foreground'}`}>
-                        {day.getDate()}
+                        {day.day}
                       </div>
-                      {shift && (
-                        <div className={`mt-2 p-2 rounded text-xs ${
-                          shift.is_override ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'
+                      {dayShifts.map(shift => (
+                        <div key={shift.segment_id || shift.id} className={`mt-2 p-2 rounded text-xs ${
+                          (shift.shift_type === 'override' || shift.is_override) ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'
                         }`}>
                           <div className="font-medium">{shift.user_name}</div>
-                          {shift.is_override && (
+                          {shift.generated && <div className="text-xs opacity-75">Rotation</div>}
+                          {(shift.shift_type === 'override' || shift.is_override) && (
                             <div className="text-xs opacity-75">Override</div>
                           )}
                         </div>
-                      )}
+                      ))}
                     </div>
                   );
                 })}
@@ -470,75 +503,24 @@ export default function ScheduleEditorPage() {
               <h3 className="text-lg font-medium text-foreground mb-4">Schedule Settings</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Description</label>
-                  <textarea
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="schedule-description">Description</label>
+                  <textarea id="schedule-description"
                     value={editForm.description}
                     onChange={(e) => setEditForm((p) => ({ ...p, description: e.target.value }))}
                     rows={2}
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
+                <RotationFields value={editForm} change={patch => setEditForm(p => ({ ...p, ...patch }))} />
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Timezone</label>
-                  <select
-                    value={editForm.timezone}
-                    onChange={(e) => setEditForm((p) => ({ ...p, timezone: e.target.value }))}
-                    className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="America/New_York">Eastern Time</option>
-                    <option value="America/Chicago">Central Time</option>
-                    <option value="America/Denver">Mountain Time</option>
-                    <option value="America/Los_Angeles">Pacific Time</option>
-                    <option value="UTC">UTC</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Rotation Type</label>
-                  <select
-                    value={editForm.rotation_type}
-                    onChange={(e) => setEditForm((p) => ({ ...p, rotation_type: e.target.value as typeof editForm.rotation_type }))}
-                    className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="daily">Daily</option>
-                    <option value="weekly">Weekly</option>
-                    <option value="custom">Custom</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Handoff Time</label>
-                  <input
-                    type="time"
-                    value={editForm.handoff_time}
-                    onChange={(e) => setEditForm((p) => ({ ...p, handoff_time: e.target.value }))}
-                    className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
-                {editForm.rotation_type === 'weekly' && (
-                  <div>
-                    <label className="block text-sm font-medium text-secondary mb-1">Handoff Day</label>
-                    <select
-                      value={editForm.handoff_day}
-                      onChange={(e) => setEditForm((p) => ({ ...p, handoff_day: parseInt(e.target.value) }))}
-                      className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    >
-                      <option value={0}>Sunday</option>
-                      <option value={1}>Monday</option>
-                      <option value={2}>Tuesday</option>
-                      <option value={3}>Wednesday</option>
-                      <option value={4}>Thursday</option>
-                      <option value={5}>Friday</option>
-                      <option value={6}>Saturday</option>
-                    </select>
-                  </div>
-                )}
-                <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Assignment Group</label>
-                  <select
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="schedule-group">Assignment Group</label>
+                  <select id="schedule-group" disabled={!canReadGroups}
                     value={editForm.group_id}
                     onChange={(e) => setEditForm((p) => ({ ...p, group_id: e.target.value }))}
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="">No group</option>
+                    {!canReadGroups && schedule.group_id && <option value={schedule.group_id}>{schedule.group_name}</option>}
                     {groups.map((group) => (
                       <option key={group.id} value={group.id}>{group.name}</option>
                     ))}
@@ -564,9 +546,9 @@ export default function ScheduleEditorPage() {
         {/* Right Column - Rotation Members */}
         <div className="space-y-6">
           <div className="bg-surface rounded-xl shadow-sm">
-            <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-4 border-b border-border flex flex-wrap gap-2 items-center justify-between">
               <h3 className="text-lg font-medium text-foreground">Rotation Members</h3>
-              <Button size="sm" onClick={() => setShowAddMember(true)}>
+              <Button aria-label="Add rotation member" size="sm" disabled={!canManage} onClick={() => setShowAddMember(true)}>
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
@@ -575,7 +557,7 @@ export default function ScheduleEditorPage() {
                 <div className="text-center py-8">
                   <Users className="h-12 w-12 text-muted mx-auto mb-4" />
                   <p className="text-muted">No members in rotation</p>
-                  <Button variant="outline" className="mt-4" onClick={() => setShowAddMember(true)}>
+                  <Button variant="outline" className="mt-4" disabled={!canManage} onClick={() => setShowAddMember(true)}>
                     <Plus className="h-4 w-4 mr-2" />
                     Add Member
                   </Button>
@@ -596,12 +578,18 @@ export default function ScheduleEditorPage() {
                           <div className="text-xs text-muted">{member.user_email}</div>
                         </div>
                       </div>
+                      <div className="flex items-center gap-1">
+                        <button aria-label={'Move ' + member.user_name + ' earlier'} disabled={!canManage || idx === 0}
+                          onClick={() => moveMember(member.id, idx)} className="rounded p-1 disabled:opacity-30"><ChevronUp size={16} /></button>
+                        <button aria-label={'Move ' + member.user_name + ' later'} disabled={!canManage || idx === rotationMembers.length - 1}
+                          onClick={() => moveMember(member.id, idx + 2)} className="rounded p-1 disabled:opacity-30"><ChevronDown size={16} /></button>
                       <button
-                        onClick={() => handleRemoveMember(member.id)}
-                        className="bg-error-subtle0 hover:text-error"
+                        aria-label={'Remove ' + member.user_name} disabled={!canManage} onClick={() => handleRemoveMember(member.id)}
+                        className="text-error hover:text-error"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -632,7 +620,7 @@ export default function ScheduleEditorPage() {
                       <div className="ml-4">
                         <div className="font-medium text-foreground">{currentShift.user_name}</div>
                         <div className="text-sm text-muted">{currentShift.user_email}</div>
-                        {currentShift.is_override && (
+                        {(currentShift.shift_type === 'override' || currentShift.is_override) && (
                           <span className="text-xs bg-warning-subtle text-warning px-2 py-0.5 rounded">
                             Override
                           </span>
@@ -657,7 +645,7 @@ export default function ScheduleEditorPage() {
                 <span className="text-muted">Rotation</span>
                 <span className="font-medium text-foreground flex items-center">
                   <RefreshCw className="h-4 w-4 mr-1 text-muted" />
-                  {rotationTypeLabels[schedule.rotation_type]}
+                  {rotationLabels[schedule.rotation_type]}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
@@ -687,12 +675,13 @@ export default function ScheduleEditorPage() {
 
       {/* Add Member Modal */}
       {showAddMember && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-surface rounded-xl shadow-sm-xl max-w-md w-full mx-4 p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Add Rotation Member</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" className="bg-surface rounded-xl shadow-xl max-w-md w-full max-h-[90dvh] overflow-auto mx-4 p-6">
+            <h2 className="text-lg font-semibold text-foreground mb-4" id="schedule-dialog-title">Add Rotation Member</h2>
+            {actionError && <p role="alert" className="text-error">{actionError}</p>}
             <div className="mb-4">
-              <label className="block text-sm font-medium text-secondary mb-1">Select User</label>
-              <select
+              <label className="block text-sm font-medium text-secondary mb-1" htmlFor="rotation-user">Select User</label>
+              {canReadUsers ? <select id="rotation-user"
                 value={selectedUserId}
                 onChange={(e) => setSelectedUserId(e.target.value)}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -703,7 +692,7 @@ export default function ScheduleEditorPage() {
                     {user.name} ({user.email})
                   </option>
                 ))}
-              </select>
+              </select> : <Input id="rotation-user" value={selectedUserId} onChange={e => setSelectedUserId(e.target.value)} placeholder="Workspace user ID" />}
             </div>
             <div className="flex justify-end space-x-3">
               <Button variant="outline" onClick={() => setShowAddMember(false)}>
@@ -720,16 +709,18 @@ export default function ScheduleEditorPage() {
 
       {/* Override Modal */}
       {showOverrideModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-surface rounded-xl shadow-sm-xl max-w-md w-full mx-4 p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Create Override</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" className="bg-surface rounded-xl shadow-xl max-w-md w-full max-h-[90dvh] overflow-auto mx-4 p-6">
+            <h2 className="text-lg font-semibold text-foreground mb-4" id="schedule-dialog-title">{shiftAction}</h2>
+            {actionError && <p role="alert" className="text-error">{actionError}</p>}
+            <p className="mb-3 text-xs text-secondary">Enter times in {zone}.</p>
             <p className="text-sm text-secondary mb-4">
-              Create a temporary override to assign someone else to be on-call for a specific period.
+              {shiftKind === 'override' ? 'Create a temporary override to assign someone else to be on-call for a specific period.' : 'Assign an on-call responder for this period.'}
             </p>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">User</label>
-                <select
+                <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-user">User</label>
+                {canReadUsers ? <select id="override-user"
                   value={overrideForm.userId}
                   onChange={(e) => setOverrideForm((p) => ({ ...p, userId: e.target.value }))}
                   className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -740,12 +731,12 @@ export default function ScheduleEditorPage() {
                       {user.name}
                     </option>
                   ))}
-                </select>
+                </select> : <Input id="override-user" value={overrideForm.userId} onChange={e => setOverrideForm(p => ({ ...p, userId: e.target.value }))} placeholder="Workspace user ID" />}
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Start Date</label>
-                  <input
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-start-date">Start Date</label>
+                  <input id="override-start-date"
                     type="date"
                     value={overrideForm.startDate}
                     onChange={(e) => setOverrideForm((p) => ({ ...p, startDate: e.target.value }))}
@@ -753,8 +744,8 @@ export default function ScheduleEditorPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Start Time</label>
-                  <input
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-start-time">Start Time</label>
+                  <input id="override-start-time"
                     type="time"
                     value={overrideForm.startTime}
                     onChange={(e) => setOverrideForm((p) => ({ ...p, startTime: e.target.value }))}
@@ -764,8 +755,8 @@ export default function ScheduleEditorPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">End Date</label>
-                  <input
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-end-date">End Date</label>
+                  <input id="override-end-date"
                     type="date"
                     value={overrideForm.endDate}
                     onChange={(e) => setOverrideForm((p) => ({ ...p, endDate: e.target.value }))}
@@ -773,8 +764,8 @@ export default function ScheduleEditorPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">End Time</label>
-                  <input
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-end-time">End Time</label>
+                  <input id="override-end-time"
                     type="time"
                     value={overrideForm.endTime}
                     onChange={(e) => setOverrideForm((p) => ({ ...p, endTime: e.target.value }))}
@@ -782,16 +773,16 @@ export default function ScheduleEditorPage() {
                   />
                 </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Notes (optional)</label>
-                <textarea
+              {shiftKind === 'override' && <div>
+                <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-notes">Notes (optional)</label>
+                <textarea id="override-notes"
                   value={overrideForm.notes}
                   onChange={(e) => setOverrideForm((p) => ({ ...p, notes: e.target.value }))}
                   rows={2}
                   placeholder="Reason for override..."
                   className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
-              </div>
+              </div>}
             </div>
             <div className="flex justify-end space-x-3 mt-6">
               <Button variant="outline" onClick={() => setShowOverrideModal(false)}>
@@ -802,7 +793,7 @@ export default function ScheduleEditorPage() {
                 disabled={!overrideForm.userId || !overrideForm.startDate || !overrideForm.endDate || isCreatingOverride}
               >
                 {isCreatingOverride ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-                Create Override
+                {shiftAction}
               </Button>
             </div>
           </div>

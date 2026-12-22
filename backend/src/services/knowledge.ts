@@ -1,11 +1,12 @@
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
-import { NotFoundError, BadRequestError } from '../utils/errors.js';
+import { NotFoundError, BadRequestError, ConflictError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import type { PaginationParams } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
+import { visibleArticleSql, type ArticleAccess } from '../lib/knowledge-access.js';
 
 interface CreateArticleParams {
   title: string;
@@ -23,13 +24,14 @@ interface CreateArticleParams {
 }
 
 interface UpdateArticleParams {
+  expectedVersion?: number;
   title?: string;
   content?: string;
   summary?: string;
   type?: string;
   status?: string;
   visibility?: string;
-  categoryId?: string;
+  categoryId?: string | null;
   reviewerId?: string;
   tags?: string[];
   keywords?: string[];
@@ -37,6 +39,7 @@ interface UpdateArticleParams {
 
 interface SearchFilters {
   q?: string;
+  author?: string;
   category?: string;
   status?: string;
   type?: string;
@@ -47,45 +50,21 @@ interface SearchFilters {
 }
 
 class KnowledgeService {
-  /**
-   * Get all articles with pagination and filtering
-   * Optimized to avoid N+1 queries by:
-   * 1. Using LEFT JOINs to fetch category data in main query
-   * 2. Using window function COUNT(*) OVER() to get total in single query
-   * 3. Batch fetching author/reviewer details with single query
-   * 4. Redis caching with 5-minute TTL to reduce database load
-   */
   async listArticles(
     tenantSlug: string,
     filters: SearchFilters = {},
-    pagination: PaginationParams = { page: 1, perPage: 20 }
+    pagination: PaginationParams = { page: 1, perPage: 20 },
+    access?: ArticleAccess
   ) {
-    const { page = 1, perPage = 20 } = pagination;
-
-    // Generate cache key based on tenant, filters, and pagination
-    const cacheKey = `${tenantSlug}:kb:articles:${JSON.stringify({
-      filters,
-      page,
-      perPage,
-    })}`;
-
-    // Use cache with 5-minute TTL (300 seconds)
-    return cacheService.getOrSet(
-      cacheKey,
-      async () => this.listArticlesUncached(tenantSlug, filters, pagination),
-      { ttl: 300 }
-    );
+    const fetch = () => this.queryArticles(tenantSlug, filters, pagination, access);
+    // Full-access editors share a tenant cache. All other readers need the current
+    // publication, reviewer and visibility for each matching row.
+    if (!access?.manage) return fetch();
+    const key = `${tenantSlug}:kb:articles:editorial:${JSON.stringify({ filters, pagination })}`;
+    return cacheService.getOrSet(key, fetch, { ttl: 300 });
   }
 
-  /**
-   * Internal uncached implementation of listArticles
-   * Called by listArticles when cache misses
-   */
-  private async listArticlesUncached(
-    tenantSlug: string,
-    filters: SearchFilters = {},
-    pagination: PaginationParams = { page: 1, perPage: 20 }
-  ) {
+  private async queryArticles(tenantSlug: string, filters: SearchFilters, pagination: PaginationParams, access?: ArticleAccess) {
     const schema = tenantService.getSchemaName(tenantSlug);
     const { page = 1, perPage = 20 } = pagination;
     const offset = getOffset({ page, perPage });
@@ -130,6 +109,11 @@ class KnowledgeService {
     let paramCount = 0;
 
     // Apply filters
+    if (filters.author) {
+      query += ` AND a.author_id = $${++paramCount}`;
+      params.push(filters.author);
+    }
+
     if (filters.category) {
       paramCount++;
       query += ` AND a.category_id = $${paramCount}`;
@@ -169,6 +153,9 @@ class KnowledgeService {
       params.push(filters.tags);
     }
 
+    query += ' AND ' + visibleArticleSql('a', access, value => '$' + params.push(value));
+    paramCount = params.length;
+
     // Order and paginate
     query += ` ORDER BY a.created_at DESC`;
 
@@ -200,7 +187,7 @@ class KnowledgeService {
 
       if (userIds.size > 0) {
         const usersResult = await pool.query(
-          `SELECT id, name, email, avatar FROM ${schema}.users WHERE id = ANY($1)`,
+          `SELECT id, name, email, avatar_url AS avatar FROM ${schema}.users WHERE id = ANY($1)`,
           [Array.from(userIds)]
         );
 
@@ -215,7 +202,8 @@ class KnowledgeService {
           article.reviewer = article.reviewer_id ? usersMap.get(article.reviewer_id) || null : null;
           article.publisher = article.published_by ? usersMap.get(article.published_by) || null : null;
 
-          // Clean up raw IDs
+          article.author_name = article.author?.name;
+          article.reviewer_name = article.reviewer?.name;
           delete article.author_id;
           delete article.reviewer_id;
           delete article.published_by;
@@ -232,30 +220,20 @@ class KnowledgeService {
     };
   }
 
-  /**
-   * Get single article by ID
-   * Optimized with single query using LEFT JOINs
-   * Cached with 5-minute TTL to reduce database load
-   */
-  async getArticleById(tenantSlug: string, articleId: string) {
-    const cacheKey = `${tenantSlug}:kb:article:${articleId}`;
-
-    return cacheService.getOrSet(
-      cacheKey,
-      async () => this.getArticleByIdUncached(tenantSlug, articleId),
-      { ttl: 300 }
-    );
-  }
-
-  /**
-   * Internal uncached implementation of getArticleById
-   */
-  private async getArticleByIdUncached(tenantSlug: string, articleId: string) {
+  async getArticleById(tenantSlug: string, articleId: string, access?: ArticleAccess) {
     const schema = tenantService.getSchemaName(tenantSlug);
 
+    const values = [articleId];
+    const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
     const result = await pool.query(
       `SELECT
         a.*,
+        (SELECT COALESCE(json_agg(json_build_object('id',i.id,'number',i.issue_number,'title',i.title) ORDER BY i.issue_number),'[]'::json)
+           FROM ${schema}.issues i WHERE i.id = a.related_issue_id OR i.id IN
+             (SELECT issue_id FROM ${schema}.kb_issue_links WHERE article_id = a.id)) AS related_issues,
+        (SELECT COALESCE(json_agg(json_build_object('id',p.id,'number',p.problem_number,'title',p.title) ORDER BY p.problem_number),'[]'::json)
+           FROM ${schema}.problems p WHERE p.id = a.related_problem_id OR p.id IN
+             (SELECT problem_id FROM ${schema}.kb_problem_links WHERE article_id = a.id)) AS related_problems,
         c.id as category_id,
         c.name as category_name,
         c.slug as category_slug,
@@ -264,7 +242,7 @@ class KnowledgeService {
         au.id as author_id,
         au.name as author_name,
         au.email as author_email,
-        au.avatar as author_avatar,
+        au.avatar_url as author_avatar,
         rv.id as reviewer_id,
         rv.name as reviewer_name,
         rv.email as reviewer_email,
@@ -275,8 +253,8 @@ class KnowledgeService {
       LEFT JOIN ${schema}.users au ON a.author_id = au.id
       LEFT JOIN ${schema}.users rv ON a.reviewer_id = rv.id
       LEFT JOIN ${schema}.users pb ON a.published_by = pb.id
-      WHERE a.id = $1`,
-      [articleId]
+      WHERE a.id = $1 AND ${visible}`,
+      values
     );
 
     if (result.rows.length === 0) {
@@ -312,22 +290,6 @@ class KnowledgeService {
       } : null
     };
 
-    // Clean up flattened fields
-    delete formattedArticle.category_id;
-    delete formattedArticle.category_name;
-    delete formattedArticle.category_slug;
-    delete formattedArticle.category_icon;
-    delete formattedArticle.category_description;
-    delete formattedArticle.author_id;
-    delete formattedArticle.author_name;
-    delete formattedArticle.author_email;
-    delete formattedArticle.author_avatar;
-    delete formattedArticle.reviewer_id;
-    delete formattedArticle.reviewer_name;
-    delete formattedArticle.reviewer_email;
-    delete formattedArticle.publisher_id;
-    delete formattedArticle.publisher_name;
-
     return formattedArticle;
   }
 
@@ -353,15 +315,18 @@ class KnowledgeService {
     const slug = params.title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
+      .replace(/^-|-$/g, '') || articleNumber.toLowerCase();
 
     const result = await pool.query(
-      `INSERT INTO ${schema}.kb_articles (
+      `WITH created AS (INSERT INTO ${schema}.kb_articles (
         article_number, title, slug, content, summary,
         type, status, visibility, category_id, author_id,
         tags, keywords, related_problem_id, related_issue_id
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-      RETURNING *`,
+      RETURNING *), history AS (
+        INSERT INTO ${schema}.kb_article_history (article_id,version,changed_by,action,content_snapshot)
+        SELECT id,version,author_id,'Created',content FROM created
+      ) SELECT * FROM created`,
       [
         articleNumber,
         params.title,
@@ -391,7 +356,7 @@ class KnowledgeService {
   /**
    * Update article
    */
-  async updateArticle(tenantSlug: string, articleId: string, params: UpdateArticleParams) {
+  async updateArticle(tenantSlug: string, articleId: string, params: UpdateArticleParams, actor?: string, allowedFrom?: string[], access?: ArticleAccess) {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const updates: string[] = [];
@@ -463,21 +428,29 @@ class KnowledgeService {
       throw new BadRequestError('No fields to update');
     }
 
-    updates.push(`updated_at = NOW()`);
+    updates.push('version = COALESCE(version, 0) + 1', 'updated_at = NOW()');
 
     paramCount++;
     values.push(articleId);
 
-    const query = `
-      UPDATE ${schema}.kb_articles
-      SET ${updates.join(', ')}
-      WHERE id = $${paramCount}
-      RETURNING *
-    `;
-
-    const result = await pool.query(query, values);
-
-    if (result.rows.length === 0) {
+    const actorParameter = '$' + values.push(actor ?? null);
+    const actionParameter = '$' + values.push(params.status ? 'Status: ' + params.status : 'Updated');
+    const condition = allowedFrom ? ' AND status = ANY($' + values.push(allowedFrom) + '::text[])' : '';
+    const versionGuard = params.expectedVersion === undefined ? '' : ' AND a.version = $' + values.push(params.expectedVersion);
+    const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
+    if (params.status === 'published') updates.push('published_at = NOW()', 'last_reviewed_at = NOW()', 'published_by = ' + actorParameter);
+    const result = await pool.query(`
+      WITH changed AS (UPDATE ${schema}.kb_articles AS a SET ${updates.join(', ')}
+        WHERE id = $${paramCount}${condition}${versionGuard} AND ${visible} RETURNING *),
+      history AS (INSERT INTO ${schema}.kb_article_history (article_id,version,changed_by,action,content_snapshot)
+        SELECT id,version,${actorParameter}::uuid,${actionParameter}::text,content FROM changed)
+      SELECT * FROM changed`, values);
+    if (!result.rows.length) {
+      const checkValues = [articleId];
+      const allowed = visibleArticleSql('a', access, value => '$' + checkValues.push(value));
+      if ((allowedFrom || params.expectedVersion !== undefined) && (await pool.query(`SELECT 1 FROM ${schema}.kb_articles a WHERE id=$1 AND ${allowed}`, checkValues)).rowCount) {
+        throw new ConflictError('The article has changed. Review the latest version before saving.');
+      }
       throw new NotFoundError('Article', articleId);
     }
 
@@ -492,12 +465,14 @@ class KnowledgeService {
   /**
    * Delete article
    */
-  async deleteArticle(tenantSlug: string, articleId: string) {
+  async deleteArticle(tenantSlug: string, articleId: string, access?: ArticleAccess) {
     const schema = tenantService.getSchemaName(tenantSlug);
 
+    const values = [articleId];
+    const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
     const result = await pool.query(
-      `DELETE FROM ${schema}.kb_articles WHERE id = $1 RETURNING article_number`,
-      [articleId]
+      `DELETE FROM ${schema}.kb_articles AS a WHERE id = $1 AND ${visible} RETURNING article_number`,
+      values
     );
 
     if (result.rows.length === 0) {
@@ -516,31 +491,90 @@ class KnowledgeService {
    * Search articles using full-text search
    * Optimized with GIN index on tsvector
    */
-  async searchArticles(tenantSlug: string, filters: SearchFilters) {
-    return this.listArticles(tenantSlug, filters);
+  async getBySlug(tenant: string, slug: string, access?: ArticleAccess) {
+    const schema = tenantService.getSchemaName(tenant);
+    const result = await pool.query(`SELECT id FROM ${schema}.kb_articles WHERE slug=$1`, [slug]);
+    if (!result.rows.length) throw new NotFoundError('Article', slug);
+    return this.getArticleById(tenant, result.rows[0].id, access);
   }
 
-  /**
-   * Get all categories
-   * Optimized to fetch parent categories in single query
-   * Cached with 10-minute TTL (admin-configured data)
-   */
-  async listCategories(tenantSlug: string) {
-    const cacheKey = `${tenantSlug}:kb:categories:list`;
-
-    return cacheService.getOrSet(
-      cacheKey,
-      async () => this.listCategoriesUncached(tenantSlug),
-      { ttl: 600 }
-    );
+  async history(tenant: string, id: string, access?: ArticleAccess) {
+    const schema = tenantService.getSchemaName(tenant);
+    const values = [id];
+    const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
+    const result = await pool.query(`SELECT h.id,h.article_id,h.version,h.changed_by,h.action,h.created_at,u.name AS changed_by_name
+      FROM ${schema}.kb_articles a LEFT JOIN ${schema}.kb_article_history h ON h.article_id = a.id
+      LEFT JOIN ${schema}.users u ON u.id=h.changed_by
+      WHERE a.id=$1 AND ${visible} ORDER BY h.version DESC,h.created_at DESC`, values);
+    if (!result.rows.length) throw new NotFoundError('Article', id);
+    return result.rows.filter(row => row.id);
   }
 
-  /**
-   * Internal uncached implementation of listCategories
-   */
-  private async listCategoriesUncached(tenantSlug: string) {
+  async feedback(tenant: string, id: string, userId: string, helpful: boolean, comment?: string, access?: ArticleAccess) {
+    const schema = tenantService.getSchemaName(tenant);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const values = [id];
+      const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
+      const article = await client.query(`SELECT status FROM ${schema}.kb_articles a WHERE id=$1 AND ${visible} FOR UPDATE`, values);
+      if (!article.rows.length) throw new NotFoundError('Article', id);
+      if (article.rows[0].status !== 'published') throw new ConflictError('Feedback is available on published articles.');
+      await client.query(`INSERT INTO ${schema}.kb_article_feedback (article_id,user_id,is_helpful,comment)
+        VALUES ($1,$2,$3,$4) ON CONFLICT (article_id,user_id) DO UPDATE SET
+        is_helpful=EXCLUDED.is_helpful,comment=EXCLUDED.comment`, [id, userId, helpful, comment ?? null]);
+      const result = await client.query(`UPDATE ${schema}.kb_articles SET (helpful_count,not_helpful_count) = (
+        SELECT COUNT(*) FILTER (WHERE is_helpful),COUNT(*) FILTER (WHERE NOT is_helpful)
+        FROM ${schema}.kb_article_feedback WHERE article_id=$1)
+        WHERE id=$1 RETURNING helpful_count,not_helpful_count`, [id]);
+      await client.query('COMMIT');
+      await this.invalidateCache(tenant);
+      return result.rows[0];
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally { client.release(); }
+  }
+
+  async link(tenant: string, id: string, kind: 'issue' | 'problem', target: string, actor: string, access?: ArticleAccess) {
+    const values = [id, target, actor];
+    const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
+    const schema = tenantService.getSchemaName(tenant);
+    const result = await pool.query(`
+      WITH article AS (SELECT id FROM ${schema}.kb_articles a WHERE id=$1 AND ${visible} FOR UPDATE),
+      target AS (SELECT id FROM ${schema}.${kind}s WHERE id=$2::uuid),
+      linked AS (INSERT INTO ${schema}.kb_${kind}_links (article_id,${kind}_id)
+        SELECT article.id,target.id FROM article CROSS JOIN target ON CONFLICT DO NOTHING RETURNING article_id),
+      changed AS (UPDATE ${schema}.kb_articles SET version=COALESCE(version,0)+1,updated_at=now()
+        WHERE id IN (SELECT article_id FROM linked) RETURNING id,version),
+      history AS (INSERT INTO ${schema}.kb_article_history(article_id,version,changed_by,action,changes)
+        SELECT id,version,$3,'Linked ${kind}',jsonb_build_object('targetId',$2::uuid) FROM changed)
+      SELECT EXISTS(SELECT FROM article) AS article, EXISTS(SELECT FROM target) AS target`, values);
+    if (!result.rows[0].article) throw new NotFoundError('Article', id);
+    if (!result.rows[0].target) throw new NotFoundError(kind, target);
+    await this.invalidateCache(tenant);
+    return { success: true };
+  }
+
+  async forEntity(tenant: string, kind: 'issue' | 'problem', id: string, access?: ArticleAccess) {
+    const schema = tenantService.getSchemaName(tenant);
+    const values = [id];
+    const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
+    return (await pool.query(`SELECT a.id,a.article_number,a.title,a.summary,a.type,a.status,a.updated_at
+      FROM ${schema}.kb_articles a WHERE ${visible} AND (a.related_${kind}_id=$1 OR EXISTS
+        (SELECT 1 FROM ${schema}.kb_${kind}_links l WHERE l.article_id=a.id AND l.${kind}_id=$1))
+      ORDER BY a.updated_at DESC`, values)).rows;
+  }
+
+  async searchArticles(tenantSlug: string, filters: SearchFilters, pagination?: PaginationParams, access?: ArticleAccess) {
+    return this.listArticles(tenantSlug, filters, pagination, access);
+  }
+
+  async listCategories(tenantSlug: string, access?: ArticleAccess) {
     const schema = tenantService.getSchemaName(tenantSlug);
 
+    const values: string[] = [];
+    const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
     const result = await pool.query(
       `SELECT
         c.*,
@@ -550,9 +584,9 @@ class KnowledgeService {
         COUNT(a.id) as article_count
       FROM ${schema}.kb_categories c
       LEFT JOIN ${schema}.kb_categories p ON c.parent_id = p.id
-      LEFT JOIN ${schema}.kb_articles a ON a.category_id = c.id
+      LEFT JOIN ${schema}.kb_articles a ON a.category_id = c.id AND ${visible}
       GROUP BY c.id, p.id, p.name, p.slug
-      ORDER BY c.sort_order ASC, c.name ASC`
+      ORDER BY c.sort_order ASC, c.name ASC`, values
     );
 
     const categories = result.rows.map((cat: any) => ({
@@ -589,12 +623,10 @@ class KnowledgeService {
   /**
    * Invalidate all knowledge base cache entries for a tenant
    * Called after create/update/delete operations to ensure cache consistency
-   * Clears article lists, individual articles, and category caches
+   * Clears editorial article-list results after writes
    */
   private async invalidateCache(tenantSlug: string): Promise<void> {
     try {
-      // Invalidate all KB caches for tenant (articles, categories)
-      // Cache keys: cache:{tenantSlug}:kb:articles:*, cache:{tenantSlug}:kb:article:*, cache:{tenantSlug}:kb:categories:*
       const deleted = await cacheService.invalidateTenant(tenantSlug, 'kb');
       logger.debug(
         { tenantSlug, deletedKeys: deleted },

@@ -54,18 +54,18 @@ vi.mock('../../../../src/jobs/queues.js', () => ({
 
 // Mock BullMQ Worker to prevent actual Redis connection
 vi.mock('bullmq', () => ({
-  Worker: vi.fn().mockImplementation(() => ({
+  Worker: vi.fn().mockImplementation(function () { return {
     on: vi.fn(),
     close: vi.fn(),
     isRunning: vi.fn().mockReturnValue(true),
     name: 'sla-breaches',
-  })),
+  }; }),
   Job: vi.fn(),
 }));
 
 // Mock pg-format
 vi.mock('pg-format', () => ({
-  default: vi.fn().mockImplementation((query: string, ...args: unknown[]) => {
+  default: vi.fn().mockImplementation(function (query: string, ...args: unknown[]) {
     let result = query;
     args.forEach((arg, idx) => {
       result = result.replace(new RegExp(`%${idx === 0 ? 'I' : 's'}`, 'g'), String(arg));

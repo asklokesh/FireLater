@@ -6,6 +6,7 @@ import { validateBulkWebhookUrl } from '../utils/bulkWebhook.js';
 import {
   ENTITY_DEFS,
   executeBulk,
+  elevatedStatusPermission,
   getBulkSchema,
   isBulkEntity,
   isBulkOperation,
@@ -51,6 +52,10 @@ function authorize(operation: BulkOperation) {
     const action = operation === 'assign' ? def.assignAction : OPERATION_PERMISSION[operation];
     const permission = `${def.permission}:${action}`;
     await requirePermission(permission)(request, reply);
+    if (operation === 'status') {
+      const extra = elevatedStatusPermission(entity, (request.body as BulkPayload | null)?.status);
+      if (extra) await requirePermission(extra)(request, reply);
+    }
   };
 }
 

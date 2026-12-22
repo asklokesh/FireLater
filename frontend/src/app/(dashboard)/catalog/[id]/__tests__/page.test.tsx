@@ -236,7 +236,7 @@ describe('CatalogItemPage', () => {
       render(<CatalogItemPage />);
 
       // Required fields have a red asterisk
-      const requiredIndicators = document.querySelectorAll('.text-red-500');
+      const requiredIndicators = document.querySelectorAll('.text-error');
       expect(requiredIndicators.length).toBeGreaterThan(0);
     });
   });
@@ -354,7 +354,6 @@ describe('CatalogItemPage', () => {
 
     it('should handle submission error gracefully', async () => {
       const user = userEvent.setup();
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       mockSubmitRequest.mutateAsync.mockRejectedValue(new Error('Submission failed'));
 
       render(<CatalogItemPage />);
@@ -365,12 +364,11 @@ describe('CatalogItemPage', () => {
       await user.click(screen.getByRole('button', { name: /submit request/i }));
 
       await waitFor(() => {
-        expect(consoleSpy).toHaveBeenCalledWith('Failed to submit request:', expect.any(Error));
+        expect(screen.getByRole('alert')).toHaveTextContent(/error|failed|try again/i);
       });
 
       // Form should still be visible (not showing success)
       expect(screen.queryByText('Request Submitted!')).not.toBeInTheDocument();
-      consoleSpy.mockRestore();
     });
   });
 
@@ -379,7 +377,7 @@ describe('CatalogItemPage', () => {
       const user = userEvent.setup();
       render(<CatalogItemPage />);
 
-      const backButton = document.querySelector('button[class*="hover:bg-gray-100"]');
+      const backButton = document.querySelector('button[class*="hover:bg-background"]');
       expect(backButton).toBeInTheDocument();
 
       await user.click(backButton!);
@@ -393,7 +391,7 @@ describe('CatalogItemPage', () => {
       expect(catalogLink).toHaveAttribute('href', '/catalog');
 
       const categoryLink = screen.getByRole('link', { name: /software/i });
-      expect(categoryLink).toHaveAttribute('href', '/catalog/category/cat-1');
+      expect(categoryLink).toHaveAttribute('href', '/catalog?category=Software');
     });
 
     it('should have correct related item links', async () => {

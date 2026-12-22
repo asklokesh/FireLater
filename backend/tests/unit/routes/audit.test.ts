@@ -44,10 +44,10 @@ describe('Audit Routes', () => {
 
   describe('Query Parameters', () => {
     const querySchema = z.object({
-      userId: z.string().uuid().optional(),
+      userId: z.guid().optional(),
       action: z.enum(['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT']).optional(),
       entityType: z.string().max(100).optional(),
-      entityId: z.string().uuid().optional(),
+      entityId: z.guid().optional(),
       ipAddress: z.string().max(45).optional(),
       startDate: z.string().optional(),
       endDate: z.string().optional(),
@@ -134,7 +134,7 @@ describe('Audit Routes', () => {
   describe('Entity History Parameters', () => {
     const entityHistorySchema = z.object({
       entityType: z.string().min(1).max(100),
-      entityId: z.string().uuid(),
+      entityId: z.guid(),
     });
 
     it('should require entityType and entityId', () => {
@@ -161,7 +161,7 @@ describe('Audit Routes', () => {
 
   describe('User Activity Parameters', () => {
     const userActivitySchema = z.object({
-      userId: z.string().uuid(),
+      userId: z.guid(),
       days: z.coerce.number().int().min(1).max(365).optional(),
     });
 

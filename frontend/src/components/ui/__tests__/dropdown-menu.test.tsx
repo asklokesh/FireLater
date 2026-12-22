@@ -152,12 +152,14 @@ describe('DropdownMenu Component', () => {
     });
   });
 
-  // Portal tests skipped - happy-dom doesn't fully support portals
-  // These would work in jsdom or real browser testing
-  describe('Menu Positioning (Portal-dependent, skipped)', () => {
-    it.skip('positions menu via portal', () => {
-      // Requires full DOM support for portals
-    });
+  it('positions the menu in a portal aligned to the trigger', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<DropdownMenu trigger={<button>Open</button>}><DropdownMenuItem>Action</DropdownMenuItem></DropdownMenu>);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const menu = await screen.findByRole('menu');
+    expect(document.body).toContainElement(menu);
+    expect(container).not.toContainElement(menu);
+    expect(menu).toHaveStyle({ top: '156px', left: '108px' });
   });
 
   describe('Accessibility', () => {
@@ -271,15 +273,15 @@ describe('DropdownMenuItem Component', () => {
     it('renders default variant', () => {
       render(<DropdownMenuItem>Default</DropdownMenuItem>);
       const item = screen.getByRole('menuitem');
-      expect(item).toHaveClass('text-gray-700');
-      expect(item).toHaveClass('hover:bg-gray-100');
+      expect(item).toHaveClass('text-secondary');
+      expect(item).toHaveClass('hover:bg-surface-hover');
     });
 
     it('renders danger variant', () => {
       render(<DropdownMenuItem variant="danger">Delete</DropdownMenuItem>);
       const item = screen.getByRole('menuitem');
-      expect(item).toHaveClass('text-red-600');
-      expect(item).toHaveClass('hover:bg-red-50');
+      expect(item).toHaveClass('text-error');
+      expect(item).toHaveClass('hover:bg-error-subtle');
     });
   });
 
@@ -310,7 +312,7 @@ describe('DropdownMenuItem Component', () => {
       expect(item).toHaveClass('flex');
       expect(item).toHaveClass('items-center');
       expect(item).toHaveClass('w-full');
-      expect(item).toHaveClass('px-4');
+      expect(item).toHaveClass('px-3');
       expect(item).toHaveClass('py-2');
     });
 
@@ -359,7 +361,7 @@ describe('DropdownMenuDivider Component', () => {
     const { container } = render(<DropdownMenuDivider />);
     const divider = container.querySelector('.border-t');
     expect(divider).toHaveClass('border-t');
-    expect(divider).toHaveClass('border-gray-100');
+    expect(divider).toHaveClass('border-border');
     expect(divider).toHaveClass('my-1');
   });
 
@@ -392,8 +394,21 @@ describe('DropdownMenu Integration', () => {
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
 
-  it.skip('renders divider between menu items (portal-dependent)', () => {
-    // Requires full portal support
+  it('supports keyboard navigation around dividers and disabled items', async () => {
+    const user = userEvent.setup();
+    render(<DropdownMenu trigger={<button>Open</button>}>
+      <DropdownMenuItem>First</DropdownMenuItem><DropdownMenuDivider />
+      <DropdownMenuItem disabled>Disabled</DropdownMenuItem><DropdownMenuItem>Last</DropdownMenuItem>
+    </DropdownMenu>);
+    const trigger = screen.getByRole('button', { name: 'Open' });
+    await user.click(trigger);
+    expect(screen.getByRole('separator')).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'First' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Last' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('supports multiple menu items', async () => {

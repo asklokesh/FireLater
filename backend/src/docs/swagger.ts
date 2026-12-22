@@ -16,7 +16,7 @@ export async function setupSwagger(app: FastifyInstance): Promise<void> {
         description: `
 ## Overview
 
-FireLater is a modern, open-source IT Service Management (ITSM) platform designed as an alternative to ServiceNow.
+FireLater coordinates service operations across incidents, requests, changes, and applications.
 
 ## Features
 
@@ -27,6 +27,8 @@ FireLater is a modern, open-source IT Service Management (ITSM) platform designe
 - **On-Call Management**: Schedule and manage on-call rotations
 - **Reporting**: Generate reports and dashboards
 - **Cloud Integrations**: Connect with AWS, Azure, GCP
+- **My work**: Priority-ordered assignments for the current user
+- **Workspace assistant**: Personal provider connections and reviewed actions
 - **Notifications**: Email and Slack notifications
 
 ## Authentication
@@ -39,33 +41,15 @@ Authorization: Bearer <access_token>
 
 ## Rate Limiting
 
-API requests are limited to 100 requests per minute per user.
+Authenticated traffic is limited per account. Anonymous requests are limited by IP. Some operations have additional limits.
 
 ## Pagination
 
 List endpoints support pagination with \`page\` and \`limit\` query parameters.
         `,
-        version: '1.0.0',
-        contact: {
-          name: 'FireLater Support',
-          email: 'support@firelater.io',
-          url: 'https://firelater.io',
-        },
-        license: {
-          name: 'MIT',
-          url: 'https://opensource.org/licenses/MIT',
-        },
+        version: '1.2.0',
       },
-      externalDocs: {
-        url: 'https://docs.firelater.io',
-        description: 'Full documentation',
-      },
-      servers: [
-        {
-          url: config.isDev ? `http://localhost:${config.port}` : 'https://api.firelater.io',
-          description: config.isDev ? 'Development server' : 'Production server',
-        },
-      ],
+      servers: [{ url: '/', description: 'Current API host' }],
       tags: [
         { name: 'Auth', description: 'Authentication and authorization' },
         { name: 'Users', description: 'User management' },
@@ -95,8 +79,8 @@ List endpoints support pagination with \`page\` and \`limit\` query parameters.
           cookieAuth: {
             type: 'apiKey',
             in: 'cookie',
-            name: 'access_token',
-            description: 'JWT token stored in httpOnly cookie',
+            name: 'refreshToken',
+            description: 'Rotating httpOnly cookie used by /v1/auth/refresh',
           },
         },
       },

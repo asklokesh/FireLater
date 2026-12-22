@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+
+import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -21,8 +23,8 @@ import {
   AlertCircle,
   CheckCircle,
   XCircle,
-  Activity,
 } from 'lucide-react';
+import { getErrorMessage } from '@/lib/errorMessages';
 import { Button } from '@/components/ui/button';
 import { cloudApi, applicationsApi } from '@/lib/api';
 
@@ -33,7 +35,7 @@ interface ResourceData {
   resource_type: string;
   name: string;
   region: string;
-  status: string;
+  status: string | null;
   tags: Record<string, string>;
   metadata: Record<string, unknown>;
   application_id: string | null;
@@ -42,8 +44,8 @@ interface ResourceData {
   environment_name: string | null;
   account_name: string;
   provider: string;
-  monthly_cost: number | null;
-  last_synced_at: string;
+  monthly_cost: string | number | null;
+  last_seen: string;
   created_at: string;
   updated_at: string;
 }
@@ -52,14 +54,6 @@ interface ApplicationData {
   id: string;
   name: string;
   short_name: string;
-}
-
-interface _MetricData {
-  id: string;
-  metric_name: string;
-  value: number;
-  unit: string;
-  timestamp: string;
 }
 
 const resourceTypeIcons: Record<string, typeof Server> = {
@@ -92,8 +86,14 @@ export default function ResourceDetailPage() {
   const params = useParams();
   const resourceId = params.id as string;
 
+  return <ResourceDetails key={resourceId} resourceId={resourceId} />;
+}
+
+function ResourceDetails({ resourceId }: { resourceId: string }) {
   const [resource, setResource] = useState<ResourceData | null>(null);
   const [applications, setApplications] = useState<ApplicationData[]>([]);
+  const [revision, setRevision] = useState(0);
+  const [actionError, setActionError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,45 +102,36 @@ export default function ResourceDetailPage() {
   const [selectedAppId, setSelectedAppId] = useState('');
   const [isMapping, setIsMapping] = useState(false);
 
-  const loadResource = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const data = await cloudApi.getResource(resourceId);
-      setResource(data);
-    } catch (err) {
-      console.error('Failed to load resource:', err);
-      setError('Failed to load resource details');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [resourceId]);
-
-  const loadApplications = useCallback(async () => {
-    try {
-      const response = await applicationsApi.list({ limit: 100 });
-      setApplications(response.data || []);
-    } catch (err) {
-      console.error('Failed to load applications:', err);
-    }
-  }, []);
+  useEffect(() => {
+    let active = true;
+    cloudApi.getResource(resourceId).then(data => {
+      if (active) { setResource(data); setError(null); }
+    }).catch(() => {
+      if (active) setError('Failed to load resource details');
+    }).finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [resourceId, revision]);
 
   useEffect(() => {
-    loadResource();
-    loadApplications();
-  }, [loadResource, loadApplications]);
+    let active = true;
+    applicationsApi.list({ limit: 100 }).then(response => {
+      if (active) setApplications(response.data || []);
+    }).catch(error => { if (active) setActionError(getErrorMessage(error)); });
+    return () => { active = false; };
+  }, []);
 
   const handleMapToApplication = async () => {
     if (!selectedAppId) return;
 
     try {
+      setActionError('');
       setIsMapping(true);
       await cloudApi.mapResourceToApplication(resourceId, selectedAppId);
       setShowMapModal(false);
       setSelectedAppId('');
-      loadResource();
+      setRevision(current => current + 1);
     } catch (err) {
-      console.error('Failed to map resource:', err);
+      setActionError(getErrorMessage(err));
     } finally {
       setIsMapping(false);
     }
@@ -150,11 +141,12 @@ export default function ResourceDetailPage() {
     if (!confirm('Are you sure you want to unmap this resource from the application?')) return;
 
     try {
+      setActionError('');
       setIsMapping(true);
       await cloudApi.unmapResource(resourceId);
-      loadResource();
+      setRevision(current => current + 1);
     } catch (err) {
-      console.error('Failed to unmap resource:', err);
+      setActionError(getErrorMessage(err));
     } finally {
       setIsMapping(false);
     }
@@ -171,17 +163,12 @@ export default function ResourceDetailPage() {
     });
   };
 
-  const formatCost = (cost: number | null) => {
+  const formatCost = (cost: string | number | null) => {
     if (cost === null) return 'N/A';
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
-    }).format(cost);
-  };
-
-  const getResourceIcon = (resourceType: string) => {
-    const type = resourceType.toLowerCase().split(':').pop() || 'default';
-    return resourceTypeIcons[type] || resourceTypeIcons.default;
+    }).format(Number(cost));
   };
 
   if (isLoading) {
@@ -204,17 +191,23 @@ export default function ResourceDetailPage() {
     );
   }
 
-  const ResourceIcon = getResourceIcon(resource.resource_type);
+  const type = resource.resource_type.toLowerCase().split(':').pop() || 'default';
+  const ResourceIcon = resourceTypeIcons[type] || resourceTypeIcons.default;
+  const status = resource.status || 'Unknown';
+  const consoleUrl = resource.provider === 'azure' ? 'https://portal.azure.com/#resource' + (resource.resource_id.startsWith('/') ? resource.resource_id : '')
+    : resource.provider === 'gcp' ? 'https://console.cloud.google.com/'
+    : resource.provider === 'aws' ? 'https://console.aws.amazon.com/console/home?region=' + encodeURIComponent(resource.region || '') : null;
   const providerCfg = providerColors[resource.provider] || providerColors.aws;
-  const statusCfg = statusColors[resource.status.toLowerCase()] || statusColors.pending;
+  const statusCfg = statusColors[status.toLowerCase()] || statusColors.pending;
   const StatusIcon = statusCfg.icon;
 
   return (
     <div className="space-y-6">
+      {actionError && <p className="rounded-md bg-error-subtle p-3 text-sm text-error" role="alert">{actionError}</p>}
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="flex items-start space-x-4">
-          <Link href="/cloud" className="mt-1">
+          <Link href="/cloud" aria-label="Back to cloud inventory" className="mt-1">
             <Button variant="ghost" size="sm">
               <ArrowLeft className="h-4 w-4" />
             </Button>
@@ -225,7 +218,7 @@ export default function ResourceDetailPage() {
                 <ResourceIcon className={`h-5 w-5 ${providerCfg.text}`} />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-foreground">{resource.name}</h1>
+                <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={resource.name || resource.resource_id} />{resource.name || resource.resource_id}</h1>
                 <p className="text-sm text-muted">{resource.resource_id}</p>
               </div>
             </div>
@@ -237,7 +230,7 @@ export default function ResourceDetailPage() {
           </span>
           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusCfg.bg} ${statusCfg.text}`}>
             <StatusIcon className="h-3 w-3 mr-1" />
-            {resource.status}
+            {status}
           </span>
         </div>
       </div>
@@ -279,7 +272,7 @@ export default function ResourceDetailPage() {
                   <dt className="text-sm text-muted">Last Synced</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground flex items-center">
                     <Clock className="h-4 w-4 text-muted mr-1" />
-                    {formatDate(resource.last_synced_at)}
+                    {formatDate(resource.last_seen)}
                   </dd>
                 </div>
                 <div>
@@ -299,7 +292,7 @@ export default function ResourceDetailPage() {
               </h2>
             </div>
             <div className="p-6">
-              {Object.keys(resource.tags).length > 0 ? (
+              {Object.keys(resource.tags || {}).length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(resource.tags).map(([key, value]) => (
                     <span
@@ -323,7 +316,7 @@ export default function ResourceDetailPage() {
               <h2 className="text-lg font-medium text-foreground">Metadata</h2>
             </div>
             <div className="p-6">
-              {Object.keys(resource.metadata).length > 0 ? (
+              {Object.keys(resource.metadata || {}).length > 0 ? (
                 <div className="bg-background rounded-lg p-4 overflow-x-auto">
                   <pre className="text-sm text-secondary">
                     {JSON.stringify(resource.metadata, null, 2)}
@@ -404,7 +397,7 @@ export default function ResourceDetailPage() {
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted">Status</span>
                 <span className={`px-2 py-1 rounded text-xs font-medium ${statusCfg.bg} ${statusCfg.text}`}>
-                  {resource.status}
+                  {status}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -424,24 +417,12 @@ export default function ResourceDetailPage() {
               <h2 className="text-lg font-medium text-foreground">Actions</h2>
             </div>
             <div className="p-6 space-y-3">
-              <Button variant="outline" className="w-full justify-start">
-                <Activity className="h-4 w-4 mr-2" />
-                View Metrics
-              </Button>
-              <Button variant="outline" className="w-full justify-start">
-                <DollarSign className="h-4 w-4 mr-2" />
-                Cost History
-              </Button>
-              <a
-                href={`https://console.aws.amazon.com/${resource.resource_type.split(':')[0]}/${resource.region}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button variant="outline" className="w-full justify-start">
-                  <Globe className="h-4 w-4 mr-2" />
-                  Open in Cloud Console
-                </Button>
-              </a>
+              <Link className="block rounded-md border border-border p-2 text-sm text-primary hover:bg-surface-hover" href={`/cloud/accounts/${resource.cloud_account_id}`}>
+                View cloud account
+              </Link>
+              {consoleUrl && <a className="flex items-center rounded-md border border-border p-2 text-sm text-primary hover:bg-surface-hover" href={consoleUrl} target="_blank" rel="noopener noreferrer">
+                <Globe className="mr-2 h-4 w-4" />Open in Cloud Console
+              </a>}
             </div>
           </div>
         </div>

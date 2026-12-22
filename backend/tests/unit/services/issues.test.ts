@@ -70,11 +70,16 @@ vi.mock('../../../src/utils/pagination.js', () => ({
 }));
 
 // Import after mocks
+import { oncallAlertService } from '../../../src/services/oncall-alerts.js';
 import { issueService, IssueService } from '../../../src/services/issues.js';
 import { cacheService } from '../../../src/utils/cache.js';
 import { NotFoundError, BadRequestError } from '../../../src/utils/errors.js';
 
 describe('Issue Service', () => {
+  beforeEach(() => {
+    vi.spyOn(oncallAlertService, 'handleIssuesRaised').mockResolvedValue(undefined);
+    vi.spyOn(oncallAlertService, 'handleIssuesClosed').mockResolvedValue(undefined);
+  });
   afterEach(() => {
     vi.clearAllMocks();
     mockQuery.mockReset();
@@ -424,8 +429,6 @@ describe('Issue Service', () => {
       });
       // UPDATE
       mockQuery.mockResolvedValueOnce({ rows: [] });
-      // Audit log
-      mockQuery.mockResolvedValueOnce({ rows: [] });
       // findById after update
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', title: 'New Title', priority: 'critical' }],
@@ -466,7 +469,6 @@ describe('Issue Service', () => {
     it('should update all updateable fields', async () => {
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1' }] });
       mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1' }] });
 
       await issueService.update('test-tenant', 'issue-1', {
@@ -492,7 +494,6 @@ describe('Issue Service', () => {
     it('should handle null values for nullable fields', async () => {
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1' }] });
       mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1' }] });
 
       await issueService.update('test-tenant', 'issue-1', {
@@ -515,16 +516,14 @@ describe('Issue Service', () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'new', first_response_at: null }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // first_response_at update
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // status history
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1', status: 'assigned' }] });
 
       const result = await issueService.assign('test-tenant', 'issue-1', 'user-1', 'group-1', 'admin-1');
 
       expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining('UPDATE tenant_test.issues SET assigned_to = $1, assigned_group = $2'),
-        ['user-1', 'group-1', 'assigned', 'issue-1']
+        expect.stringContaining('assigned_to = $7::uuid'),
+        [['issue-1'], ['new'], 'assigned', 'admin-1', null, expect.any(Date), 'user-1', 'group-1', null, null]
       );
     });
 
@@ -532,9 +531,7 @@ describe('Issue Service', () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'new', first_response_at: null }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1', status: 'assigned' }] });
 
       await issueService.assign('test-tenant', 'issue-1', 'user-1', null, 'admin-1');
@@ -547,15 +544,13 @@ describe('Issue Service', () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'new', first_response_at: null }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE status
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // first_response_at UPDATE
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // status history
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1' }] });
 
       await issueService.assign('test-tenant', 'issue-1', 'user-1', null, 'admin-1');
 
       expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining('SET first_response_at = NOW()'),
+        expect.stringContaining('COALESCE(i.first_response_at, $6::timestamptz)'),
         expect.any(Array)
       );
     });
@@ -564,7 +559,7 @@ describe('Issue Service', () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'in_progress', first_response_at: new Date() }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1' }] });
 
       await issueService.assign('test-tenant', 'issue-1', 'user-2', null, 'admin-1');
@@ -591,8 +586,7 @@ describe('Issue Service', () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'new' }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // status history
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'in_progress' }],
       });
@@ -606,15 +600,14 @@ describe('Issue Service', () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'in_progress' }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1' }] });
 
       await issueService.changeStatus('test-tenant', 'issue-1', 'pending', 'user-1', 'Waiting for customer');
 
       expect(mockQuery).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO tenant_test.issue_status_history'),
-        ['issue-1', 'in_progress', 'pending', 'user-1', 'Waiting for customer']
+        [['issue-1'], ['in_progress'], 'pending', 'user-1', 'Waiting for customer', expect.any(Date)]
       );
     });
 
@@ -631,8 +624,7 @@ describe('Issue Service', () => {
     it('should allow valid transitions according to state machine', async () => {
       // Test: new -> assigned (valid)
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'i1', status: 'new' }] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'i1', status: 'assigned' }] });
 
       await expect(issueService.changeStatus('test-tenant', 'i1', 'assigned', 'u1')).resolves.toBeTruthy();
@@ -640,8 +632,7 @@ describe('Issue Service', () => {
 
     it('should allow reopening from closed', async () => {
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'i1', status: 'closed' }] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'i1', status: 'in_progress' }] });
 
       await expect(issueService.changeStatus('test-tenant', 'i1', 'in_progress', 'u1')).resolves.toBeTruthy();
@@ -664,8 +655,7 @@ describe('Issue Service', () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'in_progress' }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // status history
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'resolved', resolution_code: 'fixed' }],
       });
@@ -680,8 +670,8 @@ describe('Issue Service', () => {
 
       expect(result.status).toBe('resolved');
       expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining("status = 'resolved'"),
-        expect.arrayContaining(['fixed', 'Applied hotfix to resolve the issue', 'resolver-1', 'issue-1'])
+        expect.stringContaining('resolution_code = $7::varchar'),
+        [['issue-1'], ['in_progress'], 'resolved', 'resolver-1', 'Applied hotfix to resolve the issue', expect.any(Date), 'fixed']
       );
     });
 
@@ -689,14 +679,13 @@ describe('Issue Service', () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'in_progress' }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1' }] });
 
       await issueService.resolve('test-tenant', 'issue-1', 'fixed', 'Fixed', 'resolver-1');
 
       expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining('time_to_resolution = EXTRACT(EPOCH'),
+        expect.stringContaining('time_to_resolution = GREATEST(0, EXTRACT(EPOCH'),
         expect.any(Array)
       );
     });
@@ -738,8 +727,7 @@ describe('Issue Service', () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'resolved' }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // status history
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({
         rows: [{ id: 'issue-1', status: 'closed', closed_at: new Date() }],
       });
@@ -748,21 +736,20 @@ describe('Issue Service', () => {
 
       expect(result.status).toBe('closed');
       expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining("status = 'closed'"),
-        expect.arrayContaining(['closer-1', 'issue-1'])
+        expect.stringContaining('closed_by = $4::uuid'),
+        [['issue-1'], ['resolved'], 'closed', 'closer-1', null, expect.any(Date)]
       );
     });
 
     it('should record closed_at timestamp', async () => {
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1', status: 'resolved' }] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: "issue-1" }], rowCount: 1 });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1' }] });
 
       await issueService.close('test-tenant', 'issue-1', 'closer-1');
 
       expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining('closed_at = NOW()'),
+        expect.stringContaining('closed_at = $6::timestamptz'),
         expect.any(Array)
       );
     });
@@ -780,35 +767,17 @@ describe('Issue Service', () => {
   // ESCALATE
   // ============================================
   describe('escalate', () => {
-    it('should increment escalation level', async () => {
-      mockQuery.mockResolvedValueOnce({
-        rows: [{ id: 'issue-1', escalation_level: 1 }],
-      });
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE
-      mockQuery.mockResolvedValueOnce({
-        rows: [{ id: 'issue-1', escalation_level: 2 }],
-      });
-
-      const result = await issueService.escalate('test-tenant', 'issue-1', 'user-1');
-
-      expect(result.escalation_level).toBe(2);
-      expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining('escalation_level = escalation_level + 1'),
-        ['issue-1']
-      );
-    });
-
-    it('should set escalated_at timestamp', async () => {
+    it('records manual escalation against the canonical issue id and returns the refreshed detail', async () => {
+      const escalate = vi.spyOn(oncallAlertService, 'manuallyEscalateIssue').mockResolvedValue();
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1', escalation_level: 0 }] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1' }] });
-
-      await issueService.escalate('test-tenant', 'issue-1', 'user-1');
-
-      expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining('escalated_at = NOW()'),
-        expect.any(Array)
-      );
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'issue-1', escalation_level: 1 }] });
+      try {
+        const saved = await issueService.escalate('test-tenant', 'INC-001', 'user-1', 'client-request');
+        expect(escalate).toHaveBeenCalledWith('test-tenant', 'issue-1', 'user-1', 'client-request', undefined);
+        expect(saved.escalation_level).toBe(1);
+      } finally {
+        escalate.mockRestore();
+      }
     });
 
     it('should throw NotFoundError if issue does not exist', async () => {

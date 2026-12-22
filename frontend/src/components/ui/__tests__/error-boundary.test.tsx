@@ -134,9 +134,9 @@ describe('ErrorBoundary Component', () => {
           <ThrowError shouldThrow={true} />
         </ErrorBoundary>
       );
-      const iconWrapper = container.querySelector('.bg-red-100');
+      const iconWrapper = container.querySelector('.bg-error-subtle');
       expect(iconWrapper).toBeInTheDocument();
-      expect(iconWrapper).toHaveClass('rounded-full');
+      expect(iconWrapper).toHaveClass('rounded-2xl');
     });
 
     it('Try Again button has correct styling', () => {
@@ -146,8 +146,8 @@ describe('ErrorBoundary Component', () => {
         </ErrorBoundary>
       );
       const button = screen.getByText('Try Again').closest('button');
-      expect(button).toHaveClass('bg-blue-600');
-      expect(button).toHaveClass('text-white');
+      expect(button).toHaveClass('bg-primary');
+      expect(button).toHaveClass('text-primary-fg');
     });
   });
 });
@@ -222,8 +222,8 @@ describe('ErrorDisplay Component', () => {
     it('Go Home link has correct styling', () => {
       render(<ErrorDisplay />);
       const homeLink = screen.getByText('Go Home').closest('a');
-      expect(homeLink).toHaveClass('bg-gray-100');
-      expect(homeLink).toHaveClass('text-gray-700');
+      expect(homeLink).toHaveClass('bg-surface-hover');
+      expect(homeLink).toHaveClass('text-secondary');
     });
   });
 
@@ -236,18 +236,18 @@ describe('ErrorDisplay Component', () => {
 
     it('icon wrapper has correct styling', () => {
       const { container } = render(<ErrorDisplay />);
-      const iconWrapper = container.querySelector('.bg-red-100');
+      const iconWrapper = container.querySelector('.bg-error-subtle');
       expect(iconWrapper).toBeInTheDocument();
-      expect(iconWrapper).toHaveClass('w-16');
-      expect(iconWrapper).toHaveClass('h-16');
-      expect(iconWrapper).toHaveClass('rounded-full');
+      expect(iconWrapper).toHaveClass('w-14');
+      expect(iconWrapper).toHaveClass('h-14');
+      expect(iconWrapper).toHaveClass('rounded-2xl');
     });
   });
 
   describe('Layout', () => {
     it('applies correct container classes', () => {
       const { container } = render(<ErrorDisplay />);
-      const errorContainer = container.querySelector('.min-h-\\[50vh\\]');
+      const errorContainer = screen.getByRole('alert');
       expect(errorContainer).toBeInTheDocument();
       expect(errorContainer).toHaveClass('flex');
       expect(errorContainer).toHaveClass('items-center');

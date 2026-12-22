@@ -1,0 +1,9 @@
+android/.gradle/
+android/local.properties
+**/build/
+**/xcuserdata/
+**/DerivedData/
+*.xcuserstate
+*.xcresult
+*.apk
+*.ipa

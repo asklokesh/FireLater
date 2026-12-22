@@ -456,21 +456,36 @@ describe('Email Templates', () => {
   });
 });
 
-describe('EmailService URL Generation', () => {
-  it('should use FRONTEND_URL environment variable', async () => {
-    process.env.FRONTEND_URL = 'https://custom.domain.com';
+describe('EmailService URL generation', () => {
+  afterEach(() => vi.unstubAllEnvs());
 
-    // Need to clear module cache to pick up new env
-    vi.resetModules();
-
-    // The URL would be constructed using the env variable
-    expect(process.env.FRONTEND_URL).toBe('https://custom.domain.com');
+  it('keeps token-bearing content out of unavailable delivery logs', async () => {
+    const previous = mockConfig.email;
+    mockConfig.email = { ...previous, sendgridApiKey: '' };
+    try {
+      vi.resetModules();
+      vi.mocked(logger.warn).mockClear();
+      const { emailService } = await import('../../../src/services/email.js');
+      const token = 'private-test-reset-value';
+      expect(await emailService.sendPasswordResetEmail('person@example.test', 'User', token, 'test-org')).toBe(false);
+      expect(logger.warn).toHaveBeenCalled();
+      expect(JSON.stringify(vi.mocked(logger.warn).mock.calls)).not.toContain(token);
+    } finally { mockConfig.email = previous; }
   });
 
-  it('should use default localhost when FRONTEND_URL not set', () => {
-    delete process.env.FRONTEND_URL;
-
-    // Default should be http://localhost:3000
-    expect(process.env.FRONTEND_URL).toBeUndefined();
+  it.each([
+    ['https://workspace.example.test/', 'https://old.example.test', 'https://workspace.example.test'],
+    [undefined, 'https://old.example.test/', 'https://old.example.test'],
+    [undefined, undefined, 'http://localhost:3000'],
+  ])('renders account links using the configured public origin', async (current, legacy, expected) => {
+    vi.stubEnv('APP_BASE_URL', current ?? '');
+    vi.stubEnv('FRONTEND_URL', legacy ?? '');
+    vi.resetModules();
+    mockSend.mockClear().mockResolvedValue([{ statusCode: 202 }]);
+    const { emailService } = await import('../../../src/services/email.js');
+    expect(await emailService.sendPasswordResetEmail('person@example.test', 'User', 'test-token', 'test-org')).toBe(true);
+    const link = expected + '/reset-password?token=test-token&tenant=test-org';
+    expect(mockSend.mock.calls[0][0].html).toContain('href="' + expected + '/reset-password?');
+    expect(mockSend.mock.calls[0][0].text).toContain(link);
   });
 });

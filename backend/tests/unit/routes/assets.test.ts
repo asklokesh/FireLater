@@ -172,8 +172,8 @@ describe('Assets Routes', () => {
       status: assetStatusEnum.optional(),
       search: z.string().max(200).optional(),
       q: z.string().max(200).optional(),
-      owner_id: z.string().uuid().optional(),
-      assigned_to_id: z.string().uuid().optional(),
+      owner_id: z.guid().optional(),
+      assigned_to_id: z.guid().optional(),
       department: z.string().max(100).optional(),
     });
 
@@ -262,7 +262,7 @@ describe('Assets Routes', () => {
 
   describe('Asset ID Schema', () => {
     const assetIdSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {
@@ -362,25 +362,11 @@ describe('Assets Routes', () => {
       expect(stats).toHaveProperty('byType');
     });
 
-    it('should return 501 for unimplemented POST', () => {
-      const response = { message: 'Not implemented' };
-      const statusCode = 501;
-      expect(statusCode).toBe(501);
-      expect(response.message).toBe('Not implemented');
-    });
-
-    it('should return 501 for unimplemented PUT', () => {
-      const response = { message: 'Not implemented' };
-      const statusCode = 501;
-      expect(statusCode).toBe(501);
-      expect(response.message).toBe('Not implemented');
-    });
-
-    it('should return 501 for unimplemented DELETE', () => {
-      const response = { message: 'Not implemented' };
-      const statusCode = 501;
-      expect(statusCode).toBe(501);
-      expect(response.message).toBe('Not implemented');
+    it('accepts typed asset creation and status updates', async () => {
+      const { createAssetSchema, updateAssetSchema } = await import('../../../src/schemas/assets.js');
+      expect(createAssetSchema.safeParse({ name: 'Router', assetType: 'network', category: 'network_device' }).success).toBe(true);
+      expect(updateAssetSchema.safeParse({ status: 'retired' }).success).toBe(true);
+      expect(updateAssetSchema.safeParse({ status: 'unknown' }).success).toBe(false);
     });
   });
 

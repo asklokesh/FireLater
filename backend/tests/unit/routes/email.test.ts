@@ -25,8 +25,8 @@ describe('Email Routes', () => {
       emailAddress: z.string().email(),
       provider: z.enum(['sendgrid', 'mailgun', 'postmark', 'smtp']),
       defaultPriority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-      defaultApplicationId: z.string().uuid().optional(),
-      defaultAssignedGroup: z.string().uuid().optional(),
+      defaultApplicationId: z.guid().optional(),
+      defaultAssignedGroup: z.guid().optional(),
       autoReplyEnabled: z.boolean().optional(),
       autoReplyTemplate: z.string().max(5000).optional(),
       spamFilterEnabled: z.boolean().optional(),
@@ -186,8 +186,8 @@ describe('Email Routes', () => {
       name: z.string().min(1).max(100).optional(),
       isActive: z.boolean().optional(),
       defaultPriority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-      defaultApplicationId: z.string().uuid().optional().nullable(),
-      defaultAssignedGroup: z.string().uuid().optional().nullable(),
+      defaultApplicationId: z.guid().optional().nullable(),
+      defaultAssignedGroup: z.guid().optional().nullable(),
       autoReplyEnabled: z.boolean().optional(),
       autoReplyTemplate: z.string().max(5000).optional().nullable(),
       spamFilterEnabled: z.boolean().optional(),
@@ -370,7 +370,7 @@ describe('Email Routes', () => {
 
   describe('Email Logs Query Schema', () => {
     const emailLogsQuerySchema = z.object({
-      configId: z.string().uuid().optional(),
+      configId: z.guid().optional(),
       action: z.string().optional(),
       success: z.enum(['true', 'false']).optional(),
       page: z.coerce.number().int().positive().optional(),

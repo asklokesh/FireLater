@@ -1,15 +1,49 @@
-# FireLater - Lightweight IT Service Management Platform
+# FireLater
 
-FireLater is a streamlined ITSM SaaS platform designed for organizations that need core IT operations capabilities without the complexity and cost of enterprise solutions.
+FireLater is a multi-tenant service operations platform for incidents, service requests, changes, on-call response, and application health.
 
-## Features
+The [modernization roadmap and acceptance record](docs/MODERNIZATION-ROADMAP.md) tracks the current release and its verification.
 
-- **Service Catalog** - Drag-and-drop catalog builder with request workflows
-- **Issue Management** - Issue tracking, assignment, and resolution
-- **On-Call Management** - Calendar-based scheduling with rotations, alert paging with acknowledgement and automatic escalation
-- **Application Registry** - Inventory with health scoring
-- **Change Management** - Change requests with approval workflows
-- **Cloud Integrations** - AWS resource sync and cost reporting
+## Workspaces
+
+- **Operations overview** shows health, workload, issue volume, recent activity, and the change calendar. Use **New view** to choose and reorder panels, select issue or change volume and activity sources, set a default period, and share the saved view with your workspace.
+- **My work** brings together the signed-in operator’s issues, requests, and planned changes. Open a record to act on it.
+- **Workspace assistant** is available throughout the signed-in app. Open **Ask FireLater** and use its connection settings to select OpenAI, Anthropic, or OpenRouter, enter your API key, and choose a tool-capable model. Each user manages their own connections. Chat reads use that person’s workspace permissions. API mutations show an action preview and require confirmation.
+- **Service operations** includes the application registry, service catalog, incident and problem management, schedules, knowledge articles, reporting, integration management, and administrative controls.
+
+## Run locally
+
+Install Node.js 24 LTS (minimum 22.12), npm, Python 3.9+, PostgreSQL 15+, and Redis. The launcher locates PostgreSQL on PATH or via Homebrew. Set `PG_BIN` to the PostgreSQL binary directory for another installation.
+
+```sh
+./start-dev.sh
+```
+
+Open [the local workspace](http://localhost:3000). The launcher creates a sample organization named `northstar` with recent operational data. Its administrator is `operator@northstar.example`. The generated password is in [the local login file](.firelater/workspace-login.txt). To start with empty data, choose **Sign up** and register another organization.
+
+For a release build, run `./start-dev.sh --production-build`. The API and Next.js application run on loopback ports 3001 and 3000. Dedicated PostgreSQL and Redis instances use ports 55432 and 56379. Services, logs, and secrets are managed under `.firelater/`. Stop them with `./stop-dev.sh`. Preserve this directory across restarts to retain local data and decrypt saved provider credentials.
+
+[API documentation](http://localhost:3001/docs) includes the installed routes. [Readiness](http://localhost:3001/ready) checks both PostgreSQL and Redis. The native local stack stores uploaded attachments in `backend/uploads/`.
+
+## Native mobile apps
+
+The [Android and iOS clients](mobile/README.md) support workspace sign-in, assigned work, record comments, and the assistant. GitHub Actions tests the clients and packages the test-signed APK, unsigned iPhone IPA and Simulator app with each release.
+
+## Assistant connections
+
+The API encrypts provider keys with the server’s `ENCRYPTION_KEY`. Keys are scoped by tenant and user. Set a persistent, secret 32-byte encryption key before using your own deployment. To remove a key, disconnect the provider in assistant settings. Costs and data handling follow the account and model selected by the user.
+
+Submitting a chat sends the conversation and relevant workspace tool results to the selected provider. The assistant can navigate supported screens and use permitted record operations. Choose **Private actions** inside chat to submit credentials, upload files or download results directly from the workspace. The model receives the operation name. The private form sends its values to the native API. Identity-provider redirects and external calendar clients use their normal browser workflows. [Action inventory and role boundaries](docs/ASSISTANT-COVERAGE.md) Model access requires a valid provider key. Local navigation and form commands work without one.
+
+## Enterprise access and integrations
+
+Use **Administration → Enterprise sign-in** to configure OpenID Connect or SAML. Register the callback and, for SAML, the entity ID displayed on the provider card with your identity provider. Each new identity can be provisioned as a requester when the administrator enables account creation. Use HTTPS for the browser and API in a hosted deployment. For an approved private-network identity provider, the deployment operator can set its exact origin in `SSO_TRUSTED_IDP_ORIGINS`.
+
+Use **Administration → Directory provisioning** for SCIM push provisioning and Microsoft Graph preview and reconciliation. [Entra directory setup](docs/ENTRA-DIRECTORY.md)
+
+For imported service records, choose **Administration → Import records** to preview, map and execute an import. Offline archives can include source changes, history and binary attachments. [Supported exports and record validation](docs/IMPORT.md)
+
+Outgoing webhooks create a durable delivery in the same PostgreSQL transaction as the underlying record change. Failed connections, rate limits and retryable server errors use the configured retry settings. Receivers can deduplicate on `X-Webhook-Delivery` and verify the hex HMAC-SHA256 in `X-Webhook-Signature` against the timestamp, a dot, and the raw body. Webhook signing secrets and custom header values use the deployment encryption key.
 
 ## SLA Timers
 
@@ -42,120 +76,20 @@ A critical or high priority issue pages the on-call engineers, and keeps escalat
 
 Each alert reports `time_to_acknowledge_seconds` and `acknowledged_step`. Run `npm run migrate` in `backend/` after upgrading.
 
-## Tech Stack
+## Runtime and deployment
 
-### Backend
-- Node.js 20+ with Fastify
-- PostgreSQL 15+ (multi-tenant schema-per-tenant)
-- Redis for caching and queues
-- BullMQ for background jobs
+The API uses TypeScript, Fastify, PostgreSQL schemas per tenant, Redis, and BullMQ. The web application uses Next.js, React, TanStack Query, Zustand, and Tailwind CSS.
 
-### Frontend
-- Next.js 14+ (App Router)
-- shadcn/ui + Tailwind CSS
-- TanStack Query + Zustand
+For a separate Docker Compose installation, run `./docker-start.sh` with Docker available and ports 3000/3001 free. The script builds the local sources, runs migrations, provisions a SeaweedFS S3 attachments bucket, and starts the web and API containers. Register a workspace from the sign-in page. The [Docker guide](DOCKER_DEPLOYMENT.md) explains side-by-side ports and the optional local model simulator. Stop the containers with `./docker-stop.sh`. Compose settings can be supplied in `.env.docker`.
 
-## Quick Start
-
-### Prerequisites
-- Node.js 20+
-- PostgreSQL 15+
-- Redis 7+
-- Docker (optional)
-
-### Development Setup
-
-1. **Clone the repository**
-```bash
-git clone https://github.com/your-org/firelater.git
-cd firelater
-```
-
-2. **Start infrastructure with Docker**
-```bash
-docker-compose -f docker-compose.dev.yml up -d
-```
-
-3. **Setup Backend**
-```bash
-cd backend
-cp .env.example .env
-# Edit .env with your configuration
-npm install
-npm run dev
-```
-
-4. **Setup Frontend**
-```bash
-cd frontend
-cp .env.example .env.local
-# Edit .env.local with your configuration
-npm install
-npm run dev
-```
-
-5. **Access the application**
-- Frontend: http://localhost:3000
-- Backend API: http://localhost:3001
-- API Docs: http://localhost:3001/docs
-
-## Docker Deployment
-
-### Build Images
-```bash
-docker build -t firelater-backend ./backend
-docker build -t firelater-frontend ./frontend
-```
-
-### Run with Docker Compose
-```bash
-docker-compose up -d
-```
-
-## Environment Variables
-
-See `.env.example` files in `backend/` and `frontend/` directories for all configuration options.
-
-### Required Backend Variables
-- `DATABASE_URL` - PostgreSQL connection string
-- `REDIS_URL` - Redis connection string
-- `JWT_SECRET` - Secret for JWT signing
-- `JWT_REFRESH_SECRET` - Secret for refresh tokens
-
-### Required Frontend Variables
-- `NEXT_PUBLIC_API_URL` - Backend API URL
-
-## Project Structure
-
-```
-firelater/
-├── backend/              # Fastify API server
-│   ├── src/
-│   │   ├── config/       # Configuration
-│   │   ├── middleware/   # Auth, logging, etc.
-│   │   ├── routes/       # API routes
-│   │   ├── services/     # Business logic
-│   │   ├── jobs/         # Background jobs
-│   │   └── utils/        # Utilities
-│   └── tests/            # Test suites
-├── frontend/             # Next.js application
-│   ├── src/
-│   │   ├── app/          # App router pages
-│   │   ├── components/   # React components
-│   │   ├── hooks/        # Custom hooks
-│   │   ├── lib/          # Utilities
-│   │   └── services/     # API clients
-│   └── public/           # Static assets
-├── docker/               # Docker configurations
-├── monitoring/           # Prometheus/Grafana
-└── docs/                 # Documentation
-```
-
-## API Documentation
-
-API documentation is available at `/docs` when running the backend server.
+For managed deployments configure `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `ENCRYPTION_KEY`, `CORS_ORIGIN`, and the browser-facing `NEXT_PUBLIC_API_URL`. Run `node dist/migrations/run.js` from the compiled backend during release. Optional integrations need their own credentials, such as SendGrid and Slack. TLS, backups, retention policies, outbound delivery, and SSO configuration depend on your deployment.
 
 ## Testing
+
+Run the [provider, mobile, capacity and failover rehearsals](docs/RELEASE-LAB.md) with local test identities.
+
+After installing the native prerequisites, run `python3 scripts/test-local.py all --compiled` to check HTTP workflows, database behavior and browser journeys against disposable infrastructure. The runner creates and removes its own database, Redis instance and compiled bundles. Omit `--compiled` for faster development checks. The browser stage uses local Chrome by default. Set `PLAYWRIGHT_CHANNEL=chromium` for an installed Playwright Chromium. Pass `database`, `http`, `browser` or `recovery` to run one stage. The recovery exercise reads four authenticated endpoints and restores a PostgreSQL dump into a separate, empty database.
+
 
 ### Backend Tests
 ```bash
@@ -181,9 +115,7 @@ npm run build         # Type check + build
 ## Deployment
 
 ### CI/CD
-GitHub Actions workflows are configured for:
-- **CI** (`ci.yml`) - Lint, test, build on every push/PR
-- **Deploy** (`deploy.yml`) - Build and push Docker images on main/tags
+Pull requests and pushes to develop run the [platform checks](.github/workflows/ci.yml), including native mobile builds and device journeys. Main runs the same checks before publishing container images. Version tags and manual releases run the checks, publish both images, and attach the mobile packages and checksums to the GitHub Release. [Mobile workflow](.github/workflows/mobile.yml) · [Release workflow](.github/workflows/release.yml)
 
 ### Production Checklist
 - [ ] Configure production environment variables

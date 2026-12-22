@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration026MigrationSystem(pool: Pool): Promise<void> {
+export async function migration026MigrationSystem(pool: MigrationDatabase): Promise<void> {
   await pool.query(`
     -- ============================================
     -- MIGRATION SYSTEM TABLES (Public Schema)

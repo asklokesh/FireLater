@@ -1,25 +1,23 @@
 import { Job, Worker } from 'bullmq';
-import { EC2Client, DescribeInstancesCommand, DescribeVpcsCommand } from '@aws-sdk/client-ec2';
-import { RDSClient, DescribeDBInstancesCommand } from '@aws-sdk/client-rds';
-import { LambdaClient, ListFunctionsCommand } from '@aws-sdk/client-lambda';
+import { EC2Client, paginateDescribeInstances, paginateDescribeVpcs } from '@aws-sdk/client-ec2';
+import { RDSClient, paginateDescribeDBInstances } from '@aws-sdk/client-rds';
+import { LambdaClient, paginateListFunctions } from '@aws-sdk/client-lambda';
 import { CostExplorerClient, GetCostAndUsageCommand } from '@aws-sdk/client-cost-explorer';
 import { ClientSecretCredential } from '@azure/identity';
 import { ResourceManagementClient } from '@azure/arm-resources';
 import { ComputeManagementClient } from '@azure/arm-compute';
-import { CostManagementClient } from '@azure/arm-costmanagement';
+import { CostManagementClient, type QueryDefinition } from '@azure/arm-costmanagement';
 import { InstancesClient, DisksClient } from '@google-cloud/compute';
 import crypto from 'crypto';
 import { config } from '../../config/index.js';
+import { queueConnection as connection } from '../../config/queue-connection.js';
 import { pool } from '../../config/database.js';
+import { cacheService } from '../../utils/cache.js';
 import { logger } from '../../utils/logger.js';
 import { captureJobFailure } from '../../lib/jobErrors.js';
 import { tenantService } from '../../services/tenant.js';
 
 // Redis connection for worker
-const connection = {
-  host: new URL(config.redis.url).hostname || 'localhost',
-  port: parseInt(new URL(config.redis.url).port || '6379', 10),
-};
 
 // ============================================
 // JOB DATA TYPES
@@ -45,7 +43,7 @@ export interface CloudSyncResult {
 }
 
 // ============================================
-// CLOUD PROVIDER SYNC (PLACEHOLDERS)
+// CLOUD PROVIDER SYNC
 // ============================================
 
 interface CloudResource {
@@ -75,14 +73,14 @@ interface AwsCredentials {
   secretAccessKey: string;
   region: string;
   assumeRoleArn?: string;
+  sessionToken?: string;
 }
 
 async function syncAwsResources(credentials: Record<string, unknown>): Promise<CloudResource[]> {
   const awsCreds = credentials as unknown as AwsCredentials;
 
   if (!awsCreds.accessKeyId || !awsCreds.secretAccessKey) {
-    logger.warn('AWS credentials not configured, skipping resource sync');
-    return [];
+    throw new Error('Required AWS credentials are missing.');
   }
 
   const resources: CloudResource[] = [];
@@ -91,102 +89,104 @@ async function syncAwsResources(credentials: Record<string, unknown>): Promise<C
     credentials: {
       accessKeyId: awsCreds.accessKeyId,
       secretAccessKey: awsCreds.secretAccessKey,
+      sessionToken: awsCreds.sessionToken,
     },
   };
 
   try {
     // Sync EC2 Instances
     const ec2Client = new EC2Client(clientConfig);
-    const ec2Response = await ec2Client.send(new DescribeInstancesCommand({}));
+    for await (const ec2Response of paginateDescribeInstances({ client: ec2Client, stopOnSameToken: true }, {})) {
+      for (const reservation of ec2Response.Reservations || []) {
+        for (const instance of reservation.Instances || []) {
+          const nameTag = instance.Tags?.find(t => t.Key === 'Name');
+          resources.push({
+            resourceId: instance.InstanceId || '',
+            resourceType: 'ec2:instance',
+            name: nameTag?.Value || instance.InstanceId || 'Unnamed Instance',
+            region: awsCreds.region || 'us-east-1',
+            status: instance.State?.Name || 'unknown',
+            metadata: {
+              instanceType: instance.InstanceType,
+              platform: instance.Platform || 'linux',
+              privateIp: instance.PrivateIpAddress,
+              publicIp: instance.PublicIpAddress,
+              vpcId: instance.VpcId,
+              launchTime: instance.LaunchTime?.toISOString(),
+              tags: instance.Tags?.reduce((acc, t) => ({ ...acc, [t.Key || '']: t.Value }), {}),
+            },
+          });
+        }
+      }
+    }
 
-    for (const reservation of ec2Response.Reservations || []) {
-      for (const instance of reservation.Instances || []) {
-        const nameTag = instance.Tags?.find(t => t.Key === 'Name');
+    // Sync VPCs
+    for await (const vpcResponse of paginateDescribeVpcs({ client: ec2Client, stopOnSameToken: true }, {})) {
+      for (const vpc of vpcResponse.Vpcs || []) {
+        const nameTag = vpc.Tags?.find(t => t.Key === 'Name');
         resources.push({
-          resourceId: instance.InstanceId || '',
-          resourceType: 'ec2:instance',
-          name: nameTag?.Value || instance.InstanceId || 'Unnamed Instance',
+          resourceId: vpc.VpcId || '',
+          resourceType: 'ec2:vpc',
+          name: nameTag?.Value || vpc.VpcId || 'Unnamed VPC',
           region: awsCreds.region || 'us-east-1',
-          status: instance.State?.Name || 'unknown',
+          status: vpc.State || 'unknown',
           metadata: {
-            instanceType: instance.InstanceType,
-            platform: instance.Platform || 'linux',
-            privateIp: instance.PrivateIpAddress,
-            publicIp: instance.PublicIpAddress,
-            vpcId: instance.VpcId,
-            launchTime: instance.LaunchTime?.toISOString(),
-            tags: instance.Tags?.reduce((acc, t) => ({ ...acc, [t.Key || '']: t.Value }), {}),
+            cidrBlock: vpc.CidrBlock,
+            isDefault: vpc.IsDefault,
+            tags: vpc.Tags?.reduce((acc, t) => ({ ...acc, [t.Key || '']: t.Value }), {}),
           },
         });
       }
     }
 
-    // Sync VPCs
-    const vpcResponse = await ec2Client.send(new DescribeVpcsCommand({}));
-    for (const vpc of vpcResponse.Vpcs || []) {
-      const nameTag = vpc.Tags?.find(t => t.Key === 'Name');
-      resources.push({
-        resourceId: vpc.VpcId || '',
-        resourceType: 'ec2:vpc',
-        name: nameTag?.Value || vpc.VpcId || 'Unnamed VPC',
-        region: awsCreds.region || 'us-east-1',
-        status: vpc.State || 'unknown',
-        metadata: {
-          cidrBlock: vpc.CidrBlock,
-          isDefault: vpc.IsDefault,
-          tags: vpc.Tags?.reduce((acc, t) => ({ ...acc, [t.Key || '']: t.Value }), {}),
-        },
-      });
-    }
-
     // Sync RDS Instances
     const rdsClient = new RDSClient(clientConfig);
-    const rdsResponse = await rdsClient.send(new DescribeDBInstancesCommand({}));
-
-    for (const db of rdsResponse.DBInstances || []) {
-      resources.push({
-        resourceId: db.DBInstanceIdentifier || '',
-        resourceType: 'rds:instance',
-        name: db.DBInstanceIdentifier || 'Unnamed Database',
-        region: awsCreds.region || 'us-east-1',
-        status: db.DBInstanceStatus || 'unknown',
-        metadata: {
-          engine: db.Engine,
-          engineVersion: db.EngineVersion,
-          instanceClass: db.DBInstanceClass,
-          allocatedStorage: db.AllocatedStorage,
-          multiAz: db.MultiAZ,
-          endpoint: db.Endpoint?.Address,
-          port: db.Endpoint?.Port,
-        },
-      });
+    for await (const rdsResponse of paginateDescribeDBInstances({ client: rdsClient, stopOnSameToken: true }, {})) {
+      for (const db of rdsResponse.DBInstances || []) {
+        resources.push({
+          resourceId: db.DBInstanceIdentifier || '',
+          resourceType: 'rds:instance',
+          name: db.DBInstanceIdentifier || 'Unnamed Database',
+          region: awsCreds.region || 'us-east-1',
+          status: db.DBInstanceStatus || 'unknown',
+          metadata: {
+            engine: db.Engine,
+            engineVersion: db.EngineVersion,
+            instanceClass: db.DBInstanceClass,
+            allocatedStorage: db.AllocatedStorage,
+            multiAz: db.MultiAZ,
+            endpoint: db.Endpoint?.Address,
+            port: db.Endpoint?.Port,
+          },
+        });
+      }
     }
 
     // Sync Lambda Functions
     const lambdaClient = new LambdaClient(clientConfig);
-    const lambdaResponse = await lambdaClient.send(new ListFunctionsCommand({}));
-
-    for (const fn of lambdaResponse.Functions || []) {
-      resources.push({
-        resourceId: fn.FunctionArn || '',
-        resourceType: 'lambda:function',
-        name: fn.FunctionName || 'Unnamed Function',
-        region: awsCreds.region || 'us-east-1',
-        status: fn.State || 'Active',
-        metadata: {
-          runtime: fn.Runtime,
-          handler: fn.Handler,
-          memorySize: fn.MemorySize,
-          timeout: fn.Timeout,
-          lastModified: fn.LastModified,
-          codeSize: fn.CodeSize,
-        },
-      });
+    for await (const lambdaResponse of paginateListFunctions({ client: lambdaClient, stopOnSameToken: true }, {})) {
+      for (const fn of lambdaResponse.Functions || []) {
+        resources.push({
+          resourceId: fn.FunctionArn || '',
+          resourceType: 'lambda:function',
+          name: fn.FunctionName || 'Unnamed Function',
+          region: awsCreds.region || 'us-east-1',
+          status: fn.State || 'Active',
+          metadata: {
+            runtime: fn.Runtime,
+            handler: fn.Handler,
+            memorySize: fn.MemorySize,
+            timeout: fn.Timeout,
+            lastModified: fn.LastModified,
+            codeSize: fn.CodeSize,
+          },
+        });
+      }
     }
 
     logger.info({ resourceCount: resources.length }, 'AWS resources synced successfully');
   } catch (error) {
-    logger.error({ error }, 'Failed to sync AWS resources');
+    logger.error({ errorType: error instanceof Error ? error.name : 'Error' }, 'Failed to sync AWS resources');
     throw error;
   }
 
@@ -197,8 +197,7 @@ async function syncAwsCosts(credentials: Record<string, unknown>): Promise<Cloud
   const awsCreds = credentials as unknown as AwsCredentials;
 
   if (!awsCreds.accessKeyId || !awsCreds.secretAccessKey) {
-    logger.warn('AWS credentials not configured, skipping cost sync');
-    return [];
+    throw new Error('Required AWS credentials are missing.');
   }
 
   const costs: CloudCost[] = [];
@@ -209,6 +208,7 @@ async function syncAwsCosts(credentials: Record<string, unknown>): Promise<Cloud
       credentials: {
         accessKeyId: awsCreds.accessKeyId,
         secretAccessKey: awsCreds.secretAccessKey,
+        sessionToken: awsCreds.sessionToken,
       },
     });
 
@@ -217,36 +217,41 @@ async function syncAwsCosts(credentials: Record<string, unknown>): Promise<Cloud
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - 30);
 
-    const costResponse = await costClient.send(new GetCostAndUsageCommand({
-      TimePeriod: {
-        Start: startDate.toISOString().split('T')[0],
-        End: endDate.toISOString().split('T')[0],
-      },
-      Granularity: 'DAILY',
-      Metrics: ['UnblendedCost'],
-      GroupBy: [{ Type: 'DIMENSION', Key: 'SERVICE' }],
-    }));
+    let nextPageToken: string | undefined;
+    do {
+      const costResponse = await costClient.send(new GetCostAndUsageCommand({
+        NextPageToken: nextPageToken,
+        TimePeriod: {
+          Start: startDate.toISOString().split('T')[0],
+          End: endDate.toISOString().split('T')[0],
+        },
+        Granularity: 'DAILY',
+        Metrics: ['UnblendedCost'],
+        GroupBy: [{ Type: 'DIMENSION', Key: 'SERVICE' }],
+      }));
 
-    for (const result of costResponse.ResultsByTime || []) {
-      for (const group of result.Groups || []) {
-        const serviceName = group.Keys?.[0] || 'Unknown Service';
-        const amount = parseFloat(group.Metrics?.UnblendedCost?.Amount || '0');
+      for (const result of costResponse.ResultsByTime || []) {
+        for (const group of result.Groups || []) {
+          const serviceName = group.Keys?.[0] || 'Unknown Service';
+          const amount = parseFloat(group.Metrics?.UnblendedCost?.Amount || '0');
 
-        if (amount > 0) {
-          costs.push({
-            serviceName,
-            cost: amount,
-            currency: group.Metrics?.UnblendedCost?.Unit || 'USD',
-            periodStart: new Date(result.TimePeriod?.Start || ''),
-            periodEnd: new Date(result.TimePeriod?.End || ''),
-          });
+          if (Number.isFinite(amount) && amount !== 0) {
+            costs.push({
+              serviceName,
+              cost: amount,
+              currency: group.Metrics?.UnblendedCost?.Unit || 'USD',
+              periodStart: new Date(result.TimePeriod?.Start || ''),
+              periodEnd: new Date(result.TimePeriod?.End || ''),
+            });
+          }
         }
       }
-    }
+      nextPageToken = costResponse.NextPageToken;
+    } while (nextPageToken);
 
     logger.info({ costEntries: costs.length }, 'AWS costs synced successfully');
   } catch (error) {
-    logger.error({ error }, 'Failed to sync AWS costs');
+    logger.error({ errorType: error instanceof Error ? error.name : 'Error' }, 'Failed to sync AWS costs');
     throw error;
   }
 
@@ -254,7 +259,7 @@ async function syncAwsCosts(credentials: Record<string, unknown>): Promise<Cloud
 }
 
 // ============================================
-// AZURE SYNC IMPLEMENTATION (Placeholder with structure)
+// AZURE SYNC IMPLEMENTATION
 // ============================================
 
 interface AzureCredentials {
@@ -267,9 +272,8 @@ interface AzureCredentials {
 async function syncAzureResources(credentials: Record<string, unknown>): Promise<CloudResource[]> {
   const azureCreds = credentials as unknown as AzureCredentials;
 
-  if (!azureCreds.tenantId || !azureCreds.clientId || !azureCreds.clientSecret) {
-    logger.info('Azure credentials not configured, skipping resource sync');
-    return [];
+  if (!azureCreds.tenantId || !azureCreds.clientId || !azureCreds.clientSecret || !azureCreds.subscriptionId) {
+    throw new Error('Required Azure credentials are missing.');
   }
 
   const resources: CloudResource[] = [];
@@ -336,7 +340,7 @@ async function syncAzureResources(credentials: Record<string, unknown>): Promise
 
     logger.info({ resourceCount: resources.length }, 'Azure resources synced successfully');
   } catch (error) {
-    logger.error({ error }, 'Failed to sync Azure resources');
+    logger.error({ errorType: error instanceof Error ? error.name : 'Error' }, 'Failed to sync Azure resources');
     throw error;
   }
 
@@ -346,9 +350,8 @@ async function syncAzureResources(credentials: Record<string, unknown>): Promise
 async function syncAzureCosts(credentials: Record<string, unknown>): Promise<CloudCost[]> {
   const azureCreds = credentials as unknown as AzureCredentials;
 
-  if (!azureCreds.tenantId || !azureCreds.clientId || !azureCreds.clientSecret) {
-    logger.info('Azure credentials not configured, skipping cost sync');
-    return [];
+  if (!azureCreds.tenantId || !azureCreds.clientId || !azureCreds.clientSecret || !azureCreds.subscriptionId) {
+    throw new Error('Required Azure credentials are missing.');
   }
 
   const costs: CloudCost[] = [];
@@ -360,7 +363,23 @@ async function syncAzureCosts(credentials: Record<string, unknown>): Promise<Clo
       azureCreds.clientSecret
     );
 
-    const costClient = new CostManagementClient(credential);
+    let skipToken: string | null = null;
+    const costClient = new CostManagementClient(credential, {
+      additionalPolicies: [{
+        position: 'perCall',
+        policy: {
+          name: 'costQueryContinuation',
+          sendRequest(request, next) {
+            if (skipToken) {
+              const url = new URL(request.url);
+              url.searchParams.set('$skiptoken', skipToken);
+              request.url = url.toString();
+            }
+            return next(request);
+          },
+        },
+      }],
+    });
     const scope = `/subscriptions/${azureCreds.subscriptionId}`;
 
     // Get costs for the last 30 days
@@ -368,7 +387,7 @@ async function syncAzureCosts(credentials: Record<string, unknown>): Promise<Clo
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - 30);
 
-    const queryResult = await costClient.query.usage(scope, {
+    const definition: QueryDefinition = {
       type: 'ActualCost',
       timeframe: 'Custom',
       timePeriod: {
@@ -390,35 +409,36 @@ async function syncAzureCosts(credentials: Record<string, unknown>): Promise<Clo
           },
         ],
       },
-    });
-
-    // Parse the query result
-    if (queryResult.rows) {
-      for (const row of queryResult.rows) {
-        // Row format: [cost, date, serviceName]
-        const cost = parseFloat(String(row[0])) || 0;
-        const dateStr = String(row[1]);
-        const serviceName = String(row[2]) || 'Unknown Service';
-
-        if (cost > 0) {
-          const periodDate = new Date(dateStr);
-          const periodEnd = new Date(periodDate);
-          periodEnd.setDate(periodEnd.getDate() + 1);
-
-          costs.push({
-            serviceName,
-            cost,
-            currency: 'USD',
-            periodStart: periodDate,
-            periodEnd,
-          });
-        }
+    };
+    do {
+      const page = await costClient.query.usage(scope, definition);
+      if (!page) break; // Azure returns HTTP 204 when the billing period contains no usage.
+      const columns = page.columns?.map(column => column.name?.toLowerCase()) ?? [];
+      const amountIndex = columns.findIndex(column => column === 'cost' || column === 'pretaxcost' || column === 'totalcost');
+      const dateIndex = columns.indexOf('usagedate');
+      const currencyIndex = columns.indexOf('currency');
+      const serviceIndex = columns.indexOf('servicename');
+      for (const row of page.rows ?? []) {
+        if (amountIndex < 0 || dateIndex < 0 || currencyIndex < 0) throw new Error('Unexpected Azure billing columns.');
+        const date = String(row[dateIndex]);
+        const amount = Number(row[amountIndex]);
+        const currency = String(row[currencyIndex]);
+        if (!/^\d{8}$/.test(date) || !Number.isFinite(amount) || !/^[A-Z]{3}$/.test(currency)) throw new Error('Invalid Azure billing row.');
+        const periodStart = new Date(Date.UTC(+date.slice(0, 4), +date.slice(4, 6) - 1, +date.slice(6)));
+        costs.push({
+          serviceName: String(row[serviceIndex] ?? 'Unknown Service'),
+          cost: amount, currency, periodStart,
+          periodEnd: new Date(periodStart.getTime() + 86_400_000),
+        });
       }
-    }
+      const nextToken = page.nextLink ? new URL(page.nextLink).searchParams.get('$skiptoken') : null;
+      if (page.nextLink && (!nextToken || nextToken === skipToken)) throw new Error('Invalid Azure billing continuation.');
+      skipToken = nextToken;
+    } while (skipToken);
 
     logger.info({ costEntries: costs.length }, 'Azure costs synced successfully');
   } catch (error) {
-    logger.error({ error }, 'Failed to sync Azure costs');
+    logger.error({ errorType: error instanceof Error ? error.name : 'Error' }, 'Failed to sync Azure costs');
     throw error;
   }
 
@@ -426,7 +446,7 @@ async function syncAzureCosts(credentials: Record<string, unknown>): Promise<Clo
 }
 
 // ============================================
-// GCP SYNC IMPLEMENTATION (Placeholder with structure)
+// GCP SYNC IMPLEMENTATION
 // ============================================
 
 interface GcpCredentials {
@@ -439,8 +459,7 @@ async function syncGcpResources(credentials: Record<string, unknown>): Promise<C
   const gcpCreds = credentials as unknown as GcpCredentials;
 
   if (!gcpCreds.projectId || !gcpCreds.clientEmail || !gcpCreds.privateKey) {
-    logger.info('GCP credentials not configured, skipping resource sync');
-    return [];
+    throw new Error('Required GCP credentials are missing.');
   }
 
   const resources: CloudResource[] = [];
@@ -518,7 +537,7 @@ async function syncGcpResources(credentials: Record<string, unknown>): Promise<C
 
     logger.info({ resourceCount: resources.length }, 'GCP resources synced successfully');
   } catch (error) {
-    logger.error({ error }, 'Failed to sync GCP resources');
+    logger.error({ errorType: error instanceof Error ? error.name : 'Error' }, 'Failed to sync GCP resources');
     throw error;
   }
 
@@ -535,17 +554,16 @@ async function syncGcpCosts(credentials: Record<string, unknown>): Promise<Cloud
   const gcpCreds = credentials as unknown as GcpCredentialsExtended;
 
   if (!gcpCreds.projectId || !gcpCreds.clientEmail || !gcpCreds.privateKey) {
-    logger.info('GCP credentials not configured, skipping cost sync');
-    return [];
+    throw new Error('Required GCP credentials are missing.');
   }
 
-  // GCP costs require BigQuery billing export to be configured
-  // If billing dataset info is not provided, we can't query costs
   if (!gcpCreds.billingDataset || !gcpCreds.billingTable) {
-    logger.info({
-      projectId: gcpCreds.projectId,
-    }, 'GCP billing dataset not configured. To enable cost sync, export billing to BigQuery and provide billingDataset and billingTable in credentials.');
-    return [];
+    throw new Error('Configure a BigQuery billing export to synchronize GCP costs.');
+  }
+  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(gcpCreds.projectId)
+    || !/^[A-Za-z0-9_]{1,1024}$/.test(gcpCreds.billingDataset)
+    || !/^[A-Za-z0-9_-]{1,1024}$/.test(gcpCreds.billingTable)) {
+    throw new Error('Invalid BigQuery billing export identifier.');
   }
 
   const costs: CloudCost[] = [];
@@ -571,17 +589,18 @@ async function syncGcpCosts(credentials: Record<string, unknown>): Promise<Cloud
       SELECT
         DATE(usage_start_time) as usage_date,
         service.description as service_name,
-        SUM(cost) as total_cost,
+        SUM(cost + IFNULL((SELECT SUM(credit.amount) FROM UNNEST(credits) credit), 0)) as total_cost,
         currency
       FROM \`${gcpCreds.projectId}.${gcpCreds.billingDataset}.${gcpCreds.billingTable}\`
-      WHERE DATE(usage_start_time) >= DATE('${startDate.toISOString().split('T')[0]}')
-        AND DATE(usage_start_time) < DATE('${endDate.toISOString().split('T')[0]}')
+      WHERE project.id = @project AND DATE(usage_start_time) >= DATE(@start)
+        AND DATE(usage_start_time) < DATE(@end)
       GROUP BY usage_date, service_name, currency
-      HAVING total_cost > 0
       ORDER BY usage_date DESC, total_cost DESC
     `;
 
-    const [rows] = await bigquery.query({ query });
+    const [rows] = await bigquery.query({ query, params: {
+      project: gcpCreds.projectId, start: startDate.toISOString().slice(0, 10), end: endDate.toISOString().slice(0, 10),
+    } });
 
     for (const row of rows) {
       const periodDate = new Date(row.usage_date.value);
@@ -599,12 +618,7 @@ async function syncGcpCosts(credentials: Record<string, unknown>): Promise<Cloud
 
     logger.info({ costEntries: costs.length }, 'GCP costs synced successfully');
   } catch (error) {
-    // Check if it's a "module not found" error for BigQuery
-    if (error instanceof Error && error.message.includes('Cannot find module')) {
-      logger.info('GCP cost sync requires @google-cloud/bigquery package. Install with: npm install @google-cloud/bigquery');
-      return [];
-    }
-    logger.error({ error }, 'Failed to sync GCP costs');
+    logger.error({ errorType: error instanceof Error ? error.name : 'Error' }, 'Failed to sync GCP costs');
     throw error;
   }
 
@@ -618,11 +632,14 @@ async function syncGcpCosts(credentials: Record<string, unknown>): Promise<Cloud
 async function getCloudAccount(schema: string, accountId: string): Promise<{
   id: string;
   provider: string;
-  credentials_encrypted: string;
+  credentials: unknown;
+  sync_enabled: boolean;
+  sync_resources: boolean;
+  sync_costs: boolean;
   status: string;
 } | null> {
   const result = await pool.query(`
-    SELECT id, provider, credentials_encrypted, status
+    SELECT id, provider, credentials, sync_enabled, sync_resources, sync_costs, status
     FROM ${schema}.cloud_accounts
     WHERE id = $1
   `, [accountId]);
@@ -647,9 +664,7 @@ function getEncryptionKey(): Buffer | null {
 function encryptCredentials(credentials: Record<string, unknown>): string {
   const key = getEncryptionKey();
   if (!key) {
-    // Development mode: store as plain JSON (not secure)
-    logger.warn('ENCRYPTION_KEY not set - storing credentials as plain JSON (NOT SECURE)');
-    return JSON.stringify(credentials);
+    throw new Error('ENCRYPTION_KEY is required to store cloud credentials.');
   }
 
   const iv = crypto.randomBytes(IV_LENGTH);
@@ -663,20 +678,18 @@ function encryptCredentials(credentials: Record<string, unknown>): string {
   return `${iv.toString('base64')}:${authTag.toString('base64')}:${encrypted.toString('base64')}`;
 }
 
-async function decryptCredentials(encrypted: string): Promise<Record<string, unknown>> {
-  const key = getEncryptionKey();
-
-  // Check if this is encrypted format (contains colons)
-  if (!encrypted.includes(':')) {
-    // Legacy format: plain JSON (development mode)
-    try {
-      return JSON.parse(encrypted);
-    } catch {
-      logger.error('Failed to parse credentials as JSON');
-      throw new Error('Invalid credentials format');
-    }
+async function decryptCredentials(input: unknown): Promise<Record<string, unknown>> {
+  if (input === null || input === undefined || input === '') return {};
+  // Older development workspaces stored the credential object directly in JSONB.
+  if (typeof input === 'object' && !Array.isArray(input)) return input as Record<string, unknown>;
+  if (typeof input !== 'string') throw new Error('Invalid cloud credential format');
+  if (input.trimStart().startsWith('{')) {
+    const legacy: unknown = JSON.parse(input);
+    if (legacy && typeof legacy === 'object' && !Array.isArray(legacy)) return legacy as Record<string, unknown>;
+    throw new Error('Invalid cloud credential format');
   }
-
+  const encrypted = input;
+  const key = getEncryptionKey();
   if (!key) {
     logger.error('ENCRYPTION_KEY not set but credentials appear to be encrypted');
     throw new Error('ENCRYPTION_KEY environment variable is required for encrypted credentials');
@@ -724,7 +737,7 @@ async function updateResources(
         region = EXCLUDED.region,
         status = EXCLUDED.status,
         metadata = EXCLUDED.metadata,
-        last_synced = NOW()
+        last_seen = NOW(), updated_at = NOW()
     `, [
       accountId,
       resource.resourceId,
@@ -745,33 +758,44 @@ async function updateCosts(
   accountId: string,
   costs: CloudCost[]
 ): Promise<number> {
-  let updated = 0;
-
+  if (!costs.length) return 0;
+  const periods = new Map<string, { start: Date; end: Date; currency: string; total: number; services: Record<string, number> }>();
   for (const cost of costs) {
-    await pool.query(`
-      INSERT INTO ${schema}.cloud_cost_reports (
-        cloud_account_id, period_start, period_end, period_type,
-        total_cost, cost_by_service, currency
-      ) VALUES ($1, $2, $3, 'daily', $4, $5, $6)
-      ON CONFLICT DO NOTHING
-    `, [
-      accountId,
-      cost.periodStart,
-      cost.periodEnd,
-      cost.cost,
-      JSON.stringify({ [cost.serviceName]: cost.cost }),
-      cost.currency,
-    ]);
-    updated++;
+    const key = [cost.periodStart.toISOString(), cost.periodEnd.toISOString(), cost.currency].join('|');
+    const period = periods.get(key) ?? { start: cost.periodStart, end: cost.periodEnd, currency: cost.currency, total: 0, services: Object.create(null) };
+    period.total += cost.cost;
+    period.services[cost.serviceName] = (period.services[cost.serviceName] ?? 0) + cost.cost;
+    periods.set(key, period);
   }
-
-  return updated;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // Account-wide rows have NULL application_id, which does not conflict in the historical unique index.
+    // Serialize replacement of each daily provider snapshot so retries never double-count a period.
+    await client.query(`SELECT id FROM ${schema}.cloud_accounts WHERE id = $1 FOR UPDATE`, [accountId]);
+    for (const period of periods.values()) {
+      const range = [accountId, period.start, period.end, period.currency];
+      await client.query(`DELETE FROM ${schema}.cloud_cost_reports WHERE cloud_account_id = $1
+        AND period_start = $2 AND period_end = $3 AND currency = $4 AND period_type = 'daily'
+        AND application_id IS NULL AND environment_id IS NULL`, range);
+      await client.query(`INSERT INTO ${schema}.cloud_cost_reports
+        (cloud_account_id, period_start, period_end, currency, period_type, total_cost, cost_by_service)
+        VALUES ($1, $2, $3, $4, 'daily', $5, $6)`, [...range, period.total, JSON.stringify(period.services)]);
+    }
+    await client.query('COMMIT');
+    return periods.size;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 async function markSyncComplete(schema: string, accountId: string): Promise<void> {
   await pool.query(`
     UPDATE ${schema}.cloud_accounts
-    SET last_sync_at = NOW(), sync_status = 'success'
+    SET last_sync_at = NOW(), last_sync_status = 'success', last_sync_error = NULL, next_sync_at = NOW() + sync_interval * INTERVAL '1 second'
     WHERE id = $1
   `, [accountId]);
 }
@@ -779,7 +803,7 @@ async function markSyncComplete(schema: string, accountId: string): Promise<void
 async function markSyncFailed(schema: string, accountId: string, error: string): Promise<void> {
   await pool.query(`
     UPDATE ${schema}.cloud_accounts
-    SET last_sync_at = NOW(), sync_status = 'failed', sync_error = $2
+    SET last_sync_at = NOW(), last_sync_status = 'failed', last_sync_error = $2, next_sync_at = NOW() + sync_interval * INTERVAL '1 second'
     WHERE id = $1
   `, [accountId, error]);
 }
@@ -808,16 +832,16 @@ async function processSyncCloudAccount(job: Job<SyncCloudAccountJobData>): Promi
       throw new Error(`Cloud account not found: ${accountId}`);
     }
 
-    if (account.status !== 'active') {
+    if (account.status !== 'active' || !account.sync_enabled) {
       logger.info({ accountId }, 'Cloud account is not active, skipping sync');
       return result;
     }
 
     result.provider = account.provider;
-    const credentials = await decryptCredentials(account.credentials_encrypted);
+    const credentials = await decryptCredentials(account.credentials);
 
     // Sync resources
-    if (syncType === 'resources' || syncType === 'all') {
+    if (account.sync_resources && (syncType === 'resources' || syncType === 'all')) {
       let resources: CloudResource[] = [];
 
       try {
@@ -835,15 +859,14 @@ async function processSyncCloudAccount(job: Job<SyncCloudAccountJobData>): Promi
 
         result.resourcesUpdated = await updateResources(schema, accountId, resources);
       } catch (error) {
-        const errMsg = error instanceof Error ? error.message : 'Unknown error';
-        result.errors.push(`Resource sync failed: ${errMsg}`);
-        logger.error({ err: error, accountId, provider: account.provider }, 'Resource sync error');
+        result.errors.push('Resource synchronization failed. Check the configured provider and permissions.');
+        logger.error({ errorType: error instanceof Error ? error.name : 'Error', accountId, provider: account.provider }, 'Resource sync error');
         // Don't throw - allow cost sync to proceed
       }
     }
 
     // Sync costs
-    if (syncType === 'costs' || syncType === 'all') {
+    if (account.sync_costs && (syncType === 'costs' || syncType === 'all')) {
       let costs: CloudCost[] = [];
 
       try {
@@ -861,14 +884,14 @@ async function processSyncCloudAccount(job: Job<SyncCloudAccountJobData>): Promi
 
         result.costsUpdated = await updateCosts(schema, accountId, costs);
       } catch (error) {
-        const errMsg = error instanceof Error ? error.message : 'Unknown error';
-        result.errors.push(`Cost sync failed: ${errMsg}`);
-        logger.error({ err: error, accountId, provider: account.provider }, 'Cost sync error');
+        result.errors.push('Cost synchronization failed. Check billing access and configuration.');
+        logger.error({ errorType: error instanceof Error ? error.name : 'Error', accountId, provider: account.provider }, 'Cost sync error');
         // Don't throw - mark partial success
       }
     }
 
-    await markSyncComplete(schema, accountId);
+    if (!result.errors.length) await markSyncComplete(schema, accountId);
+    else await markSyncFailed(schema, accountId, 'Some provider data could not be synchronized.');
 
     logger.info(
       { jobId: job.id, accountId, resourcesUpdated: result.resourcesUpdated, costsUpdated: result.costsUpdated, errorCount: result.errors.length },
@@ -880,11 +903,11 @@ async function processSyncCloudAccount(job: Job<SyncCloudAccountJobData>): Promi
       throw new Error(`Complete sync failure: ${result.errors.join('; ')}`);
     }
   } catch (error) {
-    const errMsg = error instanceof Error ? error.message : 'Unknown error';
-    result.errors.push(errMsg);
-    await markSyncFailed(schema, accountId, errMsg);
-    logger.error({ err: error, accountId }, 'Cloud account sync failed');
-    throw error; // Re-throw to trigger BullMQ retry
+    await markSyncFailed(schema, accountId, 'Cloud synchronization failed. Check the configured credentials and provider permissions.');
+    logger.error({ errorType: error instanceof Error ? error.name : 'Error', accountId }, 'Cloud account sync failed');
+    throw new Error('Cloud synchronization failed.');
+  } finally {
+    await cacheService.invalidateTenant(tenantSlug, 'cloud');
   }
 
   return result;
@@ -899,7 +922,7 @@ async function processSyncAllAccounts(
   logger.info({ jobId: job.id, tenantSlug, syncType }, 'Syncing all cloud accounts');
 
   const accountsResult = await pool.query(`
-    SELECT id FROM ${schema}.cloud_accounts WHERE status = 'active'
+    SELECT id FROM ${schema}.cloud_accounts WHERE status = 'active' AND sync_enabled AND (next_sync_at IS NULL OR next_sync_at <= NOW())
   `);
 
   const results: CloudSyncResult[] = [];
@@ -915,8 +938,12 @@ async function processSyncAllAccounts(
       },
     } as Job<SyncCloudAccountJobData>;
 
-    const result = await processSyncCloudAccount(syncJob);
-    results.push(result);
+    try {
+      results.push(await processSyncCloudAccount(syncJob));
+    } catch {
+      // The account failure was recorded above. Continue the sweep for other accounts.
+      results.push({ accountId: account.id, provider: '', resourcesUpdated: 0, costsUpdated: 0, errors: ['Cloud synchronization failed.'] });
+    }
 
     await job.updateProgress(((i + 1) / accountsResult.rows.length) * 100);
   }
@@ -984,7 +1011,7 @@ export async function scheduleCloudSync(): Promise<number> {
         syncType: 'all',
       },
       {
-        jobId: `cloud-sync-${tenant.slug}-${Date.now()}`,
+        jobId: `cloud-sync-${tenant.slug}-${Math.floor(Date.now() / 300000)}`,
         attempts: 3,
         backoff: {
           type: 'exponential',

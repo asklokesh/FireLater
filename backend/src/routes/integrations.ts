@@ -6,7 +6,7 @@ import {
   WEBHOOK_EVENTS,
   INTEGRATION_TYPES,
 } from '../services/integrations.js';
-import { authenticate } from '../middleware/auth.js';
+import { requirePermission } from '../middleware/auth.js';
 import { validate } from '../middleware/validation.js';
 import {
   createApiKeySchema,
@@ -37,6 +37,15 @@ export { createApiKeySchema, createWebhookSchema };
 // Export schemas for testing
 export { updateWebhookSchema, createIntegrationSchema, updateIntegrationSchema };
 
+function publicWebhook<T extends { secret?: string; custom_headers?: Record<string, string> }>(hook: T) {
+  const { secret: _secret, custom_headers: _headers, ...metadata } = hook;
+  return metadata;
+}
+function publicApiKey<T extends { id: string; key_hash?: string }>(key: T) {
+  const { key_hash: _hash, ...metadata } = key;
+  return metadata;
+}
+
 export default async function integrationsRoutes(fastify: FastifyInstance) {
   // ============================================
   // METADATA ENDPOINTS
@@ -57,14 +66,14 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   // ============================================
 
   // List API keys
-  fastify.get('/api-keys', { preHandler: [authenticate] }, async (request) => {
+  fastify.get('/api-keys', { preHandler: [requirePermission('api_keys:read')] }, async (request) => {
     const { tenantSlug } = request.user;
     const keys = await apiKeysService.list(tenantSlug);
-    return { data: keys };
+    return { data: keys.map(publicApiKey) };
   });
 
   // Get single API key
-  fastify.get('/api-keys/:id', { preHandler: [authenticate] }, async (request, reply) => {
+  fastify.get('/api-keys/:id', { preHandler: [requirePermission('api_keys:read')] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
 
@@ -74,11 +83,11 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
       return reply.code(404).send({ error: 'API key not found' });
     }
 
-    return { data: key };
+    return { data: publicApiKey(key) };
   });
 
   // Create API key
-  fastify.post('/api-keys', { preHandler: [authenticate, validate({ body: createApiKeySchema })] }, async (request, reply) => {
+  fastify.post('/api-keys', { preHandler: [requirePermission('api_keys:create'), validate({ body: createApiKeySchema })] }, async (request, reply) => {
     const { tenantSlug, userId } = request.user;
     const body = request.body as CreateApiKeyInput;
 
@@ -94,7 +103,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
 
       // Return the full key only on creation
       return reply.code(201).send({
-        data: result.apiKey,
+        data: publicApiKey(result.apiKey),
         key: result.key,
         message: 'Store this key securely - it will not be shown again',
       });
@@ -105,7 +114,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Update API key
-  fastify.patch('/api-keys/:id', { preHandler: [authenticate, validate({ body: updateApiKeySchema })] }, async (request, reply) => {
+  fastify.patch('/api-keys/:id', { preHandler: [requirePermission('api_keys:update'), validate({ body: updateApiKeySchema })] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
     const body = request.body as UpdateApiKeyInput;
@@ -125,7 +134,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
         return reply.code(404).send({ error: 'API key not found' });
       }
 
-      return { data: key };
+      return { data: publicApiKey(key) };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to update API key';
       return reply.code(400).send({ error: message });
@@ -133,7 +142,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Delete API key
-  fastify.delete('/api-keys/:id', { preHandler: [authenticate] }, async (request, reply) => {
+  fastify.delete('/api-keys/:id', { preHandler: [requirePermission('api_keys:delete')] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
 
@@ -152,7 +161,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Validate API key (for testing)
-  fastify.post('/api-keys/validate', { preHandler: [authenticate, validate({ body: validateApiKeySchema })] }, async (request, reply) => {
+  fastify.post('/api-keys/validate', { preHandler: [requirePermission('api_keys:read'), validate({ body: validateApiKeySchema })] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const body = request.body as { key: string };
 
@@ -170,14 +179,14 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   // ============================================
 
   // List webhooks
-  fastify.get('/webhooks', { preHandler: [authenticate] }, async (request) => {
+  fastify.get('/webhooks', { preHandler: [requirePermission('webhooks:read')] }, async (request) => {
     const { tenantSlug } = request.user;
     const webhooks = await webhooksService.list(tenantSlug);
-    return { data: webhooks };
+    return { data: webhooks.map(publicWebhook) };
   });
 
   // Get single webhook
-  fastify.get('/webhooks/:id', { preHandler: [authenticate] }, async (request, reply) => {
+  fastify.get('/webhooks/:id', { preHandler: [requirePermission('webhooks:read')] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
 
@@ -187,11 +196,11 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
       return reply.code(404).send({ error: 'Webhook not found' });
     }
 
-    return { data: webhook };
+    return { data: publicWebhook(webhook) };
   });
 
   // Create webhook
-  fastify.post('/webhooks', { preHandler: [authenticate, validate({ body: createWebhookSchema })] }, async (request, reply) => {
+  fastify.post('/webhooks', { preHandler: [requirePermission('webhooks:create'), validate({ body: createWebhookSchema })] }, async (request, reply) => {
     const { tenantSlug, userId } = request.user;
     const body = request.body as CreateWebhookInput;
 
@@ -209,7 +218,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
         customHeaders: body.customHeaders,
       });
 
-      return reply.code(201).send({ data: webhook });
+      return reply.code(201).send({ data: { ...publicWebhook(webhook), secret: webhook.secret } });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to create webhook';
       return reply.code(400).send({ error: message });
@@ -217,7 +226,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Update webhook
-  fastify.patch('/webhooks/:id', { preHandler: [authenticate, validate({ body: updateWebhookSchema })] }, async (request, reply) => {
+  fastify.patch('/webhooks/:id', { preHandler: [requirePermission('webhooks:update'), validate({ body: updateWebhookSchema })] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
     const body = request.body as UpdateWebhookInput;
@@ -227,6 +236,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
         name: body.name,
         description: body.description ?? undefined,
         url: body.url,
+        secret: body.secret ?? undefined,
         events: body.events,
         filters: body.filters,
         isActive: body.isActive,
@@ -240,7 +250,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
         return reply.code(404).send({ error: 'Webhook not found' });
       }
 
-      return { data: webhook };
+      return { data: publicWebhook(webhook) };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to update webhook';
       return reply.code(400).send({ error: message });
@@ -248,7 +258,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Delete webhook
-  fastify.delete('/webhooks/:id', { preHandler: [authenticate] }, async (request, reply) => {
+  fastify.delete('/webhooks/:id', { preHandler: [requirePermission('webhooks:delete')] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
 
@@ -267,7 +277,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Test webhook
-  fastify.post('/webhooks/:id/test', { preHandler: [authenticate] }, async (request, reply) => {
+  fastify.post('/webhooks/:id/test', { preHandler: [requirePermission('webhooks:update')] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
 
@@ -281,7 +291,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Get webhook deliveries
-  fastify.get('/webhooks/:id/deliveries', { preHandler: [authenticate] }, async (request, reply) => {
+  fastify.get('/webhooks/:id/deliveries', { preHandler: [requirePermission('webhooks:read')] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
     const query = request.query as {
@@ -298,7 +308,12 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
 
     const limit = query.limit ? parseInt(query.limit) : 50;
 
-    const deliveries = await webhooksService.getDeliveries(tenantSlug, id, limit);
+    const page = Number(query.page ?? 1);
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
+        (query.status && !['pending','success','failed','retrying'].includes(query.status))) {
+      return reply.code(400).send({error:'Invalid delivery status or pagination'});
+    }
+    const deliveries = await webhooksService.getDeliveries(tenantSlug, id, limit, query.status, (page-1)*limit);
 
     return {
       data: deliveries,
@@ -314,7 +329,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   // ============================================
 
   // List integrations
-  fastify.get('/', { preHandler: [authenticate] }, async (request) => {
+  fastify.get('/', { preHandler: [requirePermission('integrations:read')] }, async (request) => {
     const { tenantSlug } = request.user;
 
     const integrations = await integrationsService.list(tenantSlug);
@@ -323,7 +338,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Get single integration
-  fastify.get('/:id', { preHandler: [authenticate] }, async (request, reply) => {
+  fastify.get('/:id', { preHandler: [requirePermission('integrations:read')] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
 
@@ -337,7 +352,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Create integration
-  fastify.post('/', { preHandler: [authenticate, validate({ body: createIntegrationSchema })] }, async (request, reply) => {
+  fastify.post('/', { preHandler: [requirePermission('integrations:create'), validate({ body: createIntegrationSchema })] }, async (request, reply) => {
     const { tenantSlug, userId } = request.user;
     const body = request.body as CreateIntegrationInput;
 
@@ -362,7 +377,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Update integration
-  fastify.patch('/:id', { preHandler: [authenticate, validate({ body: updateIntegrationSchema })] }, async (request, reply) => {
+  fastify.patch('/:id', { preHandler: [requirePermission('integrations:update'), validate({ body: updateIntegrationSchema })] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
     const body = request.body as UpdateIntegrationInput;
@@ -392,7 +407,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Delete integration
-  fastify.delete('/:id', { preHandler: [authenticate] }, async (request, reply) => {
+  fastify.delete('/:id', { preHandler: [requirePermission('integrations:delete')] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
 
@@ -411,7 +426,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Test integration connection
-  fastify.post('/:id/test', { preHandler: [authenticate] }, async (request, reply) => {
+  fastify.post('/:id/test', { preHandler: [requirePermission('integrations:update')] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
 
@@ -425,7 +440,7 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Get integration sync logs
-  fastify.get('/:id/logs', { preHandler: [authenticate] }, async (request, reply) => {
+  fastify.get('/:id/logs', { preHandler: [requirePermission('integrations:read')] }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
     const query = request.query as {

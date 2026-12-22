@@ -1,9 +1,12 @@
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, type FastifyRequest } from 'fastify';
 import { knowledgeService } from '../services/knowledge.js';
-import { requirePermission } from '../middleware/auth.js';
+import { ForbiddenError } from '../utils/errors.js';
+import { loadPermissions, requirePermission, userHasPermission } from '../middleware/auth.js';
+import { articleAccess } from '../lib/knowledge-access.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
 import { validate } from '../middleware/validation.js';
 import {
+  articleFeedbackSchema, articleLinkSchema, articleIdSchema,
   createArticleSchema,
   updateArticleSchema,
   type CreateArticleInput,
@@ -12,66 +15,114 @@ import {
 
 
 
+async function currentArticleAccess(request: FastifyRequest) {
+  const { user } = request;
+  const permissions = user.roles.includes('admin') ? [] : await loadPermissions(user.userId, user.tenantSlug);
+  return articleAccess(user, permissions);
+}
+
+async function authorizePublication(request: FastifyRequest, status?: string) {
+  if ((status === 'published' || status === 'archived') && !await userHasPermission(request, 'kb:publish')) {
+    throw new ForbiddenError('Publishing or archiving an article requires publication access.');
+  }
+}
+
+type ArticleRecord = Record<string, unknown>;
+
+async function readableArticle(request: FastifyRequest, article: ArticleRecord) {
+  if (request.user.roles.includes('admin')) return article;
+  const view = { ...article };
+  for (const kind of ['issue', 'problem']) {
+    const records = view['related_' + kind + 's'];
+    if ((view['related_' + kind + '_id'] || (Array.isArray(records) && records.length)) &&
+        !await userHasPermission(request, kind + 's:read')) {
+      view['related_' + kind + 's'] = [];
+      view['related_' + kind + '_id'] = null;
+    }
+  }
+  return view;
+}
+
 export default async function knowledgeRoutes(app: FastifyInstance) {
-  // List articles
-  app.get('/', {
-    preHandler: [requirePermission('kb:read')],
-  }, async (request, _reply) => {
-    const { tenantSlug } = request.user;
-    const query = request.query as Record<string, string>;
-    const pagination = parsePagination(query);
+  for (const path of ['/', '/search']) {
+    app.get(path, { preHandler: [requirePermission('kb:read')] }, async (request) => {
+      const query = request.query as Record<string, string>;
+      const pagination = parsePagination({ ...query, per_page: query.per_page ?? query.limit });
+      const filters = {
+        category: query.categoryId ?? query.category, author: query.authorId, tags: query.tag ? [query.tag] : undefined,
+        status: ['true', '1'].includes(query.publishedOnly) ? 'published' : query.status,
+        type: query.type, visibility: query.visibility, q: query.q ?? query.search,
+      };
+      const result = await knowledgeService.listArticles(request.user.tenantSlug, filters, pagination, await currentArticleAccess(request));
+      return createPaginatedResponse(result.articles, result.total, pagination);
+    });
+  }
 
-    const filters = {
-      category: query.category,
-      status: query.status,
-      type: query.type,
-      visibility: query.visibility,
-      q: query.q,
-    };
-
-    const result = await knowledgeService.listArticles(
-      tenantSlug,
-      filters,
-      pagination
-    );
-
-    return createPaginatedResponse(result.articles, result.total, pagination);
+  app.get('/slug/:slug', { preHandler: [requirePermission('kb:read')] }, async (request) => {
+    const { slug } = request.params as { slug: string };
+    return readableArticle(request, await knowledgeService.getBySlug(request.user.tenantSlug, slug, await currentArticleAccess(request)));
   });
 
-  // Search articles
-  app.get('/search', {
-    preHandler: [requirePermission('kb:read')],
-  }, async (request, _reply) => {
-    const { tenantSlug } = request.user;
-    const query = request.query as Record<string, string>;
-    const pagination = parsePagination(query);
+  const transitions = [
+    { action: 'submit-for-review', status: 'review', from: ['draft'], permissions: ['kb:update'] },
+    { action: 'publish', status: 'published', from: ['review'], permissions: ['kb:publish'] },
+    { action: 'archive', status: 'archived', from: ['published'], permissions: ['kb:publish'] },
+    { action: 'revert-to-draft', status: 'draft', from: ['review', 'archived'], permissions: ['kb:review', 'kb:publish'] },
+  ];
+  for (const transition of transitions) {
+    app.post('/:articleId/' + transition.action, {
+      preHandler: [requirePermission(...transition.permissions), validate({ params: articleIdSchema })],
+    }, async (request) => {
+      const { articleId } = request.params as { articleId: string };
+      return readableArticle(request, await knowledgeService.updateArticle(request.user.tenantSlug, articleId,
+        { status: transition.status }, request.user.userId, transition.from, await currentArticleAccess(request)));
+    });
+  }
 
-    const filters = {
-      q: query.q,
-      category: query.category,
-      status: query.status,
-      type: query.type,
-      visibility: query.visibility,
-    };
+  app.get('/:articleId/history', {
+    preHandler: [requirePermission('kb:read'), validate({ params: articleIdSchema })],
+  }, async (request) => knowledgeService.history(request.user.tenantSlug, (request.params as { articleId: string }).articleId, await currentArticleAccess(request)));
 
-    const result = await knowledgeService.searchArticles(tenantSlug, filters);
-
-    return createPaginatedResponse(result.articles, result.total, pagination);
+  app.post('/:articleId/feedback', {
+    preHandler: [requirePermission('kb:read'), validate({ params: articleIdSchema, body: articleFeedbackSchema })],
+  }, async (request) => {
+    const { articleId } = request.params as { articleId: string };
+    const { isHelpful, comment } = request.body as { isHelpful: boolean; comment?: string };
+    return knowledgeService.feedback(request.user.tenantSlug, articleId, request.user.userId, isHelpful, comment, await currentArticleAccess(request));
   });
+
+  app.post('/:articleId/link', {
+    preHandler: [requirePermission('kb:update'), validate({ params: articleIdSchema, body: articleLinkSchema })],
+  }, async (request) => {
+    const { articleId } = request.params as { articleId: string };
+    const target = request.body as { issueId: string } | { problemId: string };
+    const kind = 'issueId' in target ? 'issue' : 'problem';
+    if (!await userHasPermission(request, kind + 's:read')) throw new ForbiddenError('You need access to the linked record.');
+    return knowledgeService.link(request.user.tenantSlug, articleId, kind,
+      'issueId' in target ? target.issueId : target.problemId, request.user.userId, await currentArticleAccess(request));
+  });
+
+  for (const kind of ['issue', 'problem'] as const) {
+    app.get('/' + kind + '/:id', {
+      preHandler: [requirePermission('kb:read'), requirePermission(kind + 's:read')],
+    }, async (request) => ({
+      data: await knowledgeService.forEntity(request.user.tenantSlug, kind, (request.params as { id: string }).id, await currentArticleAccess(request)),
+    }));
+  }
 
   // Get single article
   app.get('/:articleId', {
-    preHandler: [requirePermission('kb:read')],
+    preHandler: [requirePermission('kb:read'), validate({ params: articleIdSchema })],
   }, async (request, _reply) => {
     const { tenantSlug } = request.user;
     const { articleId } = request.params as { articleId: string };
 
-    const article = await knowledgeService.getArticleById(tenantSlug, articleId);
+    const article = await knowledgeService.getArticleById(tenantSlug, articleId, await currentArticleAccess(request));
 
     // Increment view count asynchronously
     knowledgeService.incrementViewCount(tenantSlug, articleId).catch(() => {});
 
-    return article;
+    return readableArticle(request, article);
   });
 
   // Create article
@@ -81,40 +132,48 @@ export default async function knowledgeRoutes(app: FastifyInstance) {
     const { tenantSlug, userId } = request.user;
     const validatedBody = request.body as CreateArticleInput;
 
+    await authorizePublication(request, validatedBody.status);
+    if (validatedBody.relatedIssueId && !await userHasPermission(request, 'issues:read') ||
+        validatedBody.relatedProblemId && !await userHasPermission(request, 'problems:read')) {
+      throw new ForbiddenError('You need access to the linked record.');
+    }
     const article = await knowledgeService.createArticle(tenantSlug, {
       ...validatedBody,
       authorId: userId,
     });
 
     reply.status(201);
-    return article;
+    return readableArticle(request, article);
   });
 
   // Update article
   app.put('/:articleId', {
-    preHandler: [requirePermission('kb:update'), validate({ body: updateArticleSchema })],
+    preHandler: [requirePermission('kb:update'), validate({ params: articleIdSchema, body: updateArticleSchema })],
   }, async (request, _reply) => {
     const { tenantSlug } = request.user;
     const { articleId } = request.params as { articleId: string };
     const validatedBody = request.body as UpdateArticleInput;
 
+    await authorizePublication(request, validatedBody.status);
+    // Writers may submit drafts. Removing a reviewed or published status requires a reviewer.
+    const limited = validatedBody.status && !await userHasPermission(request, 'kb:publish') && !await userHasPermission(request, 'kb:review');
     const article = await knowledgeService.updateArticle(
       tenantSlug,
       articleId,
-      validatedBody
+      validatedBody, request.user.userId, limited ? ['draft'] : undefined, await currentArticleAccess(request)
     );
 
-    return article;
+    return readableArticle(request, article);
   });
 
   // Delete article
   app.delete('/:articleId', {
-    preHandler: [requirePermission('kb:delete')],
+    preHandler: [requirePermission('kb:delete'), validate({ params: articleIdSchema })],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { articleId } = request.params as { articleId: string };
 
-    await knowledgeService.deleteArticle(tenantSlug, articleId);
+    await knowledgeService.deleteArticle(tenantSlug, articleId, await currentArticleAccess(request));
 
     reply.status(204);
     return;
@@ -126,7 +185,7 @@ export default async function knowledgeRoutes(app: FastifyInstance) {
   }, async (request, _reply) => {
     const { tenantSlug } = request.user;
 
-    const categories = await knowledgeService.listCategories(tenantSlug);
+    const categories = await knowledgeService.listCategories(tenantSlug, await currentArticleAccess(request));
 
     return { categories };
   });

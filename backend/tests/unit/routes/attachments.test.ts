@@ -77,7 +77,7 @@ describe('Attachments Routes', () => {
   describe('Upload URL Schema', () => {
     const uploadUrlSchema = z.object({
       entityType: z.enum(['issue', 'change', 'problem', 'request', 'knowledge']),
-      entityId: z.string().uuid(),
+      entityId: z.guid(),
       filename: z.string().min(1).max(255),
       mimeType: z.string().min(1).max(100),
       fileSize: z.number().int().positive().max(52428800),
@@ -158,13 +158,13 @@ describe('Attachments Routes', () => {
   describe('Confirm Upload Schema', () => {
     const confirmUploadSchema = z.object({
       entityType: z.enum(['issue', 'change', 'problem', 'request', 'knowledge']),
-      entityId: z.string().uuid(),
+      entityId: z.guid(),
       storageKey: z.string().min(1),
       filename: z.string().min(1).max(255),
       mimeType: z.string().min(1).max(100),
       fileSize: z.number().int().positive(),
       checksum: z.string().optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should require essential fields', () => {
@@ -214,7 +214,7 @@ describe('Attachments Routes', () => {
   describe('Entity Parameters Schema', () => {
     const entityParamsSchema = z.object({
       entityType: z.enum(['issue', 'change', 'problem', 'request', 'knowledge']),
-      entityId: z.string().uuid(),
+      entityId: z.guid(),
     });
 
     it('should require entityType and entityId', () => {
@@ -233,7 +233,7 @@ describe('Attachments Routes', () => {
 
   describe('Attachment ID Schema', () => {
     const attachmentIdSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {

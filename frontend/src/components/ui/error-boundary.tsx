@@ -79,24 +79,24 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-error-subtle mb-5">
               <AlertTriangle className="w-7 h-7 text-error" />
             </div>
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">
+            <h2 className="text-xl font-semibold text-foreground mb-2">
               Something went wrong
             </h2>
-            <p className={known.code ? 'text-gray-600 mb-2' : 'text-gray-600 mb-6'}>
+            <p className={known.code ? 'text-secondary mb-2' : 'text-secondary mb-6'}>
               {known.message || raw || 'An unexpected error occurred'}
             </p>
             {known.code && <ErrorCodeLine code={known.code} requestId={known.requestId} />}
             <div className="flex items-center justify-center gap-3">
               <button
                 onClick={this.handleRetry}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-fg rounded-lg hover:bg-primary-hover transition-colors"
               >
                 <RefreshCw className="w-4 h-4" />
                 Try Again
               </button>
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-surface-hover text-secondary rounded-lg hover:bg-surface-hover transition-colors"
               >
                 <Home className="w-4 h-4" />
                 Go Home

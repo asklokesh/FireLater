@@ -1,5 +1,8 @@
 'use client';
 
+import { usePermission } from '@/stores/auth';
+import { getErrorMessage } from '@/lib/errorMessages';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -12,15 +15,14 @@ import {
   Clock,
   MoreHorizontal,
   Loader2,
-  Edit,
-  Trash2,
   CheckCircle,
   XCircle,
   Eye,
+  Edit,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuDivider } from '@/components/ui/dropdown-menu';
-import { useIssues, Issue, useChangeIssueStatus, useDeleteIssue } from '@/hooks/useApi';
+import { useIssues, Issue, useChangeIssueStatus } from '@/hooks/useApi';
 
 const statusColors: Record<string, { bg: string; text: string; ring: string }> = {
   new: { bg: 'bg-info-subtle', text: 'text-info', ring: 'ring-info/20' },
@@ -48,6 +50,9 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function IssuesPage() {
+  const [actionError, setActionError] = useState('');
+  const canUpdate = usePermission('issues:update');
+  const canResolve = usePermission('issues:resolve');
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -69,25 +74,15 @@ export default function IssuesPage() {
   const pagination = data?.pagination ?? { page: 1, limit: 20, total: 0, totalPages: 1 };
 
   const changeStatusMutation = useChangeIssueStatus();
-  const deleteIssueMutation = useDeleteIssue();
 
   const handleStatusChange = async (issueId: string, newStatus: string) => {
+    setActionError('');
     try {
       await changeStatusMutation.mutateAsync({ id: issueId, status: newStatus });
-      refetch();
     } catch (error) {
-      console.error('Failed to update issue status:', error);
-    }
-  };
-
-  const handleDelete = async (issueId: string, issueNumber: string) => {
-    if (window.confirm(`Are you sure you want to delete issue ${issueNumber}?`)) {
-      try {
-        await deleteIssueMutation.mutateAsync(issueId);
-        refetch();
-      } catch (error) {
-        console.error('Failed to delete issue:', error);
-      }
+      setActionError(getErrorMessage(error));
+    } finally {
+      void refetch();
     }
   };
 
@@ -129,6 +124,8 @@ export default function IssuesPage() {
         </Link>
       </div>
 
+      {actionError && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{actionError}</p>}
+
       {/* Search and Filters */}
       <div className="bg-surface border border-border rounded-xl shadow-sm p-4">
         <div className="flex flex-col sm:flex-row gap-4">
@@ -137,6 +134,7 @@ export default function IssuesPage() {
             <input
               type="text"
               placeholder="Search by number or title..."
+              maxLength={200}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -312,7 +310,7 @@ export default function IssuesPage() {
                       <td className="px-4 py-3 whitespace-nowrap text-right">
                         <DropdownMenu
                           trigger={
-                            <button className="text-muted hover:text-foreground p-1 rounded hover:bg-surface-hover">
+                            <button aria-label={'Actions for ' + issue.issue_number} className="text-muted hover:text-foreground p-1 rounded hover:bg-surface-hover">
                               <MoreHorizontal className="h-5 w-5" />
                             </button>
                           }
@@ -321,37 +319,28 @@ export default function IssuesPage() {
                             <Eye className="h-4 w-4 mr-2" />
                             View Details
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => router.push(`/issues/${issue.id}/edit`)}>
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuDivider />
-                          {issue.status !== 'in_progress' && (
+                          {canUpdate && <DropdownMenuItem onClick={() => router.push(`/issues/${issue.id}/edit`)}>
+                            <Edit className="h-4 w-4 mr-2" /> Edit
+                          </DropdownMenuItem>}
+                          {canUpdate && <DropdownMenuDivider />}
+                          {canUpdate && issue.status !== 'in_progress' && (
                             <DropdownMenuItem onClick={() => handleStatusChange(issue.id, 'in_progress')}>
                               <CheckCircle className="h-4 w-4 mr-2" />
                               Mark In Progress
                             </DropdownMenuItem>
                           )}
-                          {issue.status !== 'resolved' && (
+                          {canUpdate && canResolve && ['assigned','in_progress','pending'].includes(issue.status) && (
                             <DropdownMenuItem onClick={() => handleStatusChange(issue.id, 'resolved')}>
                               <CheckCircle className="h-4 w-4 mr-2" />
                               Mark Resolved
                             </DropdownMenuItem>
                           )}
-                          {issue.status !== 'closed' && (
+                          {canUpdate && ['new','assigned','in_progress','pending','resolved'].includes(issue.status) && (
                             <DropdownMenuItem onClick={() => handleStatusChange(issue.id, 'closed')}>
                               <XCircle className="h-4 w-4 mr-2" />
                               Close Issue
                             </DropdownMenuItem>
                           )}
-                          <DropdownMenuDivider />
-                          <DropdownMenuItem
-                            variant="danger"
-                            onClick={() => handleDelete(issue.id, issue.issue_number)}
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </DropdownMenuItem>
                         </DropdownMenu>
                       </td>
                     </tr>

@@ -261,13 +261,12 @@ describe('EditApplicationPage', () => {
         expect(screen.getByDisplayValue('Customer Portal')).toBeInTheDocument();
       });
 
+      fireEvent.change(screen.getByDisplayValue('Customer Portal'), { target: { value: 'New Portal' } });
       const saveButton = screen.getByRole('button', { name: /Save Changes/i });
       fireEvent.click(saveButton);
 
       await waitFor(() => {
-        expect(mockUpdate).toHaveBeenCalledWith('app-123', expect.objectContaining({
-          name: 'Customer Portal',
-        }));
+        expect(mockUpdate).toHaveBeenCalledWith('app-123', { name: 'New Portal', expectedRevision: undefined });
       });
     });
 
@@ -292,6 +291,7 @@ describe('EditApplicationPage', () => {
         expect(screen.getByDisplayValue('Customer Portal')).toBeInTheDocument();
       });
 
+      fireEvent.change(screen.getByDisplayValue('Customer Portal'), { target: { value: 'New Portal' } });
       const saveButton = screen.getByRole('button', { name: /Save Changes/i });
       fireEvent.click(saveButton);
 
@@ -307,6 +307,7 @@ describe('EditApplicationPage', () => {
         expect(screen.getByDisplayValue('Customer Portal')).toBeInTheDocument();
       });
 
+      fireEvent.change(screen.getByDisplayValue('Customer Portal'), { target: { value: 'New Portal' } });
       const saveButton = screen.getByRole('button', { name: /Save Changes/i });
       fireEvent.click(saveButton);
 

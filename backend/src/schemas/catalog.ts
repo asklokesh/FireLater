@@ -4,19 +4,19 @@ export const createCategorySchema = z.object({
   name: z.string().min(2).max(255),
   description: z.string().max(1000).optional(),
   icon: z.string().max(100).optional(),
-  parentId: z.string().uuid().optional(),
+  parentId: z.guid().optional(),
   sortOrder: z.number().int().optional(),
-  metadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
 });
 
 export const updateCategorySchema = z.object({
   name: z.string().min(2).max(255).optional(),
   description: z.string().max(1000).optional(),
   icon: z.string().max(100).optional(),
-  parentId: z.string().uuid().optional().nullable(),
+  parentId: z.guid().optional().nullable(),
   sortOrder: z.number().int().optional(),
   isActive: z.boolean().optional(),
-  metadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
 });
 
 export const fieldValidationSchema = z.object({
@@ -73,46 +73,46 @@ export const createItemSchema = z.object({
   name: z.string().min(2).max(255),
   shortDescription: z.string().max(500).optional(),
   description: z.string().max(5000).optional(),
-  categoryId: z.string().uuid().optional(),
+  categoryId: z.guid().optional(),
   icon: z.string().max(100).optional(),
   imageUrl: z.string().url().max(2048).optional(),
   formSchema: formSchemaSchema,
-  fulfillmentGroupId: z.string().uuid().optional(),
+  fulfillmentGroupId: z.guid().optional(),
   approvalRequired: z.boolean().optional(),
-  approvalGroupId: z.string().uuid().optional(),
+  approvalGroupId: z.guid().optional(),
   expectedCompletionDays: z.number().int().min(1).max(365).optional(),
   costCenter: z.string().max(100).optional(),
   price: z.number().min(0).max(999999999).optional(),
   tags: z.array(z.string().max(100)).max(50).optional(),
-  metadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
 });
 
 export const updateItemSchema = z.object({
   name: z.string().min(2).max(255).optional(),
   shortDescription: z.string().max(500).optional(),
   description: z.string().max(5000).optional(),
-  categoryId: z.string().uuid().optional().nullable(),
+  categoryId: z.guid().optional().nullable(),
   icon: z.string().max(100).optional(),
   imageUrl: z.string().url().max(2048).optional(),
   formSchema: formSchemaSchema.optional(),
-  fulfillmentGroupId: z.string().uuid().optional().nullable(),
+  fulfillmentGroupId: z.guid().optional().nullable(),
   approvalRequired: z.boolean().optional(),
-  approvalGroupId: z.string().uuid().optional().nullable(),
+  approvalGroupId: z.guid().optional().nullable(),
   expectedCompletionDays: z.number().int().min(1).max(365).optional(),
   costCenter: z.string().max(100).optional(),
   price: z.number().min(0).max(999999999).optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
   tags: z.array(z.string().max(100)).max(50).optional(),
-  metadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
 });
 
 export const categoryIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const itemIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const listCategoriesQuerySchema = z.object({
@@ -122,7 +122,7 @@ export const listCategoriesQuerySchema = z.object({
 export const listItemsQuerySchema = z.object({
   page: z.coerce.number().int().positive().optional(),
   per_page: z.coerce.number().int().min(1).max(100).optional(),
-  category_id: z.string().uuid().optional(),
+  category_id: z.guid().optional(),
   search: z.string().max(200).optional(),
   q: z.string().max(200).optional(),
   is_active: z.enum(['true', 'false']).optional(),

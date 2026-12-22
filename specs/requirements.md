@@ -1,5 +1,7 @@
 # FireLater Platform - Requirements Specification
 
+See the [current modernization stories and acceptance record](../docs/MODERNIZATION-ROADMAP.md) for the running local release.
+
 ## 1. Overview
 
 FireLater is a multi-tenant IT Service Management (ITSM) platform providing:
@@ -22,14 +24,14 @@ FireLater is a multi-tenant IT Service Management (ITSM) platform providing:
 ### 2.2 Technology Stack
 
 **Backend:**
-- Node.js 18+ with Fastify 4.x
+- Node.js 22.12+ with Fastify 5
 - PostgreSQL 15+ with pg client
 - Redis for caching and session storage
 - BullMQ for background jobs
 - S3/MinIO for file storage
 
 **Frontend:**
-- Next.js 15 with App Router
+- Next.js 16 with App Router
 - Tailwind CSS for styling
 - Zustand for state management
 - Axios for API communication
@@ -37,23 +39,23 @@ FireLater is a multi-tenant IT Service Management (ITSM) platform providing:
 
 ## 3. Feature Requirements
 
-### 3.1 Authentication (Completed)
+### 3.1 Authentication
 - [x] JWT-based authentication
 - [x] Multi-tenant login with organization slug
 - [x] User registration with tenant creation
 - [x] Password reset flow
-- [ ] Email verification (pending)
+- [x] Email verification
 - [x] Session management with Redis
 
-### 3.2 User Management (Completed)
+### 3.2 User Management
 - [x] User CRUD operations
 - [x] Role-based access control (RBAC)
 - [x] Multiple roles per user
 - [x] Permission-based authorization
-- [ ] Groups management UI (pending)
-- [ ] Roles management UI (pending)
+- [x] Groups management UI
+- [x] Roles management UI
 
-### 3.3 Issues Module (Completed)
+### 3.3 Issues Module
 - [x] Issue creation and editing
 - [x] Status workflow (New -> In Progress -> Resolved -> Closed)
 - [x] Priority levels (Low, Medium, High, Critical)
@@ -62,121 +64,69 @@ FireLater is a multi-tenant IT Service Management (ITSM) platform providing:
 - [x] SLA tracking
 - [x] Related changes linking
 
-### 3.4 Changes Module (Completed)
+### 3.4 Changes Module
 - [x] Change request creation
 - [x] Type classification (Standard, Normal, Emergency)
 - [x] Risk assessment (Low, Medium, High)
 - [x] Approval workflow
 - [x] Implementation scheduling
 - [x] Comments and activity
-- [ ] Calendar view (pending)
+- [x] Calendar view
 
-### 3.5 Service Catalog (Completed)
+### 3.5 Service Catalog
 - [x] Catalog categories
 - [x] Catalog items with forms
 - [x] Request submission
 - [x] My requests view
-- [ ] Request tracking detail page (pending)
+- [x] Request tracking detail page
 
-### 3.6 Applications (Partially Complete)
+### 3.6 Applications
 - [x] Application registry
 - [x] Health score tracking
 - [x] Related issues and changes
-- [ ] Create/edit forms (pending)
+- [x] Create/edit forms
 
-### 3.7 Cloud Management (Partially Complete)
+### 3.7 Cloud Management
 - [x] Cloud account management (AWS, Azure, GCP)
 - [x] Resource inventory
 - [x] Cost reporting
-- [ ] Resource detail pages (pending)
-- [ ] Real cloud SDK integration (placeholder)
+- [x] Resource detail pages
+- [x] AWS, Azure and Google Cloud SDK integrations. Live tenant verification requires a connected account.
 
-### 3.8 On-Call Management (Partially Complete)
+### 3.8 On-Call Management
 - [x] Schedule viewing
 - [x] Active incidents
 - [x] My shifts
-- [ ] Schedule editor (pending)
+- [x] Create and edit on-call schedules, automatic local-time rotations, coverage shifts and temporary overrides
 
-### 3.9 Reporting (Partially Complete)
+New schedules start repeating when their first primary booking ends. The next active member takes over in roster order. The schedule’s time zone determines the handoff wall time. Rotation length counts days for daily and custom rotations, weeks for weekly rotations, and two-week periods for biweekly rotations. For an off-cycle booking, the next handoff aligns to the selected day and time. During a daylight-saving gap the handoff advances by the gap, and during a repeated hour it uses the earlier occurrence.
+
+Booked primary shifts take precedence over calculated coverage. An override replaces its named original responder, or every primary responder when the original is unspecified. The calendar, calendar subscriptions and incident paging share the coverage calculation. Preexisting schedules remain manually booked until a manager enables automatic rotation and adds a primary shift.
+
+### 3.9 Reporting
 - [x] Report templates
 - [x] Scheduled reports
-- [ ] Report execution UI (pending)
-- [ ] Export to CSV/PDF (pending)
-- [ ] Custom report builder (pending)
+- [x] Report execution UI
+- [x] Export to CSV/PDF
+- [x] Custom report builder
 
-### 3.10 Admin Settings (Completed)
+### 3.10 Admin Settings
 - [x] User management
 - [x] Tenant settings
 - [x] Notification preferences
 - [x] Cloud integrations
 
-### 3.11 Dashboard (Partially Complete)
+### 3.11 Dashboard
 - [x] Overview statistics
 - [x] Quick actions
-- [ ] Issue trends chart (pending)
-- [ ] Health distribution chart (pending)
-- [ ] Real-time data (currently mock)
+- [x] Issue trends chart
+- [x] Health distribution chart
+- [x] Live PostgreSQL-backed dashboard metrics with automatic refresh
+- [x] Saved personal or workspace-shared dashboard layouts with ordered panels
 
-## 4. API Specifications
+## 4. API specifications
 
-### 4.1 Authentication Endpoints
-```
-POST /v1/auth/login
-POST /v1/auth/register
-POST /v1/auth/refresh
-POST /v1/auth/logout
-POST /v1/auth/forgot-password
-POST /v1/auth/reset-password
-POST /v1/auth/verify-email (pending)
-```
-
-### 4.2 Core Endpoints
-```
-GET/POST /v1/users
-GET/PUT/DELETE /v1/users/:id
-GET/POST /v1/groups
-GET/PUT/DELETE /v1/groups/:id
-GET/POST /v1/roles
-GET/PUT/DELETE /v1/roles/:id
-```
-
-### 4.3 ITSM Endpoints
-```
-GET/POST /v1/issues
-GET/PUT/DELETE /v1/issues/:id
-POST /v1/issues/:id/comments
-POST /v1/issues/:id/assign
-
-GET/POST /v1/changes
-GET/PUT/DELETE /v1/changes/:id
-POST /v1/changes/:id/approve
-POST /v1/changes/:id/reject
-POST /v1/changes/:id/comments
-
-GET/POST /v1/catalog/items
-GET /v1/catalog/categories
-GET/POST /v1/requests
-GET/PUT /v1/requests/:id
-```
-
-### 4.4 Additional Endpoints
-```
-GET/POST /v1/cloud/accounts
-GET /v1/cloud/resources
-GET /v1/cloud/costs
-
-GET /v1/oncall/schedules
-GET /v1/oncall/incidents
-
-GET/POST /v1/reports/templates
-GET /v1/reports/scheduled
-POST /v1/reports/:id/execute
-
-GET /v1/notifications
-PUT /v1/notifications/:id/read
-
-GET/PUT /v1/settings
-```
+The running server publishes its installed endpoints in the [local API reference](http://localhost:3001/docs/). The assistant exposes a role-filtered inventory of registered methods, paths and handling modes. [Assistant coverage](../docs/ASSISTANT-COVERAGE.md)
 
 ## 5. Database Schema
 
@@ -253,29 +203,6 @@ GET/PUT /v1/settings
 - Job retry mechanisms
 - Database transaction management
 
-## 7. Pending Implementation
+## 7. Release acceptance
 
-### 7.1 High Priority
-1. Email verification flow
-2. Groups management UI
-3. Roles & permissions UI
-4. Dashboard real data integration
-
-### 7.2 Medium Priority
-5. Issue trends chart
-6. Health distribution chart
-7. Request tracking page
-8. Change calendar view
-
-### 7.3 Lower Priority
-9. Resource detail pages
-10. Schedule editor
-11. Report execution UI
-12. Export functionality
-13. Custom report builder
-14. Theme provider (dark mode)
-15. Breadcrumbs navigation
-
-### 7.4 DevOps
-16. CI/CD pipeline (GitHub Actions)
-17. Monitoring and alerting setup
+The [modernization roadmap](../docs/MODERNIZATION-ROADMAP.md) records the release stories, evidence and outstanding deployment or customer-account checks. The browser checks exercise saved dashboard layouts, themes, role-scoped navigation, recurring on-call coverage, exports, enterprise sign-in and the workspace assistant. Cloud and external message delivery require authorized provider connections. CI workflows and monitoring configuration are available under [.github/workflows](../.github/workflows) and [monitoring](../monitoring).

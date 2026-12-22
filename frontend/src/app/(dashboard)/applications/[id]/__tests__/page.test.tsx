@@ -54,31 +54,27 @@ describe('ApplicationDetailPage', () => {
   };
 
   const mockIssues = {
+    pagination: { total: 1, totalPages: 1 },
     data: [
       {
         id: 'issue-1',
-        number: 'INC-001',
-        short_description: 'Login page slow',
-        state: 'in_progress',
+        issue_number: 'INC-001',
+        title: 'Login page slow',
+        status: 'in_progress',
         application: { id: 'app-123' },
       },
-      {
-        id: 'issue-2',
-        number: 'INC-002',
-        short_description: 'Other app issue',
-        state: 'new',
-        application: { id: 'other-app' },
-      },
+
     ],
   };
 
   const mockChanges = {
+    pagination: { total: 1, totalPages: 1 },
     data: [
       {
         id: 'change-1',
-        number: 'CHG-001',
-        short_description: 'Deploy new version',
-        state: 'scheduled',
+        change_number: 'CHG-001',
+        title: 'Deploy new version',
+        status: 'scheduled',
         planned_start: '2026-01-10T14:00:00Z',
         application: { id: 'app-123' },
       },
@@ -270,7 +266,7 @@ describe('ApplicationDetailPage', () => {
 
       await user.click(screen.getByRole('button', { name: /issues/i }));
 
-      // Should show issue for app-123 but not other-app
+      expect(useIssues).toHaveBeenCalledWith({ applicationId: 'app-123', limit: 10, page: 1 }, true);
       expect(screen.getByText('INC-001')).toBeInTheDocument();
       expect(screen.queryByText('INC-002')).not.toBeInTheDocument();
     });
@@ -393,7 +389,7 @@ describe('ApplicationDetailPage', () => {
       const user = userEvent.setup();
       render(<ApplicationDetailPage />);
 
-      const backButton = document.querySelector('button[class*="hover:bg-gray-100"]');
+      const backButton = screen.getByRole('button', { name: 'Back to previous page' });
       expect(backButton).toBeInTheDocument();
 
       await user.click(backButton!);

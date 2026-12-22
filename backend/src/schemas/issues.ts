@@ -7,33 +7,33 @@ export const createIssueSchema = z.object({
   severity: z.enum(['S1', 'S2', 'S3', 'S4']).optional(),
   impact: z.enum(['widespread', 'significant', 'moderate', 'minor']).optional(),
   urgency: z.enum(['immediate', 'high', 'medium', 'low']).optional(),
-  categoryId: z.string().uuid().optional(),
+  categoryId: z.guid().optional(),
   issueType: z.enum(['issue', 'problem', 'question']).optional(),
   source: z.enum(['portal', 'email', 'phone', 'monitoring', 'api']).optional(),
-  applicationId: z.string().uuid().optional(),
-  environmentId: z.string().uuid().optional(),
-  assignedTo: z.string().uuid().optional(),
-  assignedGroup: z.string().uuid().optional(),
+  applicationId: z.guid().optional(),
+  environmentId: z.guid().optional(),
+  assignedTo: z.guid().optional(),
+  assignedGroup: z.guid().optional(),
 });
 
 export const updateIssueSchema = z.object({
   title: z.string().min(5).max(500).optional(),
   description: z.string().max(10000).optional(),
   priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
-  severity: z.enum(['S1', 'S2', 'S3', 'S4']).optional(),
+  severity: z.enum(['S1', 'S2', 'S3', 'S4']).nullable().optional(),
   impact: z.enum(['widespread', 'significant', 'moderate', 'minor']).optional(),
   urgency: z.enum(['immediate', 'high', 'medium', 'low']).optional(),
-  categoryId: z.string().uuid().optional(),
-  assignedTo: z.string().uuid().optional(),
-  assignedGroup: z.string().uuid().optional(),
-  applicationId: z.string().uuid().optional(),
-  environmentId: z.string().uuid().optional(),
+  categoryId: z.guid().optional(),
+  assignedTo: z.guid().nullable().optional(),
+  assignedGroup: z.guid().nullable().optional(),
+  applicationId: z.guid().nullable().optional(),
+  environmentId: z.guid().optional(),
   expectedVersion: z.string().max(64).optional(),
 });
 
 export const assignSchema = z.object({
-  assignedTo: z.string().uuid().optional(),
-  assignedGroup: z.string().uuid().optional(),
+  assignedTo: z.guid().optional(),
+  assignedGroup: z.guid().optional(),
 });
 
 export const resolveSchema = z.object({
@@ -60,13 +60,13 @@ export const worklogSchema = z.object({
 
 // Parameter validation schemas
 export const linkProblemSchema = z.object({
-  problemId: z.string().uuid(),
+  problemId: z.guid(),
   relationshipType: z.enum(['caused_by', 'related_to', 'duplicate_of']).optional(),
   notes: z.string().max(1000).optional(),
 });
 
 export const issueIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 // Query parameter validation schema
@@ -75,12 +75,13 @@ export const listIssuesQuerySchema = z.object({
   per_page: z.coerce.number().int().min(1).max(100).optional(),
   status: z.enum(['new', 'assigned', 'in_progress', 'pending', 'resolved', 'closed']).optional(),
   priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
-  assigned_to: z.string().uuid().optional(),
-  assigned_group: z.string().uuid().optional(),
-  application_id: z.string().uuid().optional(),
-  reporter_id: z.string().uuid().optional(),
+  assigned_to: z.union([z.guid(), z.enum(['me', 'unassigned'])]).optional(),
+  assigned_group: z.guid().optional(),
+  application_id: z.guid().optional(),
+  reporter_id: z.guid().optional(),
   search: z.string().max(200).optional(),
   q: z.string().max(200).optional(),
+  active_only: z.enum(['true', 'false']).optional(),
   sla_breached: z.enum(['true', 'false']).optional(),
 }).passthrough(); // keep sort/order etc. for parsePagination
 

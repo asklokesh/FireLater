@@ -20,20 +20,21 @@ import { changesApi } from '@/lib/api';
 
 interface ChangeData {
   id: string;
-  change_id: string;
+  change_number: string;
   title: string;
   type: string;
   status: string;
   risk_level: string;
-  scheduled_start: string;
-  scheduled_end: string;
-  assigned_to_name: string | null;
+  planned_start: string;
+  planned_end: string;
+  implementer_name: string | null;
   application_name: string | null;
 }
 
 const riskColors: Record<string, { bg: string; border: string; text: string }> = {
   low: { bg: 'bg-success-subtle', border: 'border-success', text: 'text-success' },
   medium: { bg: 'bg-warning-subtle', border: 'border-warning', text: 'text-warning' },
+  critical: { bg: 'bg-error-subtle', border: 'border-error', text: 'text-error' },
   high: { bg: 'bg-error-subtle', border: 'border-error', text: 'text-error' },
 };
 
@@ -52,7 +53,10 @@ export default function ChangeCalendarPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month');
   const [changes, setChanges] = useState<ChangeData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const rangeKey = viewMode + currentDate.getTime();
+  const [loadedRange, setLoadedRange] = useState('');
+  const isLoading = rangeKey !== loadedRange;
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedChange, setSelectedChange] = useState<ChangeData | null>(null);
 
   // Filters
@@ -60,44 +64,52 @@ export default function ChangeCalendarPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showFilters, setShowFilters] = useState(false);
 
-  const loadChanges = useCallback(async () => {
-    try {
-      setIsLoading(true);
+  const loadChanges = useCallback(async (signal?: AbortSignal) => {
+    // Calculate date range based on view
+    const startDate = new Date(currentDate);
+    const endDate = new Date(currentDate);
 
-      // Calculate date range based on view
-      const startDate = new Date(currentDate);
-      const endDate = new Date(currentDate);
-
-      if (viewMode === 'month') {
-        startDate.setDate(1);
-        endDate.setMonth(endDate.getMonth() + 1);
-        endDate.setDate(0);
-      } else {
-        startDate.setDate(startDate.getDate() - startDate.getDay());
-        endDate.setDate(startDate.getDate() + 6);
-      }
-
-      // Extend range to include overlapping changes
-      startDate.setDate(startDate.getDate() - 7);
-      endDate.setDate(endDate.getDate() + 7);
-
-      const response = await changesApi.list({
-        start_date: startDate.toISOString().split('T')[0],
-        end_date: endDate.toISOString().split('T')[0],
-        limit: 200,
-      });
-
-      setChanges(response.data || []);
-    } catch (err) {
-      console.error('Failed to load changes:', err);
-    } finally {
-      setIsLoading(false);
+    if (viewMode === 'month') {
+      startDate.setDate(1);
+      endDate.setMonth(endDate.getMonth() + 1, 0);
+    } else {
+      startDate.setDate(startDate.getDate() - startDate.getDay());
+      endDate.setTime(startDate.getTime());
+      endDate.setDate(startDate.getDate() + 6);
     }
+
+    // Extend range to include overlapping changes
+    startDate.setDate(startDate.getDate() - 7);
+    endDate.setDate(endDate.getDate() + 7);
+
+    startDate.setHours(0, 0, 0, 0);
+    endDate.setHours(23, 59, 59, 999);
+    const range = { start_date: startDate.toISOString().slice(0, 10), end_date: endDate.toISOString().slice(0, 10), limit: 100 };
+    const rows: ChangeData[] = [];
+    let page = 1;
+    while (!signal?.aborted) {
+      const response = await changesApi.list({ ...range, page }, signal);
+      rows.push(...(response.data ?? []));
+      if (page >= (response.pagination?.totalPages ?? 1)) break;
+      page++;
+    }
+    return rows;
   }, [currentDate, viewMode]);
 
   useEffect(() => {
-    loadChanges();
-  }, [loadChanges]);
+    const controller = new AbortController();
+    loadChanges(controller.signal).then(rows => {
+      if (controller.signal.aborted) return;
+      setChanges(rows);
+      setLoadFailed(false);
+      setLoadedRange(rangeKey);
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      setLoadFailed(true);
+      setLoadedRange(rangeKey);
+    });
+    return () => controller.abort();
+  }, [loadChanges, rangeKey]);
 
   // Filter changes
   const filteredChanges = useMemo(() => {
@@ -156,16 +168,16 @@ export default function ChangeCalendarPage() {
 
   // Get changes for a specific date
   const getChangesForDate = (date: Date) => {
-    const dateStr = date.toISOString().split('T')[0];
-    return filteredChanges.filter((change) => {
-      const startDate = change.scheduled_start?.split('T')[0];
-      const endDate = change.scheduled_end?.split('T')[0];
-      return startDate && endDate && dateStr >= startDate && dateStr <= endDate;
-    });
+    const dayStart = new Date(date).setHours(0, 0, 0, 0);
+    const dayEnd = new Date(date).setHours(23, 59, 59, 999);
+    return filteredChanges.filter(change =>
+      new Date(change.planned_start).getTime() <= dayEnd &&
+      new Date(change.planned_end ?? change.planned_start).getTime() >= dayStart);
   };
 
   const navigateMonth = (direction: 'prev' | 'next') => {
     const newDate = new Date(currentDate);
+    newDate.setDate(1);
     newDate.setMonth(newDate.getMonth() + (direction === 'next' ? 1 : -1));
     setCurrentDate(newDate);
   };
@@ -306,6 +318,8 @@ export default function ChangeCalendarPage() {
           <div className="flex items-center justify-center h-96">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
+        ) : loadFailed ? (
+          <div role="alert" className="p-6 text-error">Could not load the change calendar. <Button variant="outline" onClick={() => setCurrentDate(new Date(currentDate))}>Try again</Button></div>
         ) : viewMode === 'month' ? (
           /* Month View */
           <div className="p-4">
@@ -347,7 +361,7 @@ export default function ChangeCalendarPage() {
                             className={`block px-1.5 py-0.5 rounded text-xs truncate ${risk.bg} ${risk.text} hover:opacity-80`}
                             title={change.title}
                           >
-                            {change.change_id}
+                            {change.change_number}
                           </Link>
                         );
                       })}
@@ -397,14 +411,14 @@ export default function ChangeCalendarPage() {
                             }}
                             className={`block p-2 rounded border ${risk.border} ${risk.bg} hover:shadow transition-shadow`}
                           >
-                            <div className="text-xs font-medium text-foreground">{change.change_id}</div>
+                            <div className="text-xs font-medium text-foreground">{change.change_number}</div>
                             <div className="text-xs text-secondary truncate">{change.title}</div>
                             <div className="flex items-center justify-between mt-1">
                               <span className={`px-1.5 py-0.5 rounded text-xs ${status.bg} ${status.text}`}>
                                 {change.status}
                               </span>
                               <span className="text-xs text-muted">
-                                {formatTime(change.scheduled_start)}
+                                {formatTime(change.planned_start)}
                               </span>
                             </div>
                           </Link>
@@ -438,7 +452,7 @@ export default function ChangeCalendarPage() {
           <div className="bg-surface rounded-xl shadow-sm-xl max-w-md w-full mx-4 p-6">
             <div className="flex items-start justify-between mb-4">
               <div>
-                <h2 className="text-lg font-semibold text-foreground">{selectedChange.change_id}</h2>
+                <h2 className="text-lg font-semibold text-foreground">{selectedChange.change_number}</h2>
                 <p className="text-sm text-muted">{selectedChange.title}</p>
               </div>
               <button
@@ -468,14 +482,14 @@ export default function ChangeCalendarPage() {
                 <Calendar className="h-4 w-4 text-muted mr-2" />
                 <span className="text-secondary">Scheduled:</span>
                 <span className="ml-2 text-foreground">
-                  {new Date(selectedChange.scheduled_start).toLocaleString()}
+                  {new Date(selectedChange.planned_start).toLocaleString()}
                 </span>
               </div>
-              {selectedChange.assigned_to_name && (
+              {selectedChange.implementer_name && (
                 <div className="flex items-center text-sm">
                   <User className="h-4 w-4 text-muted mr-2" />
                   <span className="text-secondary">Assignee:</span>
-                  <span className="ml-2 text-foreground">{selectedChange.assigned_to_name}</span>
+                  <span className="ml-2 text-foreground">{selectedChange.implementer_name}</span>
                 </div>
               )}
               {selectedChange.application_name && (

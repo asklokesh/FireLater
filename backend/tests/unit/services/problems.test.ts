@@ -44,6 +44,7 @@ describe('ProblemService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockQuery.mockReset();
   });
 
   // ==================
@@ -289,8 +290,8 @@ describe('ProblemService', () => {
       }, 'user-1');
 
       expect(mockQuery.mock.calls[1][0]).toContain('root_cause = $1');
-      expect(mockQuery.mock.calls[1][0]).toContain('root_cause_identified_at = NOW()');
-      expect(mockQuery.mock.calls[1][0]).toContain('root_cause_identified_by = $2');
+      expect(mockQuery.mock.calls[1][0]).toContain('root_cause_identified_at = COALESCE(root_cause_identified_at, NOW())');
+      expect(mockQuery.mock.calls[1][0]).toContain('root_cause_identified_by = COALESCE(root_cause_identified_by, $2');
     });
 
     it('should update workaround and set has_workaround', async () => {
@@ -304,7 +305,7 @@ describe('ProblemService', () => {
 
       expect(mockQuery.mock.calls[1][0]).toContain('workaround = $1');
       expect(mockQuery.mock.calls[1][0]).toContain('has_workaround = true');
-      expect(mockQuery.mock.calls[1][0]).toContain('workaround_documented_at = NOW()');
+      expect(mockQuery.mock.calls[1][0]).toContain('workaround_documented_at = COALESCE(workaround_documented_at, NOW())');
     });
 
     it('should update RCA data', async () => {
@@ -341,8 +342,7 @@ describe('ProblemService', () => {
     it('should transition from new to assigned', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'new' }] })
-        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'assigned' }] })
-        .mockResolvedValueOnce({ rowCount: 1 }); // status history
+        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'assigned' }] });
 
       const result = await problemService.updateStatus(tenantSlug, 'prob-1', 'assigned', 'user-1');
 
@@ -352,8 +352,7 @@ describe('ProblemService', () => {
     it('should transition from new to investigating', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'new' }] })
-        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'investigating' }] })
-        .mockResolvedValueOnce({ rowCount: 1 });
+        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'investigating' }] });
 
       const result = await problemService.updateStatus(tenantSlug, 'prob-1', 'investigating', 'user-1');
 
@@ -365,14 +364,13 @@ describe('ProblemService', () => {
         .mockResolvedValueOnce({
           rows: [{ id: 'prob-1', status: 'root_cause_identified', root_cause_identified_at: new Date(), root_cause: 'Bug' }],
         })
-        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'known_error', is_known_error: true }] })
-        .mockResolvedValueOnce({ rowCount: 1 });
+        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'known_error', is_known_error: true }] });
 
       const result = await problemService.updateStatus(tenantSlug, 'prob-1', 'known_error', 'user-1');
 
       expect(result).toHaveProperty('is_known_error', true);
       expect(mockQuery.mock.calls[1][0]).toContain('is_known_error = true');
-      expect(mockQuery.mock.calls[1][0]).toContain('known_error_since = NOW()');
+      expect(mockQuery.mock.calls[1][0]).toContain('known_error_since = COALESCE(known_error_since, NOW())');
     });
 
     it('should transition to resolved and set resolved fields', async () => {
@@ -385,14 +383,13 @@ describe('ProblemService', () => {
             root_cause: 'Config bug fixed',
           }],
         })
-        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'resolved' }] })
-        .mockResolvedValueOnce({ rowCount: 1 });
+        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'resolved' }] });
 
       const result = await problemService.updateStatus(tenantSlug, 'prob-1', 'resolved', 'user-1');
 
       expect(result).toHaveProperty('status', 'resolved');
       expect(mockQuery.mock.calls[1][0]).toContain('resolved_at = NOW()');
-      expect(mockQuery.mock.calls[1][0]).toContain('resolved_by = $2');
+      expect(mockQuery.mock.calls[1][0]).toContain('resolved_by = $4');
     });
 
     it('should transition to closed and set closed fields', async () => {
@@ -405,14 +402,13 @@ describe('ProblemService', () => {
             root_cause: 'Documented issue',
           }],
         })
-        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'closed' }] })
-        .mockResolvedValueOnce({ rowCount: 1 });
+        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'closed' }] });
 
       const result = await problemService.updateStatus(tenantSlug, 'prob-1', 'closed', 'user-1');
 
       expect(result).toHaveProperty('status', 'closed');
       expect(mockQuery.mock.calls[1][0]).toContain('closed_at = NOW()');
-      expect(mockQuery.mock.calls[1][0]).toContain('closed_by = $2');
+      expect(mockQuery.mock.calls[1][0]).toContain('closed_by = $4');
     });
 
     it('should throw BadRequestError for invalid transition', async () => {
@@ -453,8 +449,7 @@ describe('ProblemService', () => {
         .mockResolvedValueOnce({
           rows: [{ id: 'prob-1', status: 'closed', root_cause_identified_at: new Date(), root_cause: 'Fixed' }],
         })
-        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'investigating' }] })
-        .mockResolvedValueOnce({ rowCount: 1 });
+        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'investigating' }] });
 
       const result = await problemService.updateStatus(tenantSlug, 'prob-1', 'investigating', 'user-1');
 
@@ -478,15 +473,12 @@ describe('ProblemService', () => {
 
     it('should auto-transition from new to assigned', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'new' }] }) // getById for assign
-        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', assigned_to: 'user-2' }] }) // UPDATE
-        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'new' }] }) // getById for updateStatus
-        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'assigned' }] }) // UPDATE status
-        .mockResolvedValueOnce({ rowCount: 1 }); // status history
-
+        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', status: 'new' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'prob-1', assigned_to: 'user-2', status: 'assigned' }] });
       const result = await problemService.assign(tenantSlug, 'prob-1', 'user-2', 'user-1');
-
-      expect(result).toHaveProperty('assigned_to', 'user-2');
+      expect(result).toMatchObject({ assigned_to: 'user-2', status: 'assigned' });
+      expect(mockQuery.mock.calls[1][0]).toContain('INSERT INTO tenant_test.problem_status_history');
+      expect(mockQuery.mock.calls[1][1]).toEqual(['prob-1','new','assigned','user-1',null,'user-2',null]);
     });
   });
 

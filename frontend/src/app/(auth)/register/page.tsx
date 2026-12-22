@@ -3,6 +3,7 @@
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { AuthShell } from '@/components/auth/AuthShell';
 import { AlertCircle, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -102,38 +103,26 @@ export default function RegisterPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
-        <div className="w-full max-w-md text-center bg-surface rounded-2xl border border-border shadow-sm p-8">
+      <AuthShell>
+        <div className="text-center">
           <div className="flex justify-center mb-4">
             <CheckCircle className="h-16 w-16 text-success" />
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Registration Successful!</h2>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Registration Successful!</h1>
           <p className="text-secondary">
             Your account has been created. Redirecting to login...
           </p>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md bg-surface rounded-2xl border border-border shadow-sm p-8">
-        <div>
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
-            <span className="text-xl font-semibold tracking-tight text-foreground">
-              FireLater
-            </span>
-          </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground mt-6 mb-1">
-            Create your account
-          </h2>
-          <p className="text-sm text-secondary mb-6">
-            Start managing your IT services today
-          </p>
-        </div>
-
+    <AuthShell>
+        <header>
+          <h1>Create your account</h1>
+          <p>Set up your organization’s service workspace and its first administrator.</p>
+        </header>
         <form className="space-y-6" onSubmit={handleSubmit}>
           {error && (
             <div className="flex items-center gap-2 bg-error-subtle border border-error/20 text-error rounded-lg px-4 py-3 text-sm">
@@ -142,7 +131,7 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="tenantName" className="text-sm font-medium text-secondary mb-1.5 block">
                 Organization Name
@@ -164,6 +153,7 @@ export default function RegisterPage() {
               </label>
               <Input
                 id="tenantSlug"
+                maxLength={56}
                 type="text"
                 placeholder="my-company"
                 value={formData.tenantSlug}
@@ -240,27 +230,7 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div className="flex items-start">
-            <input
-              id="terms"
-              name="terms"
-              type="checkbox"
-              required
-              className="h-4 w-4 rounded border-border-strong accent-primary cursor-pointer mt-1"
-            />
-            <label htmlFor="terms" className="ml-2 block text-sm text-foreground">
-              I agree to the{' '}
-              <a href="#" className="text-primary hover:text-primary-hover transition-colors">
-                Terms of Service
-              </a>{' '}
-              and{' '}
-              <a href="#" className="text-primary hover:text-primary-hover transition-colors">
-                Privacy Policy
-              </a>
-            </label>
-          </div>
-
-          <Button type="submit" isLoading={isLoading}>
+          <Button type="submit" className="w-full" isLoading={isLoading}>
             Create Account
           </Button>
 
@@ -271,7 +241,6 @@ export default function RegisterPage() {
             </Link>
           </p>
         </form>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

@@ -1,15 +1,13 @@
 import Redis from 'ioredis';
 import { config } from './index.js';
+import { queueConnection } from './queue-connection.js';
 import { logger } from '../utils/logger.js';
 
 export const redis = new Redis(config.redis.url, {
   maxRetriesPerRequest: 3,
   enableReadyCheck: true,
   retryStrategy(times: number) {
-    if (times > 3) {
-      return null;
-    }
-    return Math.min(times * 200, 2000);
+    return Math.min(times * 250, 5000);
   },
 });
 
@@ -23,23 +21,10 @@ redis.on('connect', () => {
 
 // Export BullMQ-compatible connection configuration
 export const redisConnection = {
-  host: config.redis.url.includes('://')
-    ? new URL(config.redis.url).hostname
-    : config.redis.url.split(':')[0],
-  port: config.redis.url.includes('://')
-    ? parseInt(new URL(config.redis.url).port || '6379')
-    : parseInt(config.redis.url.split(':')[1] || '6379'),
-  maxRetriesPerRequest: 3,
+  ...queueConnection,
+  maxRetriesPerRequest: null,
   enableReadyCheck: true,
-  retryStrategy(times: number) {
-    if (times > 3) {
-      logger.error({ times }, 'Redis connection retry limit exceeded');
-      return null;
-    }
-    const delay = Math.min(times * 200, 2000);
-    logger.warn({ times, delay }, 'Redis connection retrying');
-    return delay;
-  },
+  retryStrategy: (times: number) => Math.min(times * 250, 5000),
 };
 
 export async function testRedisConnection(): Promise<boolean> {

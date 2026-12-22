@@ -105,7 +105,7 @@ describe('ReportBuilderPage', () => {
       const issuesSource = screen.getByText('Issues').closest('button');
       fireEvent.click(issuesSource!);
 
-      expect(issuesSource).toHaveClass('border-blue-500');
+      expect(issuesSource).toHaveClass('border-primary');
     });
   });
 
@@ -128,8 +128,8 @@ describe('ReportBuilderPage', () => {
       const pdfButton = screen.getByRole('button', { name: 'pdf' });
       const csvButton = screen.getByRole('button', { name: 'csv' });
 
-      expect(pdfButton).toHaveClass('bg-blue-100');
-      expect(csvButton).toHaveClass('bg-blue-100');
+      expect(pdfButton).toHaveClass('bg-primary-subtle');
+      expect(csvButton).toHaveClass('bg-primary-subtle');
     });
 
     it('toggles format selection when clicked', () => {
@@ -137,10 +137,10 @@ describe('ReportBuilderPage', () => {
       const jsonButton = screen.getByRole('button', { name: 'json' });
 
       fireEvent.click(jsonButton);
-      expect(jsonButton).toHaveClass('bg-blue-100');
+      expect(jsonButton).toHaveClass('bg-primary-subtle');
 
       fireEvent.click(jsonButton);
-      expect(jsonButton).not.toHaveClass('bg-blue-100');
+      expect(jsonButton).not.toHaveClass('bg-primary-subtle');
     });
   });
 
@@ -199,7 +199,7 @@ describe('ReportBuilderPage', () => {
       fireEvent.click(titleButton);
 
       // Find and click the remove button
-      const removeButtons = document.querySelectorAll('.text-red-500');
+      const removeButtons = document.querySelectorAll('.text-error');
       if (removeButtons.length > 0) {
         fireEvent.click(removeButtons[0]);
       }

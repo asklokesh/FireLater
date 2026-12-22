@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { KeyRound, Plus, Check, X, Clock, AlertCircle, RefreshCw, Edit2, Trash2 } from 'lucide-react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
+import { KeyRound, Check, X, Clock, AlertCircle, RefreshCw, Edit2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 
@@ -44,43 +46,30 @@ export default function PAMPage() {
   const [grants, setGrants] = useState<PrivilegedGrant[]>([]);
   const [configs, setConfigs] = useState<PrivilegeConfig[]>([]);
   const [summary, setSummary] = useState<SummaryStats>({ total: 0, pending: 0, active: 0, revoked: 0 });
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingConfig, setEditingConfig] = useState<PrivilegeConfig | null>(null);
   const [showConfigModal, setShowConfigModal] = useState(false);
   const user = useAuthStore((state) => state.user);
 
-  useEffect(() => {
-    loadData();
-  }, [activeTab]);
-
-  const loadData = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      if (activeTab === 'configs') {
-        const [configsRes, summaryRes] = await Promise.all([
-          api.get('/v1/pam/configs'),
-          api.get('/v1/pam/summary'),
-        ]);
-        setConfigs(configsRes.data.data || configsRes.data);
-        setSummary(summaryRes.data);
-      } else {
-        const [grantsRes, summaryRes] = await Promise.all([
-          activeTab === 'all'
-            ? api.get('/v1/pam/grants')
-            : api.get('/v1/pam/grants', { params: { status: activeTab } }),
-          api.get('/v1/pam/summary'),
-        ]);
-        setGrants(grantsRes.data.data || grantsRes.data);
-        setSummary(summaryRes.data);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load data');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchGrants = useCallback(() => Promise.all([
+    api.get<PrivilegedGrant[]>('/v1/pam/grants'),
+    activeTab === 'configs' ? api.get<PrivilegeConfig[]>('/v1/pam/config') : undefined,
+  ]), [activeTab]);
+  const { loading: loading, reload: loadData } = useAdminLoad(
+    fetchGrants,
+    ([grantsResult, configResult]) => {
+      const all = grantsResult.data;
+      setSummary({
+        total: all.length, pending: all.filter(grant => grant.status === 'pending').length,
+        active: all.filter(grant => grant.status === 'active').length,
+        revoked: all.filter(grant => grant.status === 'revoked').length,
+      });
+      setGrants(activeTab === 'all' ? all : all.filter(grant => grant.status === activeTab));
+      if (configResult) setConfigs(configResult.data);
+      setError(null);
+    },
+    err => setError(err instanceof Error ? err.message : 'Failed to load data'),
+  );
 
   const handleApprove = async (grantId: string) => {
     if (!user) return;
@@ -89,7 +78,7 @@ export default function PAMPage() {
         approverId: user.id,
         approverEmail: user.email,
       });
-      await loadData();
+      loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to approve grant');
     }
@@ -105,7 +94,7 @@ export default function PAMPage() {
         revokedBy: user.id,
         reason,
       });
-      await loadData();
+      loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to revoke grant');
     }
@@ -113,14 +102,14 @@ export default function PAMPage() {
 
   const handleUpdateConfig = async (config: PrivilegeConfig) => {
     try {
-      await api.put(`/v1/pam/configs/${config.privilege_type}`, {
-        max_duration_hours: config.max_duration_hours,
-        requires_approver: config.requires_approver,
-        auto_approve: config.auto_approve,
+      await api.put(`/v1/pam/config/${config.privilege_type}`, {
+        maxDurationHours: config.max_duration_hours,
+        requiresApprover: config.requires_approver,
+        autoApprove: config.auto_approve,
       });
       setEditingConfig(null);
       setShowConfigModal(false);
-      await loadData();
+      loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update config');
     }

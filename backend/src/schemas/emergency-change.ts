@@ -5,8 +5,8 @@ export const createEmergencyChangeSchema = z.object({
   description: z.string().min(1).max(10000),
   emergencyJustification: z.string().min(10).max(5000),
   linkedIncidentId: z.string().min(1).max(255),
-  implementerId: z.string().uuid().optional(),
-  applicationId: z.string().uuid().optional(),
+  implementerId: z.guid().optional(),
+  applicationId: z.guid().optional(),
 });
 
 export const postHocReviewSchema = z.object({
@@ -19,7 +19,7 @@ export const listQuerySchema = z.object({
 });
 
 export const idParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 

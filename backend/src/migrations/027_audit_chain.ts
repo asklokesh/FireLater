@@ -1,11 +1,11 @@
-import type { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
 // ============================================
 // MIGRATION 027: Audit Chain (WORM + Hash-Chaining)
 // ============================================
 
-export async function migration027AuditChain(pool: Pool): Promise<void> {
+export async function migration027AuditChain(pool: MigrationDatabase): Promise<void> {
   // Apply to tenant_template first
   await applyToSchema(pool, 'tenant_template');
 
@@ -19,7 +19,7 @@ export async function migration027AuditChain(pool: Pool): Promise<void> {
   logger.info('Migration 027 completed: Audit chain columns (WORM + hash-chaining)');
 }
 
-async function applyToSchema(pool: Pool, schema: string): Promise<void> {
+async function applyToSchema(pool: MigrationDatabase, schema: string): Promise<void> {
   // Add new WORM / hash-chain columns to audit_logs (idempotent)
   await pool.query(`
     DO $$

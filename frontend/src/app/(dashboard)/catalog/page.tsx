@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { richTextPreview } from '@/lib/rich-text';
+
+import { useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   Search,
@@ -27,13 +30,17 @@ interface CatalogItem {
   name: string;
   description?: string;
   category?: string;
+  category_name?: string;
   fulfillment_time?: string;
   request_count?: number;
 }
 
 interface Request {
   id: string;
-  number: string;
+  number?: string;
+  request_number?: string;
+  catalog_item_name?: string;
+  status?: string;
   state: string;
   created_at: string;
   catalog_item?: {
@@ -64,8 +71,14 @@ const statusColors: Record<string, { bg: string; text: string; label: string }> 
 };
 
 export default function CatalogPage() {
+  return <Suspense fallback={<p>Loading catalog…</p>}><CatalogContent /></Suspense>;
+}
+
+function CatalogContent() {
+  const params = useSearchParams();
+  const category = params.get('category');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'browse' | 'requests'>('browse');
+  const [activeTab, setActiveTab] = useState<'browse' | 'requests'>(params.get('tab') === 'requests' ? 'requests' : 'browse');
 
   const { data: catalogData, isLoading: catalogLoading, error: catalogError } = useCatalogItems();
   const { data: requestsData, isLoading: requestsLoading } = useCatalogRequests();
@@ -75,17 +88,17 @@ export default function CatalogPage() {
 
   // Group items by category
   const categories = catalogItems.reduce((acc: Record<string, CatalogItem[]>, item: CatalogItem) => {
-    const category = item.category || 'other';
+    const category = item.category_name || item.category || 'other';
     if (!acc[category]) acc[category] = [];
     acc[category].push(item);
     return acc;
   }, {});
 
   // Filter items by search
-  const filteredItems = searchQuery
+  const filteredItems = searchQuery || category
     ? catalogItems.filter((item: CatalogItem) =>
-        item.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.description?.toLowerCase().includes(searchQuery.toLowerCase())
+        (!category || (item.category_name || item.category || 'other') === category) &&
+        (item.name?.toLowerCase().includes(searchQuery.toLowerCase()) || richTextPreview(item.description).toLowerCase().includes(searchQuery.toLowerCase()))
       )
     : [];
 
@@ -136,9 +149,9 @@ export default function CatalogPage() {
       </div>
 
       {/* Search Results */}
-      {searchQuery && (
+      {(searchQuery || category) && (
         <div className="bg-surface rounded-lg shadow p-4">
-          <h3 className="font-medium text-foreground mb-3">Search Results</h3>
+          <h3 className="font-medium text-foreground mb-3">{category ? <>{category} <Link href="/catalog" className="text-primary text-xs ml-2">Clear category</Link></> : 'Search Results'}</h3>
           {filteredItems.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredItems.map((item: CatalogItem) => (
@@ -148,7 +161,7 @@ export default function CatalogPage() {
                   className="p-4 border rounded-lg hover:border-primary hover:bg-surface-hover transition-colors"
                 >
                   <h4 className="font-medium text-foreground">{item.name}</h4>
-                  <p className="text-sm text-muted mt-1 line-clamp-2">{item.description}</p>
+                  <p className="text-sm text-muted mt-1 line-clamp-2">{richTextPreview(item.description)}</p>
                   <div className="mt-2 flex items-center text-xs text-muted">
                     <Clock className="h-3 w-3 mr-1" />
                     {item.fulfillment_time || 'Variable'}
@@ -215,7 +228,7 @@ export default function CatalogPage() {
                       <div className="flex items-start justify-between">
                         <div>
                           <h3 className="font-medium text-foreground">{item.name}</h3>
-                          <p className="text-sm text-muted mt-1 line-clamp-2">{item.description}</p>
+                          <p className="text-sm text-muted mt-1 line-clamp-2">{richTextPreview(item.description)}</p>
                         </div>
                         <ChevronRight className="h-5 w-5 text-muted flex-shrink-0" />
                       </div>
@@ -242,7 +255,7 @@ export default function CatalogPage() {
                     return (
                       <Link
                         key={category}
-                        href={`/catalog?category=${category}`}
+                        href={`/catalog?category=${encodeURIComponent(category)}`}
                         className="bg-surface rounded-lg shadow hover:shadow-sm transition-shadow p-6 flex items-start space-x-4"
                       >
                         <div className="h-12 w-12 rounded-lg bg-info-subtle flex items-center justify-center flex-shrink-0">
@@ -285,7 +298,7 @@ export default function CatalogPage() {
                   </div>
                 </Link>
                 <Link
-                  href="/knowledge"
+                  href="/knowledge-base"
                   className="flex items-center space-x-3 p-4 bg-surface rounded-lg shadow-sm hover:shadow-sm transition-shadow"
                 >
                   <Star className="h-8 w-8 text-warning" />
@@ -295,7 +308,7 @@ export default function CatalogPage() {
                   </div>
                 </Link>
                 <Link
-                  href="/support"
+                  href="/oncall"
                   className="flex items-center space-x-3 p-4 bg-surface rounded-lg shadow-sm hover:shadow-sm transition-shadow"
                 >
                   <Users className="h-8 w-8 text-success" />
@@ -324,13 +337,13 @@ export default function CatalogPage() {
               {myRequests.map((request: Request) => (
                 <li key={request.id}>
                   <Link
-                    href={`/catalog/requests/${request.id}`}
+                    href={`/requests/${request.id}`}
                     className="block hover:bg-background px-6 py-4"
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-primary">{request.number}</p>
-                        <p className="text-sm text-foreground mt-1">{request.catalog_item?.name || 'Service Request'}</p>
+                        <p className="text-sm font-medium text-primary">{request.request_number || request.number}</p>
+                        <p className="text-sm text-foreground mt-1">{request.catalog_item_name || request.catalog_item?.name || 'Service Request'}</p>
                         <p className="text-xs text-muted mt-1">
                           Submitted: {formatDate(request.created_at)}
                         </p>
@@ -338,10 +351,10 @@ export default function CatalogPage() {
                       <div className="flex items-center space-x-3">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            statusColors[request.state]?.bg || 'bg-background'
-                          } ${statusColors[request.state]?.text || 'text-foreground'}`}
+                            statusColors[request.status || request.state]?.bg || 'bg-background'
+                          } ${statusColors[request.status || request.state]?.text || 'text-foreground'}`}
                         >
-                          {statusColors[request.state]?.label || request.state}
+                          {statusColors[request.status || request.state]?.label || request.status || request.state}
                         </span>
                         <ChevronRight className="h-5 w-5 text-muted" />
                       </div>

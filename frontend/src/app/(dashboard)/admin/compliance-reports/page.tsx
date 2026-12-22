@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
 import {
   BarChart2,
   Plus,
@@ -74,7 +76,6 @@ const statusColors: Record<string, { bg: string; text: string; icon: typeof Chec
 
 export default function ComplianceReportsPage() {
   const [activeTab, setActiveTab] = useState<'generate' | 'schedules' | 'history'>('generate');
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reportResult, setReportResult] = useState<ReportResult | null>(null);
   const [schedules, setSchedules] = useState<ReportSchedule[]>([]);
@@ -82,8 +83,8 @@ export default function ComplianceReportsPage() {
 
   // Generate form state
   const [reportType, setReportType] = useState<ReportType>('change_success_rate');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  const [fromDate, setFromDate] = useState(() => new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10));
+  const [toDate, setToDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [isGenerating, setIsGenerating] = useState(false);
 
   // Schedule modal state
@@ -96,46 +97,20 @@ export default function ComplianceReportsPage() {
   });
   const [isSubmittingSchedule, setIsSubmittingSchedule] = useState(false);
 
-  useEffect(() => {
-    const today = new Date();
-    const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
-    setFromDate(thirtyDaysAgo.toISOString().split('T')[0]);
-    setToDate(today.toISOString().split('T')[0]);
-  }, []);
-
-  const loadSchedules = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const response = await api.get('/v1/compliance-reports/schedules');
-      setSchedules(response.data.data || []);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load schedules';
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const loadRuns = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const response = await api.get('/v1/compliance-reports/runs');
-      setRuns(response.data.data || []);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load run history';
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === 'schedules') {
-      loadSchedules();
-    } else if (activeTab === 'history') {
-      loadRuns();
-    }
-  }, [activeTab, loadSchedules, loadRuns]);
+  const fetchSchedules = useCallback(() => api.get('/v1/compliance-reports/schedules'), []);
+  const fetchRuns = useCallback(() => api.get('/v1/compliance-reports/runs'), []);
+  const { loading: schedulesLoading, reload: loadSchedules } = useAdminLoad(
+    fetchSchedules,
+    response => { setSchedules(response.data.data || []); setError(null); },
+    err => setError(err instanceof Error ? err.message : 'Failed to load schedules'),
+    activeTab === 'schedules',
+  );
+  const { loading: runsLoading } = useAdminLoad(
+    fetchRuns,
+    response => { setRuns(response.data.data || []); setError(null); },
+    err => setError(err instanceof Error ? err.message : 'Failed to load run history'),
+    activeTab === 'history',
+  );
 
   const handleGenerateReport = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -222,7 +197,7 @@ export default function ComplianceReportsPage() {
     });
   };
 
-  if (isLoading && activeTab !== 'generate') {
+  if (schedulesLoading || runsLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

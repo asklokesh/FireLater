@@ -19,7 +19,7 @@ const variantClasses = {
   ghost:
     'bg-transparent text-secondary hover:bg-surface-hover hover:text-foreground',
   danger:
-    'bg-error text-white hover:brightness-95 shadow-sm',
+    'bg-error text-error-fg hover:brightness-95 shadow-sm',
 };
 
 const sizeClasses = {
@@ -34,6 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         disabled={disabled || isLoading}
+        aria-busy={isLoading || undefined}
         className={`
           inline-flex items-center justify-center rounded-lg font-medium
           transition-all duration-150

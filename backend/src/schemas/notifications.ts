@@ -2,21 +2,21 @@ import { z } from 'zod';
 
 export const updatePreferenceSchema = z.object({
   eventType: z.string(),
-  channelId: z.string().uuid(),
+  channelId: z.guid(),
   enabled: z.boolean(),
 });
 
 export const createChannelSchema = z.object({
   name: z.string().min(1).max(255),
   type: z.enum(['email', 'in_app', 'slack', 'webhook']),
-  integrationId: z.string().uuid().optional(),
-  config: z.record(z.unknown()).optional(),
+  integrationId: z.guid().optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
   isDefault: z.boolean().optional(),
 });
 
 export const updateChannelSchema = z.object({
   name: z.string().min(1).max(255).optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
   isDefault: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
@@ -28,11 +28,11 @@ export const updateTemplateSchema = z.object({
 });
 
 export const notificationIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const channelIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const templateParamSchema = z.object({

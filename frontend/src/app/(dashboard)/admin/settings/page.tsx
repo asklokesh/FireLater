@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
 import {
   Settings,
   Bell,
@@ -52,28 +54,20 @@ interface TenantSettings {
 export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState('general');
   const [isSaving, setIsSaving] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [tenantName, setTenantName] = useState('');
   const [tenantSlug, setTenantSlug] = useState('');
   const [settings, setSettings] = useState<TenantSettings>({});
 
-  const loadSettings = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const data = await settingsApi.get();
+  const fetchSettings = useCallback(() => settingsApi.get(), []);
+  const { loading: isLoading } = useAdminLoad(
+    fetchSettings,
+    data => {
       setTenantName(data.tenant.name);
       setTenantSlug(data.tenant.slug);
       setSettings(data.settings || {});
-    } catch (err) {
-      console.error('Failed to load settings:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadSettings();
-  }, [loadSettings]);
+    },
+    err => console.error('Failed to load settings:', err),
+  );
 
   const handleSave = async () => {
     setIsSaving(true);

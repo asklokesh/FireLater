@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
 import {
   Plus,
   Shield,
@@ -68,7 +70,6 @@ export default function RolesPage() {
   const [roles, setRoles] = useState<RoleData[]>([]);
   const [_permissions, setPermissions] = useState<PermissionData[]>([]);
   const [groupedPermissions, setGroupedPermissions] = useState<Record<string, PermissionData[]>>({});
-  const [isLoading, setIsLoading] = useState(true);
   const [selectedRole, setSelectedRole] = useState<RoleWithPermissions | null>(null);
   const [isLoadingRole, setIsLoadingRole] = useState(false);
   const [showDropdown, setShowDropdown] = useState<string | null>(null);
@@ -88,27 +89,24 @@ export default function RolesPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const loadRoles = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const response = await rolesApi.list();
+  const fetchRoles = useCallback(() => rolesApi.list(), []);
+  const { loading: isLoading, reload: loadRoles } = useAdminLoad(
+    fetchRoles,
+    response => {
       setRoles(response.data || []);
-    } catch (err) {
-      console.error('Failed to load roles:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    err => console.error('Failed to load roles:', err),
+  );
 
-  const loadPermissions = useCallback(async () => {
-    try {
-      const response = await rolesApi.getPermissions();
+  const fetchPermissions = useCallback(() => rolesApi.getPermissions(), []);
+  useAdminLoad(
+    fetchPermissions,
+    response => {
       setPermissions(response.data || []);
       setGroupedPermissions(response.grouped || {});
-    } catch (err) {
-      console.error('Failed to load permissions:', err);
-    }
-  }, []);
+    },
+    err => console.error('Failed to load permissions:', err),
+  );
 
   const loadRoleDetails = async (roleId: string) => {
     try {
@@ -121,11 +119,6 @@ export default function RolesPage() {
       setIsLoadingRole(false);
     }
   };
-
-  useEffect(() => {
-    loadRoles();
-    loadPermissions();
-  }, [loadRoles, loadPermissions]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

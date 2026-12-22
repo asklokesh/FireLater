@@ -78,11 +78,11 @@ describe('Reporting Routes', () => {
       name: z.string().min(1).max(255),
       description: z.string().max(1000).optional(),
       reportType: z.string().min(1),
-      queryConfig: z.record(z.unknown()).optional(),
-      filters: z.record(z.unknown()).optional(),
+      queryConfig: z.record(z.string(), z.unknown()).optional(),
+      filters: z.record(z.string(), z.unknown()).optional(),
       groupings: z.array(z.string()).optional(),
       metrics: z.array(z.string()).optional(),
-      chartConfig: z.record(z.unknown()).optional(),
+      chartConfig: z.record(z.string(), z.unknown()).optional(),
       outputFormat: z.enum(['json', 'csv', 'pdf', 'excel']).optional(),
       includeCharts: z.boolean().optional(),
       isPublic: z.boolean().optional(),
@@ -214,7 +214,7 @@ describe('Reporting Routes', () => {
 
   describe('Create Schedule Schema', () => {
     const createScheduleSchema = z.object({
-      templateId: z.string().uuid(),
+      templateId: z.guid(),
       name: z.string().min(1).max(255),
       description: z.string().max(1000).optional(),
       scheduleType: z.enum(['daily', 'weekly', 'monthly', 'custom']),
@@ -227,7 +227,7 @@ describe('Reporting Routes', () => {
       webhookUrl: z.string().url().optional(),
       slackChannel: z.string().optional(),
       outputFormat: z.enum(['json', 'csv', 'pdf', 'excel']).optional(),
-      customFilters: z.record(z.unknown()).optional(),
+      customFilters: z.record(z.string(), z.unknown()).optional(),
       dateRangeType: z.string().optional(),
     });
 
@@ -381,10 +381,10 @@ describe('Reporting Routes', () => {
       width: z.number().int().min(1).max(12).optional(),
       height: z.number().int().min(1).max(12).optional(),
       dataSource: z.string().min(1),
-      filters: z.record(z.unknown()).optional(),
+      filters: z.record(z.string(), z.unknown()).optional(),
       refreshInterval: z.number().int().min(60).optional(),
       chartType: z.enum(['line', 'bar', 'pie', 'donut', 'area']).optional(),
-      chartConfig: z.record(z.unknown()).optional(),
+      chartConfig: z.record(z.string(), z.unknown()).optional(),
       colorScheme: z.string().optional(),
       showLegend: z.boolean().optional(),
     });
@@ -564,7 +564,7 @@ describe('Reporting Routes', () => {
 
   describe('ID Parameter Schema', () => {
     const idParamSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {

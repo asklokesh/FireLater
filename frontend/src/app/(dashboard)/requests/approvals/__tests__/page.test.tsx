@@ -25,7 +25,7 @@ global.confirm = vi.fn(() => true);
 describe('PendingApprovalsPage', () => {
   const mockRequests = [
     {
-      id: 'req-1',
+      id: 'approval-1', request_id: 'req-1', step_number: 1,
       request_number: 'REQ-001',
       catalog_item_name: 'New Laptop',
       requester_name: 'John Doe',
@@ -36,7 +36,7 @@ describe('PendingApprovalsPage', () => {
       notes: 'Urgently needed for new project work',
     },
     {
-      id: 'req-2',
+      id: 'approval-2', request_id: 'req-2', step_number: 1,
       request_number: 'REQ-002',
       catalog_item_name: 'Software License',
       requester_name: 'Jane Smith',
@@ -46,7 +46,7 @@ describe('PendingApprovalsPage', () => {
       created_at: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(), // 2 days ago
     },
     {
-      id: 'req-3',
+      id: 'approval-3', request_id: 'req-3', step_number: 1,
       request_number: 'REQ-003',
       catalog_item_name: 'Server Access',
       requester_name: 'Alice Brown',
@@ -62,18 +62,18 @@ describe('PendingApprovalsPage', () => {
     { id: 'user-2', name: 'Manager Two', email: 'manager2@example.com' },
   ];
 
-  let mockUseServiceRequests: ReturnType<typeof vi.fn>;
+  let mockUsePendingRequestApprovals: ReturnType<typeof vi.fn>;
   let mockUseApproveRequest: ReturnType<typeof vi.fn>;
   let mockUseRejectRequest: ReturnType<typeof vi.fn>;
   let mockUseDelegateApproval: ReturnType<typeof vi.fn>;
-  let mockUseUsers: ReturnType<typeof vi.fn>;
+  let mockUseApprovalDelegates: ReturnType<typeof vi.fn>;
   let mockRefetch: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     vi.clearAllMocks();
     mockRefetch = vi.fn();
 
-    mockUseServiceRequests = vi.fn(() => ({
+    mockUsePendingRequestApprovals = vi.fn(() => ({
       data: {
         data: mockRequests,
         pagination: { page: 1, limit: 20, total: 3, totalPages: 1 },
@@ -98,16 +98,16 @@ describe('PendingApprovalsPage', () => {
       isPending: false,
     }));
 
-    mockUseUsers = vi.fn(() => ({
+    mockUseApprovalDelegates = vi.fn(() => ({
       data: { data: mockUsers },
       isLoading: false,
     }));
 
-    vi.spyOn(useApiHooks, 'useServiceRequests').mockImplementation(mockUseServiceRequests);
+    vi.spyOn(useApiHooks, 'usePendingRequestApprovals').mockImplementation(mockUsePendingRequestApprovals);
     vi.spyOn(useApiHooks, 'useApproveRequest').mockImplementation(mockUseApproveRequest);
     vi.spyOn(useApiHooks, 'useRejectRequest').mockImplementation(mockUseRejectRequest);
     vi.spyOn(useApiHooks, 'useDelegateApproval').mockImplementation(mockUseDelegateApproval);
-    vi.spyOn(useApiHooks, 'useUsers').mockImplementation(mockUseUsers);
+    vi.spyOn(useApiHooks, 'useApprovalDelegates').mockImplementation(mockUseApprovalDelegates);
   });
 
   describe('Basic Rendering', () => {
@@ -435,7 +435,7 @@ describe('PendingApprovalsPage', () => {
       await waitFor(() => {
         expect(mockMutateAsync).toHaveBeenCalledWith({
           requestId: 'req-1',
-          approvalId: 'req-1',
+          approvalId: 'approval-1',
           comments: 'Approved',
         });
       });
@@ -464,7 +464,7 @@ describe('PendingApprovalsPage', () => {
       await waitFor(() => {
         expect(mockMutateAsync).toHaveBeenCalledWith({
           requestId: 'req-1',
-          approvalId: 'req-1',
+          approvalId: 'approval-1',
           comments: 'Not justified',
         });
       });
@@ -671,7 +671,7 @@ describe('PendingApprovalsPage', () => {
       await waitFor(() => {
         expect(mockMutateAsync).toHaveBeenCalledWith({
           requestId: 'req-1',
-          approvalId: 'req-1',
+          approvalId: 'approval-1',
           delegateTo: 'user-1',
           comments: 'Please review',
         });
@@ -752,6 +752,27 @@ describe('PendingApprovalsPage', () => {
       });
     });
 
+    it('keeps failed steps selected and retries only those steps for a multi-step request', async () => {
+      const approvals = [{ ...mockRequests[0] }, { ...mockRequests[0], id: 'second-step', step_number: 2 }];
+      mockUsePendingRequestApprovals.mockReturnValue({ data: { data: approvals }, refetch: mockRefetch });
+      const mutateAsync = vi.fn().mockResolvedValueOnce({}).mockRejectedValueOnce({
+        statusCode: 409, userMessage: 'Step changed. Refresh and retry.'
+      }).mockResolvedValueOnce({});
+      mockUseApproveRequest.mockReturnValue({ mutateAsync });
+      render(<PendingApprovalsPage />);
+      fireEvent.click(screen.getByRole('checkbox', {name: 'Select all approvals on this page'}));
+      fireEvent.click(screen.getByRole('button', {name:/approve selected/i}));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Approved 1 of 2. REQ-001 (step 2): Step changed');
+      expect(mutateAsync.mock.calls.map(([args]) => [args.requestId, args.approvalId])).toEqual([
+        ['req-1', 'approval-1'], ['req-1', 'second-step']
+      ]);
+      expect(screen.getByRole('checkbox', {name: 'Select REQ-001 step 1'})).not.toBeChecked();
+      expect(screen.getByRole('checkbox', {name: 'Select REQ-001 step 2'})).toBeChecked();
+      fireEvent.click(screen.getByRole('button', {name:/approve selected/i}));
+      await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(3));
+      expect(mutateAsync.mock.calls[2][0].approvalId).toBe('second-step');
+    });
+
     it('shows confirmation dialog before bulk approval', () => {
       render(<PendingApprovalsPage />);
 
@@ -815,30 +836,18 @@ describe('PendingApprovalsPage', () => {
       expect(searchInput).toHaveValue('laptop');
     });
 
-    it('passes search query to API', () => {
+    it('filters only the signed-in approver queue', () => {
       render(<PendingApprovalsPage />);
-
-      const searchInput = screen.getByPlaceholderText('Search pending approvals...');
-      fireEvent.change(searchInput, { target: { value: 'laptop' } });
-
-      expect(mockUseServiceRequests).toHaveBeenCalledWith(
-        expect.objectContaining({
-          search: 'laptop',
-        })
-      );
+      fireEvent.change(screen.getByPlaceholderText('Search pending approvals...'), { target: { value: 'laptop' } });
+      expect(screen.getByText('REQ-001')).toBeInTheDocument();
+      expect(screen.queryByText('REQ-002')).not.toBeInTheDocument();
     });
 
-    it('resets page to 1 when searching', () => {
+    it('clears a selection when search changes', () => {
       render(<PendingApprovalsPage />);
-
-      const searchInput = screen.getByPlaceholderText('Search pending approvals...');
-      fireEvent.change(searchInput, { target: { value: 'laptop' } });
-
-      expect(mockUseServiceRequests).toHaveBeenCalledWith(
-        expect.objectContaining({
-          page: 1,
-        })
-      );
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Select REQ-002 step 1' }));
+      fireEvent.change(screen.getByPlaceholderText('Search pending approvals...'), { target: { value: 'laptop' } });
+      expect(screen.queryByRole('button', { name: /approve selected/i })).not.toBeInTheDocument();
     });
   });
 
@@ -859,10 +868,9 @@ describe('PendingApprovalsPage', () => {
     });
 
     it('enables next button when there are more pages', () => {
-      mockUseServiceRequests.mockReturnValue({
+      mockUsePendingRequestApprovals.mockReturnValue({
         data: {
-          data: mockRequests,
-          pagination: { page: 1, limit: 20, total: 30, totalPages: 2 },
+          data: Array.from({length:30}, (_, i) => ({ ...mockRequests[0], id: 'step-' + i, request_number: 'REQ-' + i })),
         },
         isLoading: false,
         error: null,
@@ -885,7 +893,7 @@ describe('PendingApprovalsPage', () => {
 
   describe('Loading State', () => {
     it('shows loading spinner while fetching data', () => {
-      mockUseServiceRequests.mockReturnValue({
+      mockUsePendingRequestApprovals.mockReturnValue({
         data: null,
         isLoading: true,
         error: null,
@@ -900,7 +908,7 @@ describe('PendingApprovalsPage', () => {
 
   describe('Error State', () => {
     it('shows error message when data fetch fails', () => {
-      mockUseServiceRequests.mockReturnValue({
+      mockUsePendingRequestApprovals.mockReturnValue({
         data: null,
         isLoading: false,
         error: new Error('Network error'),
@@ -916,7 +924,7 @@ describe('PendingApprovalsPage', () => {
 
   describe('Empty State', () => {
     it('shows empty state when no pending approvals', () => {
-      mockUseServiceRequests.mockReturnValue({
+      mockUsePendingRequestApprovals.mockReturnValue({
         data: {
           data: [],
           pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
@@ -940,7 +948,7 @@ describe('PendingApprovalsPage', () => {
         created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString(), // 30 min ago
       }];
 
-      mockUseServiceRequests.mockReturnValue({
+      mockUsePendingRequestApprovals.mockReturnValue({
         data: {
           data: recentRequest,
           pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
@@ -961,7 +969,7 @@ describe('PendingApprovalsPage', () => {
         created_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(), // 5 hours ago
       }];
 
-      mockUseServiceRequests.mockReturnValue({
+      mockUsePendingRequestApprovals.mockReturnValue({
         data: {
           data: hoursOldRequest,
           pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
@@ -982,7 +990,7 @@ describe('PendingApprovalsPage', () => {
         created_at: new Date(Date.now() - 50 * 60 * 60 * 1000).toISOString(), // 50 hours ago
       }];
 
-      mockUseServiceRequests.mockReturnValue({
+      mockUsePendingRequestApprovals.mockReturnValue({
         data: {
           data: daysOldRequest,
           pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },

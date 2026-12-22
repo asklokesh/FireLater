@@ -1,3 +1,7 @@
+import type { IssueStatus, ProblemStatus } from '../types/index.js';
+import { issueService } from './issues.js';
+import { problemService } from './problems.js';
+import { BadRequestError, NotFoundError } from '../utils/errors.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { logger } from '../utils/logger.js';
@@ -239,7 +243,8 @@ export async function createWorkflowRule(
 export async function updateWorkflowRule(
   tenantSlug: string,
   ruleId: string,
-  data: UpdateWorkflowRuleData
+  data: UpdateWorkflowRuleData,
+  editor?: string,
 ): Promise<WorkflowRule | null> {
   const schema = tenantService.getSchemaName(tenantSlug);
 
@@ -285,6 +290,7 @@ export async function updateWorkflowRule(
     return getWorkflowRule(tenantSlug, ruleId);
   }
 
+  if (editor) updates.push('updated_by = $' + params.push(editor));
   params.push(ruleId);
   const result = await pool.query(`
     UPDATE ${schema}.workflow_rules
@@ -537,10 +543,19 @@ export async function executeWorkflowAction(
     switch (action.action_type) {
       case 'set_field': {
         const { field, value } = action.parameters as { field: string; value: unknown };
+        if (field === 'status') {
+          await applyWorkflowStatus(tenantSlug, entityType, entityId, String(value));
+          break;
+        }
+        const writable = new Set(['priority', 'category', 'category_id', 'assigned_to', 'assigned_group', 'title',
+          'description', 'reporter_id', 'source', 'impact', 'risk_level', 'change_type', 'requester_id',
+          'severity', 'urgency', 'environment_id', 'application_id']);
+        if (!writable.has(field)) throw new BadRequestError('Unsupported workflow field.');
         const table = getEntityTable(entityType);
+        const column = field === 'category' ? 'category_id' : field;
         await pool.query(`
           UPDATE ${schema}.${table}
-          SET ${field} = $1, updated_at = NOW()
+          SET ${column} = $1, updated_at = NOW()
           WHERE id = $2
         `, [value, entityId]);
         await syncOncallAlerts(tenantSlug, entityType, entityId, field, value, entity);
@@ -549,22 +564,34 @@ export async function executeWorkflowAction(
 
       case 'assign_to_user': {
         const { userId } = action.parameters as { userId: string };
+        if (entityType === 'issue') {
+          await issueService.assign(tenantSlug, entityId, userId, undefined, null);
+          break;
+        }
+        if (entityType === 'problem') {
+          await problemService.assign(tenantSlug, entityId, userId, null);
+          break;
+        }
         const table = getEntityTable(entityType);
+        const column = entityType === 'change' ? 'implementer_id' : 'assigned_to';
         await pool.query(`
           UPDATE ${schema}.${table}
-          SET assigned_to = $1, status = CASE WHEN status = 'new' THEN 'assigned' ELSE status END, updated_at = NOW()
+          SET ${column} = $1, updated_at = NOW()
           WHERE id = $2
         `, [userId, entityId]);
-        if (entityType === 'issue') await trySyncSlaClock(tenantSlug, [entityId]);
         break;
       }
 
       case 'assign_to_group': {
         const { groupId } = action.parameters as { groupId: string };
+        if (entityType === 'issue') {
+          await issueService.assign(tenantSlug, entityId, undefined, groupId, null);
+          break;
+        }
         const table = getEntityTable(entityType);
         await pool.query(`
           UPDATE ${schema}.${table}
-          SET assigned_group = $1, updated_at = NOW()
+          SET ${entityType === 'request' ? 'fulfillment_group_id' : 'assigned_group'} = $1, updated_at = NOW()
           WHERE id = $2
         `, [groupId, entityId]);
         break;
@@ -572,13 +599,7 @@ export async function executeWorkflowAction(
 
       case 'change_status': {
         const { status } = action.parameters as { status: string };
-        const table = getEntityTable(entityType);
-        await pool.query(`
-          UPDATE ${schema}.${table}
-          SET status = $1, updated_at = NOW()
-          WHERE id = $2
-        `, [status, entityId]);
-        await syncOncallAlerts(tenantSlug, entityType, entityId, 'status', status, entity);
+        await applyWorkflowStatus(tenantSlug, entityType, entityId, status);
         break;
       }
 
@@ -600,10 +621,11 @@ export async function executeWorkflowAction(
         const foreignKey = getForeignKeyColumn(entityType);
         // Sanitize comment content to prevent XSS attacks
         const sanitizedContent = sanitizeMarkdown(content);
-        await pool.query(`
-          INSERT INTO ${schema}.${commentTable} (${foreignKey}, content, is_internal, is_system)
-          VALUES ($1, $2, $3, true)
+        const inserted = await pool.query(`
+          INSERT INTO ${schema}.${commentTable} (${foreignKey}, content, is_internal)
+          SELECT id, $2, $3 FROM ${schema}.${getEntityTable(entityType)} WHERE id = $1
         `, [entityId, sanitizedContent, isInternal ?? false]);
+        if (inserted.rowCount === 0) throw new NotFoundError(entityType, entityId);
         break;
       }
 
@@ -639,9 +661,12 @@ export async function executeWorkflowAction(
       }
 
       case 'escalate': {
-        const { escalationLevel } = action.parameters as { escalationLevel?: number };
-        // Implementation depends on escalation policy setup
-        logger.info({ tenantSlug, entityType, entityId, escalationLevel }, 'Escalation triggered by workflow');
+        if (entityType !== 'issue') throw new BadRequestError('Escalation is available for issues.');
+        const level = action.parameters.escalationLevel;
+        if (level !== undefined && (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > 2147483647)) {
+          throw new BadRequestError('Escalation level must be a positive integer.');
+        }
+        await issueService.escalate(tenantSlug, entityId, null, undefined, level as number | undefined);
         break;
       }
 
@@ -656,6 +681,13 @@ export async function executeWorkflowAction(
     logger.error({ tenantSlug, action, entityId, error }, 'Workflow action execution failed');
     return { success: false, error: errorMessage };
   }
+}
+
+/** System rules may move issues and problems. Fulfillment and change decisions require an accountable user. */
+async function applyWorkflowStatus(tenant: string, entity: WorkflowEntityType, id: string, status: string) {
+  if (entity === 'issue') return issueService.changeStatus(tenant, id, status as IssueStatus, null, 'Workflow rule');
+  if (entity === 'problem') return problemService.updateStatus(tenant, id, status as ProblemStatus, null, 'Workflow rule');
+  throw new BadRequestError('Use the authenticated lifecycle action for this change or service request.');
 }
 
 /** Page or stop paging when a workflow action changes an issue's priority or status. */
@@ -683,7 +715,7 @@ function getEntityTable(entityType: WorkflowEntityType): string {
   switch (entityType) {
     case 'issue': return 'issues';
     case 'problem': return 'problems';
-    case 'change': return 'changes';
+    case 'change': return 'change_requests';
     case 'request': return 'service_requests';
     default: return 'issues';
   }
@@ -779,36 +811,6 @@ export async function executeWorkflowsForEntity(
   return { rulesExecuted, actionsExecuted, errors };
 }
 
-// Stub method for tests
-async function executeWorkflow(workflowId: string, requestId: string, requestData?: any): Promise<{ status: string }> {
-  try {
-    // Try to query workflow steps (will be mocked in tests)
-    const stepsResult = await pool.query('SELECT * FROM workflow_steps WHERE workflow_id = $1', [workflowId]);
-
-    // Check for approvers (will be mocked in tests)
-    if (stepsResult.rows.length > 0) {
-      const approversResult = await pool.query('SELECT * FROM approvers WHERE step_id = $1', [stepsResult.rows[0].id]);
-
-      if (approversResult.rows.length === 0) {
-        throw new Error('No approver available for approval step');
-      }
-    }
-  } catch (error) {
-    // Re-throw if it's our custom error
-    if (error instanceof Error && error.message === 'No approver available for approval step') {
-      throw error;
-    }
-  }
-
-  // Check if there are any available approvers in requestData
-  if (requestData && requestData.approvers && requestData.approvers.length === 0) {
-    throw new Error('No approver available for approval step');
-  }
-
-  // Return completed status
-  return { status: 'completed' };
-}
-
 // Export service
 export const workflowService = {
   listWorkflowRules,
@@ -822,5 +824,4 @@ export const workflowService = {
   evaluateConditions,
   executeWorkflowAction,
   executeWorkflowsForEntity,
-  executeWorkflow,
 };

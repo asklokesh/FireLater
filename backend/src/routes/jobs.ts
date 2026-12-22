@@ -1,5 +1,8 @@
 import { FastifyPluginAsync } from 'fastify';
-import { requirePermission } from '../middleware/auth.js';
+import { z } from 'zod';
+import { validate } from '../middleware/validation.js';
+import { ConflictError, NotFoundError } from '../utils/errors.js';
+import { requireDeploymentOperator, requirePermission } from '../middleware/auth.js';
 import {
   getAllQueuesStatus,
   getSchedulerStatus,
@@ -14,16 +17,50 @@ import {
   cleanupQueue,
 } from '../jobs/queues.js';
 
+const queues = {
+  'scheduled-reports': scheduledReportsQueue,
+  'health-scores': healthScoreQueue,
+  'sla-breaches': slaBreachQueue,
+  notifications: notificationQueue,
+  'cloud-sync': cloudSyncQueue,
+  cleanup: cleanupQueue,
+};
+
+const getQueue = (name: string) => Object.hasOwn(queues, name) ? queues[name as keyof typeof queues] : undefined;
+const scopedJobParams = z.object({ queueName: z.string().min(1).max(80), jobId: z.string().regex(/^[A-Za-z0-9_-]{1,180}$/) });
+type ScopedJobParams = z.infer<typeof scopedJobParams>;
+
+async function tenantJob(params: ScopedJobParams, tenantSlug: string) {
+  const job = await getQueue(params.queueName)?.getJob(params.jobId);
+  if (!job || job.data?.tenantSlug !== tenantSlug) throw new NotFoundError('Job', params.jobId);
+  return job;
+}
+
 // ============================================
 // JOBS ROUTES (Admin only)
 // ============================================
 
 const jobsRoutes: FastifyPluginAsync = async (app) => {
+  app.get<{ Params: ScopedJobParams }>('/queues/:queueName/jobs/:jobId', {
+    preHandler: [requirePermission('admin:read'), validate({ params: scopedJobParams })],
+  }, async request => {
+    const job = await tenantJob(request.params, request.user.tenantSlug);
+    return { id: job.id, name: job.name, state: await job.getState(), timestamp: job.timestamp, attempts: job.attemptsMade };
+  });
+  app.post<{ Params: ScopedJobParams }>('/queues/:queueName/jobs/:jobId/retry', {
+    preHandler: [requirePermission('admin:write'), validate({ params: scopedJobParams })],
+  }, async (request, reply) => {
+    const job = await tenantJob(request.params, request.user.tenantSlug);
+    if (await job.getState() !== 'failed') throw new ConflictError('Only a failed job can be retried.');
+    await job.retry('failed');
+    return reply.code(202).send({ id: job.id, accepted: true });
+  });
+
   // Get all queue statuses
   app.get(
     '/queues',
     {
-      preHandler: [requirePermission('admin:read')],
+      preHandler: [requireDeploymentOperator, requirePermission('admin:read')],
     },
     async (_request, _reply) => {
       const statuses = await getAllQueuesStatus();
@@ -35,7 +72,7 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
   app.get(
     '/scheduler',
     {
-      preHandler: [requirePermission('admin:read')],
+      preHandler: [requireDeploymentOperator, requirePermission('admin:read')],
     },
     async (_request, _reply) => {
       const status = getSchedulerStatus();
@@ -47,21 +84,12 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
   app.get<{ Params: { queueName: string } }>(
     '/queues/:queueName',
     {
-      preHandler: [requirePermission('admin:read')],
+      preHandler: [requireDeploymentOperator, requirePermission('admin:read')],
     },
     async (request, reply) => {
       const { queueName } = request.params;
 
-      const queueMap: Record<string, typeof scheduledReportsQueue> = {
-        'scheduled-reports': scheduledReportsQueue,
-        'health-scores': healthScoreQueue,
-        'sla-breaches': slaBreachQueue,
-        notifications: notificationQueue,
-        'cloud-sync': cloudSyncQueue,
-        cleanup: cleanupQueue,
-      };
-
-      const queue = queueMap[queueName];
+      const queue = getQueue(queueName);
       if (!queue) {
         return reply.status(404).send({ error: 'Queue not found' });
       }
@@ -79,13 +107,12 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
         name: queueName,
         paused,
         jobs: {
-          waiting: waiting.map((j) => ({ id: j.id, name: j.name, data: j.data, timestamp: j.timestamp })),
-          active: active.map((j) => ({ id: j.id, name: j.name, data: j.data, timestamp: j.timestamp })),
+          waiting: waiting.map((j) => ({ id: j.id, name: j.name, timestamp: j.timestamp })),
+          active: active.map((j) => ({ id: j.id, name: j.name, timestamp: j.timestamp })),
           completed: completed.map((j) => ({ id: j.id, name: j.name, timestamp: j.timestamp })),
           failed: failed.map((j) => ({
             id: j.id,
             name: j.name,
-            failedReason: j.failedReason,
             timestamp: j.timestamp,
           })),
           delayed: delayed.map((j) => ({ id: j.id, name: j.name, delay: j.delay, timestamp: j.timestamp })),
@@ -98,7 +125,7 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
   app.post<{ Params: { taskName: string } }>(
     '/scheduler/:taskName/trigger',
     {
-      preHandler: [requirePermission('admin:write')],
+      preHandler: [requireDeploymentOperator, requirePermission('admin:write')],
     },
     async (request, reply) => {
       const { taskName } = request.params;
@@ -117,21 +144,12 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
   app.post<{ Params: { queueName: string } }>(
     '/queues/:queueName/pause',
     {
-      preHandler: [requirePermission('admin:write')],
+      preHandler: [requireDeploymentOperator, requirePermission('admin:write')],
     },
     async (request, reply) => {
       const { queueName } = request.params;
 
-      const queueMap: Record<string, typeof scheduledReportsQueue> = {
-        'scheduled-reports': scheduledReportsQueue,
-        'health-scores': healthScoreQueue,
-        'sla-breaches': slaBreachQueue,
-        notifications: notificationQueue,
-        'cloud-sync': cloudSyncQueue,
-        cleanup: cleanupQueue,
-      };
-
-      const queue = queueMap[queueName];
+      const queue = getQueue(queueName);
       if (!queue) {
         return reply.status(404).send({ error: 'Queue not found' });
       }
@@ -145,21 +163,12 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
   app.post<{ Params: { queueName: string } }>(
     '/queues/:queueName/resume',
     {
-      preHandler: [requirePermission('admin:write')],
+      preHandler: [requireDeploymentOperator, requirePermission('admin:write')],
     },
     async (request, reply) => {
       const { queueName } = request.params;
 
-      const queueMap: Record<string, typeof scheduledReportsQueue> = {
-        'scheduled-reports': scheduledReportsQueue,
-        'health-scores': healthScoreQueue,
-        'sla-breaches': slaBreachQueue,
-        notifications: notificationQueue,
-        'cloud-sync': cloudSyncQueue,
-        cleanup: cleanupQueue,
-      };
-
-      const queue = queueMap[queueName];
+      const queue = getQueue(queueName);
       if (!queue) {
         return reply.status(404).send({ error: 'Queue not found' });
       }
@@ -173,21 +182,12 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
   app.delete<{ Params: { queueName: string } }>(
     '/queues/:queueName/failed',
     {
-      preHandler: [requirePermission('admin:write')],
+      preHandler: [requireDeploymentOperator, requirePermission('admin:write')],
     },
     async (request, reply) => {
       const { queueName } = request.params;
 
-      const queueMap: Record<string, typeof scheduledReportsQueue> = {
-        'scheduled-reports': scheduledReportsQueue,
-        'health-scores': healthScoreQueue,
-        'sla-breaches': slaBreachQueue,
-        notifications: notificationQueue,
-        'cloud-sync': cloudSyncQueue,
-        cleanup: cleanupQueue,
-      };
-
-      const queue = queueMap[queueName];
+      const queue = getQueue(queueName);
       if (!queue) {
         return reply.status(404).send({ error: 'Queue not found' });
       }
@@ -203,21 +203,12 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
   app.post<{ Params: { queueName: string } }>(
     '/queues/:queueName/retry-failed',
     {
-      preHandler: [requirePermission('admin:write')],
+      preHandler: [requireDeploymentOperator, requirePermission('admin:write')],
     },
     async (request, reply) => {
       const { queueName } = request.params;
 
-      const queueMap: Record<string, typeof scheduledReportsQueue> = {
-        'scheduled-reports': scheduledReportsQueue,
-        'health-scores': healthScoreQueue,
-        'sla-breaches': slaBreachQueue,
-        notifications: notificationQueue,
-        'cloud-sync': cloudSyncQueue,
-        cleanup: cleanupQueue,
-      };
-
-      const queue = queueMap[queueName];
+      const queue = getQueue(queueName);
       if (!queue) {
         return reply.status(404).send({ error: 'Queue not found' });
       }

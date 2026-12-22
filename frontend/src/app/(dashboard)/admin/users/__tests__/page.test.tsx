@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import UsersPage from '../page';
 
@@ -214,6 +214,24 @@ describe('UsersPage', () => {
   });
 
   describe('Search Functionality', () => {
+    it('keeps the latest search when an earlier request finishes afterwards', async () => {
+      render(<UsersPage />);
+      const search = await screen.findByPlaceholderText('Search by name or email...');
+      let completeEarlier!: (value: typeof mockUsersData) => void;
+      mockUsersList
+        .mockImplementationOnce(() => new Promise(resolve => { completeEarlier = resolve; }))
+        .mockResolvedValueOnce({ data: [mockUsersData.data[1]], pagination: { total: 1 } });
+
+      fireEvent.change(search, { target: { value: 'john' } });
+      await waitFor(() => expect(mockUsersList).toHaveBeenCalledWith(expect.objectContaining({ search: 'john' })));
+      fireEvent.change(search, { target: { value: 'jane' } });
+      await waitFor(() => expect(screen.queryByText('John Admin')).not.toBeInTheDocument());
+
+      await act(async () => completeEarlier(mockUsersData));
+      expect(screen.getByText('Jane Manager')).toBeInTheDocument();
+      expect(screen.queryByText('John Admin')).not.toBeInTheDocument();
+    });
+
     it('calls API with search query', async () => {
       render(<UsersPage />);
       await waitFor(() => {

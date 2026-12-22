@@ -64,7 +64,7 @@ export class NotificationService {
     const schema = tenantService.getSchemaName(tenantSlug);
     const offset = getOffset(params);
 
-    let whereClause = 'WHERE n.user_id = $1';
+    let whereClause = "WHERE n.user_id = $1 AND NOT (n.event_type='cab.invitation' AND n.metadata @> '{\"inApp\":false}')";
     const values: unknown[] = [userId];
     let paramIndex = 2;
 
@@ -98,7 +98,7 @@ export class NotificationService {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const result = await pool.query(
-      `SELECT COUNT(*) FROM ${schema}.notifications WHERE user_id = $1 AND read_at IS NULL`,
+      `SELECT COUNT(*) FROM ${schema}.notifications WHERE user_id = $1 AND read_at IS NULL AND NOT (event_type='cab.invitation' AND metadata @> '{"inApp":false}')`,
       [userId]
     );
 
@@ -149,7 +149,7 @@ export class NotificationService {
     const result = await pool.query(
       `UPDATE ${schema}.notifications
        SET read_at = NOW()
-       WHERE user_id = $1 AND read_at IS NULL`,
+       WHERE user_id = $1 AND read_at IS NULL AND NOT (event_type='cab.invitation' AND metadata @> '{"inApp":false}')`,
       [userId]
     );
 

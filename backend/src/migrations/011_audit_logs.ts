@@ -1,24 +1,24 @@
-import type { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
 // ============================================
 // MIGRATION 011: Audit Logging
 // ============================================
 
-export async function migration011AuditLogs(pool: Pool): Promise<void> {
+export async function migration011AuditLogs(pool: MigrationDatabase): Promise<void> {
   // Apply to tenant_template
   await applyToSchema(pool, 'tenant_template');
 
   // Apply to existing tenant schemas
   const tenantsResult = await pool.query(`SELECT slug FROM tenants`);
   for (const tenant of tenantsResult.rows) {
-    await applyToSchema(pool, `tenant_${tenant.slug}`);
+    await applyToSchema(pool, `tenant_${tenant.slug.replace(/-/g, '_')}`);
   }
 
   logger.info('Migration 011 completed: Audit logs');
 }
 
-async function applyToSchema(pool: Pool, schema: string): Promise<void> {
+async function applyToSchema(pool: MigrationDatabase, schema: string): Promise<void> {
   // Add new columns to existing audit_logs table if they don't exist
   // The base audit_logs table was created in migration 002
   await pool.query(`

@@ -1,0 +1,106 @@
+x-api: &api
+  image: ${LAB_API_IMAGE:-firelater-api:local}
+  pull_policy: never
+  environment: &api-env
+    NODE_ENV: production
+    HOST: 0.0.0.0
+    PORT: 3001
+    DATABASE_URL: postgres://firelater:${LAB_SECRET}@router:5432/firelater
+    REDIS_URL: redis://:${LAB_SECRET}@router:6379
+    JWT_SECRET: ${LAB_JWT_SECRET:?Set disposable signing secret}
+    ENCRYPTION_KEY: ${LAB_ENCRYPTION_KEY:?Set disposable encryption key}
+    LOG_LEVEL: error
+    S3_ENDPOINT: http://router:8333
+    S3_PUBLIC_ENDPOINT: http://router:8333
+    S3_ACCESS_KEY: lab
+    S3_SECRET_KEY: ${LAB_SECRET}
+    S3_REGION: us-east-1
+    S3_BUCKET: firelater-attachments
+    S3_FORCE_PATH_STYLE: "true"
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+  healthcheck:
+    test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3001/ready"]
+    interval: 2s
+    timeout: 3s
+    retries: 50
+x-object: &object
+  image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+  command: ["mini","-dir=/data","-admin.allowInsecureBind=false","-webdav.allowInsecureBind=false"]
+  environment:
+    AWS_ACCESS_KEY_ID: lab
+    AWS_SECRET_ACCESS_KEY: ${LAB_SECRET}
+    S3_BUCKET: firelater-attachments
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8333/readyz"]
+    interval: 2s
+    timeout: 3s
+    retries: 60
+x-sentinel: &sentinel
+  image: redis:7-alpine
+  environment:
+    REDIS_PASSWORD: ${LAB_SECRET}
+  entrypoint: ["sh","/lab/sentinel.sh"]
+  volumes: ["./sentinel.sh:/lab/sentinel.sh:ro"]
+  depends_on:
+    - cache
+services:
+  primary:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: firelater
+      POSTGRES_USER: firelater
+      POSTGRES_PASSWORD: ${LAB_SECRET}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes: ["./primary.sh:/docker-entrypoint-initdb.d/replication.sh:ro"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "firelater"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+  standby:
+    image: postgres:16-alpine
+    user: postgres
+    environment:
+      PGPASSWORD: ${LAB_SECRET}
+    depends_on:
+      primary: {condition: service_healthy}
+    entrypoint: ["sh","-ec"]
+    command:
+      - |
+        chmod 700 /var/lib/postgresql/data
+        pg_basebackup -h primary -U firelater -D /var/lib/postgresql/data -R -X stream -c fast
+        exec postgres -D /var/lib/postgresql/data -c listen_addresses='*'
+  cache:
+    environment: { LAB_CACHE_KEY: "${LAB_SECRET}" }
+    image: redis:7-alpine
+    command: ["redis-server","--requirepass","${LAB_SECRET}","--masterauth","${LAB_SECRET}"]
+  cache-replica:
+    environment: { LAB_CACHE_KEY: "${LAB_SECRET}" }
+    image: redis:7-alpine
+    command: ["redis-server","--replicaof","cache","6379","--requirepass","${LAB_SECRET}","--masterauth","${LAB_SECRET}"]
+    depends_on: [cache]
+  sentinel-a: *sentinel
+  sentinel-b: *sentinel
+  sentinel-c: *sentinel
+  objects-a: *object
+  objects-b: *object
+  router:
+    image: haproxy:3.2-alpine
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    environment:
+      CACHE_AUTH: ${LAB_SECRET}
+    ports: ["127.0.0.1::8080"]
+    depends_on: [primary, cache, cache-replica, objects-a, objects-b]
+  migrate:
+    image: ${LAB_API_IMAGE:-firelater-api:local}
+    pull_policy: never
+    environment:
+      <<: *api-env
+      DATABASE_URL: postgres://firelater:${LAB_SECRET}@primary:5432/firelater
+    command: ["node","dist/migrations/run.js"]
+    depends_on:
+      primary: {condition: service_healthy}
+    healthcheck: {disable: true}
+  api-a: *api
+  api-b: *api

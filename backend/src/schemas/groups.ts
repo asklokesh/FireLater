@@ -4,34 +4,34 @@ export const createGroupSchema = z.object({
   name: z.string().min(2).max(255),
   description: z.string().max(1000).optional(),
   type: z.enum(['team', 'department', 'distribution']).optional(),
-  parentId: z.string().uuid().optional(),
-  managerId: z.string().uuid().optional(),
+  parentId: z.guid().optional(),
+  managerId: z.guid().optional(),
   email: z.string().email().optional(),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const updateGroupSchema = z.object({
   name: z.string().min(2).max(255).optional(),
   description: z.string().max(1000).optional(),
   type: z.enum(['team', 'department', 'distribution']).optional(),
-  parentId: z.string().uuid().optional(),
-  managerId: z.string().uuid().optional(),
+  parentId: z.guid().optional(),
+  managerId: z.guid().optional(),
   email: z.string().email().optional(),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const addMemberSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.guid(),
   role: z.enum(['member', 'lead']).optional(),
 });
 
 export const groupIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const groupMemberParamSchema = z.object({
-  id: z.string().uuid(),
-  userId: z.string().uuid(),
+  id: z.guid(),
+  userId: z.guid(),
 });
 
 export const listGroupsQuerySchema = z.object({

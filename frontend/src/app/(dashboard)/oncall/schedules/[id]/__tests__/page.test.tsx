@@ -1,5 +1,6 @@
+vi.mock('@/stores/auth', () => ({ usePermission: () => true }));
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@/test/utils';
 import userEvent from '@testing-library/user-event';
 
 // Mock next/navigation
@@ -12,6 +13,7 @@ vi.mock('@/lib/api', () => ({
   oncallApi: {
     getSchedule: vi.fn(),
     updateSchedule: vi.fn(),
+    updateRotationPosition: vi.fn(),
     getRotations: vi.fn(),
     getShifts: vi.fn(),
     addToRotation: vi.fn(),
@@ -36,7 +38,7 @@ describe('ScheduleEditorPage', () => {
     description: 'Primary support rotation',
     timezone: 'America/New_York',
     rotation_type: 'weekly',
-    rotation_interval: 1,
+    rotation_length: 1,
     handoff_time: '09:00',
     handoff_day: 1,
     is_active: true,
@@ -306,7 +308,7 @@ describe('ScheduleEditorPage', () => {
       await user.click(screen.getByRole('button', { name: /add member/i }));
 
       await waitFor(() => {
-        expect(oncallApi.addToRotation).toHaveBeenCalledWith('schedule-123', 'user-3', 2);
+        expect(oncallApi.addToRotation).toHaveBeenCalledWith('schedule-123', 'user-3');
       });
     });
 
@@ -321,27 +323,15 @@ describe('ScheduleEditorPage', () => {
         expect(screen.getByText('Primary On-Call')).toBeInTheDocument();
       });
 
-      // Find the rotation members section and the delete button
-      const rotationSection = screen.getByText('Rotation Members').closest('div')?.parentElement;
-      const deleteButtons = rotationSection?.querySelectorAll('button[class*="red"]') ||
-        rotationSection?.querySelectorAll('button');
+      await user.click(screen.getByRole('button', { name: 'Remove John Doe' }));
+      await waitFor(() => expect(oncallApi.removeFromRotation).toHaveBeenCalledWith('schedule-123', 'rotation-1'));
+    });
 
-      // Find the delete button (trash icon button)
-      const trashButton = Array.from(rotationSection?.querySelectorAll('button') || [])
-        .find(btn => btn.querySelector('svg[class*="Trash"]'));
-
-      if (trashButton) {
-        await user.click(trashButton);
-
-        await waitFor(() => {
-          expect(window.confirm).toHaveBeenCalled();
-        });
-
-        expect(oncallApi.removeFromRotation).toHaveBeenCalledWith('schedule-123', 'rotation-1');
-      } else {
-        // If we can't find the button, skip the test
-        expect(rotationSection).toBeTruthy();
-      }
+    it('lets a manager move the second member before the first', async () => {
+      const user = userEvent.setup();
+      render(<ScheduleEditorPage />);
+      await user.click(await screen.findByRole('button', { name: 'Move Jane Smith earlier' }));
+      await waitFor(() => expect(oncallApi.updateRotationPosition).toHaveBeenCalledWith('schedule-123', 'rotation-2', 1));
     });
 
     it('should not remove member if user cancels confirmation', async () => {
@@ -672,7 +662,7 @@ describe('ScheduleEditorPage', () => {
       });
 
       // Should show the user name for shift days
-      const calendarShifts = document.querySelectorAll('[class*="bg-green"]');
+      const calendarShifts = document.querySelectorAll('[class*="bg-success"]');
       expect(calendarShifts.length).toBeGreaterThan(0);
     });
   });

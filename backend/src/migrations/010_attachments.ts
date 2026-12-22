@@ -1,24 +1,24 @@
-import type { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
 // ============================================
 // MIGRATION 010: File Attachments
 // ============================================
 
-export async function migration010Attachments(pool: Pool): Promise<void> {
+export async function migration010Attachments(pool: MigrationDatabase): Promise<void> {
   // Apply to tenant_template
   await applyToSchema(pool, 'tenant_template');
 
   // Apply to existing tenant schemas
   const tenantsResult = await pool.query(`SELECT slug FROM tenants`);
   for (const tenant of tenantsResult.rows) {
-    await applyToSchema(pool, `tenant_${tenant.slug}`);
+    await applyToSchema(pool, `tenant_${tenant.slug.replace(/-/g, '_')}`);
   }
 
   logger.info('Migration 010 completed: File attachments');
 }
 
-async function applyToSchema(pool: Pool, schema: string): Promise<void> {
+async function applyToSchema(pool: MigrationDatabase, schema: string): Promise<void> {
   await pool.query(`
     -- File attachments table
     CREATE TABLE IF NOT EXISTS ${schema}.attachments (

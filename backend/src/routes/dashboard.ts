@@ -9,7 +9,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get main dashboard overview
   app.get('/', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const overview = await dashboardService.getOverview(tenantSlug);
@@ -18,7 +18,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get mobile-optimized summary
   app.get('/mobile', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const summary = await dashboardService.getMobileSummary(tenantSlug);
@@ -31,7 +31,8 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get issue trends
   app.get<{ Querystring: { days?: string } }>('/trends/issues', {
-    preHandler: [requirePermission('dashboard:read')],
+    schema: { querystring: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 366 } } } },
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const days = request.query.days ? parseInt(request.query.days, 10) : 30;
@@ -41,7 +42,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get issues by priority
   app.get('/issues/by-priority', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const data = await dashboardService.getIssuesByPriority(tenantSlug);
@@ -50,7 +51,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get issues by status
   app.get('/issues/by-status', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const data = await dashboardService.getIssuesByStatus(tenantSlug);
@@ -59,7 +60,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get change success rate
   app.get<{ Querystring: { days?: string } }>('/trends/changes', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const days = request.query.days ? parseInt(request.query.days, 10) : 30;
@@ -73,7 +74,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get health distribution
   app.get('/health/distribution', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const distribution = await dashboardService.getHealthDistribution(tenantSlug);
@@ -82,7 +83,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get health by tier
   app.get('/health/by-tier', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const data = await dashboardService.getHealthByTier(tenantSlug);
@@ -91,7 +92,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get critical applications
   app.get<{ Querystring: { limit?: string } }>('/health/critical', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const limit = request.query.limit ? parseInt(request.query.limit, 10) : 5;
@@ -105,7 +106,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get recent activity feed
   app.get<{ Querystring: { limit?: string } }>('/activity', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const limit = request.query.limit ? parseInt(request.query.limit, 10) : 20;
@@ -115,7 +116,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get upcoming changes
   app.get<{ Querystring: { days?: string } }>('/changes/upcoming', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const days = request.query.days ? parseInt(request.query.days, 10) : 7;
@@ -129,7 +130,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get requests by item
   app.get<{ Querystring: { limit?: string } }>('/requests/by-item', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const limit = request.query.limit ? parseInt(request.query.limit, 10) : 10;
@@ -139,7 +140,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get SLA compliance
   app.get('/sla/compliance', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const data = await dashboardService.getSlaCompliance(tenantSlug);
@@ -152,7 +153,7 @@ export default async function dashboardRoutes(app: FastifyInstance) {
 
   // Get cloud cost trends
   app.get<{ Querystring: { months?: string } }>('/cloud/costs', {
-    preHandler: [requirePermission('dashboard:read')],
+    preHandler: [requirePermission('dashboards:read', 'dashboard:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const months = request.query.months ? parseInt(request.query.months, 10) : 6;

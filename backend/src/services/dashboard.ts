@@ -42,28 +42,25 @@ class DashboardService {
       // Open issues count
       pool.query(`
         SELECT
-          COUNT(*) as total,
-          COUNT(*) FILTER (WHERE status = 'open') as open,
+          COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days') as total,
+          COUNT(*) FILTER (WHERE status NOT IN ('resolved', 'closed')) as open,
           COUNT(*) FILTER (WHERE priority = 'critical' AND status NOT IN ('resolved', 'closed')) as critical_open
         FROM ${schema}.issues
-        WHERE created_at >= NOW() - INTERVAL '30 days'
       `),
       // Changes this month
       pool.query(`
         SELECT
-          COUNT(*) as total,
+          COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days') as total,
           COUNT(*) FILTER (WHERE status = 'scheduled') as scheduled,
           COUNT(*) FILTER (WHERE status = 'implementing') as in_progress
         FROM ${schema}.change_requests
-        WHERE created_at >= NOW() - INTERVAL '30 days'
       `),
       // Pending requests
       pool.query(`
         SELECT
-          COUNT(*) as total,
-          COUNT(*) FILTER (WHERE status IN ('submitted', 'pending_approval', 'in_progress')) as pending
+          COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days') as total,
+          COUNT(*) FILTER (WHERE status NOT IN ('completed', 'cancelled', 'rejected')) as pending
         FROM ${schema}.service_requests
-        WHERE created_at >= NOW() - INTERVAL '30 days'
       `),
       // Health score summary
       pool.query(`
@@ -109,14 +106,23 @@ class DashboardService {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const result = await pool.query(`
-      SELECT
-        DATE(created_at) as date,
-        COUNT(*) as created,
-        COUNT(*) FILTER (WHERE status IN ('resolved', 'closed')) as resolved
-      FROM ${schema}.issues
-      WHERE created_at >= NOW() - $1 * INTERVAL '1 day'
-      GROUP BY DATE(created_at)
-      ORDER BY date
+      WITH days AS (
+        SELECT generate_series(current_date - ($1::integer - 1), current_date, INTERVAL '1 day')::date AS day
+      ), created AS (
+        SELECT created_at::date AS day, COUNT(*)::int AS count
+        FROM ${schema}.issues
+        WHERE created_at >= current_date - ($1::integer - 1)
+        GROUP BY 1
+      ), resolved AS (
+        SELECT COALESCE(resolved_at, closed_at)::date AS day, COUNT(*)::int AS count
+        FROM ${schema}.issues
+        WHERE COALESCE(resolved_at, closed_at) >= current_date - ($1::integer - 1)
+        GROUP BY 1
+      )
+      SELECT days.day::text AS date, COALESCE(created.count, 0) AS created,
+        COALESCE(resolved.count, 0) AS resolved
+      FROM days LEFT JOIN created USING (day) LEFT JOIN resolved USING (day)
+      ORDER BY days.day
     `, [days]);
 
     return result.rows;
@@ -206,10 +212,10 @@ class DashboardService {
       SELECT
         DATE(created_at) as date,
         COUNT(*) as total,
-        COUNT(*) FILTER (WHERE outcome = 'success') as success,
+        COUNT(*) FILTER (WHERE outcome IN ('success','successful')) as success,
         COUNT(*) FILTER (WHERE outcome IN ('failed', 'rolled_back')) as failed,
         ROUND(
-          COUNT(*) FILTER (WHERE outcome = 'success')::numeric /
+          COUNT(*) FILTER (WHERE outcome IN ('success','successful'))::numeric /
           NULLIF(COUNT(*) FILTER (WHERE status IN ('completed', 'failed'))::numeric, 0) * 100,
           1
         ) as success_rate
@@ -463,15 +469,16 @@ class DashboardService {
       (
         SELECT
           'request' as type,
-          id,
-          request_number as reference_id,
-          'Service Request' as title,
-          status,
-          created_at,
+          sr.id,
+          sr.request_number as reference_id,
+          COALESCE(ci.name, 'Service request') as title,
+          sr.status,
+          sr.created_at,
           'created' as action
-        FROM ${schema}.service_requests
-        WHERE created_at >= NOW() - INTERVAL '7 days'
-        ORDER BY created_at DESC
+        FROM ${schema}.service_requests sr
+        LEFT JOIN ${schema}.catalog_items ci ON ci.id = sr.catalog_item_id
+        WHERE sr.created_at >= NOW() - INTERVAL '7 days'
+        ORDER BY sr.created_at DESC
         LIMIT 10
       )
       ORDER BY created_at DESC
@@ -617,7 +624,13 @@ class DashboardService {
   async invalidateCache(tenantSlug: string, category?: 'issues' | 'changes' | 'requests' | 'health' | 'all'): Promise<void> {
     if (category && category !== 'all') {
       // Invalidate specific category
-      await cacheService.invalidate(`cache:${tenantSlug}:dashboard:*${category}*`);
+      const prefix = `cache:${tenantSlug}:dashboard:`;
+      await Promise.all([
+        cacheService.invalidate(`${prefix}*${category}*`),
+        cacheService.invalidate(`${prefix}overview`),
+        cacheService.invalidate(`${prefix}mobile:*`),
+        cacheService.invalidate(`${prefix}activity:*`),
+      ]);
     } else {
       // Invalidate all dashboard data for tenant
       await cacheService.invalidate(`cache:${tenantSlug}:dashboard:*`);

@@ -1,3 +1,5 @@
+import { applyIssueTransition, checkIssueTransition, type IssueTransitionOptions } from './issue-lifecycle.js';
+import { invalidateOperationalData } from './operations-cache.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { NotFoundError, BadRequestError, ConflictError } from '../utils/errors.js';
@@ -5,11 +7,10 @@ import { publishEntityChange } from '../lib/websocket/realtime-bridge.js';
 import { logger } from '../utils/logger.js';
 import type { PaginationParams, IssuePriority, IssueStatus, IssueSeverity, IssueImpact, IssueUrgency, IssueType, IssueSource } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
-import { dashboardService } from './dashboard.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
-import { buildIssueSlaClock, describeIssueSla, trySyncSlaClock } from './sla-clock.js';
+import { buildIssueSlaClock, describeIssueSla, syncSlaInTransaction, trySyncSlaClock } from './sla-clock.js';
 
 interface CreateIssueParams {
   title: string;
@@ -31,7 +32,7 @@ interface UpdateIssueParams {
   title?: string;
   description?: string;
   priority?: IssuePriority;
-  severity?: IssueSeverity;
+  severity?: IssueSeverity | null;
   impact?: IssueImpact;
   urgency?: IssueUrgency;
   categoryId?: string;
@@ -39,13 +40,14 @@ interface UpdateIssueParams {
   assignedGroup?: string | null;
   applicationId?: string | null;
   environmentId?: string | null;
-  // Optimistic concurrency: updated_at the client last saw. Mismatch raises 409.
+  // Accept the opaque edit version or a timestamp from an older client.
   expectedVersion?: string;
 }
 
 interface Issue {
   id: string;
   issue_number: string;
+  version: string;
   title: string;
   description: string | null;
   status: IssueStatus;
@@ -75,15 +77,6 @@ interface Issue {
   updated_at: Date;
 }
 
-const VALID_STATUS_TRANSITIONS: Record<IssueStatus, IssueStatus[]> = {
-  new: ['assigned', 'in_progress', 'closed'],
-  assigned: ['in_progress', 'pending', 'resolved', 'closed'],
-  in_progress: ['pending', 'resolved', 'closed'],
-  pending: ['in_progress', 'resolved', 'closed'],
-  resolved: ['closed', 'in_progress'], // can reopen
-  closed: ['in_progress'], // can reopen
-};
-
 // True when the stored version differs from the version the client edited.
 export function isVersionConflict(current: Date | string | null | undefined, expected: string): boolean {
   if (!current) return false;
@@ -91,6 +84,14 @@ export function isVersionConflict(current: Date | string | null | undefined, exp
   const b = new Date(expected).getTime();
   if (Number.isNaN(b)) return true;
   return a !== b;
+}
+
+// Describe the persisted edit snapshot. Background SLA updates and comments leave it valid.
+function editVersion(alias: 'i' | 'issues'): string {
+  const columns = ['id', 'title', 'description', 'status', 'priority', 'severity', 'impact', 'urgency',
+    'category_id', 'assigned_to', 'assigned_group', 'application_id', 'environment_id'];
+  const fields = columns.map(column => alias + '.' + column).join(', ');
+  return `'i1:' || encode(sha256(convert_to(jsonb_build_array(${fields})::text, 'UTF8')), 'base64')`;
 }
 
 export class IssueService {
@@ -103,6 +104,7 @@ export class IssueService {
     reporterId?: string;
     search?: string;
     slaBreached?: boolean;
+    activeOnly?: boolean;
   }): Promise<{ issues: Issue[]; total: number }> {
     const cacheKey = `${tenantSlug}:issues:list:${JSON.stringify({ params, filters })}`;
 
@@ -124,7 +126,9 @@ export class IssueService {
           whereClause += ` AND i.priority = $${paramIndex++}`;
           values.push(filters.priority);
         }
-        if (filters?.assignedTo) {
+        if (filters?.assignedTo === 'unassigned') {
+          whereClause += ' AND i.assigned_to IS NULL';
+        } else if (filters?.assignedTo) {
           whereClause += ` AND i.assigned_to = $${paramIndex++}`;
           values.push(filters.assignedTo);
         }
@@ -140,6 +144,7 @@ export class IssueService {
           whereClause += ` AND i.reporter_id = $${paramIndex++}`;
           values.push(filters.reporterId);
         }
+        if (filters?.activeOnly) whereClause += " AND i.status NOT IN ('resolved', 'closed')";
         if (filters?.slaBreached !== undefined) {
           whereClause += ` AND i.sla_breached = $${paramIndex++}`;
           values.push(filters.slaBreached);
@@ -162,7 +167,7 @@ export class IssueService {
         const total = parseInt(countResult.rows[0].count, 10);
 
         const result = await pool.query(
-          `SELECT i.*,
+          `SELECT i.*, ${editVersion('i')} AS version,
                   r.name as reporter_name, r.email as reporter_email,
                   a.name as assignee_name, a.email as assignee_email,
                   g.name as assigned_group_name,
@@ -185,41 +190,32 @@ export class IssueService {
   }
 
   async findById(tenantSlug: string, issueId: string): Promise<Issue | null> {
-    const cacheKey = `${tenantSlug}:issues:issue:${issueId}`;
+    const schema = tenantService.getSchemaName(tenantSlug);
 
-    const issue = await cacheService.getOrSet(
-      cacheKey,
-      async () => {
-        const schema = tenantService.getSchemaName(tenantSlug);
+    // Check if it's a UUID or issue_number format
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(issueId);
+    const whereClause = isUuid ? 'WHERE i.id = $1' : 'WHERE i.issue_number = $1';
 
-        // Check if it's a UUID or issue_number format
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(issueId);
-        const whereClause = isUuid ? 'WHERE i.id = $1' : 'WHERE i.issue_number = $1';
-
-        const result = await pool.query(
-          `SELECT i.*,
-                  r.name as reporter_name, r.email as reporter_email,
-                  a.name as assignee_name, a.email as assignee_email,
-                  g.name as assigned_group_name,
-                  app.name as application_name, app.app_id as application_app_id,
-                  env.name as environment_name,
-                  res.name as resolver_name
-           FROM ${schema}.issues i
-           LEFT JOIN ${schema}.users r ON i.reporter_id = r.id
-           LEFT JOIN ${schema}.users a ON i.assigned_to = a.id
-           LEFT JOIN ${schema}.groups g ON i.assigned_group = g.id
-           LEFT JOIN ${schema}.applications app ON i.application_id = app.id
-           LEFT JOIN ${schema}.environments env ON i.environment_id = env.id
-           LEFT JOIN ${schema}.users res ON i.resolved_by = res.id
-           ${whereClause}`,
-          [issueId]
-        );
-
-        return result.rows[0] || null;
-      },
-      { ttl: 300 } // 5 minutes - issue details accessed frequently
+    const result = await pool.query(
+      `SELECT i.*, ${editVersion('i')} AS version,
+              r.name as reporter_name, r.email as reporter_email,
+              a.name as assignee_name, a.email as assignee_email,
+              g.name as assigned_group_name,
+              app.name as application_name, app.app_id as application_app_id,
+              env.name as environment_name,
+              res.name as resolver_name
+       FROM ${schema}.issues i
+       LEFT JOIN ${schema}.users r ON i.reporter_id = r.id
+       LEFT JOIN ${schema}.users a ON i.assigned_to = a.id
+       LEFT JOIN ${schema}.groups g ON i.assigned_group = g.id
+       LEFT JOIN ${schema}.applications app ON i.application_id = app.id
+       LEFT JOIN ${schema}.environments env ON i.environment_id = env.id
+       LEFT JOIN ${schema}.users res ON i.resolved_by = res.id
+       ${whereClause}`,
+      [issueId]
     );
 
+    const issue = result.rows[0] || null;
     const sla = issue ? describeIssueSla(issue) : null;
     return sla ? { ...issue, sla } : issue;
   }
@@ -227,6 +223,7 @@ export class IssueService {
   async create(tenantSlug: string, params: CreateIssueParams, reporterId: string): Promise<Issue> {
     const schema = tenantService.getSchemaName(tenantSlug);
     const client = await pool.connect();
+    let issue: Issue;
 
     try {
       await client.query('BEGIN');
@@ -274,7 +271,7 @@ export class IssueService {
         ]
       );
 
-      const issue = result.rows[0];
+      issue = result.rows[0];
 
       // Record initial status
       await client.query(
@@ -292,28 +289,20 @@ export class IssueService {
 
       await client.query('COMMIT');
 
-      logger.info({ issueId: issue.id, issueNumber }, 'Issue created');
-      publishEntityChange(tenantSlug, 'issue', issue.id, 'created', { actorId: reporterId });
-
-      // Invalidate caches (non-blocking)
-      Promise.all([
-        cacheService.invalidateTenant(tenantSlug, 'issues'),
-        dashboardService.invalidateCache(tenantSlug, 'issues')
-      ]).catch((err) => {
-        logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after issue creation');
-      });
-
-      const created = (await this.findById(tenantSlug, issue.id)) as Issue;
-      if (params.applicationId && isPageablePriority(params.priority)) {
-        await oncallAlertService.handleIssuesRaised(tenantSlug, [issue.id]);
-      }
-      return created;
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;
     } finally {
       client.release();
     }
+
+    logger.info({ issueId: issue.id, issueNumber: issue.issue_number }, 'Issue created');
+    publishEntityChange(tenantSlug, 'issue', issue.id, 'created', { actorId: reporterId });
+    await invalidateOperationalData(tenantSlug, 'issues');
+    if (params.applicationId && isPageablePriority(params.priority)) {
+      await oncallAlertService.handleIssuesRaised(tenantSlug, [issue.id]);
+    }
+    return (await this.findById(tenantSlug, issue.id)) as Issue;
   }
 
   async update(tenantSlug: string, issueId: string, params: UpdateIssueParams, updatedBy: string): Promise<Issue> {
@@ -324,7 +313,9 @@ export class IssueService {
       throw new NotFoundError('Issue', issueId);
     }
 
-    if (params.expectedVersion !== undefined && isVersionConflict(existing.updated_at, params.expectedVersion)) {
+    const expected = params.expectedVersion;
+    const opaque = expected?.startsWith('i1:');
+    if (expected !== undefined && (opaque ? expected !== existing.version : isVersionConflict(existing.updated_at, expected))) {
       throw new ConflictError('Issue was modified by another user. Reload and merge your changes.');
     }
 
@@ -381,21 +372,40 @@ export class IssueService {
       return existing;
     }
 
-    updates.push(`updated_at = NOW()`);
+    updates.push(`updated_at = GREATEST(NOW(), issues.updated_at + interval '1 millisecond')`);
     values.push(existing.id);
 
-    // Paging depends on the priority actually changing. The cached issue can be
-    // stale (bulk and workflow writes), so the update returns the stored value.
+    // Capture the previous priority under the same lock as the update before paging.
+    let versionGuard = '';
+    if (expected !== undefined) {
+      values.push(opaque ? expected : new Date(expected).toISOString());
+      versionGuard = opaque
+        ? ` AND (${editVersion('issues')}) = $${values.length}`
+        : ` AND date_trunc('milliseconds', issues.updated_at) = $${values.length}::timestamptz`;
+      // Also detect a write between our read and compare-and-set even for a legacy millisecond token.
+      if (!opaque && existing.version) {
+        values.push(existing.version);
+        versionGuard += ` AND (${editVersion('issues')}) = $${values.length}`;
+      }
+    }
     const mayPage = isPageablePriority(params.priority);
+    const { expectedVersion: _token, ...changed } = params;
+    const actorParam = values.push(updatedBy), changesParam = values.push(JSON.stringify(changed));
+    const update = mayPage
+      ? `UPDATE ${schema}.issues SET ${updates.join(', ')}
+         FROM (SELECT id, priority FROM ${schema}.issues WHERE id = $${paramIndex} FOR UPDATE) AS previous
+         WHERE issues.id = previous.id${versionGuard}
+         RETURNING issues.id, previous.priority AS previous_priority`
+      : `UPDATE ${schema}.issues SET ${updates.join(', ')} WHERE id = $${paramIndex}${versionGuard} RETURNING id`;
     const updateResult = await pool.query(
-      mayPage
-        ? `UPDATE ${schema}.issues SET ${updates.join(', ')}
-           FROM (SELECT id, priority FROM ${schema}.issues WHERE id = $${paramIndex} FOR UPDATE) AS previous
-           WHERE issues.id = previous.id
-           RETURNING previous.priority AS previous_priority`
-        : `UPDATE ${schema}.issues SET ${updates.join(', ')} WHERE id = $${paramIndex}`,
-      values
-    );
+      `WITH saved AS (${update}), audited AS (
+        INSERT INTO ${schema}.audit_logs (user_id, action, entity_type, entity_id, changes)
+        SELECT $${actorParam}::uuid, 'update', 'issue', id, $${changesParam}::jsonb FROM saved
+       ) SELECT * FROM saved`, values);
+    if (updateResult.rowCount === 0) {
+      if (expected === undefined) throw new NotFoundError('Issue', issueId);
+      throw new ConflictError('Issue was modified by another user. Reload and merge your changes.');
+    }
     // A new priority has its own targets
     if (params.priority !== undefined && existing.sla_policy_id) {
       await trySyncSlaClock(tenantSlug, [existing.id]);
@@ -404,255 +414,109 @@ export class IssueService {
     const previous = mayPage ? updateResult?.rows?.[0] : undefined;
     const priorityRaised = previous !== undefined && previous.previous_priority !== params.priority;
 
-    // Log audit
-    await pool.query(
-      `INSERT INTO ${schema}.audit_logs (user_id, action, entity_type, entity_id, changes)
-       VALUES ($1, 'update', 'issue', $2, $3)`,
-      [updatedBy, existing.id, JSON.stringify(params)]
-    );
-
     logger.info({ issueId: existing.id }, 'Issue updated');
-    {
-      const { expectedVersion: _ev, ...changed } = params;
-      publishEntityChange(tenantSlug, 'issue', existing.id, 'updated', { actorId: updatedBy, data: { changes: changed } });
-    }
+    publishEntityChange(tenantSlug, 'issue', existing.id, 'updated', { actorId: updatedBy, data: { changes: changed } });
 
-    // Invalidate caches (non-blocking)
-    Promise.all([
-      cacheService.invalidateTenant(tenantSlug, 'issues'),
-      dashboardService.invalidateCache(tenantSlug, 'issues')
-    ]).catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after issue update');
-    });
+    // Refetch after invalidation so both the response and subsequent edits use the saved version.
+    await invalidateOperationalData(tenantSlug, 'issues');
 
-    const updated = (await this.findById(tenantSlug, existing.id)) as Issue;
     if (priorityRaised) {
       await oncallAlertService.handleIssuesRaised(tenantSlug, [existing.id]);
     }
-    return updated;
+    return (await this.findById(tenantSlug, existing.id)) as Issue;
   }
 
-  async assign(tenantSlug: string, issueId: string, assignedTo: string | null, assignedGroup: string | null, assignedBy: string): Promise<Issue> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-
+  async assign(tenantSlug: string, issueId: string, assignedTo: string | null | undefined, assignedGroup: string | null | undefined, assignedBy: string | null): Promise<Issue> {
     const existing = await this.findById(tenantSlug, issueId);
-    if (!existing) {
-      throw new NotFoundError('Issue', issueId);
-    }
-
-    const newStatus = existing.status === 'new' ? 'assigned' : existing.status;
-
-    await pool.query(
-      `UPDATE ${schema}.issues SET assigned_to = $1, assigned_group = $2, status = $3, updated_at = NOW()
-       WHERE id = $4`,
-      [assignedTo, assignedGroup, newStatus, existing.id]
-    );
-
-    // Pause or resume the SLA clock for the new status
-    if (existing.sla_policy_id) await trySyncSlaClock(tenantSlug, [existing.id]);
-
-    // Record first response time if this is the first assignment
-    if (!existing.first_response_at && assignedTo) {
-      await pool.query(
-        `UPDATE ${schema}.issues SET first_response_at = NOW(),
-         time_to_first_response = EXTRACT(EPOCH FROM (NOW() - created_at)) / 60
-         WHERE id = $1`,
-        [existing.id]
-      );
-    }
-
-    // Record status change if it changed
-    if (newStatus !== existing.status) {
-      await pool.query(
-        `INSERT INTO ${schema}.issue_status_history (issue_id, from_status, to_status, changed_by)
-         VALUES ($1, $2, $3, $4)`,
-        [existing.id, existing.status, newStatus, assignedBy]
-      );
-    }
-
-    logger.info({ issueId: existing.id, assignedTo, assignedGroup }, 'Issue assigned');
-
-    // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after issue assignment');
+    if (!existing) throw new NotFoundError('Issue', issueId);
+    const user = assignedTo === undefined ? existing.assigned_to : assignedTo;
+    const group = assignedGroup === undefined ? existing.assigned_group : assignedGroup;
+    const status = existing.status === 'new' && (user || group) ? 'assigned' : existing.status;
+    await this.persistTransition(tenantSlug, existing, status, assignedBy, {
+      assignment: { user, group, previousUser: existing.assigned_to, previousGroup: existing.assigned_group },
     });
-
-    return this.findById(tenantSlug, existing.id) as Promise<Issue>;
+    return this.afterTransition(tenantSlug, existing, status, assignedBy);
   }
 
-  async changeStatus(tenantSlug: string, issueId: string, newStatus: IssueStatus, changedBy: string, reason?: string): Promise<Issue> {
-    const schema = tenantService.getSchemaName(tenantSlug);
+  private async persistTransition(tenant: string, existing: Issue, status: IssueStatus, actor: string | null, options?: IssueTransitionOptions) {
+    const schema = tenantService.getSchemaName(tenant);
+    const now = new Date();
+    if (!existing.sla_policy_id) {
+      await applyIssueTransition(pool, schema, [existing], status, actor, options, now);
+      return;
+    }
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await applyIssueTransition(client, schema, [existing], status, actor, options, now);
+      await syncSlaInTransaction(client, schema, [existing.id], now);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
 
+  private async afterTransition(tenantSlug: string, existing: Issue, status: IssueStatus, actor: string | null) {
+    if (status !== existing.status && isClosedIssueStatus(status)) {
+      await oncallAlertService.handleIssuesClosed(tenantSlug, [existing.id], actor ?? undefined);
+    } else if (status !== existing.status && isClosedIssueStatus(existing.status) && isPageablePriority(existing.priority) && existing.application_id) {
+      await oncallAlertService.handleIssuesRaised(tenantSlug, [existing.id]);
+    }
+    await invalidateOperationalData(tenantSlug, 'issues');
+    publishEntityChange(tenantSlug, 'issue', existing.id, 'updated', { actorId: actor ?? undefined, data: { status } });
+    return (await this.findById(tenantSlug, existing.id)) as Issue;
+  }
+
+  async changeStatus(tenantSlug: string, issueId: string, newStatus: IssueStatus, changedBy: string | null, reason?: string, reopenOnly = false): Promise<Issue> {
     const existing = await this.findById(tenantSlug, issueId);
-    if (!existing) {
-      throw new NotFoundError('Issue', issueId);
-    }
-
-    const allowedTransitions = VALID_STATUS_TRANSITIONS[existing.status];
-    if (!allowedTransitions.includes(newStatus)) {
-      throw new BadRequestError(`Cannot transition from '${existing.status}' to '${newStatus}'`);
-    }
-
-    await pool.query(
-      `UPDATE ${schema}.issues SET status = $1, updated_at = NOW() WHERE id = $2`,
-      [newStatus, existing.id]
-    );
-
-    // Pause or resume the SLA clock for the new status
-    if (existing.sla_policy_id) await trySyncSlaClock(tenantSlug, [existing.id]);
-
-    // Record status change
-    await pool.query(
-      `INSERT INTO ${schema}.issue_status_history (issue_id, from_status, to_status, changed_by, reason)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [existing.id, existing.status, newStatus, changedBy, reason]
-    );
-
-    logger.info({ issueId: existing.id, from: existing.status, to: newStatus }, 'Issue status changed');
-
-    // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after status change');
-    });
-
-    const changed = (await this.findById(tenantSlug, existing.id)) as Issue;
-    if (isClosedIssueStatus(newStatus)) {
-      await oncallAlertService.handleIssuesClosed(tenantSlug, [existing.id], changedBy);
-    }
-    return changed;
+    if (!existing) throw new NotFoundError('Issue', issueId);
+    if (reopenOnly && !isClosedIssueStatus(existing.status)) throw new BadRequestError('Only a resolved, closed or cancelled issue can be reopened.');
+    checkIssueTransition(existing.status, newStatus);
+    await this.persistTransition(tenantSlug, existing, newStatus, changedBy, { reason });
+    return this.afterTransition(tenantSlug, existing, newStatus, changedBy);
   }
 
   async resolve(tenantSlug: string, issueId: string, resolutionCode: string, resolutionNotes: string, resolvedBy: string): Promise<Issue> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-
     const existing = await this.findById(tenantSlug, issueId);
-    if (!existing) {
-      throw new NotFoundError('Issue', issueId);
-    }
-
-    if (existing.status === 'resolved' || existing.status === 'closed') {
-      throw new BadRequestError('Issue is already resolved or closed');
-    }
-
-    await pool.query(
-      `UPDATE ${schema}.issues SET
-         status = 'resolved',
-         resolution_code = $1,
-         resolution_notes = $2,
-         resolved_at = NOW(),
-         resolved_by = $3,
-         time_to_resolution = EXTRACT(EPOCH FROM (NOW() - created_at)) / 60,
-         updated_at = NOW()
-       WHERE id = $4`,
-      [resolutionCode, resolutionNotes, resolvedBy, existing.id]
-    );
-
-    // Pause or resume the SLA clock for the new status
-    if (existing.sla_policy_id) await trySyncSlaClock(tenantSlug, [existing.id]);
-
-    // Record status change
-    await pool.query(
-      `INSERT INTO ${schema}.issue_status_history (issue_id, from_status, to_status, changed_by, reason)
-       VALUES ($1, $2, 'resolved', $3, $4)`,
-      [existing.id, existing.status, resolvedBy, resolutionNotes]
-    );
-
-    logger.info({ issueId: existing.id, resolutionCode }, 'Issue resolved');
-
-    // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after issue resolution');
-    });
-
-    const resolved = (await this.findById(tenantSlug, existing.id)) as Issue;
-    await oncallAlertService.handleIssuesClosed(tenantSlug, [existing.id], resolvedBy);
-    return resolved;
+    if (!existing) throw new NotFoundError('Issue', issueId);
+    if (isClosedIssueStatus(existing.status)) throw new BadRequestError('Issue is already resolved or closed');
+    await this.persistTransition(tenantSlug, existing, 'resolved', resolvedBy, { resolutionCode, reason: resolutionNotes });
+    return this.afterTransition(tenantSlug, existing, 'resolved', resolvedBy);
   }
 
   async close(tenantSlug: string, issueId: string, closedBy: string): Promise<Issue> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-
     const existing = await this.findById(tenantSlug, issueId);
-    if (!existing) {
-      throw new NotFoundError('Issue', issueId);
-    }
-
-    await pool.query(
-      `UPDATE ${schema}.issues SET status = 'closed', closed_at = NOW(), closed_by = $1, updated_at = NOW()
-       WHERE id = $2`,
-      [closedBy, existing.id]
-    );
-
-    // Pause or resume the SLA clock for the new status
-    if (existing.sla_policy_id) await trySyncSlaClock(tenantSlug, [existing.id]);
-
-    await pool.query(
-      `INSERT INTO ${schema}.issue_status_history (issue_id, from_status, to_status, changed_by)
-       VALUES ($1, $2, 'closed', $3)`,
-      [existing.id, existing.status, closedBy]
-    );
-
-    logger.info({ issueId: existing.id }, 'Issue closed');
-
-    // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after issue closure');
-    });
-
-    const closed = (await this.findById(tenantSlug, existing.id)) as Issue;
-    await oncallAlertService.handleIssuesClosed(tenantSlug, [existing.id], closedBy);
-    return closed;
+    if (!existing) throw new NotFoundError('Issue', issueId);
+    if (existing.status === 'closed') return existing;
+    checkIssueTransition(existing.status, 'closed');
+    await this.persistTransition(tenantSlug, existing, 'closed', closedBy);
+    return this.afterTransition(tenantSlug, existing, 'closed', closedBy);
   }
 
-  async escalate(tenantSlug: string, issueId: string, _escalatedBy: string): Promise<Issue> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-
+  async escalate(tenantSlug: string, issueId: string, escalatedBy: string | null, requestKey?: string, targetLevel?: number): Promise<Issue> {
     const existing = await this.findById(tenantSlug, issueId);
-    if (!existing) {
-      throw new NotFoundError('Issue', issueId);
-    }
+    if (!existing) throw new NotFoundError('Issue', issueId);
 
-    await pool.query(
-      `UPDATE ${schema}.issues SET
-         escalation_level = escalation_level + 1,
-         escalated_at = NOW(),
-         updated_at = NOW()
-       WHERE id = $1`,
-      [existing.id]
-    );
-
-    logger.info({ issueId: existing.id, escalationLevel: existing.escalation_level + 1 }, 'Issue escalated');
-
-    // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after issue escalation');
-    });
-
+    await oncallAlertService.manuallyEscalateIssue(tenantSlug, existing.id, escalatedBy, requestKey, targetLevel);
+    await invalidateOperationalData(tenantSlug, 'issues');
     return this.findById(tenantSlug, existing.id) as Promise<Issue>;
   }
 
   // Comments
-  async getComments(tenantSlug: string, issueId: string): Promise<unknown[]> {
-    const cacheKey = `${tenantSlug}:issues:comments:${issueId}`;
-
-    return cacheService.getOrSet(
-      cacheKey,
-      async () => {
-        const schema = tenantService.getSchemaName(tenantSlug);
-
-        const result = await pool.query(
-          `SELECT c.*, u.name as user_name, u.email as user_email, u.avatar_url
-           FROM ${schema}.issue_comments c
-           LEFT JOIN ${schema}.users u ON c.user_id = u.id
-           WHERE c.issue_id = $1
-           ORDER BY c.created_at`,
-          [issueId]
-        );
-
-        return result.rows;
-      },
-      { ttl: 300 } // 5 minutes - comments are read more than written
+  async getComments(tenantSlug: string, issueId: string, includeInternal = false): Promise<unknown[]> {
+    const schema = tenantService.getSchemaName(tenantSlug);
+    const result = await pool.query(
+      `SELECT c.*, u.name as user_name, u.email as user_email, u.avatar_url
+       FROM ${schema}.issue_comments c
+       LEFT JOIN ${schema}.users u ON c.user_id = u.id
+       WHERE c.issue_id = $1 AND ($2::boolean OR c.is_internal IS NOT TRUE)
+       ORDER BY c.created_at`,
+      [issueId, includeInternal]
     );
+    return result.rows;
   }
 
   async addComment(tenantSlug: string, issueId: string, content: string, userId: string, isInternal: boolean = false): Promise<unknown> {
@@ -680,11 +544,6 @@ export class IssueService {
     );
 
     logger.info({ issueId: issue.id, commentId: result.rows[0].id }, 'Comment added');
-
-    // Invalidate comments cache (non-blocking)
-    cacheService.invalidate(`cache:${tenantSlug}:issues:comments:${issue.id}`).catch((err: Error) => {
-      logger.warn({ err, tenantSlug, issueId: issue.id }, 'Failed to invalidate comments cache');
-    });
 
     return result.rows[0];
   }
@@ -743,7 +602,8 @@ export class IssueService {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const result = await pool.query(
-      `SELECT h.*, u.name as changed_by_name
+      `SELECT h.id, h.issue_id, h.from_status, h.to_status, h.changed_by, h.reason, h.created_at,
+              h.escalation_alert_id, u.name as changed_by_name
        FROM ${schema}.issue_status_history h
        LEFT JOIN ${schema}.users u ON h.changed_by = u.id
        WHERE h.issue_id = $1
@@ -832,10 +692,7 @@ export class IssueService {
 
     logger.info({ issueId, problemId, relationshipType }, 'Issue linked to problem');
 
-    // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after linking to problem');
-    });
+    await invalidateOperationalData(tenantSlug, 'issues');
   }
 
   // Unlink issue from problem
@@ -878,10 +735,7 @@ export class IssueService {
 
     logger.info({ issueId, problemId }, 'Issue unlinked from problem');
 
-    // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after unlinking from problem');
-    });
+    await invalidateOperationalData(tenantSlug, 'issues');
   }
 
   // Categories

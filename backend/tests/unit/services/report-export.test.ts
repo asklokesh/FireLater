@@ -1,32 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Mock ExcelJS
-const mockAddRow = vi.fn().mockReturnValue({ font: {}, fill: {}, getCell: () => ({ font: {} }) });
-const mockAddWorksheet = vi.fn().mockReturnValue({
-  addRow: mockAddRow,
-  mergeCells: vi.fn(),
-  getRow: vi.fn().mockReturnValue({ font: {} }),
-  columns: [],
-});
-const mockWriteBuffer = vi.fn().mockResolvedValue(Buffer.from('excel-content'));
+import { unzipSync, strFromU8 } from 'fflate';
 
-vi.mock('exceljs', () => ({
-  default: {
-    Workbook: vi.fn().mockImplementation(() => ({
-      creator: '',
-      created: null,
-      addWorksheet: mockAddWorksheet,
-      xlsx: {
-        writeBuffer: mockWriteBuffer,
-      },
-    })),
-  },
-}));
+function workbookParts(buffer: Buffer) {
+  return Object.fromEntries(Object.entries(unzipSync(buffer)).map(([path, data]) => [path, strFromU8(data)]));
+}
 
 // Mock fs
 vi.mock('fs', () => ({
   default: {
-    existsSync: vi.fn().mockReturnValue(false),
+    existsSync: vi.fn().mockReturnValue(true),
   },
 }));
 
@@ -40,10 +23,15 @@ vi.mock('../../../src/utils/logger.js', () => ({
   },
 }));
 
-// Mock puppeteer-core (will fail to import for fallback testing)
-vi.mock('puppeteer-core', () => {
-  throw new Error('Puppeteer not available');
-});
+// Capture the HTML sent to the renderer independently from the delivered PDF bytes.
+const capturePage = vi.hoisted(() => vi.fn());
+vi.mock('puppeteer-core', () => ({ default: {
+  launch: async () => ({
+    newPage: async () => ({ setJavaScriptEnabled: async () => {}, setContent: capturePage,
+      pdf: async () => Buffer.from('%PDF-1.7\nfixture\n%%EOF') }),
+    close: async () => {},
+  }),
+} }));
 
 import { reportExportService, ExportFormat } from '../../../src/services/report-export.js';
 
@@ -68,7 +56,6 @@ describe('ReportExportService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockAddRow.mockReturnValue({ font: {}, fill: {}, getCell: () => ({ font: {} }) });
   });
 
   // ============================================
@@ -248,63 +235,27 @@ describe('ReportExportService', () => {
   // ============================================
 
   describe('exportToExcel', () => {
-    it('should create workbook with title and data', async () => {
-      const result = await reportExportService.exportToExcel(sampleReport);
-
-      expect(result).toBeInstanceOf(Buffer);
-      expect(mockAddWorksheet).toHaveBeenCalledWith('Report Data');
-      expect(mockAddRow).toHaveBeenCalled();
+    it('writes an XLSX workbook with typed cells, headings, and title', async () => {
+      const parts = workbookParts(await reportExportService.exportToExcel(sampleReport));
+      expect(parts['xl/workbook.xml']).toContain('Report Data');
+      const xml = Object.values(parts).join('');
+      expect(xml).toContain('Test Report');
+      expect(xml).toContain('Item 1');
+      expect(xml).toContain('<v>100</v>');
     });
-
-    it('should add subtitle when present', async () => {
-      await reportExportService.exportToExcel(sampleReport);
-
-      // Check that addRow was called with subtitle
-      const calls = mockAddRow.mock.calls;
-      const subtitleCall = calls.find((call: unknown[]) =>
-        Array.isArray(call[0]) && call[0].includes('Monthly Summary')
-      );
-      expect(subtitleCall).toBeDefined();
+    it('preserves the subtitle and optional summary sheet', async () => {
+      const full = workbookParts(await reportExportService.exportToExcel(sampleReport));
+      expect(full['xl/workbook.xml']).toContain('Summary');
+      expect(Object.values(full).join('')).toContain('Monthly Summary');
+      const minimal = workbookParts(await reportExportService.exportToExcel({ ...sampleReport, subtitle: undefined, summary: undefined, data: [] }));
+      expect(minimal['xl/workbook.xml']).not.toContain('Summary');
+      expect(Object.values(minimal).join('')).not.toContain('Monthly Summary');
     });
-
-    it('should handle report without subtitle', async () => {
-      const reportWithoutSubtitle = { ...sampleReport, subtitle: undefined };
-      await reportExportService.exportToExcel(reportWithoutSubtitle);
-
-      // The function should complete without error even without subtitle
-      expect(mockAddWorksheet).toHaveBeenCalledWith('Report Data');
-    });
-
-    it('should add summary sheet when summary exists', async () => {
-      await reportExportService.exportToExcel(sampleReport);
-
-      expect(mockAddWorksheet).toHaveBeenCalledWith('Summary');
-    });
-
-    it('should handle empty data array', async () => {
-      const emptyReport = { ...sampleReport, data: [] };
-      const result = await reportExportService.exportToExcel(emptyReport);
-
-      expect(result).toBeInstanceOf(Buffer);
-    });
-
-    it('should handle single object data', async () => {
-      const reportWithObject = {
-        ...sampleReport,
-        data: { id: '1', name: 'Single' },
-      };
-      const result = await reportExportService.exportToExcel(reportWithObject);
-
-      expect(result).toBeInstanceOf(Buffer);
-    });
-
-    it('should return buffer from writeBuffer', async () => {
-      const expectedBuffer = Buffer.from('test-excel-content');
-      mockWriteBuffer.mockResolvedValueOnce(expectedBuffer);
-
-      const result = await reportExportService.exportToExcel(sampleReport);
-
-      expect(result).toEqual(expectedBuffer);
+    it('serializes single records and treats formulas in user-entered strings as text', async () => {
+      const parts = workbookParts(await reportExportService.exportToExcel({ ...sampleReport, data: { name: '=1+1', fields: { a: 1 } } }));
+      const xml = Object.values(parts).join('');
+      expect(xml).toContain('=1+1');
+      expect(xml).not.toContain('<f>');
     });
   });
 
@@ -313,25 +264,23 @@ describe('ReportExportService', () => {
   // ============================================
 
   describe('exportToPdf', () => {
-    it('should return HTML buffer when puppeteer not available', async () => {
-      const result = await reportExportService.exportToPdf(sampleReport);
-
-      expect(result).toBeInstanceOf(Buffer);
-      const html = result.toString('utf-8');
+    it('should render the report title in the print document', async () => {
+      await reportExportService.exportToPdf(sampleReport);
+      const html = capturePage.mock.lastCall![0] as string;
       expect(html).toContain('<!DOCTYPE html>');
       expect(html).toContain('Test Report');
     });
 
     it('should include subtitle in HTML', async () => {
-      const result = await reportExportService.exportToPdf(sampleReport);
-      const html = result.toString('utf-8');
+      await reportExportService.exportToPdf(sampleReport);
+      const html = capturePage.mock.lastCall![0] as string;
 
       expect(html).toContain('Monthly Summary');
     });
 
     it('should include data table in HTML', async () => {
-      const result = await reportExportService.exportToPdf(sampleReport);
-      const html = result.toString('utf-8');
+      await reportExportService.exportToPdf(sampleReport);
+      const html = capturePage.mock.lastCall![0] as string;
 
       expect(html).toContain('<table>');
       expect(html).toContain('Item 1');
@@ -339,8 +288,8 @@ describe('ReportExportService', () => {
     });
 
     it('should include summary section in HTML', async () => {
-      const result = await reportExportService.exportToPdf(sampleReport);
-      const html = result.toString('utf-8');
+      await reportExportService.exportToPdf(sampleReport);
+      const html = capturePage.mock.lastCall![0] as string;
 
       expect(html).toContain('Summary');
       expect(html).toContain('Total Items');
@@ -348,16 +297,16 @@ describe('ReportExportService', () => {
 
     it('should handle report without summary', async () => {
       const reportWithoutSummary = { ...sampleReport, summary: undefined };
-      const result = await reportExportService.exportToPdf(reportWithoutSummary);
-      const html = result.toString('utf-8');
+      await reportExportService.exportToPdf(reportWithoutSummary);
+      const html = capturePage.mock.lastCall![0] as string;
 
       expect(html).not.toContain('class="summary"');
     });
 
     it('should handle empty data array', async () => {
       const emptyReport = { ...sampleReport, data: [] };
-      const result = await reportExportService.exportToPdf(emptyReport);
-      const html = result.toString('utf-8');
+      await reportExportService.exportToPdf(emptyReport);
+      const html = capturePage.mock.lastCall![0] as string;
 
       expect(html).toContain('<!DOCTYPE html>');
       expect(html).not.toContain('<table>');
@@ -368,15 +317,15 @@ describe('ReportExportService', () => {
         ...sampleReport,
         data: [{ name: null, value: undefined }],
       };
-      const result = await reportExportService.exportToPdf(reportWithNulls);
-      const html = result.toString('utf-8');
+      await reportExportService.exportToPdf(reportWithNulls);
+      const html = capturePage.mock.lastCall![0] as string;
 
       expect(html).toContain('<td></td>');
     });
 
     it('should include date range in metadata when present', async () => {
-      const result = await reportExportService.exportToPdf(sampleReport);
-      const html = result.toString('utf-8');
+      await reportExportService.exportToPdf(sampleReport);
+      const html = capturePage.mock.lastCall![0] as string;
 
       expect(html).toContain('Date Range');
     });
@@ -436,8 +385,8 @@ describe('ReportExportService', () => {
         ...sampleReport,
         summary: { total_items: 2, average_value: 150 },
       };
-      const result = await reportExportService.exportToPdf(reportWithSnakeCase);
-      const html = result.toString('utf-8');
+      await reportExportService.exportToPdf(reportWithSnakeCase);
+      const html = capturePage.mock.lastCall![0] as string;
 
       expect(html).toContain('Total items');
       expect(html).toContain('Average value');
@@ -448,27 +397,11 @@ describe('ReportExportService', () => {
         ...sampleReport,
         summary: { totalItems: 2, averageValue: 150 },
       };
-      const result = await reportExportService.exportToPdf(reportWithCamelCase);
-      const html = result.toString('utf-8');
+      await reportExportService.exportToPdf(reportWithCamelCase);
+      const html = capturePage.mock.lastCall![0] as string;
 
       expect(html).toContain('Total Items');
       expect(html).toContain('Average Value');
-    });
-  });
-
-  // ============================================
-  // CHROME DETECTION
-  // ============================================
-
-  describe('Chrome detection (findChrome)', () => {
-    it('should return undefined when no Chrome path exists', async () => {
-      // The mock sets existsSync to return false for all paths
-      const result = await reportExportService.exportToPdf(sampleReport);
-
-      // With no Chrome and puppeteer throwing, should return HTML fallback
-      expect(result).toBeInstanceOf(Buffer);
-      const html = result.toString('utf-8');
-      expect(html).toContain('<!DOCTYPE html>');
     });
   });
 

@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
 import {
   UserCheck,
   Plus,
@@ -10,7 +12,6 @@ import {
   XCircle,
   Check,
   X,
-  AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
@@ -60,7 +61,6 @@ const scopeLabels: Record<ScopeType, string> = {
 export default function AccessRecertificationPage() {
   const user = useAuthStore((state) => state.user);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedCampaign, setExpandedCampaign] = useState<string | null>(null);
   const [campaignItems, setCampaignItems] = useState<Record<string, RecertItem[]>>({});
@@ -78,18 +78,15 @@ export default function AccessRecertificationPage() {
   });
   const [isCreating, setIsCreating] = useState(false);
 
-  const loadCampaigns = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const response = await api.get('/v1/recertification/campaigns');
+  const fetchCampaigns = useCallback(() => api.get('/v1/recertification/campaigns'), []);
+  const { loading: isLoading, reload: loadCampaigns } = useAdminLoad(
+    fetchCampaigns,
+    response => {
       setCampaigns(response.data.data || []);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load campaigns';
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+      setError(null);
+    },
+    err => setError(err instanceof Error ? err.message : 'Failed to load campaigns'),
+  );
 
   const loadCampaignItems = async (campaignId: string) => {
     if (campaignItems[campaignId]) return;
@@ -108,10 +105,6 @@ export default function AccessRecertificationPage() {
       setLoadingItems((prev) => ({ ...prev, [campaignId]: false }));
     }
   };
-
-  useEffect(() => {
-    loadCampaigns();
-  }, [loadCampaigns]);
 
   const handleExpandCampaign = (campaignId: string) => {
     if (expandedCampaign === campaignId) {

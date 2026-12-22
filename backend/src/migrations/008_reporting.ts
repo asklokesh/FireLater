@@ -1,6 +1,6 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 
-export async function migration008Reporting(pool: Pool): Promise<void> {
+export async function migration008Reporting(pool: MigrationDatabase): Promise<void> {
   await pool.query(`
     SET search_path TO tenant_template;
 

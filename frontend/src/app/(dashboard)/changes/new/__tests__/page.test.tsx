@@ -79,7 +79,7 @@ describe('NewChangePage', () => {
       render(<NewChangePage />);
 
       expect(screen.getByText('Create Change Request')).toBeInTheDocument();
-      expect(screen.getByText('Submit a new change request for approval')).toBeInTheDocument();
+      expect(screen.getByText('Save a draft to review before submitting it for approval.')).toBeInTheDocument();
     });
 
     it('renders back button', () => {
@@ -113,7 +113,7 @@ describe('NewChangePage', () => {
       render(<NewChangePage />);
 
       expect(screen.getByRole('button', { name: /Cancel/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Submit for Approval/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Save draft/i })).toBeInTheDocument();
     });
   });
 
@@ -250,7 +250,7 @@ describe('NewChangePage', () => {
       render(<NewChangePage />);
       fillValidForm();
 
-      const submitButton = screen.getByRole('button', { name: /Submit for Approval/i });
+      const submitButton = screen.getByRole('button', { name: /Save draft/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -268,7 +268,7 @@ describe('NewChangePage', () => {
       render(<NewChangePage />);
       fillValidForm();
 
-      const submitButton = screen.getByRole('button', { name: /Submit for Approval/i });
+      const submitButton = screen.getByRole('button', { name: /Save draft/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -286,7 +286,7 @@ describe('NewChangePage', () => {
       render(<NewChangePage />);
       fillValidForm();
 
-      const submitButton = screen.getByRole('button', { name: /Submit for Approval/i });
+      const submitButton = screen.getByRole('button', { name: /Save draft/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -302,7 +302,7 @@ describe('NewChangePage', () => {
 
       render(<NewChangePage />);
 
-      const submitButton = screen.getByRole('button', { name: /Submit for Approval/i });
+      const submitButton = screen.getByRole('button', { name: /Save draft/i });
       expect(submitButton).toBeInTheDocument();
     });
 
@@ -323,8 +323,10 @@ describe('NewChangePage', () => {
       fireEvent.change(typeSelect, { target: { value: 'emergency' } });
       fireEvent.change(riskSelect, { target: { value: 'high' } });
       fireEvent.change(impactSelect, { target: { value: 'major' } });
+      fireEvent.change(screen.getByLabelText('Assignment Group'), { target: { value: 'group-2' } });
+      fireEvent.change(screen.getByLabelText('Implementer'), { target: { value: 'user-2' } });
 
-      const submitButton = screen.getByRole('button', { name: /Submit for Approval/i });
+      const submitButton = screen.getByRole('button', { name: /Save draft/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -336,6 +338,8 @@ describe('NewChangePage', () => {
             riskLevel: 'high',
             impact: 'major',
             rollbackPlan: 'Restore from backup',
+            assignedGroup: 'group-2',
+            implementerId: 'user-2',
           })
         );
       });

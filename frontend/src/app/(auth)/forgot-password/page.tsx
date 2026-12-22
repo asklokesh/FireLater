@@ -2,6 +2,7 @@
 
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';
+import { AuthShell } from '@/components/auth/AuthShell';
 import { AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,12 +54,12 @@ export default function ForgotPasswordPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
-        <div className="w-full max-w-md text-center bg-surface rounded-2xl border border-border shadow-sm p-8">
+      <AuthShell>
+        <div className="text-center">
           <div className="flex justify-center mb-4">
             <CheckCircle className="h-16 w-16 text-success" />
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Check your email</h2>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Check your email</h1>
           <p className="text-secondary mb-6">
             We&apos;ve sent a password reset link to <strong>{email}</strong>.
             Please check your inbox and follow the instructions.
@@ -79,23 +80,17 @@ export default function ForgotPasswordPage() {
             </Button>
           </Link>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md bg-surface rounded-2xl border border-border shadow-sm p-8">
+    <AuthShell>
+      <div>
         <div>
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
-            <span className="text-xl font-semibold tracking-tight text-foreground">
-              FireLater
-            </span>
-          </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground mt-6 mb-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mt-6 mb-1">
             Reset your password
-          </h2>
+          </h1>
           <p className="text-sm text-secondary mb-6">
             Enter your email address and we&apos;ll send you a link to reset your password.
           </p>
@@ -153,6 +148,6 @@ export default function ForgotPasswordPage() {
           </div>
         </form>
       </div>
-    </div>
+    </AuthShell>
   );
 }

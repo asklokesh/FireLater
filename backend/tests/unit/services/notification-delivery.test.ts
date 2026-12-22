@@ -50,24 +50,26 @@ vi.mock('../../../src/utils/logger.js', () => ({
 // Mock Slack client
 const mockSlackPostMessage = vi.fn();
 vi.mock('@slack/web-api', () => ({
-  WebClient: vi.fn().mockImplementation(() => ({
+  WebClient: vi.fn().mockImplementation(function () { return {
     chat: {
       postMessage: mockSlackPostMessage,
     },
-  })),
+  }; }),
 }));
 
 // Mock Twilio client
 const mockTwilioMessagesCreate = vi.fn();
 vi.mock('twilio', () => ({
-  default: vi.fn().mockImplementation(() => ({
+  default: vi.fn().mockImplementation(function () { return {
     messages: {
       create: (...args: unknown[]) => mockTwilioMessagesCreate(...args),
     },
-  })),
+  }; }),
 }));
 
 // Mock fetch for webhooks
+const mockWebhook = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/utils/public-webhook.js', () => ({ requestPublicWebhook: mockWebhook }));
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
@@ -99,6 +101,7 @@ describe('Notification Delivery Service', () => {
     vi.clearAllMocks();
     mockQuery.mockReset();
     mockFetch.mockReset();
+    mockWebhook.mockReset();
     mockSendNotificationEmail.mockReset();
     mockSlackPostMessage.mockReset();
   });
@@ -334,13 +337,13 @@ describe('Notification Delivery Service', () => {
         }],
       });
 
-      mockFetch.mockResolvedValueOnce({ ok: true });
+      mockWebhook.mockResolvedValueOnce({ ok: true });
       mockQuery.mockResolvedValueOnce({ rowCount: 1 });
 
       const results = await notificationDeliveryService.deliver(tenantSlug, baseNotification);
 
       expect(results[0]).toMatchObject({ success: true, channelType: 'teams' });
-      expect(mockFetch).toHaveBeenCalledWith(
+      expect(mockWebhook).toHaveBeenCalledWith(
         'https://teams.webhook.example.com/123',
         expect.objectContaining({
           method: 'POST',
@@ -374,7 +377,7 @@ describe('Notification Delivery Service', () => {
         }],
       });
 
-      mockFetch.mockResolvedValueOnce({ ok: false, status: 401, statusText: 'Unauthorized' });
+      mockWebhook.mockResolvedValueOnce({ ok: false, status: 401, statusText: 'Unauthorized' });
       mockQuery.mockResolvedValueOnce({ rowCount: 1 });
 
       const results = await notificationDeliveryService.deliver(tenantSlug, baseNotification);
@@ -475,7 +478,7 @@ describe('Notification Delivery Service', () => {
         }],
       });
 
-      mockFetch.mockResolvedValueOnce({ ok: true, status: 200 });
+      mockWebhook.mockResolvedValueOnce({ ok: true, status: 200 });
       mockQuery.mockResolvedValueOnce({ rowCount: 1 });
 
       const results = await notificationDeliveryService.deliver(tenantSlug, baseNotification);
@@ -496,12 +499,12 @@ describe('Notification Delivery Service', () => {
         }],
       });
 
-      mockFetch.mockResolvedValueOnce({ ok: true, status: 200 });
+      mockWebhook.mockResolvedValueOnce({ ok: true, status: 200 });
       mockQuery.mockResolvedValueOnce({ rowCount: 1 });
 
       await notificationDeliveryService.deliver(tenantSlug, baseNotification);
 
-      const fetchCall = mockFetch.mock.calls[0];
+      const fetchCall = mockWebhook.mock.calls[0];
       expect(fetchCall[1].headers).toHaveProperty('X-Firelater-Signature');
       expect(fetchCall[1].headers['X-Firelater-Signature']).toMatch(/^sha256=/);
     });
@@ -518,12 +521,12 @@ describe('Notification Delivery Service', () => {
         }],
       });
 
-      mockFetch.mockResolvedValueOnce({ ok: true, status: 200 });
+      mockWebhook.mockResolvedValueOnce({ ok: true, status: 200 });
       mockQuery.mockResolvedValueOnce({ rowCount: 1 });
 
       await notificationDeliveryService.deliver(tenantSlug, baseNotification);
 
-      const fetchCall = mockFetch.mock.calls[0];
+      const fetchCall = mockWebhook.mock.calls[0];
       expect(fetchCall[1].headers).toHaveProperty('X-Custom-Header', 'custom-value');
     });
 

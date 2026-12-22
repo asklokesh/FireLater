@@ -1,0 +1,79 @@
+{
+  "issues": [
+    {
+      "key": "OPS-502",
+      "id": "1502",
+      "fields": {
+        "summary": "Recover processing",
+        "status": {
+          "name": "Done"
+        },
+        "comment": {
+          "total": 1,
+          "comments": [
+            {
+              "id": "22",
+              "author": {
+                "accountId": "user22",
+                "displayName": "Former agent"
+              },
+              "created": "2025-05-18T07:04:12Z",
+              "visibility": {
+                "type": "role",
+                "value": "Managers"
+              },
+              "body": {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Review signed."
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "attachment": [
+          {
+            "id": "31",
+            "filename": "backup.gz",
+            "mimeType": "application/gzip",
+            "size": 294,
+            "author": {
+              "displayName": "Former agent"
+            },
+            "created": "2025-05-18T07:04:12Z"
+          }
+        ]
+      },
+      "changelog": {
+        "total": 1,
+        "histories": [
+          {
+            "id": "100",
+            "author": {
+              "displayName": "Owner"
+            },
+            "created": "2025-05-18T07:04:12Z",
+            "items": [
+              {
+                "field": "status",
+                "from": "1",
+                "fromString": "Open",
+                "to": "3",
+                "toString": "Done"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

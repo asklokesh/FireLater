@@ -65,6 +65,7 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
+    if (user.auth_provider === 'entra_directory') throw new UnauthorizedError('Sign in with your enterprise identity provider.');
     if (user.status !== 'active') {
       throw new UnauthorizedError('Account is not active');
     }
@@ -165,6 +166,7 @@ export class AuthService {
     // Verify refresh token
     const tokenResult = await pool.query(
       `SELECT rt.*, u.email, u.status,
+              (SELECT session_version FROM ${schema}.directory_users WHERE user_id=u.id) AS directory_version,
               array_agg(r.name) as roles
        FROM ${schema}.refresh_tokens rt
        JOIN ${schema}.users u ON rt.user_id = u.id
@@ -173,6 +175,10 @@ export class AuthService {
        WHERE rt.token_hash = $1
          AND rt.expires_at > NOW()
          AND rt.revoked_at IS NULL
+         AND (rt.sso_session_id IS NULL OR EXISTS (
+           SELECT 1 FROM ${schema}.sso_sessions ss JOIN ${schema}.sso_providers sp ON sp.id=ss.provider_id
+           WHERE ss.id=rt.sso_session_id AND ss.expires_at>NOW() AND sp.enabled
+         ))
        GROUP BY rt.id, u.id`,
       [tokenHash]
     );
@@ -187,11 +193,18 @@ export class AuthService {
       throw new UnauthorizedError('Account is not active');
     }
 
-    // Revoke old token (rotation)
-    await pool.query(
-      `UPDATE ${schema}.refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1`,
-      [tokenHash]
+    // A concurrent replay can read the old row but only one transaction can rotate it.
+    const newRefreshToken = crypto.randomBytes(64).toString('hex');
+    const rotation = await pool.query(
+      `WITH consumed AS (
+         UPDATE ${schema}.refresh_tokens SET revoked_at = NOW()
+         WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > NOW() RETURNING user_id,sso_session_id
+       )
+       INSERT INTO ${schema}.refresh_tokens (user_id, token_hash, expires_at,sso_session_id)
+       SELECT user_id, $2, $3,sso_session_id FROM consumed RETURNING user_id`,
+      [tokenHash, this.hashToken(newRefreshToken), new Date(Date.now() + this.refreshTokenExpiry)]
     );
+    if (!rotation.rowCount) throw new UnauthorizedError('Invalid or expired refresh token');
 
     // Create new tokens
     const roles = tokenData.roles.filter(Boolean);
@@ -200,11 +213,12 @@ export class AuthService {
       tenantId: tenant.id,
       tenantSlug,
       email: tokenData.email,
+      ...(tokenData.directory_version ? {directoryVersion:tokenData.directory_version} : {}),
       roles,
     };
 
     const newAccessToken = signToken(payload);
-    const newRefreshToken = await this.createRefreshToken(tokenData.user_id, schema);
+
 
     return {
       accessToken: newAccessToken,
@@ -334,7 +348,7 @@ export class AuthService {
 
     // Check if user exists
     const userResult = await pool.query(
-      `SELECT id, email, name FROM ${schema}.users WHERE email = $1 AND status = 'active'`,
+      `SELECT id, email, name FROM ${schema}.users WHERE email = $1 AND status = 'active' AND auth_provider <> 'entra_directory'`,
       [email]
     );
 

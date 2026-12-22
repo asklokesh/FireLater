@@ -1,3 +1,4 @@
+import { hasPrivatePayload } from '../utils/request-privacy.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { pool } from '../config/database.js';
 import { tenantService } from '../services/tenant.js';
@@ -223,6 +224,8 @@ async function snapshot(
  * the audit log without permission is exactly what must leave a trace.
  */
 function isAuditable(request: FastifyRequest, statusCode?: number): boolean {
+  // Verified private forms write content-free attribution using their registered operation.
+  if (request.privateWorkspaceAction) return false;
   if (request.method === 'OPTIONS' || request.method === 'HEAD') return false;
   if (isRecoveryReplay(request)) return false;
   if (statusCode === 403 && request.url.startsWith('/v1/audit')) return true;
@@ -230,6 +233,8 @@ function isAuditable(request: FastifyRequest, statusCode?: number): boolean {
 }
 
 function bodyOf(request: FastifyRequest): Record<string, unknown> | undefined {
+  // Retain assistant action metadata without recording chat text or provider credentials.
+  if (hasPrivatePayload(request)) return undefined;
   const body = request.body;
   return body && typeof body === 'object' && !Array.isArray(body)
     ? (body as Record<string, unknown>)
@@ -250,7 +255,7 @@ export function registerAuditHooks(app: FastifyInstance): void {
       const tenantSlug = request.user?.tenantSlug;
       if (!tenantSlug) return;
       request.auditAfterSequence = await auditService.currentSequence(tenantSlug);
-      if (!target.entity || !target.entityId) return;
+      if (!target.entity || !target.entityId || hasPrivatePayload(request)) return;
       request.auditBefore = await snapshot(tenantSlug, target.entity, target.entityId);
     } catch {
       // not authenticated, or the snapshot failed: audit without a before-state
@@ -274,7 +279,7 @@ export function registerAuditHooks(app: FastifyInstance): void {
         const parsed = JSON.parse(payload) as Record<string, unknown>;
         const root = (parsed?.data && typeof parsed.data === 'object' ? parsed.data : parsed) as Record<string, unknown>;
         if (root && typeof root.id === 'string' && UUID_RE.test(root.id)) {
-          request.auditCreated = { id: root.id, name: pickName(root) };
+          request.auditCreated = { id: root.id, name: hasPrivatePayload(request) ? undefined : pickName(root) };
         }
       }
     } catch {
@@ -289,7 +294,7 @@ export function registerAuditHooks(app: FastifyInstance): void {
     } catch (err) {
       // The response has already been sent; report the failure like any other
       // server error (error tracking with the request context) and move on.
-      logger.error({ err, url: request.url }, 'Failed to write audit record for request');
+      logger.error({ err, url: request.url.split('?')[0] }, 'Failed to write audit record for request');
       try {
         captureException(err, { ...buildErrorContext(request), operation: 'audit.recordRequest' });
       } catch {

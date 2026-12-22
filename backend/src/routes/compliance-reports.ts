@@ -30,13 +30,13 @@ import {
 // ROUTES
 // ============================================
 
-export default async function complianceReportRoutes(app: FastifyInstance) {
+async function registerRoutes(app: FastifyInstance) {
   // --------------------------------------------------
   // GET /compliance-reports/types
   // List all available report types with metadata
   // --------------------------------------------------
   app.get(
-    '/compliance-reports/types',
+    '/types',
     { preHandler: [requirePermission('admin:read')] },
     async (_request, reply) => {
       const types = (Object.keys(REPORT_TYPE_META) as ReportType[]).map((key) => ({
@@ -53,7 +53,7 @@ export default async function complianceReportRoutes(app: FastifyInstance) {
   // Generate a compliance report on-demand
   // --------------------------------------------------
   app.post(
-    '/compliance-reports/generate',
+    '/generate',
     { preHandler: [requirePermission('admin:read'), validate({ body: generateReportSchema })] },
     async (request, reply) => {
       const { tenantSlug } = request.user;
@@ -97,7 +97,7 @@ export default async function complianceReportRoutes(app: FastifyInstance) {
   // List all report schedules for this tenant
   // --------------------------------------------------
   app.get(
-    '/compliance-reports/schedules',
+    '/schedules',
     { preHandler: [requirePermission('admin:read')] },
     async (request, reply) => {
       const { tenantSlug } = request.user;
@@ -111,7 +111,7 @@ export default async function complianceReportRoutes(app: FastifyInstance) {
   // Create a new report schedule
   // --------------------------------------------------
   app.post(
-    '/compliance-reports/schedules',
+    '/schedules',
     { preHandler: [requirePermission('admin:write'), validate({ body: createScheduleSchema })] },
     async (request, reply) => {
       const { tenantSlug } = request.user;
@@ -134,7 +134,7 @@ export default async function complianceReportRoutes(app: FastifyInstance) {
   // Update an existing report schedule
   // --------------------------------------------------
   app.put(
-    '/compliance-reports/schedules/:id',
+    '/schedules/:id',
     { preHandler: [requirePermission('admin:write'), validate({ params: idParamSchema, body: updateScheduleSchema })] },
     async (request, reply) => {
       const { tenantSlug } = request.user;
@@ -157,7 +157,7 @@ export default async function complianceReportRoutes(app: FastifyInstance) {
   // List recent report runs
   // --------------------------------------------------
   app.get(
-    '/compliance-reports/runs',
+    '/runs',
     { preHandler: [requirePermission('admin:read')] },
     async (request, reply) => {
       const { tenantSlug } = request.user;
@@ -168,4 +168,10 @@ export default async function complianceReportRoutes(app: FastifyInstance) {
       reply.send({ runs });
     }
   );
+}
+
+export default async function complianceReportRoutes(app: FastifyInstance) {
+  await app.register(registerRoutes);
+  // Previously published double-prefixed URLs continue to resolve.
+  await app.register(registerRoutes, { prefix: '/compliance-reports' });
 }

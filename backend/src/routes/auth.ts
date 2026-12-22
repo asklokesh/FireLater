@@ -2,8 +2,8 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { authService } from '../services/auth.js';
 import { tenantService } from '../services/tenant.js';
 import { validate } from '../middleware/validation.js';
-import { authenticate } from '../middleware/auth.js';
-import { BadRequestError, ConflictError } from '../utils/errors.js';
+import { authenticate, userHasPermission } from '../middleware/auth.js';
+import { BadRequestError, ConflictError, ForbiddenError } from '../utils/errors.js';
 import {
   loginSchema, refreshSchema, changePasswordSchema, forgotPasswordSchema, resetPasswordSchema,
   verifyEmailSchema, resendVerificationSchema, registerTenantSchema, registerUserSchema,
@@ -25,7 +25,7 @@ if (isSecureCookiesDisabled) {
 }
 
 // Centralized cookie options for security consistency
-const getRefreshTokenCookieOptions = () => ({
+export const getRefreshTokenCookieOptions = () => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production' && !isSecureCookiesDisabled,
   sameSite: 'strict' as const,
@@ -46,6 +46,14 @@ export default async function authRoutes(app: FastifyInstance) {
     // If tenant slug in header, this is user registration in existing tenant
     if (tenantSlug) {
       const body = request.body as RegisterUserInput;
+      const tenant = await tenantService.findBySlug(tenantSlug);
+      if (!tenant || tenant.status !== 'active') throw new ForbiddenError('Workspace registration unavailable');
+      if (tenant.settings.allowSelfRegistration !== true) {
+        await authenticate(request, reply);
+        if (request.user.tenantId !== tenant.id || !(await userHasPermission(request, 'users:create'))) {
+          throw new ForbiddenError('Workspace membership requires an administrator');
+        }
+      }
       const schema = tenantService.getSchemaName(tenantSlug);
 
       // Register user in tenant
@@ -83,8 +91,9 @@ export default async function authRoutes(app: FastifyInstance) {
         (payload) => app.jwt.sign(payload)
       );
 
+      reply.setCookie('refreshToken', loginResult.refreshToken, getRefreshTokenCookieOptions());
       reply.status(201).send({
-        ...loginResult,
+        accessToken: loginResult.accessToken,
         user: {
           id: user.id,
           email: user.email,
@@ -113,13 +122,15 @@ export default async function authRoutes(app: FastifyInstance) {
         (payload) => app.jwt.sign(payload)
       );
 
+      reply.setCookie('refreshToken', loginResult.refreshToken, getRefreshTokenCookieOptions());
       reply.status(201).send({
         tenant: {
           id: tenant.id,
           name: tenant.name,
           slug: tenant.slug,
         },
-        ...loginResult,
+        accessToken: loginResult.accessToken,
+        user: loginResult.user,
       });
     }
   });

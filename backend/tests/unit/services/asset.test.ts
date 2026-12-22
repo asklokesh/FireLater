@@ -209,10 +209,11 @@ describe('Asset Service', () => {
       );
     });
 
-    it('should paginate correctly', async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+    it('should retain the filtered total on a page past the end', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({rows: [{total: '34'}]});
 
-      await listAssets('test-tenant', { page: 3, limit: 25 });
+      const result = await listAssets('test-tenant', { page: 3, limit: 25 });
+      expect(result).toEqual({assets: [], total: 34});
 
       // Offset should be (3-1) * 25 = 50
       expect(mockQuery).toHaveBeenCalledWith(

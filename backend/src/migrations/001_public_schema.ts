@@ -1,6 +1,6 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 
-export async function migration001PublicSchema(pool: Pool): Promise<void> {
+export async function migration001PublicSchema(pool: MigrationDatabase): Promise<void> {
   await pool.query(`
     -- ============================================
     -- PUBLIC SCHEMA (Shared across all tenants)

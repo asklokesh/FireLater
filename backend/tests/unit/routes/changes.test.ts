@@ -95,7 +95,7 @@ describe('Changes Routes', () => {
       endDate: z.string().date().optional(),
       dayOfWeek: z.array(z.number().int().min(0).max(6)).optional(),
       timezone: z.string().max(100).optional(),
-      applications: z.array(z.string().uuid()).optional(),
+      applications: z.array(z.guid()).optional(),
       tiers: z.array(z.enum(['P1', 'P2', 'P3', 'P4'])).optional(),
       notifyBeforeMinutes: z.number().int().min(0).max(1440).optional(),
     });
@@ -210,7 +210,7 @@ describe('Changes Routes', () => {
         sortOrder: z.number().optional(),
       })).optional(),
       approvalRequired: z.boolean().optional(),
-      approvalGroups: z.array(z.string().uuid()).optional(),
+      approvalGroups: z.array(z.guid()).optional(),
     });
 
     it('should accept valid template data', () => {
@@ -262,22 +262,22 @@ describe('Changes Routes', () => {
       riskLevel: z.enum(['low', 'medium', 'high', 'critical']).optional(),
       impact: z.enum(['none', 'minor', 'moderate', 'significant', 'major']).optional(),
       urgency: z.enum(['low', 'medium', 'high']).optional(),
-      templateId: z.string().uuid().optional(),
-      applicationId: z.string().uuid().optional(),
-      environmentId: z.string().uuid().optional(),
-      assignedGroup: z.string().uuid().optional(),
+      templateId: z.guid().optional(),
+      applicationId: z.guid().optional(),
+      environmentId: z.guid().optional(),
+      assignedGroup: z.guid().optional(),
       plannedStart: z.string().datetime().optional(),
       plannedEnd: z.string().datetime().optional(),
       downtimeMinutes: z.number().int().min(0).optional(),
-      changeWindowId: z.string().uuid().optional(),
+      changeWindowId: z.guid().optional(),
       implementationPlan: z.string().max(20000).optional(),
       rollbackPlan: z.string().max(20000).optional(),
       testPlan: z.string().max(20000).optional(),
       communicationPlan: z.string().max(10000).optional(),
-      riskAssessment: z.record(z.unknown()).optional(),
+      riskAssessment: z.record(z.string(), z.unknown()).optional(),
       cabRequired: z.boolean().optional(),
       cabDate: z.string().datetime().optional(),
-      relatedIssueId: z.string().uuid().optional(),
+      relatedIssueId: z.guid().optional(),
     });
 
     it('should accept valid change request', () => {
@@ -373,7 +373,7 @@ describe('Changes Routes', () => {
       description: z.string().max(5000).optional(),
       taskType: z.enum(['pre_check', 'implementation', 'validation', 'rollback']).optional(),
       sortOrder: z.number().int().min(0).optional(),
-      assignedTo: z.string().uuid().optional(),
+      assignedTo: z.guid().optional(),
       plannedStart: z.string().datetime().optional(),
       plannedEnd: z.string().datetime().optional(),
       durationMinutes: z.number().int().min(0).optional(),
@@ -421,7 +421,7 @@ describe('Changes Routes', () => {
       description: z.string().max(5000).optional(),
       taskType: z.enum(['pre_check', 'implementation', 'validation', 'rollback']).optional(),
       sortOrder: z.number().int().min(0).optional(),
-      assignedTo: z.string().uuid().optional(),
+      assignedTo: z.guid().optional(),
       plannedStart: z.string().datetime().optional(),
       plannedEnd: z.string().datetime().optional(),
       durationMinutes: z.number().int().min(0).optional(),
@@ -496,7 +496,7 @@ describe('Changes Routes', () => {
 
   describe('Attendee Schema', () => {
     const addAttendeeSchema = z.object({
-      userId: z.string().uuid(),
+      userId: z.guid(),
       role: z.enum(['chair', 'member', 'guest']).optional(),
     });
 
@@ -549,7 +549,7 @@ describe('Changes Routes', () => {
 
   describe('Meeting Change Schema', () => {
     const addMeetingChangeSchema = z.object({
-      changeId: z.string().uuid(),
+      changeId: z.guid(),
       timeAllocatedMinutes: z.number().int().min(1).max(120).optional(),
       sortOrder: z.number().int().min(0).optional(),
     });
@@ -581,7 +581,7 @@ describe('Changes Routes', () => {
 
   describe('Record Decision Schema', () => {
     const recordDecisionSchema = z.object({
-      changeId: z.string().uuid(),
+      changeId: z.guid(),
       decision: z.enum(['approved', 'rejected', 'deferred', 'more_info_needed']),
       notes: z.string().max(5000).optional(),
     });

@@ -4,7 +4,7 @@ import { tenantService } from './tenant.js';
 import { oncallScheduleService } from './oncall.js';
 import { notificationDeliveryService, type PageChannel } from './notification-delivery.js';
 import { cancelEscalation, scheduleEscalation } from '../jobs/oncallEscalationQueue.js';
-import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { getOffset } from '../utils/pagination.js';
 import type { PaginationParams } from '../types/index.js';
@@ -20,7 +20,7 @@ export const ALERT_STATUSES = ['triggered', 'acknowledged', 'resolved', 'exhaust
 export type AlertStatus = (typeof ALERT_STATUSES)[number];
 
 const PAGEABLE_PRIORITIES = ['critical', 'high'];
-const CLOSED_ISSUE_STATUSES = ['resolved', 'closed'];
+const CLOSED_ISSUE_STATUSES = ['resolved', 'closed', 'cancelled'];
 const PAGE_CHANNELS: readonly PageChannel[] = ['email', 'slack', 'teams'];
 const DELIVERY_BATCH_SIZE = 5;
 const QUEUE_BATCH_SIZE = 100;
@@ -230,7 +230,20 @@ class OncallAlertService {
     if (issueIds.length === 0) return [];
     const schema = tenantService.getSchemaName(tenantSlug);
 
-    const result = await pool.query(
+    const alertIds = await this.insertAlerts(pool, schema, issueIds, false);
+
+    // The first job runs immediately and pages step 1. If Redis is unreachable
+    // the reconcile sweep queues it later.
+    await forEachQueued(alertIds, (id) => scheduleEscalation(tenantSlug, id, 0));
+
+    if (alertIds.length > 0) {
+      logger.info({ tenantSlug, alertIds }, 'On-call alerts triggered');
+    }
+    return alertIds;
+  }
+
+  private async insertAlerts(db: Pick<PoolClient, 'query'>, schema: string, issueIds: string[], manual: boolean): Promise<string[]> {
+    const result = await db.query(
       `INSERT INTO ${schema}.oncall_alerts (issue_id, application_id, policy_id, next_escalation_at)
        SELECT i.id, i.application_id, p.id, NOW()
        FROM ${schema}.issues i
@@ -241,7 +254,7 @@ class OncallAlertService {
          LIMIT 1
        ) p
        WHERE i.id = ANY($1::uuid[])
-         AND i.priority = ANY($2::text[])
+         AND ($4::boolean OR i.priority = ANY($2::text[]))
          AND COALESCE(i.status, '') <> ALL($3::text[])
          AND EXISTS (
            SELECT 1 FROM ${schema}.oncall_schedule_applications sa
@@ -250,18 +263,52 @@ class OncallAlertService {
          )
        ON CONFLICT (issue_id) WHERE status IN ('triggered', 'acknowledged') DO NOTHING
        RETURNING id`,
-      [issueIds, PAGEABLE_PRIORITIES, CLOSED_ISSUE_STATUSES]
+      [issueIds, PAGEABLE_PRIORITIES, CLOSED_ISSUE_STATUSES, manual]
     );
-    const alertIds: string[] = result.rows.map((r: { id: string }) => r.id);
+    return result.rows.map((r: { id: string }) => r.id);
+  }
 
-    // The first job runs immediately and pages step 1. If Redis is unreachable
-    // the reconcile sweep queues it later.
-    await forEachQueued(alertIds, (id) => scheduleEscalation(tenantSlug, id, 0));
+  async manuallyEscalateIssue(tenantSlug: string, issueId: string, actor: string | null, requestKey?: string, targetLevel?: number): Promise<void> {
+    const schema = tenantService.getSchemaName(tenantSlug);
+    const newAlerts = await inTransaction(client => this.escalateIssueInTransaction(client, schema, issueId, actor, requestKey, targetLevel));
+    await this.enqueueEscalations(tenantSlug, newAlerts);
+  }
 
-    if (alertIds.length > 0) {
-      logger.info({ tenantSlug, alertIds }, 'On-call alerts triggered');
-    }
-    return alertIds;
+  async enqueueEscalations(tenant: string, ids: string[]) {
+    await forEachQueued(ids, id => scheduleEscalation(tenant, id, 0));
+  }
+
+  async escalateIssueInTransaction(client: PoolClient, schema: string, issueId: string, actor: string | null,
+    requestKey?: string, targetLevel?: number, source: 'manual'|'workflow' = actor ? 'manual' : 'workflow') {
+    const issue = (await client.query(
+      `SELECT id, status, escalation_level FROM ${schema}.issues WHERE id = $1 FOR UPDATE`, [issueId],
+    )).rows[0];
+    if (!issue) throw new NotFoundError('Issue', issueId);
+    // Locking the issue serializes retries, status changes and simultaneous manual escalations.
+    if (requestKey && (await client.query(
+      `SELECT 1 FROM ${schema}.issue_status_history
+       WHERE issue_id=$1 AND changed_by=$2 AND escalation_request_key=$3`, [issueId, actor, requestKey],
+    )).rowCount) return [];
+    if (isClosedIssueStatus(issue.status)) throw new BadRequestError('Reopen this issue before escalating it.');
+
+    if (targetLevel !== undefined && issue.escalation_level >= targetLevel) return [];
+    const created = await this.insertAlerts(client, schema, [issueId], true);
+    const alertId = created[0] ?? (await client.query(
+      `SELECT id FROM ${schema}.oncall_alerts WHERE issue_id=$1 AND status IN ('triggered','acknowledged')`, [issueId],
+    )).rows[0]?.id;
+    const update = await client.query(
+      `UPDATE ${schema}.issues SET escalation_level = COALESCE($2::integer, escalation_level + 1), escalated_at = NOW(),
+       updated_at = GREATEST(NOW(), updated_at + interval '1 millisecond') WHERE id=$1 RETURNING escalation_level`, [issueId, targetLevel ?? null],
+    );
+    const outcome = created.length ? 'On-call paging queued.'
+      : alertId ? 'The existing on-call alert remains active.' : 'No active on-call schedule and default escalation policy matched this issue.';
+    await client.query(
+      `INSERT INTO ${schema}.issue_status_history
+       (issue_id, from_status, to_status, changed_by, reason, escalation_alert_id, escalation_request_key)
+       VALUES ($1,$2,$2,$3,$4,$5,$6)`,
+      [issueId, issue.status, actor, `${source === 'manual' ? 'Manually escalated' : 'Workflow escalated'} to level ${update.rows[0].escalation_level}. ${outcome}`, alertId ?? null, requestKey ?? null],
+    );
+    return created;
   }
 
   /** Issue write paths call this; paging problems never fail the issue write. */

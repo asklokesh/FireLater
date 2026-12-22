@@ -5,7 +5,7 @@ import { requirePermission, optionalAuth, authenticate, userHasPermission } from
 import { oncallAlertService } from '../services/oncall-alerts.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
 import { tenantService as _tenantService } from '../services/tenant.js';
-import { validateDate, validateDateRange } from '../utils/validation.js';
+import { validateDate, validateDateRange, validateUUID } from '../utils/validation.js';
 import { validate } from '../middleware/validation.js';
 import {
   addStepSchema,
@@ -356,6 +356,8 @@ export default async function oncallRoutes(app: FastifyInstance) {
     const { tenantSlug } = request.user;
     const query = request.query as Record<string, string>;
 
+    if (query.schedule_id) validateUUID(query.schedule_id, 'schedule_id');
+    if (query.application_id) validateUUID(query.application_id, 'application_id');
     const onCall = await oncallScheduleService.whoIsOnCall(
       tenantSlug,
       query.schedule_id,

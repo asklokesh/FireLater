@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
 /**
@@ -16,7 +16,7 @@ import { logger } from '../utils/logger.js';
  *
  * See: .loki/memory/learnings/LEARNING-perf-004-database-indexes.md
  */
-export async function migration024PerformanceIndexes(pool: Pool): Promise<void> {
+export async function migration024PerformanceIndexes(pool: MigrationDatabase): Promise<void> {
   await pool.query(`
     SET search_path TO tenant_template;
 
@@ -211,7 +211,7 @@ export async function migration024PerformanceIndexes(pool: Pool): Promise<void> 
 /**
  * Rollback function to remove composite indexes
  */
-export async function migration024PerformanceIndexesDown(pool: Pool): Promise<void> {
+export async function migration024PerformanceIndexesDown(pool: MigrationDatabase): Promise<void> {
   await pool.query(`
     SET search_path TO tenant_template;
 

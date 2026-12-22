@@ -1,139 +1,168 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { AlertCircle } from 'lucide-react';
+import { destinationAfterSignIn } from '@/lib/cab-invitation-return';
+import { AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { EnterpriseSignIn } from '@/components/auth/EnterpriseSignIn';
+import { AuthShell } from '@/components/auth/AuthShell';
+import styles from '@/components/auth/AuthShell.module.css';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuthStore } from '@/stores/auth';
 
+const identityKey = 'firelater.rememberedIdentity';
+
+function readIdentity() {
+  try {
+    return localStorage.getItem(identityKey);
+  } catch {
+    return null;
+  }
+}
+
+function subscribeIdentity(listener: () => void) {
+  window.addEventListener('storage', listener);
+  return () => window.removeEventListener('storage', listener);
+}
+
+function parseIdentity(raw: string | null): { tenant: string; email: string } | null {
+  try {
+    const saved = raw && JSON.parse(raw);
+    return saved && typeof saved.tenant === 'string' && typeof saved.email === 'string' ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { login, isLoading, error, clearError } = useAuthStore();
-  const [tenant, setTenant] = useState('');
-  const [email, setEmail] = useState('');
+  const saved = parseIdentity(useSyncExternalStore(subscribeIdentity, readIdentity, () => null));
+  const [tenantInput, setTenant] = useState<string | null>(null);
+  const [emailInput, setEmail] = useState<string | null>(null);
+  const tenant = tenantInput ?? saved?.tenant ?? '';
+  const email = emailInput ?? saved?.email ?? '';
   const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
+  const [rememberInput, setRemember] = useState<boolean | null>(null);
+  const remember = rememberInput ?? Boolean(saved);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
     clearError();
-
     try {
-      await login(tenant, email, password);
-      router.push('/dashboard');
+      await login(tenant.trim(), email.trim(), password);
     } catch {
-      // Error is handled by the store
+      return;
     }
-  };
+    try {
+      if (remember)
+        localStorage.setItem(identityKey, JSON.stringify({ tenant: tenant.trim(), email: email.trim() }));
+      else localStorage.removeItem(identityKey);
+    } catch {
+      /* A storage restriction must not prevent sign-in. */
+    }
+    router.push(destinationAfterSignIn());
+  }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md bg-surface rounded-2xl border border-border shadow-sm p-8">
-        <div>
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
-            <span className="text-xl font-semibold tracking-tight text-foreground">
-              FireLater
-            </span>
+    <AuthShell>
+      <header>
+        <h1>Sign in to your account</h1>
+        <p>Use your organization and work email to open your workspace.</p>
+      </header>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {error && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-md bg-error-subtle p-3 text-sm text-error"
+          >
+            <AlertCircle size={16} />
+            {error}
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground mt-6 mb-1">
-            Sign in to your account
-          </h2>
-          <p className="text-sm text-secondary mb-6">
-            IT Service Management Platform
+        )}
+        <div>
+          <Input
+            label="Organization"
+            id="tenant"
+            placeholder="your-organization"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={tenant}
+            onChange={(e) => setTenant(e.target.value.toLowerCase())}
+            required
+            aria-describedby="organization-help"
+          />
+          <p id="organization-help" className="mt-1.5 text-xs text-secondary">
+            Enter your organization slug.
           </p>
         </div>
-
-        <form className="space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="flex items-center gap-2 bg-error-subtle border border-error/20 text-error rounded-lg px-4 py-3 text-sm">
-              <AlertCircle className="h-4 w-4 flex-shrink-0" />
-              {error}
-            </div>
-          )}
-
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="tenant" className="text-sm font-medium text-secondary mb-1.5 block">
-                Organization
-              </label>
-              <Input
-                id="tenant"
-                type="text"
-                placeholder="your-organization"
-                value={tenant}
-                onChange={(e) => setTenant(e.target.value.toLowerCase())}
-                required
-              />
-              <p className="text-xs text-muted mt-1.5">
-                Enter your organization slug (e.g., my-company)
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="email" className="text-sm font-medium text-secondary mb-1.5 block">
-                Email address
-              </label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="text-sm font-medium text-secondary mb-1.5 block">
-                Password
-              </label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <input
-                id="remember-me"
-                name="remember-me"
-                type="checkbox"
-                className="h-4 w-4 rounded border-border-strong accent-primary cursor-pointer"
-              />
-              <label htmlFor="remember-me" className="ml-2 block text-sm text-foreground">
-                Remember me
-              </label>
-            </div>
-
-            <div className="text-sm">
-              <Link href="/forgot-password" className="font-medium text-primary hover:text-primary-hover transition-colors">
-                Forgot your password?
-              </Link>
-            </div>
-          </div>
-
-          <Button type="submit" isLoading={isLoading}>
-            Sign in
-          </Button>
-
-          <p className="text-center text-sm text-secondary">
-            Don&apos;t have an account?{' '}
-            <Link href="/register" className="font-medium text-primary hover:text-primary-hover transition-colors">
-              Sign up
-            </Link>
-          </p>
-        </form>
-      </div>
-    </div>
+        <Input
+          label="Email address"
+          id="email"
+          type="email"
+          placeholder="you@company.com"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <div className="relative">
+          <Input
+            label="Password"
+            id="password"
+            className="pr-12"
+            type={visible ? 'text' : 'password'}
+            placeholder="Enter your password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <button
+            type="button"
+            className="absolute right-2 bottom-1.5 grid size-8 place-items-center rounded text-secondary hover:bg-surface-hover"
+            aria-label={visible ? 'Hide password' : 'Show password'}
+            aria-pressed={visible}
+            onClick={() => setVisible(!visible)}
+          >
+            {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+          </button>
+        </div>
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={remember}
+              className="accent-primary"
+              onChange={(e) => {
+                setRemember(e.target.checked);
+                if (!e.target.checked) {
+                  setTenant(tenant);
+                  setEmail(email);
+                  try { localStorage.removeItem(identityKey); } catch { /* Storage is optional. */ }
+                }
+              }}
+            />
+            Remember me
+          </label>
+          <Link href="/forgot-password" className={styles.link}>
+            Forgot your password?
+          </Link>
+        </div>
+        <Button type="submit" className="w-full" isLoading={isLoading}>
+          Sign in <ArrowRight aria-hidden size={16} />
+        </Button>
+      </form>
+      <EnterpriseSignIn organization={tenant} />
+      <p className="mt-8 border-t border-border pt-6 text-sm text-secondary">
+        New to FireLater?{' '}
+        <Link href="/register" className={styles.link}>
+          Sign up
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

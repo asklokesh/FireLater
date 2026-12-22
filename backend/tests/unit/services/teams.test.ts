@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+const publicWebhook = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/utils/public-webhook.js', () => ({ requestPublicWebhook: publicWebhook }));
+
 
 // Mock dependencies
 vi.mock('../../../src/config/index.js', () => ({
@@ -35,14 +39,26 @@ vi.mock('../../../src/services/tenant.js', () => ({
 describe('TeamsService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    publicWebhook.mockReset();
     vi.resetModules();
   });
 
   describe('buildTeamsMessage', () => {
+    beforeEach(() => {
+      publicWebhook.mockResolvedValue(new Response('ok'));
+    });
+    afterEach(() => {
+      expect(publicWebhook).toHaveBeenCalledTimes(1);
+      const payload = JSON.parse(publicWebhook.mock.calls[0][1].body);
+      expect(payload.attachments?.length).toBeGreaterThan(0);
+      expect(JSON.stringify(payload)).not.toContain('undefined');
+    });
+
     it('should build SLA breach message', async () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'sla_breach',
         data: {
           issueNumber: 'INC001',
@@ -60,6 +76,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'issue_assigned',
         data: {
           issueNumber: 'INC002',
@@ -77,6 +94,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'change_approval_required',
         data: {
           changeId: 'CHG001',
@@ -95,6 +113,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'change_approved',
         data: {
           changeId: 'CHG001',
@@ -111,6 +130,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'change_rejected',
         data: {
           changeId: 'CHG001',
@@ -127,6 +147,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'health_score_critical',
         data: {
           appName: 'CRM System',
@@ -144,6 +165,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'oncall_shift_reminder',
         data: {
           scheduleName: 'IT Support On-Call',
@@ -160,6 +182,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'shift_swap_request',
         data: {
           requesterName: 'John Doe',
@@ -178,6 +201,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'cab_meeting_reminder',
         data: {
           meetingDate: '2024-01-16 14:00:00',
@@ -195,6 +219,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'issue_escalated',
         data: {
           issueNumber: 'INC003',
@@ -213,6 +238,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'daily_summary',
         data: {
           date: '2024-01-15',
@@ -230,6 +256,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'unknown_type',
         data: {
           message: 'Custom notification message',
@@ -243,6 +270,7 @@ describe('TeamsService', () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
       const result = await teamsService.send({
+        webhookUrl: 'https://receiver.example.test/teams',
         type: 'default',
         data: {},
       });
@@ -252,26 +280,11 @@ describe('TeamsService', () => {
   });
 
   describe('send', () => {
-    it('should return success when webhook not configured', async () => {
+    it('reports a missing destination without attempting delivery', async () => {
       const { teamsService } = await import('../../../src/services/teams/index.js');
-      const { logger } = await import('../../../src/utils/logger.js');
-
-      const result = await teamsService.send({
-        type: 'sla_breach',
-        data: {
-          issueNumber: 'INC001',
-          breachType: 'Response',
-          priority: 'high',
-          breachedAt: '2024-01-15',
-          issueId: 'issue-1',
-        },
-      });
-
-      expect(result.success).toBe(true);
-      expect(logger.info).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'sla_breach' }),
-        'Teams message would be sent (webhook not configured)'
-      );
+      const result = await teamsService.send({ type: 'default', data: {} });
+      expect(result).toEqual({ success: false, error: 'Teams webhook URL not configured' });
+      expect(publicWebhook).not.toHaveBeenCalled();
     });
 
     it('should send message when webhook is provided', async () => {
@@ -279,7 +292,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -304,7 +317,6 @@ describe('TeamsService', () => {
         })
       );
 
-      vi.unstubAllGlobals();
     });
 
     it('should handle API errors', async () => {
@@ -313,7 +325,7 @@ describe('TeamsService', () => {
         status: 400,
         text: () => Promise.resolve('invalid_payload'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -332,12 +344,11 @@ describe('TeamsService', () => {
       expect(result.success).toBe(false);
       expect(result.error).toContain('Teams API error');
 
-      vi.unstubAllGlobals();
     });
 
     it('should handle network errors', async () => {
       const fetchMock = vi.fn().mockRejectedValue(new Error('Network error'));
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -356,7 +367,6 @@ describe('TeamsService', () => {
       expect(result.success).toBe(false);
       expect(result.error).toContain('Network error');
 
-      vi.unstubAllGlobals();
     });
   });
 
@@ -369,12 +379,14 @@ describe('TeamsService', () => {
   });
 
   describe('message template content', () => {
+    afterEach(() => vi.unstubAllEnvs());
     it('should include baseUrl in message links', async () => {
+      vi.stubEnv('APP_BASE_URL', 'https://workspace.example.test/');
       const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -393,9 +405,8 @@ describe('TeamsService', () => {
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       const actions = callBody.attachments[0].content.actions;
 
-      expect(actions[0].url).toContain('/issues/issue-1');
+      expect(actions[0].url).toBe('https://workspace.example.test/issues/issue-1');
 
-      vi.unstubAllGlobals();
     });
 
     it('should format priority in uppercase', async () => {
@@ -403,7 +414,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -425,7 +436,6 @@ describe('TeamsService', () => {
 
       expect(factSet.facts[0].value).toBe('HIGH');
 
-      vi.unstubAllGlobals();
     });
 
     it('should use Adaptive Card format', async () => {
@@ -433,7 +443,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -456,7 +466,6 @@ describe('TeamsService', () => {
       expect(callBody.attachments[0].content.type).toBe('AdaptiveCard');
       expect(callBody.attachments[0].content.version).toBe('1.4');
 
-      vi.unstubAllGlobals();
     });
 
     it('should include msteams width property', async () => {
@@ -464,7 +473,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -485,7 +494,6 @@ describe('TeamsService', () => {
 
       expect(content.msteams).toEqual({ width: 'Full' });
 
-      vi.unstubAllGlobals();
     });
   });
 
@@ -495,7 +503,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -518,8 +526,7 @@ describe('TeamsService', () => {
       expect(callBody.attachments[0].content.body[0].color).toBe('Warning');
       const factSet = callBody.attachments[0].content.body.find((b: any) => b.type === 'FactSet');
       expect(factSet.facts[1].value).toBe('HIGH');
-      expect(callBody.attachments[0].content.actions[0].url).toContain('/changes/change-uuid-1/approve');
-      vi.unstubAllGlobals();
+      expect(new URL(callBody.attachments[0].content.actions[0].url).pathname).toBe('/changes/change-uuid-1');
     });
 
     it('should execute change_approved template', async () => {
@@ -527,7 +534,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -545,7 +552,6 @@ describe('TeamsService', () => {
       expect(result.success).toBe(true);
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(callBody.attachments[0].content.body[0].color).toBe('Good');
-      vi.unstubAllGlobals();
     });
 
     it('should execute change_rejected template', async () => {
@@ -553,7 +559,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -571,7 +577,6 @@ describe('TeamsService', () => {
       expect(result.success).toBe(true);
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(callBody.attachments[0].content.body[0].color).toBe('Attention');
-      vi.unstubAllGlobals();
     });
 
     it('should execute change_rejected template without reason', async () => {
@@ -579,7 +584,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -596,7 +601,6 @@ describe('TeamsService', () => {
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       const factSet = callBody.attachments[0].content.body.find((b: any) => b.type === 'FactSet');
       expect(factSet.facts[0].value).toBe('No reason provided');
-      vi.unstubAllGlobals();
     });
 
     it('should execute health_score_critical template', async () => {
@@ -604,7 +608,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -623,7 +627,6 @@ describe('TeamsService', () => {
       expect(result.success).toBe(true);
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(callBody.attachments[0].content.body[0].text).toBe('Critical Health Score Alert');
-      vi.unstubAllGlobals();
     });
 
     it('should execute oncall_shift_reminder template', async () => {
@@ -631,7 +634,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -649,7 +652,6 @@ describe('TeamsService', () => {
       expect(result.success).toBe(true);
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(callBody.attachments[0].content.actions.length).toBe(2);
-      vi.unstubAllGlobals();
     });
 
     it('should execute shift_swap_request template', async () => {
@@ -657,7 +659,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -675,7 +677,6 @@ describe('TeamsService', () => {
       });
 
       expect(result.success).toBe(true);
-      vi.unstubAllGlobals();
     });
 
     it('should execute shift_swap_request template without reason', async () => {
@@ -683,7 +684,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -702,7 +703,6 @@ describe('TeamsService', () => {
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       const factSet = callBody.attachments[0].content.body.find((b: any) => b.type === 'FactSet');
       expect(factSet.facts[1].value).toBe('Not specified');
-      vi.unstubAllGlobals();
     });
 
     it('should execute cab_meeting_reminder template', async () => {
@@ -710,7 +710,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -728,7 +728,6 @@ describe('TeamsService', () => {
       });
 
       expect(result.success).toBe(true);
-      vi.unstubAllGlobals();
     });
 
     it('should execute cab_meeting_reminder template without location', async () => {
@@ -736,7 +735,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -754,7 +753,6 @@ describe('TeamsService', () => {
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       const factSet = callBody.attachments[0].content.body.find((b: any) => b.type === 'FactSet');
       expect(factSet.facts[1].value).toBe('Virtual');
-      vi.unstubAllGlobals();
     });
 
     it('should execute issue_escalated template', async () => {
@@ -762,7 +760,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -782,7 +780,6 @@ describe('TeamsService', () => {
       expect(result.success).toBe(true);
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(callBody.attachments[0].content.body[0].text).toBe('Issue Escalated');
-      vi.unstubAllGlobals();
     });
 
     it('should execute issue_escalated template without reason', async () => {
@@ -790,7 +787,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -809,7 +806,6 @@ describe('TeamsService', () => {
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       const factSet = callBody.attachments[0].content.body.find((b: any) => b.type === 'FactSet');
       expect(factSet.facts[2].value).toBe('SLA approaching breach');
-      vi.unstubAllGlobals();
     });
 
     it('should execute daily_summary template', async () => {
@@ -817,7 +813,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -836,7 +832,6 @@ describe('TeamsService', () => {
       expect(result.success).toBe(true);
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(callBody.attachments[0].content.body[0].text).toBe('Daily ITSM Summary');
-      vi.unstubAllGlobals();
     });
 
     it('should execute default template for unknown type', async () => {
@@ -844,7 +839,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -860,7 +855,6 @@ describe('TeamsService', () => {
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(callBody.attachments[0].content.body[0].text).toBe('FireLater Notification');
       expect(callBody.attachments[0].content.body[1].text).toBe('Custom notification');
-      vi.unstubAllGlobals();
     });
 
     it('should execute default template without message', async () => {
@@ -868,7 +862,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { teamsService } = await import('../../../src/services/teams/index.js');
 
@@ -880,7 +874,6 @@ describe('TeamsService', () => {
 
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(callBody.attachments[0].content.body[1].text).toBe('You have a new notification.');
-      vi.unstubAllGlobals();
     });
   });
 
@@ -897,7 +890,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { pool } = await import('../../../src/config/database.js');
       (pool.query as any).mockResolvedValueOnce({ rows: [{ exists: true }] });
@@ -920,12 +913,11 @@ describe('TeamsService', () => {
 
       expect(pool.query).toHaveBeenCalledTimes(2);
 
-      vi.unstubAllGlobals();
     });
 
     it('should track failed delivery when tenantSlug provided', async () => {
       const fetchMock = vi.fn().mockRejectedValue(new Error('Send failed'));
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { pool } = await import('../../../src/config/database.js');
       (pool.query as any).mockResolvedValueOnce({ rows: [{ exists: true }] });
@@ -948,7 +940,6 @@ describe('TeamsService', () => {
 
       expect(pool.query).toHaveBeenCalledTimes(2);
 
-      vi.unstubAllGlobals();
     });
 
     it('should handle trackDelivery error gracefully', async () => {
@@ -956,7 +947,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { pool } = await import('../../../src/config/database.js');
       const { logger } = await import('../../../src/utils/logger.js');
@@ -987,7 +978,6 @@ describe('TeamsService', () => {
         'Failed to track Teams delivery'
       );
 
-      vi.unstubAllGlobals();
     });
 
     it('should skip tracking if notification_deliveries table does not exist', async () => {
@@ -995,7 +985,7 @@ describe('TeamsService', () => {
         ok: true,
         text: () => Promise.resolve('1'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { pool } = await import('../../../src/config/database.js');
       (pool.query as any).mockResolvedValueOnce({ rows: [{ exists: false }] });
@@ -1018,7 +1008,6 @@ describe('TeamsService', () => {
       // Should only check table existence, not insert
       expect(pool.query).toHaveBeenCalledTimes(1);
 
-      vi.unstubAllGlobals();
     });
   });
 });

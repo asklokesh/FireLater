@@ -2,11 +2,20 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Use vi.hoisted to ensure mocks are created before module loads
 const mockPoolQuery = vi.hoisted(() => vi.fn());
+const mockTransactionQuery = vi.hoisted(() => vi.fn());
+const mockAzureUsage = vi.hoisted(() => vi.fn());
+const mockInvalidateTenant = vi.hoisted(() => vi.fn());
+const worker = vi.hoisted(() => ({ run: undefined as undefined | ((job: unknown) => Promise<CloudSyncResult>) }));
+
+vi.mock('../../../../src/utils/cache.js', () => ({
+  cacheService: { invalidateTenant: mockInvalidateTenant },
+}));
 
 // Mock database pool
 vi.mock('../../../../src/config/database.js', () => ({
   pool: {
     query: mockPoolQuery,
+    connect: async () => ({ query: mockTransactionQuery, release: vi.fn() }),
   },
 }));
 
@@ -41,42 +50,42 @@ vi.mock('../../../../src/services/tenant.js', () => ({
 
 // Mock BullMQ Worker to prevent actual Redis connection
 vi.mock('bullmq', () => ({
-  Worker: vi.fn().mockImplementation(() => ({
+  Worker: vi.fn().mockImplementation(function (_name, handler) { worker.run = handler; return {
     on: vi.fn(),
     close: vi.fn(),
     isRunning: vi.fn().mockReturnValue(true),
     name: 'cloud-sync',
-  })),
+  }; }),
   Job: vi.fn(),
 }));
 
 // Mock AWS SDK clients
 vi.mock('@aws-sdk/client-ec2', () => ({
-  EC2Client: vi.fn().mockImplementation(() => ({
+  EC2Client: vi.fn().mockImplementation(function () { return {
     send: vi.fn().mockResolvedValue({ Reservations: [], Vpcs: [] }),
-  })),
+  }; }),
   DescribeInstancesCommand: vi.fn(),
   DescribeVpcsCommand: vi.fn(),
 }));
 
 vi.mock('@aws-sdk/client-rds', () => ({
-  RDSClient: vi.fn().mockImplementation(() => ({
+  RDSClient: vi.fn().mockImplementation(function () { return {
     send: vi.fn().mockResolvedValue({ DBInstances: [] }),
-  })),
+  }; }),
   DescribeDBInstancesCommand: vi.fn(),
 }));
 
 vi.mock('@aws-sdk/client-lambda', () => ({
-  LambdaClient: vi.fn().mockImplementation(() => ({
+  LambdaClient: vi.fn().mockImplementation(function () { return {
     send: vi.fn().mockResolvedValue({ Functions: [] }),
-  })),
+  }; }),
   ListFunctionsCommand: vi.fn(),
 }));
 
 vi.mock('@aws-sdk/client-cost-explorer', () => ({
-  CostExplorerClient: vi.fn().mockImplementation(() => ({
+  CostExplorerClient: vi.fn().mockImplementation(function () { return {
     send: vi.fn().mockResolvedValue({ ResultsByTime: [] }),
-  })),
+  }; }),
   GetCostAndUsageCommand: vi.fn(),
 }));
 
@@ -86,7 +95,7 @@ vi.mock('@azure/identity', () => ({
 }));
 
 vi.mock('@azure/arm-resources', () => ({
-  ResourceManagementClient: vi.fn().mockImplementation(() => ({
+  ResourceManagementClient: vi.fn().mockImplementation(function () { return {
     resources: {
       list: vi.fn().mockReturnValue({
         [Symbol.asyncIterator]: async function* () {
@@ -94,11 +103,11 @@ vi.mock('@azure/arm-resources', () => ({
         },
       }),
     },
-  })),
+  }; }),
 }));
 
 vi.mock('@azure/arm-compute', () => ({
-  ComputeManagementClient: vi.fn().mockImplementation(() => ({
+  ComputeManagementClient: vi.fn().mockImplementation(function () { return {
     virtualMachines: {
       listAll: vi.fn().mockReturnValue({
         [Symbol.asyncIterator]: async function* () {
@@ -106,33 +115,33 @@ vi.mock('@azure/arm-compute', () => ({
         },
       }),
     },
-  })),
+  }; }),
 }));
 
 vi.mock('@azure/arm-costmanagement', () => ({
-  CostManagementClient: vi.fn().mockImplementation(() => ({
+  CostManagementClient: vi.fn().mockImplementation(function () { return {
     query: {
-      usage: vi.fn().mockResolvedValue({ rows: [] }),
+      usage: mockAzureUsage,
     },
-  })),
+  }; }),
 }));
 
 // Mock GCP SDK
 vi.mock('@google-cloud/compute', () => ({
-  InstancesClient: vi.fn().mockImplementation(() => ({
+  InstancesClient: vi.fn().mockImplementation(function () { return {
     aggregatedListAsync: vi.fn().mockReturnValue({
       [Symbol.asyncIterator]: async function* () {
         // Empty iterator
       },
     }),
-  })),
-  DisksClient: vi.fn().mockImplementation(() => ({
+  }; }),
+  DisksClient: vi.fn().mockImplementation(function () { return {
     aggregatedListAsync: vi.fn().mockReturnValue({
       [Symbol.asyncIterator]: async function* () {
         // Empty iterator
       },
     }),
-  })),
+  }; }),
 }));
 
 // Import after mocks are set up
@@ -273,6 +282,39 @@ describe('CloudSync Processor', () => {
 
       expect(totalResources).toBe(150);
       expect(totalCosts).toBe(90);
+    });
+  });
+
+  describe('synchronizing provider data', () => {
+    it('imports all Azure billing pages by column name, preserving currency, UTC dates and credits', async () => {
+      await import('../../../../src/jobs/processors/cloudSync.js');
+      mockPoolQuery.mockResolvedValueOnce({ rows: [{
+        provider: 'azure', credentials: { subscriptionId: 'subscription', clientSecret: 'redacted', tenantId: 'tenant', clientId: 'client' },
+        status: 'active', sync_enabled: true, sync_costs: true, sync_resources: false,
+      }] });
+      const columns = ['Currency', 'Cost', 'ServiceName', 'UsageDate'].map(name => ({ name }));
+      mockAzureUsage.mockResolvedValueOnce({ columns, rows: [['EUR', 8, 'Compute', 20261201]], nextLink: 'https://management.azure.com/page?$skiptoken=two' })
+        .mockResolvedValueOnce({ columns, rows: [['EUR', -2, 'Compute', 20261201]] });
+      const result = await worker.run!({ name: 'sync-account', data: { accountId: 'account', tenantSlug: 'test', syncType: 'costs' } });
+      expect(result).toMatchObject({ costsUpdated: 1, errors: [] });
+      expect(mockAzureUsage).toHaveBeenCalledTimes(2);
+      expect(mockTransactionQuery).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO tenant_test.cloud_cost_reports'), [
+        'account', new Date('2026-12-01T00:00:00Z'), new Date('2026-12-02T00:00:00Z'), 'EUR', 6, '{"Compute":6}',
+      ]);
+      expect(mockInvalidateTenant).toHaveBeenCalledWith('test', 'cloud');
+    });
+
+    it('rejects an invalid billing table before creating a BigQuery client and records the failure', async () => {
+      await import('../../../../src/jobs/processors/cloudSync.js');
+      mockPoolQuery.mockResolvedValueOnce({ rows: [{
+        provider: 'gcp', credentials: { projectId: 'test-project', clientEmail: 'service@example.com', privateKey: 'redacted', billingDataset: 'costs', billingTable: 'invalid table' },
+        status: 'active', sync_enabled: true, sync_costs: true, sync_resources: false,
+      }] });
+      await expect(worker.run!({ name: 'sync-account', data: { accountId: 'account', tenantSlug: 'test', syncType: 'costs' } })).rejects.toThrow();
+      expect(mockPoolQuery).toHaveBeenCalledWith(expect.stringContaining("last_sync_status = 'failed'"), [
+        'account', expect.stringContaining('Cloud synchronization failed'),
+      ]);
+      expect(mockTransactionQuery).not.toHaveBeenCalled();
     });
   });
 

@@ -46,38 +46,38 @@ vi.mock('@/components/ui/button', () => ({
 const mockChanges = [
   {
     id: '1',
-    change_id: 'CHG-001',
+    change_number: 'CHG-001',
     title: 'Database Migration',
     type: 'standard',
     status: 'scheduled',
     risk_level: 'high',
-    scheduled_start: '2026-01-15T10:00:00Z',
-    scheduled_end: '2026-01-15T12:00:00Z',
-    assigned_to_name: 'John Doe',
+    planned_start: '2026-01-15T10:00:00Z',
+    planned_end: '2026-01-15T12:00:00Z',
+    implementer_name: 'John Doe',
     application_name: 'Main App',
   },
   {
     id: '2',
-    change_id: 'CHG-002',
+    change_number: 'CHG-002',
     title: 'Server Upgrade',
     type: 'normal',
     status: 'approved',
     risk_level: 'medium',
-    scheduled_start: '2026-01-20T14:00:00Z',
-    scheduled_end: '2026-01-20T16:00:00Z',
-    assigned_to_name: 'Jane Smith',
+    planned_start: '2026-01-20T14:00:00Z',
+    planned_end: '2026-01-20T16:00:00Z',
+    implementer_name: 'Jane Smith',
     application_name: 'API Server',
   },
   {
     id: '3',
-    change_id: 'CHG-003',
+    change_number: 'CHG-003',
     title: 'Patch Update',
     type: 'emergency',
     status: 'implementing',
     risk_level: 'low',
-    scheduled_start: '2026-01-25T08:00:00Z',
-    scheduled_end: '2026-01-25T09:00:00Z',
-    assigned_to_name: null,
+    planned_start: '2026-01-25T08:00:00Z',
+    planned_end: '2026-01-25T09:00:00Z',
+    implementer_name: null,
     application_name: null,
   },
 ];
@@ -478,8 +478,8 @@ describe('ChangeCalendarPage', () => {
       // Mock changes for a specific date in January 2026
       const janChanges = [{
         ...mockChanges[0],
-        scheduled_start: '2026-01-15T10:00:00Z',
-        scheduled_end: '2026-01-15T12:00:00Z',
+        planned_start: '2026-01-15T10:00:00Z',
+        planned_end: '2026-01-15T12:00:00Z',
       }];
 
       vi.mocked(changesApi.list).mockResolvedValue({ data: janChanges });
@@ -514,8 +514,8 @@ describe('ChangeCalendarPage', () => {
     it('closes modal when close button is clicked', async () => {
       const janChanges = [{
         ...mockChanges[0],
-        scheduled_start: '2026-01-15T10:00:00Z',
-        scheduled_end: '2026-01-15T12:00:00Z',
+        planned_start: '2026-01-15T10:00:00Z',
+        planned_end: '2026-01-15T12:00:00Z',
       }];
 
       vi.mocked(changesApi.list).mockResolvedValue({ data: janChanges });
@@ -557,23 +557,25 @@ describe('ChangeCalendarPage', () => {
       const callArgs = vi.mocked(changesApi.list).mock.calls[0][0];
       expect(callArgs).toHaveProperty('start_date');
       expect(callArgs).toHaveProperty('end_date');
-      expect(callArgs).toHaveProperty('limit', 200);
+      expect(callArgs).toHaveProperty('limit', 100);
+    });
+
+    it('loads subsequent server pages with the same visible date range', async () => {
+      vi.mocked(changesApi.list)
+        .mockResolvedValueOnce({ data: [], pagination: { totalPages: 2 } })
+        .mockResolvedValueOnce({ data: [{ ...mockChanges[0], planned_start: new Date().toISOString(), planned_end: new Date().toISOString() }], pagination: { totalPages: 2 } });
+      render(<ChangeCalendarPage />);
+      await waitFor(() => expect(changesApi.list).toHaveBeenCalledTimes(2));
+      const [first, second] = vi.mocked(changesApi.list).mock.calls;
+      expect(second[0]).toEqual({ ...first[0], page: 2 });
+      expect(await screen.findByTitle('Database Migration')).toBeVisible();
     });
 
     it('handles API errors gracefully', async () => {
       vi.mocked(changesApi.list).mockRejectedValue(new Error('API Error'));
 
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
       render(<ChangeCalendarPage />);
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('loader2-icon')).not.toBeInTheDocument();
-      });
-
-      expect(consoleSpy).toHaveBeenCalledWith('Failed to load changes:', expect.any(Error));
-
-      consoleSpy.mockRestore();
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the change calendar');
     });
 
     it('reloads changes when view mode changes', async () => {

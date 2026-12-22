@@ -1,5 +1,7 @@
 'use client';
 
+import { plainField } from '@/lib/rich-text';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -114,7 +116,7 @@ export default function ProblemsPage() {
             <AlertTriangle className="h-8 w-8 text-warning mr-3" />
             <div>
               <p className="text-sm text-muted">Open Problems</p>
-              <p className="text-2xl font-bold text-foreground">{problems.filter((p: Problem) => !['resolved', 'closed'].includes(p.status)).length}</p>
+              <p className="text-2xl font-bold text-foreground">{data?.summary?.open ?? '…'}</p>
             </div>
           </div>
         </div>
@@ -123,7 +125,7 @@ export default function ProblemsPage() {
             <Lightbulb className="h-8 w-8 text-purple-500 mr-3" />
             <div>
               <p className="text-sm text-muted">Known Errors</p>
-              <p className="text-2xl font-bold text-foreground">{problems.filter((p: Problem) => p.is_known_error).length}</p>
+              <p className="text-2xl font-bold text-foreground">{data?.summary?.knownErrors ?? '…'}</p>
             </div>
           </div>
         </div>
@@ -132,7 +134,7 @@ export default function ProblemsPage() {
             <Search className="h-8 w-8 text-primary mr-3" />
             <div>
               <p className="text-sm text-muted">Investigating</p>
-              <p className="text-2xl font-bold text-foreground">{problems.filter((p: Problem) => p.status === 'investigating').length}</p>
+              <p className="text-2xl font-bold text-foreground">{data?.summary?.investigating ?? '…'}</p>
             </div>
           </div>
         </div>
@@ -141,7 +143,7 @@ export default function ProblemsPage() {
             <CheckCircle className="h-8 w-8 text-success mr-3" />
             <div>
               <p className="text-sm text-muted">Resolved</p>
-              <p className="text-2xl font-bold text-foreground">{problems.filter((p: Problem) => p.status === 'resolved').length}</p>
+              <p className="text-2xl font-bold text-foreground">{data?.summary?.resolved ?? '…'}</p>
             </div>
           </div>
         </div>
@@ -155,6 +157,7 @@ export default function ProblemsPage() {
             <input
               type="text"
               placeholder="Search by number or title..."
+              maxLength={200}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -298,7 +301,7 @@ export default function ProblemsPage() {
                                 </span>
                               )}
                             </div>
-                            <p className="text-sm text-foreground mt-1">{problem.title}</p>
+                            <p className="text-sm text-foreground mt-1">{plainField(problem.title)}</p>
                             {problem.application_name && (
                               <p className="text-xs text-muted mt-1">
                                 App: {problem.application_name}

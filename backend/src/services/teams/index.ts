@@ -1,3 +1,5 @@
+import { notificationBaseUrl } from '../notification-url.js';
+import { requestPublicWebhook } from '../../utils/public-webhook.js';
 import { config } from '../../config/index.js';
 import { logger } from '../../utils/logger.js';
 import { pool } from '../../config/database.js';
@@ -181,7 +183,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
           {
             type: 'Action.OpenUrl',
             title: 'Review Change',
-            url: `${data.baseUrl}/changes/${data.changeUuid}/approve`,
+            url: `${data.baseUrl}/changes/${data.changeUuid}`,
             style: 'positive',
           },
         ],
@@ -442,13 +444,13 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'View Agenda',
-            url: `${data.baseUrl}/changes/cab/${data.meetingId}`,
+            title: 'View Meeting',
+            url: `${data.baseUrl}/my-work/cab/${data.meetingId}`,
           },
           {
             type: 'Action.OpenUrl',
             title: 'Join Meeting',
-            url: (data.meetingLink as string) || `${data.baseUrl}/changes/cab/${data.meetingId}`,
+            url: (data.meetingLink as string) || `${data.baseUrl}/my-work/cab/${data.meetingId}`,
           },
         ],
       },
@@ -605,7 +607,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
 };
 
 function buildTeamsMessage(type: string, data: Record<string, unknown>): AdaptiveCard {
-  const baseUrl = config.isDev ? 'http://localhost:3000' : 'https://app.firelater.io';
+  const baseUrl = notificationBaseUrl(config.isDev ? 'http://localhost:3000' : 'https://app.firelater.io');
   const templateData = { ...data, baseUrl };
 
   const templateFn = teamsTemplates[type] || teamsTemplates.default;
@@ -641,14 +643,15 @@ class TeamsService {
     const targetWebhookUrl = webhookUrl || this.defaultWebhookUrl;
 
     if (!targetWebhookUrl) {
-      logger.info({ type }, 'Teams message would be sent (webhook not configured)');
-      return { success: true };
+      const error = 'Teams webhook URL not configured';
+      logger.warn({ type }, error);
+      if (tenantSlug) await this.trackDelivery(tenantSlug, type, 'failed', error);
+      return { success: false, error };
     }
 
-    const message = buildTeamsMessage(type, data);
-
     try {
-      const response = await fetch(targetWebhookUrl, {
+      const message = buildTeamsMessage(type, data);
+      const response = await requestPublicWebhook(targetWebhookUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

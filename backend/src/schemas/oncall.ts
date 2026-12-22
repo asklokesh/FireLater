@@ -1,40 +1,46 @@
 import { z } from 'zod';
 import { ALERT_STATUSES } from '../services/oncall-alerts.js';
 
+const timeZone = z.string().min(1).max(100).refine(zone => {
+  try { new Intl.DateTimeFormat('en', { timeZone: zone }); return true; } catch { return false; }
+}, 'Choose an IANA time zone');
+const handoffTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 export const createScheduleSchema = z.object({
   name: z.string().min(2).max(255),
   description: z.string().max(1000).optional(),
-  timezone: z.string().max(100).optional(),
-  groupId: z.string().uuid().optional(),
+  timezone: timeZone.optional(),
+  rotationEnabled: z.boolean().optional(),
+  groupId: z.guid().optional(),
   rotationType: z.enum(['daily', 'weekly', 'bi_weekly', 'custom']).optional(),
   rotationLength: z.number().int().min(1).max(52).optional(),
-  handoffTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  handoffTime: handoffTime.optional(),
   handoffDay: z.number().int().min(0).max(6).optional(),
   color: z.string().max(20).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const updateScheduleSchema = z.object({
   name: z.string().min(2).max(255).optional(),
   description: z.string().max(1000).optional(),
-  timezone: z.string().max(100).optional(),
-  groupId: z.string().uuid().optional().nullable(),
+  timezone: timeZone.optional(),
+  rotationEnabled: z.boolean().optional(),
+  groupId: z.guid().optional().nullable(),
   rotationType: z.enum(['daily', 'weekly', 'bi_weekly', 'custom']).optional(),
   rotationLength: z.number().int().min(1).max(52).optional(),
-  handoffTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  handoffTime: handoffTime.optional(),
   handoffDay: z.number().int().min(0).max(6).optional(),
   isActive: z.boolean().optional(),
   color: z.string().max(20).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const addToRotationSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.guid(),
   position: z.number().int().min(1).optional(),
 });
 
 export const createShiftSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.guid(),
   startTime: z.string().datetime(),
   endTime: z.string().datetime(),
   shiftType: z.enum(['primary', 'secondary']).optional(),
@@ -42,11 +48,11 @@ export const createShiftSchema = z.object({
 });
 
 export const createOverrideSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.guid(),
   startTime: z.string().datetime(),
   endTime: z.string().datetime(),
   reason: z.string().max(500).optional(),
-  originalUserId: z.string().uuid().optional(),
+  originalUserId: z.guid().optional(),
 });
 
 export const createPolicySchema = z.object({
@@ -55,7 +61,7 @@ export const createPolicySchema = z.object({
   repeatCount: z.number().int().min(1).max(10).optional(),
   repeatDelayMinutes: z.number().int().min(1).max(60).optional(),
   isDefault: z.boolean().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const updatePolicySchema = z.object({
@@ -65,32 +71,32 @@ export const updatePolicySchema = z.object({
   repeatDelayMinutes: z.number().int().min(1).max(60).optional(),
   isDefault: z.boolean().optional(),
   isActive: z.boolean().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const addStepSchema = z.object({
   stepNumber: z.number().int().min(1).optional(),
   delayMinutes: z.number().int().min(0).max(120).optional(),
   notifyType: z.enum(['schedule', 'user', 'group']),
-  scheduleId: z.string().uuid().optional(),
-  userId: z.string().uuid().optional(),
-  groupId: z.string().uuid().optional(),
+  scheduleId: z.guid().optional(),
+  userId: z.guid().optional(),
+  groupId: z.guid().optional(),
   notificationChannels: z.array(z.enum(['email', 'sms', 'slack', 'phone', 'teams'])).optional(),
 });
 
 export const createShiftSwapSchema = z.object({
-  scheduleId: z.string().uuid(),
+  scheduleId: z.guid(),
   originalStart: z.string().datetime(),
   originalEnd: z.string().datetime(),
-  offeredToUserId: z.string().uuid().optional(),
-  originalShiftId: z.string().uuid().optional(),
+  offeredToUserId: z.guid().optional(),
+  originalShiftId: z.guid().optional(),
   reason: z.string().max(500).optional(),
   expiresAt: z.string().datetime().optional(),
 });
 
 export const updateShiftSwapSchema = z.object({
   reason: z.string().max(500).optional(),
-  offeredToUserId: z.string().uuid().nullable().optional(),
+  offeredToUserId: z.guid().nullable().optional(),
   expiresAt: z.string().datetime().nullable().optional(),
 });
 
@@ -99,39 +105,39 @@ export const swapResponseSchema = z.object({
 });
 
 export const adminApproveSchema = z.object({
-  accepterUserId: z.string().uuid().optional(),
+  accepterUserId: z.guid().optional(),
 });
 
 export const idParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const idRotationParamSchema = z.object({
-  id: z.string().uuid(),
-  rotationId: z.string().uuid(),
+  id: z.guid(),
+  rotationId: z.guid(),
 });
 
 export const idShiftParamSchema = z.object({
-  id: z.string().uuid(),
-  shiftId: z.string().uuid(),
+  id: z.guid(),
+  shiftId: z.guid(),
 });
 
 export const idAppParamSchema = z.object({
-  id: z.string().uuid(),
-  applicationId: z.string().uuid(),
+  id: z.guid(),
+  applicationId: z.guid(),
 });
 
 export const idStepParamSchema = z.object({
-  id: z.string().uuid(),
-  stepId: z.string().uuid(),
+  id: z.guid(),
+  stepId: z.guid(),
 });
 
 export const scheduleIdParamSchema = z.object({
-  scheduleId: z.string().uuid(),
+  scheduleId: z.guid(),
 });
 
 export const scheduleIdTokenParamSchema = z.object({
-  scheduleId: z.string().uuid(),
+  scheduleId: z.guid(),
   token: z.string().min(1),
 });
 
@@ -165,7 +171,7 @@ export type AdminApproveBodyInput = z.infer<typeof adminApproveBodySchema>;
 export const rotationPositionSchema = z.object({ position: z.number().int().min(1) });
 export type RotationPositionInput = z.infer<typeof rotationPositionSchema>;
 
-export const linkApplicationSchema = z.object({ applicationId: z.string().uuid() });
+export const linkApplicationSchema = z.object({ applicationId: z.guid() });
 export type LinkApplicationInput = z.infer<typeof linkApplicationSchema>;
 
 export const updateStepSchema = addStepSchema.partial();
@@ -173,8 +179,8 @@ export type UpdateStepInput = z.infer<typeof updateStepSchema>;
 
 export const listAlertsSchema = z.object({
   status: z.enum(ALERT_STATUSES).optional(),
-  application_id: z.string().uuid().optional(),
-  schedule_id: z.string().uuid().optional(),
+  application_id: z.guid().optional(),
+  schedule_id: z.guid().optional(),
   from: z.string().optional(),
   to: z.string().optional(),
 });

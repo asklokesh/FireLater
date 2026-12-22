@@ -46,7 +46,7 @@ const mockResource = {
   account_name: 'AWS Production',
   provider: 'aws',
   monthly_cost: 125.50,
-  last_synced_at: '2024-01-15T10:30:00Z',
+  last_seen: '2024-01-15T10:30:00Z',
   created_at: '2024-01-01T00:00:00Z',
   updated_at: '2024-01-15T10:30:00Z',
 };
@@ -378,25 +378,10 @@ describe('ResourceDetailPage', () => {
   });
 
   describe('Actions Section', () => {
-    it('displays View Metrics button', async () => {
+    it('links to the resource account and provider console', async () => {
       render(<ResourceDetailPage />);
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /View Metrics/i })).toBeInTheDocument();
-      });
-    });
-
-    it('displays Cost History button', async () => {
-      render(<ResourceDetailPage />);
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /Cost History/i })).toBeInTheDocument();
-      });
-    });
-
-    it('displays Open in Cloud Console button', async () => {
-      render(<ResourceDetailPage />);
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /Open in Cloud Console/i })).toBeInTheDocument();
-      });
+      expect(await screen.findByRole('link', { name: 'View cloud account' })).toHaveAttribute('href', '/cloud/accounts/acc-1');
+      expect(screen.getByRole('link', { name: 'Open in Cloud Console' })).toHaveAttribute('href', 'https://console.aws.amazon.com/console/home?region=us-west-2');
     });
   });
 
@@ -407,7 +392,7 @@ describe('ResourceDetailPage', () => {
         expect(screen.getByText('Production Web Server')).toBeInTheDocument();
       });
       const awsBadge = screen.getAllByText('AWS')[0];
-      expect(awsBadge).toHaveClass('text-orange-800');
+      expect(awsBadge).toHaveClass('text-warning');
     });
 
     it('applies blue for Azure provider', async () => {
@@ -418,7 +403,7 @@ describe('ResourceDetailPage', () => {
         expect(screen.getByText('Production Web Server')).toBeInTheDocument();
       });
       const azureBadges = screen.getAllByText('AZURE');
-      expect(azureBadges[0]).toHaveClass('text-blue-800');
+      expect(azureBadges[0]).toHaveClass('text-primary');
     });
 
     it('applies red for GCP provider', async () => {
@@ -429,7 +414,7 @@ describe('ResourceDetailPage', () => {
         expect(screen.getByText('Production Web Server')).toBeInTheDocument();
       });
       const gcpBadges = screen.getAllByText('GCP');
-      expect(gcpBadges[0]).toHaveClass('text-red-800');
+      expect(gcpBadges[0]).toHaveClass('text-error');
     });
   });
 
@@ -438,7 +423,7 @@ describe('ResourceDetailPage', () => {
       render(<ResourceDetailPage />);
       await waitFor(() => {
         const statusBadges = screen.getAllByText('running');
-        expect(statusBadges[0]).toHaveClass('text-green-800');
+        expect(statusBadges[0]).toHaveClass('text-success');
       });
     });
 
@@ -447,7 +432,7 @@ describe('ResourceDetailPage', () => {
       render(<ResourceDetailPage />);
       await waitFor(() => {
         const statusBadge = screen.getAllByText('stopped')[0];
-        expect(statusBadge).toHaveClass('text-gray-800');
+        expect(statusBadge).toHaveClass('text-foreground');
       });
     });
 
@@ -456,7 +441,7 @@ describe('ResourceDetailPage', () => {
       render(<ResourceDetailPage />);
       await waitFor(() => {
         const statusBadge = screen.getAllByText('pending')[0];
-        expect(statusBadge).toHaveClass('text-yellow-800');
+        expect(statusBadge).toHaveClass('text-warning');
       });
     });
   });

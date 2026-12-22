@@ -112,6 +112,8 @@ export interface CreateAssetData {
 }
 
 export interface UpdateAssetData {
+  assetType?: AssetType;
+  category?: AssetCategory;
   name?: string;
   description?: string;
   status?: AssetStatus;
@@ -278,10 +280,11 @@ export async function listAssets(
         LIMIT $${params.length - 1} OFFSET $${params.length}
       `, params);
 
-      return {
-        assets: assetsResult.rows,
-        total: assetsResult.rows.length > 0 ? parseInt(assetsResult.rows[0].total) : 0,
-      };
+      // A window count has no row to carry it when the requested page is past the end.
+      const total = assetsResult.rows.length ? Number(assetsResult.rows[0].total)
+        : offset ? Number((await pool.query(`SELECT COUNT(*) AS total FROM ${schema}.assets a WHERE ${whereClause}`,
+            params.slice(0, -2))).rows[0].total) : 0;
+      return { assets: assetsResult.rows, total };
     },
     { ttl: 600 } // 10 minutes - CMDB data accessed frequently, changes moderately
   );
@@ -412,6 +415,8 @@ export async function updateAsset(
 
   const fieldMapping: Record<string, string> = {
     name: 'name',
+    assetType: 'asset_type',
+    category: 'category',
     description: 'description',
     status: 'status',
     location: 'location',
@@ -760,7 +765,7 @@ export async function getAssetChanges(
 
   const result = await pool.query(`
     SELECT c.id, c.change_number, c.title, c.status
-    FROM ${schema}.changes c
+    FROM ${schema}.change_requests c
     JOIN ${schema}.asset_change_links acl ON c.id = acl.change_id
     WHERE acl.asset_id = $1
     ORDER BY c.created_at DESC
@@ -785,7 +790,7 @@ export async function batchGetAssetChanges(
 
   const result = await pool.query(`
     SELECT acl.asset_id, c.id, c.change_number, c.title, c.status, c.created_at
-    FROM ${schema}.changes c
+    FROM ${schema}.change_requests c
     JOIN ${schema}.asset_change_links acl ON c.id = acl.change_id
     WHERE acl.asset_id = ANY($1::uuid[])
     ORDER BY c.created_at DESC

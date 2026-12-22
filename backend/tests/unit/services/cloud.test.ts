@@ -65,36 +65,36 @@ vi.mock('../../../src/jobs/processors/cloudSync.js', () => ({
 
 // Mock AWS SDK
 vi.mock('@aws-sdk/client-ec2', () => ({
-  EC2Client: vi.fn().mockImplementation(() => ({
+  EC2Client: vi.fn().mockImplementation(function () { return {
     send: vi.fn().mockResolvedValue({ Regions: [] }),
-  })),
+  }; }),
   DescribeRegionsCommand: vi.fn(),
 }));
 
 // Mock Azure SDK
 vi.mock('@azure/identity', () => ({
-  ClientSecretCredential: vi.fn().mockImplementation(() => ({})),
+  ClientSecretCredential: vi.fn().mockImplementation(function () { return {}; }),
 }));
 
 vi.mock('@azure/arm-resources', () => ({
-  ResourceManagementClient: vi.fn().mockImplementation(() => ({
+  ResourceManagementClient: vi.fn().mockImplementation(function () { return {
     resourceGroups: {
       list: vi.fn().mockReturnValue({
         next: vi.fn().mockResolvedValue({ done: true }),
       }),
     },
-  })),
+  }; }),
 }));
 
 // Mock GCP SDK
 vi.mock('@google-cloud/compute', () => ({
-  InstancesClient: vi.fn().mockImplementation(() => ({
+  InstancesClient: vi.fn().mockImplementation(function () { return {
     aggregatedListAsync: vi.fn().mockReturnValue({
       [Symbol.asyncIterator]: async function* () {
         yield {};
       },
     }),
-  })),
+  }; }),
 }));
 
 // Import after mocks
@@ -133,7 +133,7 @@ describe('Cloud Account Service', () => {
       expect(result.total).toBe(5);
       expect(result.accounts).toHaveLength(2);
       expect(cacheService.getOrSet).toHaveBeenCalledWith(
-        expect.stringContaining('test:cloud:accounts:list'),
+        expect.stringContaining('test:cloud:accounts:public:list'),
         expect.any(Function),
         { ttl: 600 }
       );
@@ -177,7 +177,7 @@ describe('Cloud Account Service', () => {
 
       expect(result).toEqual(account);
       expect(cacheService.getOrSet).toHaveBeenCalledWith(
-        `test:cloud:account:${accountId}`,
+        `test:cloud:account:public:${accountId}`,
         expect.any(Function),
         { ttl: 600 }
       );
@@ -203,7 +203,7 @@ describe('Cloud Account Service', () => {
           provider: 'aws',
           account_id: '123456789',
           name: 'Production AWS',
-          credentials_encrypted: 'encrypted:...',
+          has_credentials: true,
         }],
       });
 
@@ -216,7 +216,7 @@ describe('Cloud Account Service', () => {
       });
 
       expect(result).toBeDefined();
-      expect(result).not.toHaveProperty('credentials_encrypted');
+      expect(result).not.toHaveProperty('credentials');
       expect(mockQuery).toHaveBeenNthCalledWith(
         2,
         expect.stringContaining('INSERT INTO tenant_test.cloud_accounts'),
@@ -259,10 +259,10 @@ describe('Cloud Account Service', () => {
           'GCP Project',
           null, // description
           'service_account',
-          '', // empty encrypted credentials
+          null, // metadata-only registration
           null, // roleArn
           null, // externalId
-          true, // syncEnabled default
+          false, // synchronization requires credentials
           3600, // syncInterval default
           true, // syncResources default
           true, // syncCosts default
@@ -371,7 +371,7 @@ describe('Cloud Account Service', () => {
         rows: [{
           id: accountId,
           provider: 'aws',
-          credentials_encrypted: 'encrypted:{"accessKeyId":"AKIA","secretAccessKey":"secret","region":"us-east-1"}',
+          credentials: 'encrypted:{"accessKeyId":"AKIA","secretAccessKey":"secret","region":"us-east-1"}',
         }],
       });
 
@@ -386,7 +386,7 @@ describe('Cloud Account Service', () => {
         rows: [{
           id: accountId,
           provider: 'aws',
-          credentials_encrypted: 'encrypted:{}',
+          credentials: 'encrypted:{}',
         }],
       });
 
@@ -401,7 +401,7 @@ describe('Cloud Account Service', () => {
         rows: [{
           id: accountId,
           provider: 'azure',
-          credentials_encrypted: 'encrypted:{}',
+          credentials: 'encrypted:{}',
         }],
       });
 
@@ -416,7 +416,7 @@ describe('Cloud Account Service', () => {
         rows: [{
           id: accountId,
           provider: 'azure',
-          credentials_encrypted: 'encrypted:{"tenantId":"t","clientId":"c","clientSecret":"s"}',
+          credentials: 'encrypted:{"tenantId":"t","clientId":"c","clientSecret":"s"}',
         }],
       });
 
@@ -431,7 +431,7 @@ describe('Cloud Account Service', () => {
         rows: [{
           id: accountId,
           provider: 'gcp',
-          credentials_encrypted: 'encrypted:{}',
+          credentials: 'encrypted:{}',
         }],
       });
 
@@ -446,7 +446,7 @@ describe('Cloud Account Service', () => {
         rows: [{
           id: accountId,
           provider: 'unknown',
-          credentials_encrypted: 'encrypted:{}',
+          credentials: 'encrypted:{}',
         }],
       });
 

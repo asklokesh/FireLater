@@ -34,7 +34,7 @@ export const workflowActionSchema = z.object({
     'link_to_problem',
     'create_task',
   ]),
-  parameters: z.record(z.unknown()),
+  parameters: z.record(z.string(), z.unknown()),
   order: z.number().int().min(0),
 });
 
@@ -42,7 +42,7 @@ export const createWorkflowRuleSchema = z.object({
   name: z.string().min(1).max(100),
   description: z.string().max(500).optional(),
   entityType: z.enum(['issue', 'problem', 'change', 'request']),
-  triggerType: z.enum(['on_create', 'on_update', 'on_status_change', 'on_assignment', 'scheduled']),
+  triggerType: z.enum(['on_create', 'on_update', 'on_status_change', 'on_assignment']),
   isActive: z.boolean().optional(),
   conditions: z.array(workflowConditionSchema),
   actions: z.array(workflowActionSchema),
@@ -66,4 +66,4 @@ export type WorkflowActionInput = z.infer<typeof workflowActionSchema>;
 export type CreateWorkflowRuleInput = z.infer<typeof createWorkflowRuleSchema>;
 export type UpdateWorkflowRuleInput = z.infer<typeof updateWorkflowRuleSchema>;
 
-export const testRuleSchema = z.object({ entityData: z.record(z.unknown()) }).passthrough();
+export const testRuleSchema = z.object({ entityData: z.record(z.string(), z.unknown()) }).passthrough();

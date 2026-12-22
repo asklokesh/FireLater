@@ -7,6 +7,10 @@ import crypto from 'crypto';
 import { redis } from '../../../src/config/redis.js';
 
 // Mock dependencies
+vi.mock('../../../src/utils/public-webhook.js', () => ({
+  requestPublicWebhook: (url: string, options: RequestInit) => fetch(url, options),
+}));
+
 vi.mock('../../../src/config/database.js');
 vi.mock('../../../src/utils/encryption.js');
 vi.mock('../../../src/utils/ssrf.js');
@@ -446,7 +450,7 @@ describe('Integrations Service - Comprehensive Tests', () => {
           events: ['incident.created'],
         });
 
-        expect(result).toEqual(mockWebhook);
+        expect(result).toEqual({ ...mockWebhook, secret: expect.stringMatching(/^[a-f0-9]{64}$/) });
         expect(ssrf.validateUrlForSSRF).toHaveBeenCalledWith('https://example.com/hook');
         expect(pool.query).toHaveBeenCalledWith(
           expect.stringContaining('INSERT INTO'),
@@ -455,7 +459,8 @@ describe('Integrations Service - Comprehensive Tests', () => {
       });
 
       it('should create webhook with custom headers', async () => {
-        const mockWebhook = { id: '1', custom_headers: { 'X-Custom': 'value' } };
+        vi.mocked(encryption.encrypt).mockReturnValue('ciphertext');
+        const mockWebhook = { id: '1' };
 
         vi.mocked(pool.query).mockResolvedValue({ rows: [mockWebhook] } as any);
 
@@ -468,7 +473,7 @@ describe('Integrations Service - Comprehensive Tests', () => {
 
         expect(pool.query).toHaveBeenCalledWith(
           expect.any(String),
-          expect.arrayContaining([JSON.stringify({ 'X-Custom': 'value' })])
+          expect.arrayContaining([JSON.stringify({ 'X-Custom': 'fl1.ciphertext' })])
         );
       });
 

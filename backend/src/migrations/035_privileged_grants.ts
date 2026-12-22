@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration035PrivilegedGrants(pool: Pool): Promise<void> {
+export async function migration035PrivilegedGrants(pool: MigrationDatabase): Promise<void> {
   // Apply to tenant_template and all existing tenants
   const schemas: string[] = ['tenant_template'];
 

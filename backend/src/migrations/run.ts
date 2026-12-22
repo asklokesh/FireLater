@@ -40,12 +40,30 @@ import { migration037AdvancedSearch } from './037_advanced_search.js';
 import { migration038AuditEnhancements } from './038_audit_enhancements.js';
 import { migration039AuditDigestVersion } from './039_audit_digest_version.js';
 import { migration040OncallAlerts } from './040_oncall_alerts.js';
+import { migration042WorkspaceAssistant } from './042_workspace_assistant.js';
 import { migration041SlaBusinessHours } from './041_sla_business_hours.js';
+
+import { migration046SSOIdentity } from './046_sso_identity.js';
+import { migration045KnowledgeLinks } from './045_knowledge_links.js';
+import { migration044ReportSnapshots } from './044_report_snapshots.js';
+import { migration043TenantRelations } from './043_tenant_relations.js';
+import type { MigrationDatabase } from './database.js';
 
 interface Migration {
   name: string;
-  up: (client: typeof pool) => Promise<void>;
+  up: (client: MigrationDatabase) => Promise<void>;
 }
+
+import { migration052ManualEscalations } from './052_manual_escalations.js';
+import { migration054EntraDirectory } from './054_entra_directory.js';
+import { migration053CabInvitations } from './053_cab_invitations.js';
+import { migration056WorkflowEvents } from './056_workflow_events.js';
+import { migration055ImportRecordItems } from './055_import_record_items.js';
+import { migration051DashboardViewSources } from './051_dashboard_view_sources.js';
+import { migration050OncallRecurrence } from './050_oncall_recurrence.js';
+import { migration049DashboardViews } from './049_dashboard_views.js';
+import { migration048WebhookDelivery } from './048_webhook_delivery.js';
+import { migration047ImportInput } from './047_import_input.js';
 
 const migrations: Migration[] = [
   { name: '001_public_schema', up: migration001PublicSchema },
@@ -89,57 +107,56 @@ const migrations: Migration[] = [
   { name: '039_audit_digest_version', up: migration039AuditDigestVersion },
   { name: '040_oncall_alerts', up: migration040OncallAlerts },
   { name: '041_sla_business_hours', up: migration041SlaBusinessHours },
+  { name: '042_workspace_assistant', up: migration042WorkspaceAssistant },
+  { name: '043_tenant_relations', up: migration043TenantRelations },
+  { name: '044_report_snapshots', up: migration044ReportSnapshots },
+  { name: '045_knowledge_links', up: migration045KnowledgeLinks },
+  { name: '046_sso_identity', up: migration046SSOIdentity },
+  { name: '047_import_input', up: migration047ImportInput },
+  { name: '048_webhook_delivery', up: migration048WebhookDelivery },
+  { name: '049_dashboard_views', up: migration049DashboardViews },
+  { name: '050_oncall_recurrence', up: migration050OncallRecurrence },
+  { name: '051_dashboard_view_sources', up: migration051DashboardViewSources },
+  { name: '052_manual_escalations', up: migration052ManualEscalations },
+  { name: '053_cab_invitations', up: migration053CabInvitations },
+  { name: '054_entra_directory', up: migration054EntraDirectory },
+  { name: '055_import_record_items', up: migration055ImportRecordItems },
+  { name: '056_workflow_events', up: migration056WorkflowEvents },
 ];
 
-async function ensureMigrationsTable() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS public.migrations (
-      id SERIAL PRIMARY KEY,
-      name VARCHAR(255) NOT NULL UNIQUE,
-      executed_at TIMESTAMPTZ DEFAULT NOW()
-    )
-  `);
-}
-
-async function getExecutedMigrations(): Promise<string[]> {
-  const result = await pool.query('SELECT name FROM public.migrations ORDER BY id');
-  return result.rows.map((row) => row.name);
-}
-
-async function recordMigration(name: string) {
-  await pool.query('INSERT INTO public.migrations (name) VALUES ($1)', [name]);
-}
-
 async function runMigrations() {
+  const client = await pool.connect();
   try {
-    logger.info('Starting migrations...');
-    await ensureMigrationsTable();
-
-    const executed = await getExecutedMigrations();
-    const pending = migrations.filter((m) => !executed.includes(m.name));
-
-    if (pending.length === 0) {
-      logger.info('No pending migrations');
-      return;
+    // Concurrent releases must agree on which migrations have already committed.
+    await client.query("SELECT pg_advisory_lock(hashtext('firelater-schema-upgrades'))");
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS public.migrations (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(255) NOT NULL UNIQUE,
+        executed_at TIMESTAMPTZ DEFAULT NOW()
+      )`);
+    const result = await client.query('SELECT name FROM public.migrations');
+    const executed = new Set(result.rows.map(row => row.name));
+    for (const migration of migrations.filter(m => !executed.has(m.name))) {
+      logger.info({ migration: migration.name }, 'Applying migration');
+      await client.query('BEGIN');
+      try {
+        await migration.up(client);
+        await client.query('INSERT INTO public.migrations (name) VALUES ($1)', [migration.name]);
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      }
     }
-
-    for (const migration of pending) {
-      logger.info(`Running migration: ${migration.name}`);
-      await migration.up(pool);
-      await recordMigration(migration.name);
-      logger.info(`Completed migration: ${migration.name}`);
-    }
-
-    logger.info(`Successfully ran ${pending.length} migrations`);
-  } catch (error) {
-    logger.error({ err: error }, 'Migration failed');
-    throw error;
   } finally {
+    // Destroying the session releases the advisory lock, including on errors.
+    client.release(true);
     await pool.end();
   }
 }
 
-runMigrations().catch((err) => {
-  console.error('Migration error:', err);
-  process.exit(1);
+runMigrations().catch(error => {
+  logger.error({ err: error }, 'Migration failed');
+  process.exitCode = 1;
 });

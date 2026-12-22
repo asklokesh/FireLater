@@ -1,7 +1,13 @@
 'use client';
 
+import { RichText } from '@/components/ui/rich-text';
+import { richTextForEdit, richTextPreview } from '@/lib/rich-text';
+
+import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+
 import { useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { isAxiosError } from 'axios';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -22,6 +28,7 @@ import {
   FileText,
   History,
 } from 'lucide-react';
+import { getErrorMessage } from '@/lib/errorMessages';
 import { Button } from '@/components/ui/button';
 import {
   useKBArticle,
@@ -44,18 +51,107 @@ const statusColors: Record<string, { bg: string; text: string; label: string }> 
   archived: { bg: 'bg-error-subtle', text: 'text-error', label: 'Archived' },
 };
 
-const _typeLabels: Record<string, string> = {
-  how_to: 'How-To',
-  troubleshooting: 'Troubleshooting',
-  faq: 'FAQ',
-  reference: 'Reference',
-  policy: 'Policy',
-  known_error: 'Known Error',
-};
+function EditableField({
+    editingField, editValue, isSaving, fieldConflict, startEditing, cancelEditing, setEditValue, saveField,
+    field,
+    value,
+    label,
+    type = 'text',
+    options,
+    multiline = false,
+  }: {
+    editingField: string | null;
+    editValue: string;
+    isSaving: boolean;
+    fieldConflict: boolean;
+    startEditing: (field: string, value: string) => void;
+    cancelEditing: () => void;
+    setEditValue: (value: string) => void;
+    saveField: (field: string) => void;
+    field: string;
+    value: string;
+    label: string;
+    type?: 'text' | 'select';
+    options?: { value: string; label: string }[];
+    multiline?: boolean;
+  }) {
+    const isEditing = editingField === field;
+
+    if (isEditing) {
+      return (
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-muted uppercase">{label}</label>
+          <div className="flex items-start gap-2">
+            {type === 'select' && options ? (
+              <select
+                aria-label={label}
+                value={editValue}
+                disabled={isSaving}
+                onChange={(e) => setEditValue(e.target.value)}
+                className="flex-1 px-3 py-2 border border-primary rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                autoFocus
+              >
+                {options.map(opt => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            ) : multiline ? (
+              <textarea
+                aria-label={label}
+                value={editValue}
+                disabled={isSaving}
+                onChange={(e) => setEditValue(e.target.value)}
+                rows={10}
+                className="flex-1 px-3 py-2 border border-primary rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary font-mono"
+                autoFocus
+              />
+            ) : (
+              <input
+                type="text"
+                aria-label={label}
+                value={editValue}
+                disabled={isSaving}
+                onChange={(e) => setEditValue(e.target.value)}
+                className="flex-1 px-3 py-2 border border-primary rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                autoFocus
+              />
+            )}
+            <Button size="sm" aria-label={'Save ' + label} onClick={() => saveField(field)} disabled={isSaving || fieldConflict}>
+              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            </Button>
+            <Button size="sm" variant="outline" aria-label="Cancel edit" onClick={cancelEditing} disabled={isSaving}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
+    if (field==='content') return <section className="space-y-3">
+      <div className="flex items-center justify-between"><h3 className="text-xs font-medium uppercase text-muted">{label}</h3>
+        <button type="button" aria-label={'Edit '+label} className="inline-flex items-center gap-1 text-sm text-primary" onClick={()=>startEditing(field,richTextForEdit(value))}><Edit2 size={14}/>Edit</button>
+      </div>
+      <RichText className="text-sm text-foreground" value={value}/>
+    </section>;
+
+    return (
+      <button type="button" aria-label={'Edit ' + label}
+        className="group block w-full text-left cursor-pointer hover:bg-surface-hover rounded-md p-2 -m-2"
+        onClick={() => startEditing(field, field === 'summary' ? richTextForEdit(value) : value)}
+      >
+        <label className="text-xs font-medium text-muted uppercase">{label}</label>
+        <div className="flex items-center justify-between">
+          <span className={`text-sm ${value ? 'text-foreground' : 'text-muted italic'}`}>
+            {options?.find(option => option.value === value)?.label || (field==='summary'?richTextPreview(value):value) || `Add ${label.toLowerCase()}`}
+          </span>
+          <Edit2 className="h-4 w-4 text-muted opacity-0 group-hover:opacity-100 transition-opacity" />
+        </div>
+      </button>
+    );
+}
 
 export default function ArticleDetailPage() {
   const params = useParams();
-  const _router = useRouter();
   const id = params.id as string;
 
   const { data: article, isLoading, error, refetch } = useKBArticle(id);
@@ -74,32 +170,59 @@ export default function ArticleDetailPage() {
   // Inline editing state
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
+  const [editBase, setEditBase] = useState<{ value: string; version: number } | null>(null);
+  const [fieldConflict, setFieldConflict] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'content' | 'history'>('content');
   const [feedbackComment, setFeedbackComment] = useState('');
+  const [actionError, setActionError] = useState('');
 
   const startEditing = (field: string, value: string) => {
+    if (isSaving || !article) return;
     setEditingField(field);
+    setEditBase({ value, version: article.version });
+    setFieldConflict(false);
+    setActionError('');
     setEditValue(value);
   };
 
   const cancelEditing = () => {
     setEditingField(null);
+    setEditBase(null);
+    setFieldConflict(false);
     setEditValue('');
   };
 
   const saveField = async (field: string) => {
-    if (!article) return;
+    if (!article || !editBase || isSaving || fieldConflict) return;
+    if (editValue === editBase.value) { cancelEditing(); return; }
+    setActionError('');
     setIsSaving(true);
-
     try {
-      const updateData: Record<string, unknown> = { [field]: editValue };
-      await updateArticle.mutateAsync({ id: article.id, data: updateData });
-      setEditingField(null);
-      setEditValue('');
-      refetch();
+      const value = field === 'tags' ? editValue.split(',').map(tag => tag.trim()).filter(Boolean)
+        : field === 'categoryId' ? editValue || null : editValue;
+      await updateArticle.mutateAsync({ id: article.id, data: { [field]: value, expectedVersion: editBase.version } });
+      cancelEditing();
+      void refetch();
     } catch (err) {
-      console.error('Failed to save:', err);
+      if (!isAxiosError(err) || err.response?.status !== 409) {
+        setActionError(getErrorMessage(err));
+        return;
+      }
+      try {
+        const result = await refetch({ throwOnError: true });
+        const latest = result.data;
+        if (!latest || latest.id !== article.id || !Number.isInteger(latest.version)) throw new Error();
+        const fields: Record<string, string> = { title: latest.title, summary: richTextForEdit(latest.summary), content: richTextForEdit(latest.content),
+          type: latest.type, visibility: latest.visibility, categoryId: latest.category_id ?? '', tags: (latest.tags ?? []).join(', ') };
+        const remoteValue = fields[field];
+        if (remoteValue === editValue) { cancelEditing(); return; }
+        setEditBase({ value: remoteValue, version: latest.version });
+        setFieldConflict(remoteValue !== editBase.value);
+        if (remoteValue === editBase.value) setActionError('Other article fields changed. Save your edit against the latest version.');
+      } catch {
+        setActionError('The latest article could not be loaded. Your edit is here. Try saving again.');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -107,6 +230,7 @@ export default function ArticleDetailPage() {
 
   const handleStatusAction = async (action: 'submitForReview' | 'publish' | 'archive' | 'revertToDraft') => {
     if (!article) return;
+    setActionError('');
     try {
       switch (action) {
         case 'submitForReview':
@@ -124,12 +248,14 @@ export default function ArticleDetailPage() {
       }
       refetch();
     } catch (err) {
-      console.error('Failed to change status:', err);
+      setActionError(getErrorMessage(err));
+      if (isAxiosError(err) && err.response?.status === 409) void refetch();
     }
   };
 
   const handleFeedback = async (isHelpful: boolean) => {
     if (!article) return;
+    setActionError('');
     try {
       await submitFeedback.mutateAsync({
         id: article.id,
@@ -139,7 +265,7 @@ export default function ArticleDetailPage() {
       setFeedbackComment('');
       refetch();
     } catch (err) {
-      console.error('Failed to submit feedback:', err);
+      setActionError(getErrorMessage(err));
     }
   };
 
@@ -154,83 +280,6 @@ export default function ArticleDetailPage() {
     });
   };
 
-  const EditableField = ({
-    field,
-    value,
-    label,
-    type = 'text',
-    options,
-    multiline = false,
-  }: {
-    field: string;
-    value: string;
-    label: string;
-    type?: 'text' | 'select';
-    options?: { value: string; label: string }[];
-    multiline?: boolean;
-  }) => {
-    const isEditing = editingField === field;
-
-    if (isEditing) {
-      return (
-        <div className="space-y-2">
-          <label className="text-xs font-medium text-muted uppercase">{label}</label>
-          <div className="flex items-start gap-2">
-            {type === 'select' && options ? (
-              <select
-                value={editValue}
-                onChange={(e) => setEditValue(e.target.value)}
-                className="flex-1 px-3 py-2 border border-primary rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                autoFocus
-              >
-                {options.map(opt => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            ) : multiline ? (
-              <textarea
-                value={editValue}
-                onChange={(e) => setEditValue(e.target.value)}
-                rows={10}
-                className="flex-1 px-3 py-2 border border-primary rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary font-mono"
-                autoFocus
-              />
-            ) : (
-              <input
-                type="text"
-                value={editValue}
-                onChange={(e) => setEditValue(e.target.value)}
-                className="flex-1 px-3 py-2 border border-primary rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                autoFocus
-              />
-            )}
-            <Button size="sm" onClick={() => saveField(field)} disabled={isSaving}>
-              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            </Button>
-            <Button size="sm" variant="outline" onClick={cancelEditing}>
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div
-        className="group cursor-pointer hover:bg-surface-hover rounded-md p-2 -m-2"
-        onClick={() => startEditing(field, value)}
-      >
-        <label className="text-xs font-medium text-muted uppercase">{label}</label>
-        <div className="flex items-center justify-between">
-          <span className={`text-sm ${value ? 'text-foreground' : 'text-muted italic'}`}>
-            {value || `Add ${label.toLowerCase()}`}
-          </span>
-          <Edit2 className="h-4 w-4 text-muted opacity-0 group-hover:opacity-100 transition-opacity" />
-        </div>
-      </div>
-    );
-  };
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -240,7 +289,7 @@ export default function ArticleDetailPage() {
     );
   }
 
-  if (error || !article) {
+  if ((!editingField && error) || !article) {
     return (
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
         <AlertTriangle className="h-12 w-12 text-error mx-auto mb-4" />
@@ -250,10 +299,22 @@ export default function ArticleDetailPage() {
     );
   }
 
+  const editor = { editingField, editValue, isSaving, fieldConflict, startEditing, cancelEditing, setEditValue, saveField };
+  const relatedProblems = article.related_problems ?? (article.related_problem_id ? [{id: article.related_problem_id, number: article.related_problem_number, title: article.related_problem_title}] : []);
+  const relatedIssues = article.related_issues ?? (article.related_issue_id ? [{id: article.related_issue_id, number: article.related_issue_number, title: article.related_issue_title}] : []);
   const statusStyle = statusColors[article.status] || statusColors.draft;
 
   return (
     <div className="space-y-6">
+      {fieldConflict && editBase && <section role="alert" className="space-y-2 rounded-lg border border-warning p-4">
+        <h2 className="font-semibold">This field changed while you were editing</h2>
+        <dl><dt className="text-sm text-secondary">Latest saved value</dt><dd className="max-h-32 overflow-auto whitespace-pre-wrap">{editBase.value || 'None'}</dd></dl>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setFieldConflict(false)}>Keep my edit</Button>
+          <Button variant="outline" onClick={cancelEditing}>Use latest value</Button>
+        </div>
+      </section>}
+      {actionError && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-sm text-error">{actionError}</p>}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
@@ -262,7 +323,7 @@ export default function ArticleDetailPage() {
           </Link>
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold text-foreground">{article.article_number}</h1>
+              <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={article.article_number} />{article.article_number}</h1>
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusStyle.bg} ${statusStyle.text}`}>
                 {statusStyle.label}
               </span>
@@ -341,17 +402,17 @@ export default function ArticleDetailPage() {
             <>
               {/* Title */}
               <div className="bg-surface rounded-xl shadow-sm p-6">
-                <EditableField field="title" value={article.title} label="Title" />
+                <EditableField {...editor} field="title" value={article.title} label="Title" />
               </div>
 
               {/* Summary */}
               <div className="bg-surface rounded-xl shadow-sm p-6">
-                <EditableField field="summary" value={article.summary || ''} label="Summary" />
+                <EditableField {...editor} field="summary" value={article.summary || ''} label="Summary" />
               </div>
 
               {/* Content */}
               <div className="bg-surface rounded-xl shadow-sm p-6">
-                <EditableField field="content" value={article.content} label="Content" multiline />
+                <EditableField {...editor} field="content" value={article.content} label="Content" multiline />
               </div>
 
               {/* Feedback Section - Only for published articles */}
@@ -422,7 +483,7 @@ export default function ArticleDetailPage() {
           <div className="bg-surface rounded-xl shadow-sm p-6 space-y-4">
             <h3 className="text-lg font-medium text-foreground">Details</h3>
 
-            <EditableField
+            <EditableField {...editor}
               field="type"
               value={article.type}
               label="Type"
@@ -437,7 +498,7 @@ export default function ArticleDetailPage() {
               ]}
             />
 
-            <EditableField
+            <EditableField {...editor}
               field="visibility"
               value={article.visibility}
               label="Visibility"
@@ -449,7 +510,7 @@ export default function ArticleDetailPage() {
               ]}
             />
 
-            <EditableField
+            <EditableField {...editor}
               field="categoryId"
               value={article.category_id || ''}
               label="Category"
@@ -460,7 +521,7 @@ export default function ArticleDetailPage() {
               ]}
             />
 
-            <EditableField
+            <EditableField {...editor}
               field="tags"
               value={(article.tags || []).join(', ')}
               label="Tags"
@@ -533,24 +594,18 @@ export default function ArticleDetailPage() {
           </div>
 
           {/* Related Items */}
-          {(article.related_problem_id || article.related_issue_id) && (
+          {(relatedProblems.length > 0 || relatedIssues.length > 0) && (
             <div className="bg-surface rounded-xl shadow-sm p-6 space-y-3">
               <h3 className="text-lg font-medium text-foreground">Related Items</h3>
-              {article.related_problem_id && (
-                <div className="text-sm">
-                  <p className="text-muted">Related Problem</p>
-                  <Link href={`/problems/${article.related_problem_id}`} className="text-primary hover:text-primary">
-                    {article.related_problem_number} - {article.related_problem_title}
-                  </Link>
-                </div>
-              )}
-              {article.related_issue_id && (
-                <div className="text-sm">
-                  <p className="text-muted">Related Issue</p>
-                  <Link href={`/issues/${article.related_issue_id}`} className="text-primary hover:text-primary">
-                    {article.related_issue_number} - {article.related_issue_title}
-                  </Link>
-                </div>
+              {[{ label: 'Related Problem', path: 'problems', records: relatedProblems }, { label: 'Related Issue', path: 'issues', records: relatedIssues }].map(group =>
+                group.records.map(record => (
+                  <div key={group.path + record.id} className="text-sm">
+                    <p className="text-muted">{group.label}</p>
+                    <Link href={`/${group.path}/${record.id}`} className="text-primary hover:underline">
+                      {record.number} - {record.title}
+                    </Link>
+                  </div>
+                ))
               )}
             </div>
           )}

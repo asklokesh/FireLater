@@ -177,7 +177,7 @@ export default function ReportBuilderPage() {
     setSelectedColumns([
       ...selectedColumns,
       {
-        id: `col-${Date.now()}`,
+        id: field.name,
         field: field.name,
         label: field.label,
         aggregation: 'none',
@@ -203,7 +203,7 @@ export default function ReportBuilderPage() {
     setFilters([
       ...filters,
       {
-        id: `filter-${Date.now()}`,
+        id: crypto.randomUUID(),
         field: selectedSource.fields[0].name,
         operator: 'equals',
         value: '',
@@ -404,7 +404,7 @@ export default function ReportBuilderPage() {
                   }}
                   className={`w-full text-left p-3 rounded-lg border-2 transition-colors ${
                     selectedSource?.id === source.id
-                      ? 'border-blue-500 bg-primary-subtle'
+                      ? 'border-primary bg-primary-subtle'
                       : 'border-border hover:border-border-strong'
                   }`}
                 >

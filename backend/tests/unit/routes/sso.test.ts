@@ -39,7 +39,7 @@ describe('SSO Routes', () => {
   describe('Login Parameters', () => {
     const loginParamsSchema = z.object({
       tenantSlug: z.string().min(1).max(100),
-      providerId: z.string().uuid().optional(),
+      providerId: z.guid().optional(),
     });
 
     it('should require tenantSlug', () => {
@@ -147,7 +147,7 @@ describe('SSO Routes', () => {
   describe('Logout Parameters', () => {
     const logoutParamsSchema = z.object({
       tenantSlug: z.string().min(1).max(100),
-      sessionId: z.string().uuid(),
+      sessionId: z.guid(),
     });
 
     it('should require tenantSlug and sessionId', () => {
@@ -175,7 +175,7 @@ describe('SSO Routes', () => {
   describe('Metadata Parameters', () => {
     const metadataParamsSchema = z.object({
       tenantSlug: z.string().min(1).max(100),
-      providerId: z.string().uuid(),
+      providerId: z.guid(),
     });
 
     it('should require tenantSlug and providerId', () => {
@@ -297,7 +297,7 @@ describe('SSO Routes', () => {
 
   describe('SSO Provider Schema', () => {
     const ssoProviderSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
       name: z.string().min(1).max(255),
       providerType: z.enum(['saml', 'oidc']),
       enabled: z.boolean(),
@@ -306,7 +306,7 @@ describe('SSO Routes', () => {
       jitProvisioning: z.boolean().optional(),
       defaultRole: z.string().optional(),
       requireVerifiedEmail: z.boolean().optional(),
-      attributeMappings: z.record(z.string()).optional(),
+      attributeMappings: z.record(z.string(), z.string()).optional(),
     });
 
     it('should require essential fields', () => {

@@ -139,7 +139,7 @@ describe('Breadcrumbs Component', () => {
       );
 
       // Should have chevron icons between items
-      const chevrons = container.querySelectorAll('svg.text-gray-400');
+      const chevrons = container.querySelectorAll('svg.lucide-chevron-right');
       expect(chevrons.length).toBeGreaterThan(0);
     });
 
@@ -191,15 +191,15 @@ describe('Breadcrumbs Component', () => {
 
       const link = screen.getByText('Link').closest('a');
       expect(link).toBeInTheDocument();
-      expect(link).toHaveClass('hover:text-gray-700');
+      expect(link).toHaveClass('hover:text-secondary');
     });
 
     it('home icon link has correct classes', () => {
       const { container } = render(<Breadcrumbs items={[]} />);
 
       const homeLink = container.querySelector('a[href="/dashboard"]');
-      expect(homeLink).toHaveClass('text-gray-500');
-      expect(homeLink).toHaveClass('hover:text-gray-700');
+      expect(homeLink).toHaveClass('text-muted');
+      expect(homeLink).toHaveClass('hover:text-secondary');
     });
   });
 
@@ -283,12 +283,10 @@ describe('Breadcrumbs Component', () => {
       expect(homeLink).toHaveAttribute('href', '/dashboard');
     });
 
-    it('home icon has correct size', () => {
+    it('home link has an accessible name', () => {
       const { container } = render(<Breadcrumbs items={[]} />);
 
-      const homeIcon = container.querySelector('a[href="/dashboard"] svg');
-      expect(homeIcon).toHaveClass('h-4');
-      expect(homeIcon).toHaveClass('w-4');
+      expect(container.querySelector('a[href="/dashboard"]')).toHaveAccessibleName('Dashboard');
     });
   });
 });

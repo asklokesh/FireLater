@@ -6,11 +6,11 @@ export const createProblemSchema = z.object({
   priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
   impact: z.enum(['widespread', 'significant', 'moderate', 'minor']).optional(),
   urgency: z.enum(['immediate', 'high', 'medium', 'low']).optional(),
-  categoryId: z.string().uuid().optional(),
+  categoryId: z.guid().optional(),
   problemType: z.enum(['reactive', 'proactive']).optional(),
-  applicationId: z.string().uuid().optional(),
-  assignedTo: z.string().uuid().optional(),
-  assignedGroup: z.string().uuid().optional(),
+  applicationId: z.guid().optional(),
+  assignedTo: z.guid().optional(),
+  assignedGroup: z.guid().optional(),
   tags: z.array(z.string()).optional(),
 });
 
@@ -19,7 +19,7 @@ export const fiveWhyEntrySchema = z.object({
   answer: z.string().max(2000),
 });
 
-export const fishboneDiagramSchema = z.record(z.array(z.string().max(500)));
+export const fishboneDiagramSchema = z.record(z.string(), z.array(z.string().max(500)));
 
 export const rcaDataSchema = z.object({
   fiveWhys: z.array(fiveWhyEntrySchema).max(10).optional(),
@@ -33,22 +33,29 @@ export const updateProblemSchema = z.object({
   title: z.string().min(5).max(500).optional(),
   description: z.string().max(10000).optional(),
   priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
-  impact: z.enum(['widespread', 'significant', 'moderate', 'minor']).optional(),
-  urgency: z.enum(['immediate', 'high', 'medium', 'low']).optional(),
-  categoryId: z.string().uuid().optional(),
-  assignedTo: z.string().uuid().nullable().optional(),
-  assignedGroup: z.string().uuid().nullable().optional(),
-  applicationId: z.string().uuid().nullable().optional(),
+  impact: z.enum(['widespread', 'significant', 'moderate', 'minor']).nullable().optional(),
+  urgency: z.enum(['immediate', 'high', 'medium', 'low']).nullable().optional(),
+  categoryId: z.guid().optional(),
+  assignedTo: z.guid().nullable().optional(),
+  assignedGroup: z.guid().nullable().optional(),
+  applicationId: z.guid().nullable().optional(),
   rootCause: z.string().max(10000).optional(),
   workaround: z.string().max(10000).optional(),
   resolution: z.string().max(10000).optional(),
   resolutionCode: z.string().max(100).optional(),
   tags: z.array(z.string()).optional(),
   rcaData: rcaDataSchema,
+  rcaPatch: rcaDataSchema,
+  expectedRca: z.object({
+    fiveWhys: z.array(fiveWhyEntrySchema).nullable().optional(),
+    fishbone: fishboneDiagramSchema.nullable().optional(),
+    summary: z.string().nullable().optional(),
+  }).strict().optional(),
+  expectedFields: z.partialRecord(z.enum(['title','description','priority','impact','urgency','assignedTo','assignedGroup','applicationId','rootCause','workaround']), z.string().max(100000).nullable()).optional(),
 });
 
 export const assignSchema = z.object({
-  assigneeId: z.string().uuid(),
+  assigneeId: z.guid(),
 });
 
 export const statusChangeSchema = z.object({
@@ -68,18 +75,18 @@ export const worklogSchema = z.object({
 });
 
 export const linkIssueSchema = z.object({
-  issueId: z.string().uuid(),
+  issueId: z.guid(),
   relationshipType: z.enum(['caused_by', 'related_to', 'duplicate_of']).optional(),
   notes: z.string().max(1000).optional(),
 });
 
 export const problemIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const problemIssueParamSchema = z.object({
-  id: z.string().uuid(),
-  issueId: z.string().uuid(),
+  id: z.guid(),
+  issueId: z.guid(),
 });
 
 export const listProblemsQuerySchema = z.object({
@@ -87,10 +94,10 @@ export const listProblemsQuerySchema = z.object({
   per_page: z.coerce.number().int().min(1).max(100).optional(),
   status: z.enum(['new', 'assigned', 'investigating', 'root_cause_identified', 'known_error', 'resolved', 'closed']).optional(),
   priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
-  assigned_to: z.string().uuid().optional(),
-  assigned_group: z.string().uuid().optional(),
-  application_id: z.string().uuid().optional(),
-  reporter_id: z.string().uuid().optional(),
+  assigned_to: z.guid().optional(),
+  assigned_group: z.guid().optional(),
+  application_id: z.guid().optional(),
+  reporter_id: z.guid().optional(),
   search: z.string().max(200).optional(),
   q: z.string().max(200).optional(),
   is_known_error: z.enum(['true', 'false']).optional(),

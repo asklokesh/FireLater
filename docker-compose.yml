@@ -1,138 +1,127 @@
+name: firelater
+
+x-server-env: &server-env
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: 3001
+  DATABASE_URL: postgres://${POSTGRES_USER:-firelater}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-firelater}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+  DEPLOYMENT_OPERATORS: ${DEPLOYMENT_OPERATORS:-}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY}
+  CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+  APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+  API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+  DISABLE_SECURE_COOKIES: ${DISABLE_SECURE_COOKIES:-true}
+  S3_ENDPOINT: http://storage:8333
+  S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:${S3_PORT:-9000}}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-${MINIO_ROOT_USER:-firelater}}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-${MINIO_ROOT_PASSWORD:?Set a storage secret}}
+  S3_BUCKET: firelater-attachments
+  S3_FORCE_PATH_STYLE: "true"
+  S3_REGION: us-east-1
+  MODEL_SIMULATOR_URL: ${MODEL_SIMULATOR_URL:-}
+  SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+  EMAIL_FROM: ${EMAIL_FROM:-notifications@localhost.example}
+  TEAMS_DEFAULT_WEBHOOK_URL: ${TEAMS_DEFAULT_WEBHOOK_URL:-}
+  SLACK_DEFAULT_WEBHOOK_URL: ${SLACK_DEFAULT_WEBHOOK_URL:-}
+
 services:
-  # PostgreSQL Database
+  model-simulator:
+    profiles: [lab]
+    image: node:24-alpine
+    user: node
+    read_only: true
+    environment:
+      HOST: 0.0.0.0
+    volumes:
+      - ./scripts/lab/model-server.mjs:/lab/server.mjs:ro
+    command: ["node", "/lab/server.mjs"]
   postgres:
     image: postgres:16-alpine
-    container_name: firelater-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: firelater
-      POSTGRES_PASSWORD: firelater_password
-      POSTGRES_DB: firelater
+      POSTGRES_USER: ${POSTGRES_USER:-firelater}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-firelater}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U firelater"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - firelater-network
-
-  # Redis for caching and queues
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
   redis:
     image: redis:7-alpine
-    container_name: firelater-redis
     restart: unless-stopped
-    command: redis-server --appendonly yes
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: [sh, -c, 'exec redis-server --appendonly yes --requirepass "$$REDISCLI_AUTH"']
     volumes:
       - redis_data:/data
-    ports:
-      - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - firelater-network
-
-  # MinIO for file storage (S3-compatible)
-  minio:
-    image: minio/minio:latest
-    container_name: firelater-minio
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  storage:
+    image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
     restart: unless-stopped
-    command: server /data --console-address ":9001"
+    command: ["mini", "-dir=/data", "-admin.allowInsecureBind=false", "-webdav.allowInsecureBind=false"]
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin123
-    volumes:
-      - minio_data:/data
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 30s
-      timeout: 20s
-      retries: 3
-    networks:
-      - firelater-network
-
-  # Backend API
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: firelater-backend
-    restart: unless-stopped
-    environment:
-      NODE_ENV: production
-      DISABLE_SECURE_COOKIES: "true"
-      PORT: 3001
-      HOST: 0.0.0.0
-      DATABASE_URL: postgres://firelater:firelater_password@postgres:5432/firelater
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key-min-32-chars-long}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-your-super-secret-refresh-key-min-32-chars}
-      JWT_ACCESS_EXPIRY: 15m
-      JWT_REFRESH_EXPIRY: 7d
-      S3_ENDPOINT: http://minio:9000
-      S3_ACCESS_KEY: minioadmin
-      S3_SECRET_KEY: minioadmin123
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-${MINIO_ROOT_USER:-firelater}}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-${MINIO_ROOT_PASSWORD:?Set a storage secret}}
       S3_BUCKET: firelater-attachments
-      S3_REGION: us-east-1
-      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
-      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
-      LOG_LEVEL: info
+    volumes:
+      - object_data:/data
     ports:
-      - "3001:3001"
+      - "${S3_BIND_HOST:-127.0.0.1}:${S3_PORT:-9000}:8333"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8333/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  migrate:
+    image: firelater-api:local
+    build: ./backend
+    environment: *server-env
+    command: ["node", "dist/migrations/run.js"]
+    healthcheck:
+      disable: true
     depends_on:
       postgres:
+        condition: service_healthy
+  backend:
+    image: firelater-api:local
+    build: ./backend
+    restart: unless-stopped
+    environment: *server-env
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3001}:3001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage:
         condition: service_healthy
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    networks:
-      - firelater-network
-
-  # Frontend
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3001/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:3001
-    container_name: firelater-frontend
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
     restart: unless-stopped
-    environment:
-      NODE_ENV: production
-      NEXT_PUBLIC_API_URL: http://localhost:3001
     ports:
-      - "3000:3000"
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
     depends_on:
       backend:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    networks:
-      - firelater-network
-
 volumes:
   postgres_data:
   redis_data:
-  minio_data:
-
-networks:
-  firelater-network:
-    driver: bridge
+  object_data:

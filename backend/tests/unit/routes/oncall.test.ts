@@ -92,13 +92,13 @@ describe('On-Call Routes', () => {
       name: z.string().min(2).max(255),
       description: z.string().max(1000).optional(),
       timezone: z.string().max(100).optional(),
-      groupId: z.string().uuid().optional(),
+      groupId: z.guid().optional(),
       rotationType: z.enum(['daily', 'weekly', 'bi_weekly', 'custom']).optional(),
       rotationLength: z.number().int().min(1).max(52).optional(),
       handoffTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
       handoffDay: z.number().int().min(0).max(6).optional(),
       color: z.string().max(20).optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should require name of at least 2 characters', () => {
@@ -225,14 +225,14 @@ describe('On-Call Routes', () => {
       name: z.string().min(2).max(255).optional(),
       description: z.string().max(1000).optional(),
       timezone: z.string().max(100).optional(),
-      groupId: z.string().uuid().optional().nullable(),
+      groupId: z.guid().optional().nullable(),
       rotationType: z.enum(['daily', 'weekly', 'bi_weekly', 'custom']).optional(),
       rotationLength: z.number().int().min(1).max(52).optional(),
       handoffTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
       handoffDay: z.number().int().min(0).max(6).optional(),
       isActive: z.boolean().optional(),
       color: z.string().max(20).optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should accept partial update', () => {
@@ -258,7 +258,7 @@ describe('On-Call Routes', () => {
 
   describe('Add To Rotation Schema', () => {
     const addToRotationSchema = z.object({
-      userId: z.string().uuid(),
+      userId: z.guid(),
       position: z.number().int().min(1).optional(),
     });
 
@@ -298,7 +298,7 @@ describe('On-Call Routes', () => {
 
   describe('Create Shift Schema', () => {
     const createShiftSchema = z.object({
-      userId: z.string().uuid(),
+      userId: z.guid(),
       startTime: z.string().datetime(),
       endTime: z.string().datetime(),
       shiftType: z.enum(['primary', 'secondary']).optional(),
@@ -362,11 +362,11 @@ describe('On-Call Routes', () => {
 
   describe('Create Override Schema', () => {
     const createOverrideSchema = z.object({
-      userId: z.string().uuid(),
+      userId: z.guid(),
       startTime: z.string().datetime(),
       endTime: z.string().datetime(),
       reason: z.string().max(500).optional(),
-      originalUserId: z.string().uuid().optional(),
+      originalUserId: z.guid().optional(),
     });
 
     it('should require userId, startTime, and endTime', () => {
@@ -425,7 +425,7 @@ describe('On-Call Routes', () => {
       repeatCount: z.number().int().min(1).max(10).optional(),
       repeatDelayMinutes: z.number().int().min(1).max(60).optional(),
       isDefault: z.boolean().optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should require name', () => {
@@ -489,7 +489,7 @@ describe('On-Call Routes', () => {
       repeatDelayMinutes: z.number().int().min(1).max(60).optional(),
       isDefault: z.boolean().optional(),
       isActive: z.boolean().optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should accept partial update', () => {
@@ -513,9 +513,9 @@ describe('On-Call Routes', () => {
       stepNumber: z.number().int().min(1).optional(),
       delayMinutes: z.number().int().min(0).max(120).optional(),
       notifyType: z.enum(['schedule', 'user', 'group']),
-      scheduleId: z.string().uuid().optional(),
-      userId: z.string().uuid().optional(),
-      groupId: z.string().uuid().optional(),
+      scheduleId: z.guid().optional(),
+      userId: z.guid().optional(),
+      groupId: z.guid().optional(),
       notificationChannels: z.array(z.enum(['email', 'sms', 'slack', 'phone'])).optional(),
     });
 
@@ -587,11 +587,11 @@ describe('On-Call Routes', () => {
 
   describe('Create Shift Swap Schema', () => {
     const createShiftSwapSchema = z.object({
-      scheduleId: z.string().uuid(),
+      scheduleId: z.guid(),
       originalStart: z.string().datetime(),
       originalEnd: z.string().datetime(),
-      offeredToUserId: z.string().uuid().optional(),
-      originalShiftId: z.string().uuid().optional(),
+      offeredToUserId: z.guid().optional(),
+      originalShiftId: z.guid().optional(),
       reason: z.string().max(500).optional(),
       expiresAt: z.string().datetime().optional(),
     });
@@ -654,7 +654,7 @@ describe('On-Call Routes', () => {
   describe('Update Shift Swap Schema', () => {
     const updateShiftSwapSchema = z.object({
       reason: z.string().max(500).optional(),
-      offeredToUserId: z.string().uuid().nullable().optional(),
+      offeredToUserId: z.guid().nullable().optional(),
       expiresAt: z.string().datetime().nullable().optional(),
     });
 
@@ -702,7 +702,7 @@ describe('On-Call Routes', () => {
 
   describe('Admin Approve Schema', () => {
     const adminApproveSchema = z.object({
-      accepterUserId: z.string().uuid().optional(),
+      accepterUserId: z.guid().optional(),
     });
 
     it('should accept empty body', () => {
@@ -729,7 +729,7 @@ describe('On-Call Routes', () => {
 
   describe('ID Parameter Schema', () => {
     const idParamSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {
@@ -747,8 +747,8 @@ describe('On-Call Routes', () => {
 
   describe('ID Rotation Parameter Schema', () => {
     const idRotationParamSchema = z.object({
-      id: z.string().uuid(),
-      rotationId: z.string().uuid(),
+      id: z.guid(),
+      rotationId: z.guid(),
     });
 
     it('should require both id and rotationId', () => {
@@ -769,7 +769,7 @@ describe('On-Call Routes', () => {
 
   describe('Schedule ID Token Parameter Schema', () => {
     const scheduleIdTokenParamSchema = z.object({
-      scheduleId: z.string().uuid(),
+      scheduleId: z.guid(),
       token: z.string().min(1),
     });
 

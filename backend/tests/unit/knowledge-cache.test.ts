@@ -7,7 +7,7 @@ import { pool } from '../../src/config/database.js';
  * Knowledge Base Redis Caching Tests (PERF-004)
  *
  * Verifies that:
- * 1. Article listing uses cacheService.getOrSet with 5-minute TTL
+ * 1. Full-access editorial article listing uses cacheService.getOrSet with 5-minute TTL
  * 2. Cache is invalidated on create/update/delete operations
  * 3. Search queries use the same caching mechanism
  * 4. Different query parameters create different cache keys
@@ -15,6 +15,7 @@ import { pool } from '../../src/config/database.js';
  */
 describe('Knowledge Base Redis Caching (PERF-004)', () => {
   const testTenant = 'test-tenant';
+  const editorial = { userId: 'editor', internal: true, review: true, manage: true };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -25,6 +26,16 @@ describe('Knowledge Base Redis Caching (PERF-004)', () => {
   });
 
   describe('Cache Integration', () => {
+    it('checks current authorization in PostgreSQL for readers with limited visibility', async () => {
+      const cache = vi.spyOn(cacheService, 'getOrSet');
+      const query = vi.spyOn(pool, 'query').mockResolvedValue({ rows: [], command: 'SELECT', rowCount: 0, oid: 0, fields: [] });
+      try {
+        await knowledgeService.listArticles(testTenant, {}, undefined, { userId: 'reader', internal: true, review: false, manage: false });
+        expect(cache).not.toHaveBeenCalled();
+        expect(query.mock.calls[0][0]).toContain('a.reviewer_id');
+      } finally { cache.mockRestore(); query.mockRestore(); }
+    });
+
     it('should use cacheService.getOrSet for article listing', async () => {
       const getOrSetSpy = vi.spyOn(cacheService, 'getOrSet');
       getOrSetSpy.mockResolvedValue({
@@ -35,7 +46,7 @@ describe('Knowledge Base Redis Caching (PERF-004)', () => {
         pages: 0,
       });
 
-      await knowledgeService.listArticles(testTenant, {}, { page: 1, perPage: 20 });
+      await knowledgeService.listArticles(testTenant, {}, { page: 1, perPage: 20 }, editorial);
 
       // Verify cacheService.getOrSet was called
       expect(getOrSetSpy).toHaveBeenCalledTimes(1);
@@ -47,7 +58,7 @@ describe('Knowledge Base Redis Caching (PERF-004)', () => {
       const getOrSetSpy = vi.spyOn(cacheService, 'getOrSet');
       getOrSetSpy.mockResolvedValue({ articles: [], total: 0, page: 1, perPage: 20, pages: 0 });
 
-      await knowledgeService.listArticles(testTenant, {}, { page: 1, perPage: 20 });
+      await knowledgeService.listArticles(testTenant, {}, { page: 1, perPage: 20 }, editorial);
 
       // Verify TTL is 300 seconds (5 minutes) as per PERF-004 requirement
       expect(getOrSetSpy).toHaveBeenCalledWith(
@@ -66,7 +77,7 @@ describe('Knowledge Base Redis Caching (PERF-004)', () => {
       getOrSetSpy.mockResolvedValue({ articles: [], total: 0, page: 1, perPage: 20, pages: 0 });
 
       const filters = { status: 'published' };
-      await knowledgeService.listArticles(testTenant, filters, { page: 2, perPage: 10 });
+      await knowledgeService.listArticles(testTenant, filters, { page: 2, perPage: 10 }, editorial);
 
       // Verify cache key contains tenant slug
       const cacheKey = getOrSetSpy.mock.calls[0][0];
@@ -80,8 +91,8 @@ describe('Knowledge Base Redis Caching (PERF-004)', () => {
       const getOrSetSpy = vi.spyOn(cacheService, 'getOrSet');
       getOrSetSpy.mockResolvedValue({ articles: [], total: 0, page: 1, perPage: 20, pages: 0 });
 
-      await knowledgeService.listArticles('tenant-1', {}, { page: 1, perPage: 20 });
-      await knowledgeService.listArticles('tenant-2', {}, { page: 1, perPage: 20 });
+      await knowledgeService.listArticles('tenant-1', {}, { page: 1, perPage: 20 }, editorial);
+      await knowledgeService.listArticles('tenant-2', {}, { page: 1, perPage: 20 }, editorial);
 
       const key1 = getOrSetSpy.mock.calls[0][0];
       const key2 = getOrSetSpy.mock.calls[1][0];
@@ -98,8 +109,8 @@ describe('Knowledge Base Redis Caching (PERF-004)', () => {
       const getOrSetSpy = vi.spyOn(cacheService, 'getOrSet');
       getOrSetSpy.mockResolvedValue({ articles: [], total: 0, page: 1, perPage: 20, pages: 0 });
 
-      await knowledgeService.listArticles(testTenant, { status: 'published' }, { page: 1, perPage: 20 });
-      await knowledgeService.listArticles(testTenant, { status: 'draft' }, { page: 1, perPage: 20 });
+      await knowledgeService.listArticles(testTenant, { status: 'published' }, { page: 1, perPage: 20 }, editorial);
+      await knowledgeService.listArticles(testTenant, { status: 'draft' }, { page: 1, perPage: 20 }, editorial);
 
       const key1 = getOrSetSpy.mock.calls[0][0];
       const key2 = getOrSetSpy.mock.calls[1][0];
@@ -117,7 +128,7 @@ describe('Knowledge Base Redis Caching (PERF-004)', () => {
       getOrSetSpy.mockResolvedValue({ articles: [], total: 0, page: 1, perPage: 20, pages: 0 });
 
       // searchArticles internally calls listArticles
-      await knowledgeService.searchArticles(testTenant, { q: 'test query' });
+      await knowledgeService.searchArticles(testTenant, { q: 'test query' }, undefined, editorial);
 
       // Verify caching was used
       expect(getOrSetSpy).toHaveBeenCalled();
@@ -264,7 +275,7 @@ describe('Knowledge Base Redis Caching (PERF-004)', () => {
       const getOrSetSpy = vi.spyOn(cacheService, 'getOrSet');
       getOrSetSpy.mockResolvedValue({ articles: [], total: 0, page: 1, perPage: 20, pages: 0 });
 
-      await knowledgeService.listArticles('my-tenant', { status: 'published' }, { page: 1, perPage: 20 });
+      await knowledgeService.listArticles('my-tenant', { status: 'published' }, { page: 1, perPage: 20 }, editorial);
 
       const cacheKey = getOrSetSpy.mock.calls[0][0];
 

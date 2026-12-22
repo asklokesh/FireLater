@@ -24,7 +24,7 @@ describe('EmptyState Component', () => {
     it('renders without description when not provided', () => {
       render(<EmptyState title="No items" />);
       const container = screen.getByText('No items').closest('div');
-      expect(container?.querySelector('.text-sm.text-gray-500')).not.toBeInTheDocument();
+      expect(container?.querySelector('p.text-secondary')).not.toBeInTheDocument();
     });
 
     it('renders default icon when none provided', () => {
@@ -132,10 +132,10 @@ describe('EmptyState Component', () => {
 
     it('icon wrapper has correct styling', () => {
       const { container } = render(<EmptyState title="Test" />);
-      const iconWrapper = container.querySelector('.rounded-full.bg-gray-100');
+      const iconWrapper = container.querySelector('.bg-primary-subtle');
       expect(iconWrapper).toBeInTheDocument();
-      expect(iconWrapper).toHaveClass('w-16');
-      expect(iconWrapper).toHaveClass('h-16');
+      expect(iconWrapper).toHaveClass('w-14');
+      expect(iconWrapper).toHaveClass('h-14');
     });
 
     it('action button has correct styling', () => {
@@ -149,8 +149,8 @@ describe('EmptyState Component', () => {
         />
       );
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('bg-blue-600');
-      expect(button).toHaveClass('text-white');
+      expect(button).toHaveClass('bg-primary');
+      expect(button).toHaveClass('text-primary-fg');
       expect(button).toHaveClass('rounded-lg');
     });
   });

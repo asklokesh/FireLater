@@ -6,7 +6,7 @@ export const createAccountSchema = z.object({
   name: z.string().min(1).max(255),
   description: z.string().max(1000).optional(),
   credentialType: z.enum(['access_key', 'role_arn', 'service_account']),
-  credentials: z.record(z.unknown()).optional(),
+  credentials: z.record(z.string(), z.unknown()).optional(),
   roleArn: z.string().optional(),
   externalId: z.string().optional(),
   syncEnabled: z.boolean().optional(),
@@ -21,7 +21,7 @@ export const updateAccountSchema = z.object({
   name: z.string().min(1).max(255).optional(),
   description: z.string().max(1000).optional(),
   credentialType: z.enum(['access_key', 'role_arn', 'service_account']).optional(),
-  credentials: z.record(z.unknown()).optional(),
+  credentials: z.record(z.string(), z.unknown()).optional(),
   roleArn: z.string().optional(),
   externalId: z.string().optional(),
   syncEnabled: z.boolean().optional(),
@@ -33,8 +33,8 @@ export const updateAccountSchema = z.object({
 });
 
 export const mapResourceSchema = z.object({
-  applicationId: z.string().uuid(),
-  environmentId: z.string().uuid().optional(),
+  applicationId: z.guid(),
+  environmentId: z.guid().optional(),
 });
 
 export const createMappingRuleSchema = z.object({
@@ -45,24 +45,24 @@ export const createMappingRuleSchema = z.object({
   resourceType: z.string().optional(),
   tagKey: z.string().min(1),
   tagValuePattern: z.string().optional(),
-  applicationId: z.string().uuid(),
+  applicationId: z.guid(),
   environmentType: z.string().optional(),
 });
 
 export const accountIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const resourceIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const applicationIdParamSchema = z.object({
-  applicationId: z.string().uuid(),
+  applicationId: z.guid(),
 });
 
 export const mappingRuleIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const listAccountsQuerySchema = z.object({
@@ -75,10 +75,10 @@ export const listAccountsQuerySchema = z.object({
 export const listResourcesQuerySchema = z.object({
   page: z.coerce.number().int().positive().optional(),
   per_page: z.coerce.number().int().min(1).max(100).optional(),
-  cloud_account_id: z.string().uuid().optional(),
+  cloud_account_id: z.guid().optional(),
   resource_type: z.string().max(100).optional(),
-  application_id: z.string().uuid().optional(),
-  environment_id: z.string().uuid().optional(),
+  application_id: z.guid().optional(),
+  environment_id: z.guid().optional(),
   region: z.string().max(50).optional(),
   is_deleted: z.enum(['true', 'false']).optional(),
 });
@@ -86,7 +86,7 @@ export const listResourcesQuerySchema = z.object({
 export const listCostsQuerySchema = z.object({
   page: z.coerce.number().int().positive().optional(),
   per_page: z.coerce.number().int().min(1).max(100).optional(),
-  cloud_account_id: z.string().uuid().optional(),
+  cloud_account_id: z.guid().optional(),
   period_type: z.enum(['daily', 'weekly', 'monthly']).optional(),
 });
 

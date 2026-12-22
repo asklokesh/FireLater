@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
 import {
   Plus,
   Search,
@@ -63,7 +65,6 @@ export default function GroupsPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [groups, setGroups] = useState<GroupData[]>([]);
   const [total, setTotal] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
   const limit = 20;
 
@@ -89,39 +90,27 @@ export default function GroupsPage() {
   const [selectedUserId, setSelectedUserId] = useState('');
   const [memberRole, setMemberRole] = useState<'member' | 'lead'>('member');
 
-  const loadGroups = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const params: Record<string, string | number> = {
-        page,
-        limit,
-      };
-      if (searchQuery) params.search = searchQuery;
-      if (typeFilter !== 'all') params.type = typeFilter;
-
-      const response = await groupsApi.list(params);
+  const fetchGroups = useCallback(() => {
+    const params: Record<string, string | number> = { page, limit };
+    if (searchQuery) params.search = searchQuery;
+    if (typeFilter !== 'all') params.type = typeFilter;
+    return groupsApi.list(params);
+  }, [page, searchQuery, typeFilter]);
+  const { loading: isLoading, reload: loadGroups } = useAdminLoad(
+    fetchGroups,
+    response => {
       setGroups(response.data || []);
       setTotal(response.pagination?.total || 0);
-    } catch (err) {
-      console.error('Failed to load groups:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page, searchQuery, typeFilter]);
+    },
+    err => console.error('Failed to load groups:', err),
+  );
 
-  const loadUsers = useCallback(async () => {
-    try {
-      const response = await usersApi.list({ limit: 100 });
-      setUsers(response.data || []);
-    } catch (err) {
-      console.error('Failed to load users:', err);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadGroups();
-    loadUsers();
-  }, [loadGroups, loadUsers]);
+  const fetchUsers = useCallback(() => usersApi.list({ limit: 100 }), []);
+  useAdminLoad(
+    fetchUsers,
+    response => setUsers(response.data || []),
+    err => console.error('Failed to load users:', err),
+  );
 
   const loadMembers = async (groupId: string) => {
     try {

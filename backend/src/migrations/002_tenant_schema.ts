@@ -1,6 +1,6 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 
-export async function migration002TenantSchema(pool: Pool): Promise<void> {
+export async function migration002TenantSchema(pool: MigrationDatabase): Promise<void> {
   // Create the template schema that will be cloned for each tenant
   await pool.query(`
     -- ============================================

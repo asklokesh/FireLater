@@ -22,6 +22,8 @@ interface CreateApplicationParams {
 }
 
 interface UpdateApplicationParams {
+  expectedRevision?: string;
+  metadataPatch?: Record<string, unknown>;
   name?: string;
   description?: string;
   tier?: ApplicationTier;
@@ -73,6 +75,7 @@ export class ApplicationService {
     tier?: string;
     status?: string;
     search?: string;
+    lifecycleStage?: string;
     ownerId?: string;
     supportGroupId?: string;
   }): Promise<{ applications: Application[]; total: number }> {
@@ -105,6 +108,10 @@ export class ApplicationService {
           whereClause += ` AND a.support_group_id = $${paramIndex++}`;
           values.push(filters.supportGroupId);
         }
+        if (filters?.lifecycleStage) {
+          whereClause += ` AND a.lifecycle_stage = $${paramIndex++}`;
+          values.push(filters.lifecycleStage);
+        }
         if (filters?.search) {
           whereClause += ` AND (a.name ILIKE $${paramIndex} OR a.app_id ILIKE $${paramIndex} OR a.description ILIKE $${paramIndex})`;
           values.push(`%${filters.search}%`);
@@ -124,6 +131,7 @@ export class ApplicationService {
 
         const result = await pool.query(
           `SELECT a.*,
+                  (SELECT overall_score FROM ${schema}.app_health_scores WHERE application_id = a.id ORDER BY calculated_at DESC LIMIT 1) AS health_score,
                   ou.name as owner_user_name,
                   og.name as owner_group_name,
                   sg.name as support_group_name,
@@ -145,34 +153,26 @@ export class ApplicationService {
   }
 
   async findById(tenantSlug: string, appId: string): Promise<Application | null> {
-    const cacheKey = `${tenantSlug}:applications:app:${appId}`;
+    const schema = tenantService.getSchemaName(tenantSlug);
 
-    return cacheService.getOrSet(
-      cacheKey,
-      async () => {
-        const schema = tenantService.getSchemaName(tenantSlug);
+    // Check if it's a UUID or app_id format
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(appId);
+    const whereClause = isUuid ? 'WHERE a.id = $1' : 'WHERE a.app_id = $1';
 
-        // Check if it's a UUID or app_id format
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(appId);
-        const whereClause = isUuid ? 'WHERE a.id = $1' : 'WHERE a.app_id = $1';
-
-        const result = await pool.query(
-          `SELECT a.*,
-                  ou.name as owner_user_name, ou.email as owner_user_email,
-                  og.name as owner_group_name,
-                  sg.name as support_group_name
-           FROM ${schema}.applications a
-           LEFT JOIN ${schema}.users ou ON a.owner_user_id = ou.id
-           LEFT JOIN ${schema}.groups og ON a.owner_group_id = og.id
-           LEFT JOIN ${schema}.groups sg ON a.support_group_id = sg.id
-           ${whereClause}`,
-          [appId]
-        );
-
-        return result.rows[0] || null;
-      },
-      { ttl: 600 } // 10 minutes - individual app lookups for CMDB detail pages
+    const result = await pool.query(
+      `SELECT a.*, a.xmin::text AS revision,
+              ou.name as owner_user_name, ou.email as owner_user_email,
+              og.name as owner_group_name,
+              sg.name as support_group_name
+       FROM ${schema}.applications a
+       LEFT JOIN ${schema}.users ou ON a.owner_user_id = ou.id
+       LEFT JOIN ${schema}.groups og ON a.owner_group_id = og.id
+       LEFT JOIN ${schema}.groups sg ON a.support_group_id = sg.id
+       ${whereClause}`,
+      [appId]
     );
+
+    return result.rows[0] || null;
   }
 
   async create(tenantSlug: string, params: CreateApplicationParams, createdBy: string): Promise<Application> {
@@ -284,6 +284,14 @@ export class ApplicationService {
       values.push(JSON.stringify(params.metadata));
     }
 
+    if (params.metadataPatch !== undefined) {
+      const edits = Object.entries(params.metadataPatch);
+      const removed = edits.filter(([, value]) => value === null).map(([key]) => key);
+      const kept = Object.fromEntries(edits.filter(([, value]) => value !== null));
+      updates.push(`metadata = (COALESCE(metadata, '{}'::jsonb) - $${paramIndex++}::text[]) || $${paramIndex++}::jsonb`);
+      values.push(removed, JSON.stringify(kept));
+    }
+
     if (updates.length === 0) {
       return existing;
     }
@@ -291,17 +299,20 @@ export class ApplicationService {
     updates.push(`updated_at = NOW()`);
     values.push(existing.id);
 
-    await pool.query(
-      `UPDATE ${schema}.applications SET ${updates.join(', ')} WHERE id = $${paramIndex}`,
+    const guard = params.expectedRevision === undefined ? '' : ` AND xmin::text = $${paramIndex + 1}`;
+    if (params.expectedRevision !== undefined) values.push(params.expectedRevision);
+    const actorIndex = values.length + 1;
+    values.push(updatedBy, JSON.stringify(params));
+    const updated = await pool.query(
+      `WITH updated AS (
+         UPDATE ${schema}.applications SET ${updates.join(', ')} WHERE id = $${paramIndex}${guard} RETURNING id
+       )
+       INSERT INTO ${schema}.audit_logs (user_id, action, entity_type, entity_id, changes)
+       SELECT $${actorIndex}, 'update', 'application', id, $${actorIndex + 1} FROM updated
+       RETURNING entity_id`,
       values
     );
-
-    // Log audit
-    await pool.query(
-      `INSERT INTO ${schema}.audit_logs (user_id, action, entity_type, entity_id, changes)
-       VALUES ($1, 'update', 'application', $2, $3)`,
-      [updatedBy, existing.id, JSON.stringify(params)]
-    );
+    if (updated.rowCount === 0) throw new ConflictError('The application was updated while you were editing.');
 
     // Invalidate application cache
     await cacheService.invalidateTenant(tenantSlug, 'applications');

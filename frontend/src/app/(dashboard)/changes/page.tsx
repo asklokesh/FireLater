@@ -69,19 +69,12 @@ export default function ChangesPage() {
     limit: 20,
     status: statusFilter !== 'all' ? statusFilter : undefined,
     type: typeFilter !== 'all' ? typeFilter : undefined,
+    search: searchQuery.trim() || undefined,
     riskLevel: riskFilter !== 'all' ? riskFilter : undefined,
   });
 
   const changes = data?.data ?? [];
   const pagination = data?.pagination ?? { page: 1, limit: 20, total: 0, totalPages: 1 };
-
-  // Client-side filtering for search only
-  const filteredChanges = changes.filter((change: Change) => {
-    const matchesSearch = searchQuery === '' ||
-      change.change_number?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      change.title?.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesSearch;
-  });
 
   const formatDate = (dateString: string | null | undefined) => {
     if (!dateString) return '-';
@@ -143,8 +136,9 @@ export default function ChangesPage() {
             <input
               type="text"
               placeholder="Search by number or title..."
+              maxLength={200}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
               className="w-full pl-10 pr-4 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
@@ -180,6 +174,8 @@ export default function ChangesPage() {
                 <option value="implementing">Implementing</option>
                 <option value="completed">Completed</option>
                 <option value="failed">Failed</option>
+                <option value="rejected">Rejected</option>
+                <option value="rolled_back">Rolled Back</option>
                 <option value="cancelled">Cancelled</option>
               </select>
             </div>
@@ -253,7 +249,7 @@ export default function ChangesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {filteredChanges.map((change: Change) => {
+                {changes.map((change: Change) => {
                   const changeType = change.type || 'normal';
                   const riskLevel = change.risk_level || 'medium';
                   const status = change.status || 'draft';
@@ -353,7 +349,7 @@ export default function ChangesPage() {
               </tbody>
             </table>
 
-            {filteredChanges.length === 0 && (
+            {changes.length === 0 && (
               <div className="text-center py-12">
                 <GitBranch className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">No changes found</h3>
@@ -364,7 +360,7 @@ export default function ChangesPage() {
             {/* Pagination */}
             <div className="px-4 py-3 border-t border-border flex items-center justify-between">
               <div className="text-sm text-secondary">
-                Showing {filteredChanges.length} of {pagination.total} changes
+                Showing {changes.length} of {pagination.total} changes
               </div>
               <div className="flex space-x-2">
                 <Button

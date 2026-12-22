@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+const publicWebhook = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/utils/public-webhook.js', () => ({ requestPublicWebhook: publicWebhook }));
+
 
 // Mock dependencies
 vi.mock('../../../src/config/index.js', () => ({
@@ -34,14 +38,26 @@ vi.mock('../../../src/services/tenant.js', () => ({
 describe('SlackService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    publicWebhook.mockReset();
     vi.resetModules();
   });
 
   describe('buildSlackMessage', () => {
+    beforeEach(() => {
+      publicWebhook.mockResolvedValue(new Response('ok'));
+    });
+    afterEach(() => {
+      expect(publicWebhook).toHaveBeenCalledTimes(1);
+      const payload = JSON.parse(publicWebhook.mock.calls[0][1].body);
+      expect(payload.blocks?.length).toBeGreaterThan(0);
+      expect(JSON.stringify(payload)).not.toContain('undefined');
+    });
+
     it('should build SLA breach message', async () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'sla_breach',
         data: {
           issueNumber: 'INC001',
@@ -59,6 +75,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'issue_assigned',
         data: {
           issueNumber: 'INC002',
@@ -76,26 +93,30 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'change_approval_required',
         data: {
           changeId: 'CHG001',
           title: 'Database Migration',
           riskLevel: 'high',
-          submittedBy: 'John Doe',
-          scheduledFor: '2024-01-20 02:00:00',
+          changeUuid: 'change-1',
+          requestedBy: 'John Doe',
+          scheduledStart: '2024-01-20 02:00:00',
         },
       });
 
       expect(result.success).toBe(true);
     });
 
-    it('should build request approved message', async () => {
+    it('should build change approved message', async () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
-        type: 'request_approved',
+        webhookUrl: 'https://receiver.example.test/slack',
+        type: 'change_approved',
         data: {
-          requestNumber: 'REQ001',
+          changeId: 'CHG001',
+          scheduledStart: '2024-01-20 02:00:00',
           title: 'New Laptop',
           approvedBy: 'Jane Manager',
           requestId: 'req-1',
@@ -109,12 +130,14 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
-        type: 'application_health_alert',
+        webhookUrl: 'https://receiver.example.test/slack',
+        type: 'health_score_critical',
         data: {
-          applicationName: 'CRM System',
-          healthScore: 45,
-          previousScore: 85,
-          applicationId: 'app-1',
+          appName: 'CRM System',
+          score: 45,
+          tier: 'business_critical',
+          trend: 'declining',
+          appId: 'app-1',
         },
       });
 
@@ -125,6 +148,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'report_ready',
         data: {
           reportName: 'Monthly SLA Report',
@@ -139,6 +163,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'oncall_shift_reminder',
         data: {
           scheduleName: 'IT Support On-Call',
@@ -155,6 +180,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'shift_swap_request',
         data: {
           requesterName: 'John Doe',
@@ -173,6 +199,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'shift_swap_accepted',
         data: {
           scheduleName: 'Weekend On-Call',
@@ -189,6 +216,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'cab_meeting_reminder',
         data: {
           meetingTitle: 'Weekly CAB Meeting',
@@ -207,6 +235,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'problem_rca_completed',
         data: {
           problemNumber: 'PRB001',
@@ -224,6 +253,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'issue_escalated',
         data: {
           issueNumber: 'INC003',
@@ -242,6 +272,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'daily_summary',
         data: {
           date: '2024-01-15',
@@ -259,6 +290,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'unknown_type',
         data: {
           message: 'Custom notification message',
@@ -272,6 +304,7 @@ describe('SlackService', () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
 
       const result = await slackService.send({
+        webhookUrl: 'https://receiver.example.test/slack',
         type: 'default',
         data: {},
       });
@@ -281,35 +314,19 @@ describe('SlackService', () => {
   });
 
   describe('send', () => {
-    it('should return success when webhook not configured', async () => {
+    it('reports a missing destination without attempting delivery', async () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
-      const { logger } = await import('../../../src/utils/logger.js');
-
-      const result = await slackService.send({
-        type: 'sla_breach',
-        data: {
-          issueNumber: 'INC001',
-          breachType: 'Response',
-          priority: 'high',
-          breachedAt: '2024-01-15',
-          issueId: 'issue-1',
-        },
-      });
-
-      expect(result.success).toBe(true);
-      expect(logger.info).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'sla_breach' }),
-        'Slack message would be sent (webhook not configured)'
-      );
+      const result = await slackService.send({ type: 'default', data: {} });
+      expect(result).toEqual({ success: false, error: 'Slack webhook URL not configured' });
+      expect(publicWebhook).not.toHaveBeenCalled();
     });
 
     it('should send message when webhook is provided', async () => {
-      // Mock fetch globally
       const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -333,7 +350,6 @@ describe('SlackService', () => {
         })
       );
 
-      vi.unstubAllGlobals();
     });
 
     it('should handle API errors', async () => {
@@ -342,7 +358,7 @@ describe('SlackService', () => {
         status: 400,
         text: () => Promise.resolve('invalid_payload'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -360,12 +376,11 @@ describe('SlackService', () => {
       expect(result.success).toBe(false);
       expect(result.error).toContain('Slack API error');
 
-      vi.unstubAllGlobals();
     });
 
     it('should handle network errors', async () => {
       const fetchMock = vi.fn().mockRejectedValue(new Error('Network error'));
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -383,27 +398,15 @@ describe('SlackService', () => {
       expect(result.success).toBe(false);
       expect(result.error).toContain('Network error');
 
-      vi.unstubAllGlobals();
     });
   });
 
   describe('sendToChannel', () => {
-    it('should fall back to webhook send', async () => {
+    it('reports a missing default webhook when a channel has no transport', async () => {
       const { slackService } = await import('../../../src/services/slack/index.js');
-
-      const result = await slackService.sendToChannel(
-        '#general',
-        'daily_summary',
-        {
-          date: '2024-01-15',
-          openIssues: 10,
-          resolvedToday: 5,
-          pendingChanges: 3,
-          slaBreaches: 0,
-        }
-      );
-
-      expect(result.success).toBe(true);
+      const result = await slackService.sendToChannel('#general', 'daily_summary', {});
+      expect(result.success).toBe(false);
+      expect(publicWebhook).not.toHaveBeenCalled();
     });
   });
 
@@ -421,7 +424,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
       const { logger } = await import('../../../src/utils/logger.js');
@@ -442,12 +445,11 @@ describe('SlackService', () => {
       // Logger.debug is called when tracking fails (which is expected with mock)
       // This confirms trackDelivery was called
       expect(logger.debug).toHaveBeenCalled();
-      vi.unstubAllGlobals();
     });
 
     it('should call trackDelivery when send fails', async () => {
       const fetchMock = vi.fn().mockRejectedValue(new Error('Network failure'));
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
       const { logger } = await import('../../../src/utils/logger.js');
@@ -468,7 +470,6 @@ describe('SlackService', () => {
       expect(result.error).toContain('Network failure');
       // Logger.debug is called when tracking fails (which is expected with mock)
       expect(logger.debug).toHaveBeenCalled();
-      vi.unstubAllGlobals();
     });
 
     it('should not call trackDelivery when tenantSlug not provided', async () => {
@@ -476,7 +477,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       vi.clearAllMocks();
 
@@ -500,7 +501,6 @@ describe('SlackService', () => {
         expect.objectContaining({ type: 'issue_assigned' }),
         'Slack message sent successfully'
       );
-      vi.unstubAllGlobals();
     });
   });
 
@@ -510,7 +510,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -530,7 +530,6 @@ describe('SlackService', () => {
       expect(callBody.text).toContain('approved');
       expect(callBody.attachments[0].color).toBe('#16a34a'); // Green
 
-      vi.unstubAllGlobals();
     });
 
     it('should build change_rejected message', async () => {
@@ -538,7 +537,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -558,7 +557,6 @@ describe('SlackService', () => {
       expect(callBody.text).toContain('rejected');
       expect(callBody.attachments[0].color).toBe('#dc2626'); // Red
 
-      vi.unstubAllGlobals();
     });
 
     it('should build change_rejected message without reason', async () => {
@@ -566,7 +564,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -583,7 +581,6 @@ describe('SlackService', () => {
       const fieldsSection = callBody.blocks.find((b: any) => b.fields);
       expect(fieldsSection.fields[0].text).toContain('No reason provided');
 
-      vi.unstubAllGlobals();
     });
 
     it('should build health_score_critical message', async () => {
@@ -591,7 +588,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -613,7 +610,6 @@ describe('SlackService', () => {
       expect(callBody.text).toContain('Critical health score');
       expect(callBody.attachments[0].color).toBe('#dc2626');
 
-      vi.unstubAllGlobals();
     });
 
     it('should build issue_escalated message without reason', async () => {
@@ -621,7 +617,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -641,7 +637,6 @@ describe('SlackService', () => {
       const fieldsSection = callBody.blocks.find((b: any) => b.fields);
       expect(fieldsSection.fields[2].text).toContain('SLA approaching breach');
 
-      vi.unstubAllGlobals();
     });
 
     it('should build shift_swap_request without reason', async () => {
@@ -649,7 +644,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -669,7 +664,6 @@ describe('SlackService', () => {
       const fieldsSection = callBody.blocks.find((b: any) => b.fields);
       expect(fieldsSection.fields[1].text).toContain('Not specified');
 
-      vi.unstubAllGlobals();
     });
 
     it('should build cab_meeting_reminder without meetingLink', async () => {
@@ -677,7 +671,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -695,9 +689,8 @@ describe('SlackService', () => {
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       const actionBlock = callBody.blocks.find((b: any) => b.type === 'actions');
       // Join Meeting button should fall back to base URL
-      expect(actionBlock.elements[1].url).toContain('/changes/cab/meeting-1');
+      expect(actionBlock.elements[1].url).toContain('/my-work/cab/meeting-1');
 
-      vi.unstubAllGlobals();
     });
 
     it('should build cab_meeting_reminder without location', async () => {
@@ -705,7 +698,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -724,7 +717,6 @@ describe('SlackService', () => {
       const fieldsSection = callBody.blocks.find((b: any) => b.fields);
       expect(fieldsSection.fields[1].text).toContain('Virtual');
 
-      vi.unstubAllGlobals();
     });
 
     it('should build issue_assigned without slackUserId', async () => {
@@ -732,7 +724,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -750,17 +742,18 @@ describe('SlackService', () => {
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(callBody.blocks[0].text.text).toContain('<@user>');
 
-      vi.unstubAllGlobals();
     });
   });
 
   describe('message template content', () => {
+    afterEach(() => vi.unstubAllEnvs());
     it('should include baseUrl in message links', async () => {
+      vi.stubEnv('APP_BASE_URL', 'https://workspace.example.test/');
       const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -778,9 +771,8 @@ describe('SlackService', () => {
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       const actionButton = callBody.blocks.find((b: any) => b.type === 'actions');
 
-      expect(actionButton.elements[0].url).toContain('/issues/issue-1');
+      expect(actionButton.elements[0].url).toBe('https://workspace.example.test/issues/issue-1');
 
-      vi.unstubAllGlobals();
     });
 
     it('should format priority in uppercase', async () => {
@@ -788,7 +780,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -809,7 +801,6 @@ describe('SlackService', () => {
 
       expect(fieldsSection.fields[0].text).toContain('HIGH');
 
-      vi.unstubAllGlobals();
     });
 
     it('should include color attachment for alerts', async () => {
@@ -817,7 +808,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -838,7 +829,6 @@ describe('SlackService', () => {
       expect(callBody.attachments).toBeDefined();
       expect(callBody.attachments[0].color).toBe('#dc2626'); // Red for breach
 
-      vi.unstubAllGlobals();
     });
   });
 
@@ -848,7 +838,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -872,7 +862,6 @@ describe('SlackService', () => {
       const fieldsSection = callBody.blocks.find((b: any) => b.fields);
       expect(fieldsSection.fields[1].text).toContain('HIGH');
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute report_ready template', async () => {
@@ -880,7 +869,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -896,9 +885,10 @@ describe('SlackService', () => {
       expect(result.success).toBe(true);
       const callBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(callBody.text).toContain('Monthly SLA Report');
+      const actions = callBody.blocks.find((block: { type: string }) => block.type === 'actions');
+      expect(new URL(actions.elements[0].url).pathname).toBe('/reports/report-1');
       expect(callBody.attachments[0].color).toBe('#2563eb'); // Blue
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute oncall_shift_reminder template', async () => {
@@ -906,7 +896,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -926,7 +916,6 @@ describe('SlackService', () => {
       expect(callBody.text).toContain('On-call shift reminder');
       expect(callBody.attachments[0].color).toBe('#2563eb');
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute shift_swap_accepted template', async () => {
@@ -934,7 +923,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -954,7 +943,6 @@ describe('SlackService', () => {
       expect(callBody.text).toContain('accepted by Jane');
       expect(callBody.attachments[0].color).toBe('#16a34a'); // Green
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute problem_rca_completed template', async () => {
@@ -962,7 +950,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -983,7 +971,6 @@ describe('SlackService', () => {
       expect(callBody.text).toContain('RCA completed');
       expect(callBody.attachments[0].color).toBe('#0ea5e9'); // Sky blue
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute issue_escalated template with reason', async () => {
@@ -991,7 +978,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -1012,7 +999,6 @@ describe('SlackService', () => {
       const fieldsSection = callBody.blocks.find((b: any) => b.fields);
       expect(fieldsSection.fields[2].text).toContain('Customer complaint');
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute daily_summary template', async () => {
@@ -1020,7 +1006,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -1042,7 +1028,6 @@ describe('SlackService', () => {
       const actionBlock = callBody.blocks.find((b: any) => b.type === 'actions');
       expect(actionBlock.elements[0].url).toContain('/dashboard');
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute default template with custom message', async () => {
@@ -1050,7 +1035,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -1067,7 +1052,6 @@ describe('SlackService', () => {
       expect(callBody.text).toBe('Custom notification text');
       expect(callBody.blocks[0].text.text).toBe('Custom notification text');
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute default template without message', async () => {
@@ -1075,7 +1059,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -1090,7 +1074,6 @@ describe('SlackService', () => {
       expect(callBody.text).toBe('New notification from FireLater');
       expect(callBody.blocks[0].text.text).toBe('You have a new notification.');
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute sla_breach template with view issue button', async () => {
@@ -1098,7 +1081,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -1118,7 +1101,6 @@ describe('SlackService', () => {
       const actionBlock = callBody.blocks.find((b: any) => b.type === 'actions');
       expect(actionBlock.elements[0].url).toContain('/issues/issue-123');
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute shift_swap_request with reason', async () => {
@@ -1126,7 +1108,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -1147,7 +1129,6 @@ describe('SlackService', () => {
       const fieldsSection = callBody.blocks.find((b: any) => b.fields);
       expect(fieldsSection.fields[1].text).toContain('Family event');
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute cab_meeting_reminder with location', async () => {
@@ -1155,7 +1136,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -1175,7 +1156,6 @@ describe('SlackService', () => {
       const fieldsSection = callBody.blocks.find((b: any) => b.fields);
       expect(fieldsSection.fields[1].text).toContain('Conference Room A');
 
-      vi.unstubAllGlobals();
     });
 
     it('should execute cab_meeting_reminder with meetingLink', async () => {
@@ -1183,7 +1163,7 @@ describe('SlackService', () => {
         ok: true,
         text: () => Promise.resolve('ok'),
       });
-      vi.stubGlobal('fetch', fetchMock);
+      publicWebhook.mockImplementation(fetchMock);
 
       const { slackService } = await import('../../../src/services/slack/index.js');
 
@@ -1203,7 +1183,6 @@ describe('SlackService', () => {
       const actionBlock = callBody.blocks.find((b: any) => b.type === 'actions');
       expect(actionBlock.elements[1].url).toBe('https://zoom.us/j/123456789');
 
-      vi.unstubAllGlobals();
     });
   });
 

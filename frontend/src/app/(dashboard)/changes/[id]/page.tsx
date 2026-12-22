@@ -1,6 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { isAxiosError } from 'axios';
+import { mergeDraftFields } from '@/lib/edit-draft';
+import { localDateTimeInput } from '@/lib/local-date-time';
+import { useAuthStore, usePermission } from '@/stores/auth';
+import { RichText } from '@/components/ui/rich-text';
+import { richTextForEdit } from '@/lib/rich-text';
+
+import { RecordAttachments } from '@/components/RecordAttachments';
+import { ImportedHistory } from '@/components/ImportedHistory';
+import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+
+import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -14,7 +25,6 @@ import {
   XCircle,
   MessageSquare,
   Send,
-  MoreHorizontal,
   Play,
   RotateCcw,
   Loader2,
@@ -25,7 +35,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useChange, useChangeComments, useAddChangeComment, useUpdateChange, useApplications, useUsers, useGroups, ChangeComment } from '@/hooks/useApi';
+import { useChange, useChangeComments, useAddChangeComment, useUpdateChange, useApplications, useUsers, useGroups, type Change, ChangeComment } from '@/hooks/useApi';
 import { changesApi } from '@/lib/api';
 
 const statusColors: Record<string, { bg: string; text: string }> = {
@@ -69,10 +79,42 @@ const riskColors: Record<string, { bg: string; text: string }> = {
   critical: { bg: 'bg-error-subtle', text: 'text-error' },
 };
 
+function changeFields(change?: Change) {
+  return {
+    title: change?.title || '',
+    description: richTextForEdit(change?.description),
+    justification: richTextForEdit(change?.justification),
+    type: change?.type || 'normal',
+    riskLevel: change?.risk_level || 'medium',
+    impact: change?.impact ?? '' as const,
+    applicationId: change?.application_id || '',
+    implementerId: change?.implementer_id || '',
+    assignedGroup: change?.assigned_group || '',
+    plannedStart: localDateTimeInput(change?.planned_start),
+    plannedEnd: localDateTimeInput(change?.planned_end),
+    implementationPlan: richTextForEdit(change?.implementation_plan),
+    rollbackPlan: richTextForEdit(change?.rollback_plan),
+    testPlan: richTextForEdit(change?.test_plan),
+  };
+}
+
+const fieldLabels = {
+  title: 'Title', description: 'Description', justification: 'Justification', type: 'Type', riskLevel: 'Risk level',
+  impact: 'Impact', applicationId: 'Application', implementerId: 'Implementer', assignedGroup: 'Assignment group',
+  plannedStart: 'Planned start', plannedEnd: 'Planned end', implementationPlan: 'Implementation plan',
+  rollbackPlan: 'Rollback plan', testPlan: 'Test plan',
+};
+
 export default function ChangeDetailPage() {
   const params = useParams();
   const router = useRouter();
   const [newComment, setNewComment] = useState('');
+  const [internalNote, setInternalNote] = useState(false);
+  const canUpdate = usePermission('changes:update');
+  const canApprove = usePermission('changes:approve');
+  const userId = useAuthStore(state => state.user?.id);
+  const canImplement = usePermission('changes:implement');
+  const canCancel = usePermission('changes:delete');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,95 +133,67 @@ export default function ChangeDetailPage() {
   const groups = groupsData?.data ?? [];
   const comments = commentsData?.data ?? [];
 
-  const [editForm, setEditForm] = useState({
-    title: '',
-    description: '',
-    justification: '',
-    type: 'normal' as 'standard' | 'normal' | 'emergency',
-    riskLevel: 'medium' as 'low' | 'medium' | 'high' | 'critical',
-    impact: '' as '' | 'none' | 'minor' | 'moderate' | 'significant' | 'major',
-    applicationId: '',
-    implementerId: '',
-    assignedGroup: '',
-    plannedStart: '',
-    plannedEnd: '',
-    implementationPlan: '',
-    rollbackPlan: '',
-    testPlan: '',
-  });
-
-  useEffect(() => {
-    if (change) {
-      setEditForm({
-        title: change.title || '',
-        description: change.description || '',
-        justification: change.justification || '',
-        type: change.type || 'normal',
-        riskLevel: change.risk_level || 'medium',
-        impact: change.impact || '',
-        applicationId: change.application_id || '',
-        implementerId: change.implementer_id || '',
-        assignedGroup: change.assigned_group || '',
-        plannedStart: change.planned_start ? change.planned_start.slice(0, 16) : '',
-        plannedEnd: change.planned_end ? change.planned_end.slice(0, 16) : '',
-        implementationPlan: change.implementation_plan || '',
-        rollbackPlan: change.rollback_plan || '',
-        testPlan: change.test_plan || '',
-      });
-    }
-  }, [change]);
+  const [editForm, setEditForm] = useState(changeFields);
+  const [original, setOriginal] = useState(changeFields);
+  const [revision, setRevision] = useState<string>();
+  const [conflicts, setConflicts] = useState<(keyof typeof editForm)[]>([]);
+  const [saving, setSaving] = useState(false);
 
   const handleSaveEdit = async () => {
+    if (saving || conflicts.length) return;
     setError(null);
+    setSaving(true);
+    let baseline = original, draft = editForm, expectedRevision = revision;
     try {
-      await updateChange.mutateAsync({
-        id: changeId,
-        data: {
-          title: editForm.title,
-          description: editForm.description,
-          justification: editForm.justification,
-          type: editForm.type,
-          riskLevel: editForm.riskLevel,
-          impact: editForm.impact || undefined,
-          applicationId: editForm.applicationId || undefined,
-          implementerId: editForm.implementerId || undefined,
-          assignedGroup: editForm.assignedGroup || undefined,
-          plannedStart: editForm.plannedStart || undefined,
-          plannedEnd: editForm.plannedEnd || undefined,
-          implementationPlan: editForm.implementationPlan || undefined,
-          rollbackPlan: editForm.rollbackPlan || undefined,
-          testPlan: editForm.testPlan || undefined,
-        },
-      });
-      setIsEditing(false);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const dirty = (Object.keys(draft) as (keyof typeof draft)[]).filter(key => draft[key] !== baseline[key]);
+        if (!dirty.length) { setIsEditing(false); return; }
+        if (draft.plannedStart && draft.plannedEnd && new Date(draft.plannedEnd) <= new Date(draft.plannedStart)) {
+          setError('The planned end must follow the start.'); return;
+        }
+        const patch = Object.fromEntries(dirty.map(key => {
+          const value = draft[key];
+          if (key === 'plannedStart' || key === 'plannedEnd') return [key, value ? new Date(value).toISOString() : null];
+          if (['applicationId', 'assignedGroup', 'implementerId', 'impact'].includes(key)) return [key, value || null];
+          return [key, value];
+        }));
+        try {
+          await updateChange.mutateAsync({ id: changeId, data: { ...patch, expectedRevision } });
+          setIsEditing(false);
+          return;
+        } catch (err) {
+          if (!isAxiosError(err) || err.response?.status !== 409) throw err;
+          const { data: latest } = await refetch({ throwOnError: true });
+          if (!latest || !['draft','submitted','review'].includes(latest.status)) {
+            setError('This change has left the editing stage. Your draft is still available to copy.'); return;
+          }
+          const latestFields = changeFields(latest);
+          const merged = mergeDraftFields(baseline, draft, latestFields);
+          baseline = latestFields;
+          draft = merged.values;
+          expectedRevision = latest.revision;
+          setOriginal(baseline); setEditForm(draft); setRevision(expectedRevision); setConflicts(merged.conflicts);
+          if (merged.conflicts.length) return;
+        }
+      }
+      setError('This change was updated again. Save to retry with your draft.');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update change';
-      setError(message);
+      setError(err instanceof Error ? err.message : 'Failed to update change');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleCancelEdit = () => {
-    if (change) {
-      setEditForm({
-        title: change.title || '',
-        description: change.description || '',
-        justification: change.justification || '',
-        type: change.type || 'normal',
-        riskLevel: change.risk_level || 'medium',
-        impact: change.impact || '',
-        applicationId: change.application_id || '',
-        implementerId: change.implementer_id || '',
-        assignedGroup: change.assigned_group || '',
-        plannedStart: change.planned_start ? change.planned_start.slice(0, 16) : '',
-        plannedEnd: change.planned_end ? change.planned_end.slice(0, 16) : '',
-        implementationPlan: change.implementation_plan || '',
-        rollbackPlan: change.rollback_plan || '',
-        testPlan: change.test_plan || '',
-      });
-    }
-    setIsEditing(false);
-    setError(null);
+  const editRequest = (editing: boolean) => {
+    const fields = changeFields(change);
+    setOriginal(fields); setEditForm(fields); setRevision(change?.revision); setConflicts([]);
+    setIsEditing(editing); setError(null);
   };
+
+  function resolveField(key: keyof typeof editForm, latest: boolean) {
+    if (latest) setEditForm(current => ({ ...current, [key]: original[key] }));
+    setConflicts(current => current.filter(field => field !== key));
+  }
 
   const formatDate = (dateString: string | null | undefined) => {
     if (!dateString) return '-';
@@ -212,8 +226,9 @@ export default function ChangeDetailPage() {
     setError(null);
 
     try {
-      await addComment.mutateAsync({ id: changeId, content: newComment.trim() });
+      await addComment.mutateAsync({ id: changeId, content: newComment.trim(), ...(canUpdate && internalNote ? { isInternal: true } : {}) });
       setNewComment('');
+      setInternalNote(false);
     } catch (err) {
       console.error('Failed to add comment:', err);
       setError(err instanceof Error ? err.message : 'Failed to add comment. Please try again.');
@@ -269,6 +284,7 @@ export default function ChangeDetailPage() {
         }
         case 'cancel': {
           const cancelReason = window.prompt('Please provide a reason for cancellation (optional):');
+          if (cancelReason === null) return;
           await changesApi.cancel(changeId, cancelReason || undefined);
           break;
         }
@@ -305,6 +321,8 @@ export default function ChangeDetailPage() {
   const riskLevel = change.risk_level || 'medium';
   const status = change.status || 'draft';
   const typeStyle = typeColors[changeType] || typeColors.normal;
+  const awaitingCabVote = status === 'approved' && change.cab_required && (change.approval_count ?? 0) < 2;
+  const alreadyApproved = Boolean(userId && change.approvals?.some(vote => vote.status === 'approved' && vote.approver?.id === userId));
   const riskStyle = riskColors[riskLevel] || riskColors.medium;
   const statusStyle = statusColors[status] || statusColors.draft;
 
@@ -321,7 +339,7 @@ export default function ChangeDetailPage() {
           </button>
           <div>
             <div className="flex items-center space-x-3">
-              <h1 className="text-2xl font-bold text-foreground">{change.change_number}</h1>
+              <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={change.change_number} />{change.change_number}</h1>
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${typeStyle.bg} ${typeStyle.text}`}>
                 {changeType.charAt(0).toUpperCase() + changeType.slice(1)}
               </span>
@@ -347,11 +365,11 @@ export default function ChangeDetailPage() {
         <div className="flex items-center space-x-2">
           {isEditing ? (
             <>
-              <Button variant="outline" onClick={handleCancelEdit} disabled={updateChange.isPending}>
+              <Button variant="outline" onClick={() => editRequest(false)} disabled={updateChange.isPending}>
                 <X className="h-4 w-4 mr-2" />
                 Cancel
               </Button>
-              <Button onClick={handleSaveEdit} disabled={updateChange.isPending}>
+              <Button onClick={handleSaveEdit} disabled={saving || conflicts.length > 0 || updateChange.isPending}>
                 {updateChange.isPending ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 ) : (
@@ -360,20 +378,29 @@ export default function ChangeDetailPage() {
                 Save
               </Button>
             </>
-          ) : (
-            <>
-              <Button variant="outline" onClick={() => setIsEditing(true)}>
-                <Edit className="h-4 w-4 mr-2" />
-                Edit
-              </Button>
-              <Button variant="outline">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </>
+          ) : canUpdate && ['draft', 'submitted', 'review'].includes(status) && (
+            <Button variant="outline" onClick={() => editRequest(true)}>
+              <Edit className="h-4 w-4 mr-2" />
+              Edit
+            </Button>
           )}
         </div>
       </div>
 
+      {isEditing && conflicts.length > 0 && (
+        <section aria-label="Conflicting changes" className="rounded-xl border border-border bg-surface p-4">
+          <h2 className="font-semibold">Choose which changes to save</h2>
+          {conflicts.map(key => <div key={key} className="mt-3 space-y-2">
+            <h3 className="font-medium">{fieldLabels[key]}</h3>
+            <p className="whitespace-pre-wrap break-words">Your draft: {editForm[key] || 'None'}</p>
+            <p className="whitespace-pre-wrap break-words">Latest saved value: {original[key] || 'None'}</p>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => resolveField(key, false)}>Keep my {fieldLabels[key].toLowerCase()}</Button>
+              <Button size="sm" variant="outline" onClick={() => resolveField(key, true)}>Use latest {fieldLabels[key].toLowerCase()}</Button>
+            </div>
+          </div>)}
+        </section>
+      )}
       {error && (
         <div className="bg-error-subtle border border-error rounded-md p-4">
           <div className="flex">
@@ -398,7 +425,7 @@ export default function ChangeDetailPage() {
                 placeholder="Describe the change..."
               />
             ) : (
-              <p className="text-secondary whitespace-pre-wrap">{change.description || 'No description provided.'}</p>
+              <RichText className="text-secondary" value={change.description || 'No description provided.'} />
             )}
           </div>
 
@@ -414,7 +441,7 @@ export default function ChangeDetailPage() {
                 placeholder="Why is this change needed?"
               />
             ) : (
-              <p className="text-secondary whitespace-pre-wrap">{change.justification || 'No justification provided.'}</p>
+              <RichText className="text-secondary" value={change.justification || 'No justification provided.'} />
             )}
           </div>
 
@@ -423,17 +450,17 @@ export default function ChangeDetailPage() {
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">Actions</h2>
               <div className="flex flex-wrap gap-2">
-                {status === 'draft' && (
+                {canUpdate && status === 'draft' && (
                   <Button size="sm" onClick={() => handleAction('submit')} disabled={actionLoading !== null}>
                     {actionLoading === 'submit' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileText className="h-4 w-4 mr-2" />}
                     Submit for Approval
                   </Button>
                 )}
-                {(status === 'submitted' || status === 'review') && (
+                {canApprove && (status === 'submitted' || status === 'review') && (
                   <>
-                    <Button size="sm" onClick={() => handleAction('approve')} disabled={actionLoading !== null}>
+                    <Button size="sm" onClick={() => handleAction('approve')} disabled={actionLoading !== null || alreadyApproved}>
                       {actionLoading === 'approve' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-2" />}
-                      Approve
+                      {alreadyApproved ? 'Approval recorded' : 'Approve'}
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => handleAction('reject')} disabled={actionLoading !== null}>
                       {actionLoading === 'reject' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <XCircle className="h-4 w-4 mr-2" />}
@@ -441,19 +468,22 @@ export default function ChangeDetailPage() {
                     </Button>
                   </>
                 )}
-                {status === 'approved' && (
+                {canApprove && awaitingCabVote && (
+                  <Button size="sm" onClick={() => handleAction('approve')} disabled={actionLoading !== null || alreadyApproved}>{alreadyApproved ? 'Approval recorded' : 'Record CAB approval'}</Button>
+                )}
+                {canUpdate && status === 'approved' && !awaitingCabVote && (
                   <Button size="sm" onClick={() => handleAction('schedule')} disabled={actionLoading !== null}>
                     {actionLoading === 'schedule' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Calendar className="h-4 w-4 mr-2" />}
                     Schedule
                   </Button>
                 )}
-                {status === 'scheduled' && (
+                {canImplement && status === 'scheduled' && (
                   <Button size="sm" onClick={() => handleAction('start')} disabled={actionLoading !== null}>
                     {actionLoading === 'start' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Play className="h-4 w-4 mr-2" />}
                     Start Implementation
                   </Button>
                 )}
-                {status === 'implementing' && (
+                {canImplement && status === 'implementing' && (
                   <>
                     <Button size="sm" onClick={() => handleAction('complete')} disabled={actionLoading !== null}>
                       {actionLoading === 'complete' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-2" />}
@@ -469,7 +499,7 @@ export default function ChangeDetailPage() {
                     </Button>
                   </>
                 )}
-                {['draft', 'submitted', 'review', 'approved', 'scheduled'].includes(status) && (
+                {canCancel && ['draft', 'submitted', 'review', 'approved', 'scheduled'].includes(status) && (
                   <Button size="sm" variant="outline" onClick={() => handleAction('cancel')} disabled={actionLoading !== null}>
                     {actionLoading === 'cancel' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <XCircle className="h-4 w-4 mr-2" />}
                     Cancel
@@ -494,7 +524,7 @@ export default function ChangeDetailPage() {
                 placeholder="Steps to implement this change..."
               />
             ) : (
-              <p className="text-secondary whitespace-pre-wrap">{change.implementation_plan || 'No implementation plan provided.'}</p>
+              <RichText className="text-secondary" value={change.implementation_plan || 'No implementation plan provided.'} />
             )}
           </div>
 
@@ -509,7 +539,7 @@ export default function ChangeDetailPage() {
                 placeholder="Steps to rollback if something goes wrong..."
               />
             ) : (
-              <p className="text-secondary whitespace-pre-wrap">{change.rollback_plan || 'No rollback plan provided.'}</p>
+              <RichText className="text-secondary" value={change.rollback_plan || 'No rollback plan provided.'} />
             )}
           </div>
 
@@ -524,7 +554,7 @@ export default function ChangeDetailPage() {
                 placeholder="How will this change be tested?"
               />
             ) : (
-              <p className="text-secondary whitespace-pre-wrap">{change.test_plan || 'No test plan provided.'}</p>
+              <RichText className="text-secondary" value={change.test_plan || 'No test plan provided.'} />
             )}
           </div>
 
@@ -549,7 +579,7 @@ export default function ChangeDetailPage() {
                         <p className="text-sm font-medium text-foreground">{approval.approver?.name || 'Unknown'}</p>
                         <p className="text-xs text-muted">{formatDate(approval.approved_at)}</p>
                       </div>
-                      {approval.comments && <p className="text-sm text-muted mt-1">{approval.comments}</p>}
+                      {approval.comments && <RichText className="text-sm text-muted mt-1" value={approval.comments} />}
                     </div>
                   </div>
                 ))}
@@ -568,10 +598,12 @@ export default function ChangeDetailPage() {
                   Outcome Notes
                 </div>
               </h2>
-              <p className="text-secondary whitespace-pre-wrap">{change.outcome_notes}</p>
+              <RichText className="text-secondary" value={change.outcome_notes} />
             </div>
           )}
 
+          <RecordAttachments entityType="change" id={change.id} />
+          <ImportedHistory recordType="changes" id={change.id} />
           {/* Activity / Comments */}
           {!isEditing && (
             <div className="bg-surface rounded-xl shadow-sm p-6">
@@ -579,11 +611,6 @@ export default function ChangeDetailPage() {
 
               <form onSubmit={handleSubmitComment} className="mb-6">
                 <div className="flex space-x-3">
-                  <div className="flex-shrink-0">
-                    <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-medium">
-                      U
-                    </div>
-                  </div>
                   <div className="flex-1">
                     <textarea
                       value={newComment}
@@ -593,7 +620,10 @@ export default function ChangeDetailPage() {
                       className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
                     />
                     <div className="mt-2 flex justify-end">
-                      <Button type="submit" size="sm" disabled={!newComment.trim() || addComment.isPending}>
+                      {canUpdate && <label className="mr-auto inline-flex items-center gap-2 text-sm text-secondary">
+                      <input type="checkbox" checked={internalNote} onChange={e=>setInternalNote(e.target.checked)} /> Internal note
+                    </label>}
+                    <Button type="submit" size="sm" disabled={!newComment.trim() || addComment.isPending}>
                         {addComment.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
                         Send
                       </Button>
@@ -619,7 +649,7 @@ export default function ChangeDetailPage() {
                           <p className="text-sm font-medium text-foreground">{comment.user_name || 'Unknown User'}</p>
                           <p className="text-xs text-muted">{formatRelativeTime(comment.created_at)}</p>
                         </div>
-                        <p className="text-sm text-secondary mt-1 whitespace-pre-wrap">{comment.content}</p>
+                        <RichText className="text-sm text-secondary mt-1" value={comment.content} />
                         {comment.is_internal && (
                           <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-warning-subtle text-warning">
                             Internal Note
@@ -646,7 +676,7 @@ export default function ChangeDetailPage() {
                 <dt className="text-sm font-medium text-muted">Planned Start</dt>
                 {isEditing ? (
                   <input
-                    type="datetime-local"
+                    type="datetime-local" aria-label="Planned start"
                     value={editForm.plannedStart}
                     onChange={(e) => setEditForm({ ...editForm, plannedStart: e.target.value })}
                     className="mt-1 w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -662,7 +692,7 @@ export default function ChangeDetailPage() {
                 <dt className="text-sm font-medium text-muted">Planned End</dt>
                 {isEditing ? (
                   <input
-                    type="datetime-local"
+                    type="datetime-local" aria-label="Planned end"
                     value={editForm.plannedEnd}
                     onChange={(e) => setEditForm({ ...editForm, plannedEnd: e.target.value })}
                     className="mt-1 w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -857,6 +887,7 @@ export default function ChangeDetailPage() {
                       <dd className="mt-1 flex items-center text-sm text-foreground">
                         <AlertTriangle className="h-4 w-4 mr-2 text-warning" />
                         Required {change.cab_date && `(${formatDate(change.cab_date)})`}
+                        <span className="ml-2">{change.approval_count ?? 0} of 2 approvals</span>
                       </dd>
                     </div>
                   )}

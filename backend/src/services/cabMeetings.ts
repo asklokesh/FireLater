@@ -392,6 +392,8 @@ class CabMeetingService {
     const schema = tenantService.getSchemaName(tenantSlug);
     const meeting = await this.getMeetingById(tenantSlug, meetingId);
 
+    if (['cancelled','completed'].includes(meeting.status)) throw new BadRequestError('This meeting is closed.');
+
     // Validate status
     const validStatuses = ['pending', 'accepted', 'declined', 'attended'];
     if (!validStatuses.includes(status)) {

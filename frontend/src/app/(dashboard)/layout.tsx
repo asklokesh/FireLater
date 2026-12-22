@@ -2,7 +2,10 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
+import { rememberCabInvitation } from '@/lib/cab-invitation-return';
+import WorkspaceAssistant from '@/components/assistant/workspace-assistant';
 import { Sidebar } from '@/components/layout/sidebar';
+import { WorkspaceBreadcrumbProvider } from '@/components/layout/workspace-breadcrumbs';
 import { Header } from '@/components/layout/header';
 import { useAuthStore } from '@/stores/auth';
 
@@ -27,7 +30,8 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (_hasHydrated && !isLoading && !isAuthenticated) {
-      router.push('/login');
+      rememberCabInvitation(window.location.pathname);
+      router.replace('/login');
     }
   }, [isAuthenticated, isLoading, router, _hasHydrated]);
 
@@ -47,13 +51,17 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="workspace">
+      <a href="#workspace-main" className="skip-workspace">Skip to content</a>
       <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="workspace-body">
+        <WorkspaceBreadcrumbProvider>
         <Header />
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8 animate-in">
+        <main id="workspace-main" tabIndex={-1} className="workspace-main">
           {children}
         </main>
+        </WorkspaceBreadcrumbProvider>
+        <WorkspaceAssistant />
       </div>
     </div>
   );

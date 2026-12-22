@@ -1,8 +1,10 @@
+import { readOncallCoverage } from './oncall-coverage.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { NotFoundError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import type { PaginationParams } from '../types/index.js';
+import { validateDateRange } from '../utils/validation.js';
 import { getOffset } from '../utils/pagination.js';
 import { randomBytes } from 'crypto';
 import { cacheService } from '../utils/cache.js';
@@ -20,6 +22,7 @@ interface CreateScheduleParams {
   rotationLength?: number;
   handoffTime?: string;
   handoffDay?: number;
+  rotationEnabled?: boolean;
   color?: string;
   metadata?: Record<string, unknown>;
 }
@@ -33,6 +36,7 @@ interface UpdateScheduleParams {
   rotationLength?: number;
   handoffTime?: string;
   handoffDay?: number;
+  rotationEnabled?: boolean;
   isActive?: boolean;
   color?: string;
   metadata?: Record<string, unknown>;
@@ -48,6 +52,8 @@ interface Schedule {
   rotation_length: number;
   handoff_time: string;
   handoff_day: number;
+  rotation_enabled: boolean;
+  rotation_start_at: Date | null;
   is_active: boolean;
   color: string | null;
   metadata: Record<string, unknown>;
@@ -151,8 +157,8 @@ export class OnCallScheduleService {
 
     const result = await pool.query(
       `INSERT INTO ${schema}.oncall_schedules
-       (name, description, timezone, group_id, rotation_type, rotation_length, handoff_time, handoff_day, color, metadata)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       (name, description, timezone, group_id, rotation_type, rotation_length, handoff_time, handoff_day, color, metadata, rotation_enabled)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
       [
         params.name,
@@ -162,9 +168,10 @@ export class OnCallScheduleService {
         params.rotationType || 'weekly',
         params.rotationLength || 1,
         params.handoffTime || '09:00',
-        params.handoffDay || 1,
+        params.handoffDay ?? 1,
         params.color || null,
         JSON.stringify(params.metadata || {}),
+        params.rotationEnabled ?? true,
       ]
     );
 
@@ -212,6 +219,10 @@ export class OnCallScheduleService {
     if (params.rotationType !== undefined) {
       updates.push(`rotation_type = $${paramIndex++}`);
       values.push(params.rotationType);
+    }
+    if (params.rotationEnabled !== undefined) {
+      updates.push(`rotation_enabled = $${paramIndex++}`);
+      values.push(params.rotationEnabled);
     }
     if (params.rotationLength !== undefined) {
       updates.push(`rotation_length = $${paramIndex++}`);
@@ -290,58 +301,58 @@ export class OnCallScheduleService {
        FROM ${schema}.oncall_rotations r
        JOIN ${schema}.users u ON r.user_id = u.id
        WHERE r.schedule_id = $1 AND r.is_active = true
-       ORDER BY r.position`,
+       ORDER BY r.position,r.created_at,r.id`,
       [scheduleId]
     );
 
     return result.rows;
   }
 
-  async addToRotation(tenantSlug: string, scheduleId: string, userId: string, position?: number): Promise<unknown> {
+  private async positionMember(tenantSlug: string, scheduleId: string, target: { userId: string } | { rotationId: string }, position?: number) {
     const schema = tenantService.getSchemaName(tenantSlug);
-
-    const schedule = await this.findById(tenantSlug, scheduleId);
-    if (!schedule) {
-      throw new NotFoundError('On-call schedule', scheduleId);
+    const client = await pool.connect();
+    let moved;
+    try {
+      await client.query('BEGIN');
+      const schedule = await client.query(`SELECT id FROM ${schema}.oncall_schedules WHERE id=$1 FOR UPDATE`, [scheduleId]);
+      if (!schedule.rowCount) throw new NotFoundError('On-call schedule', scheduleId);
+      const list = await client.query(`SELECT id,user_id FROM ${schema}.oncall_rotations
+        WHERE schedule_id=$1 AND is_active ORDER BY position,created_at,id FOR UPDATE`, [scheduleId]);
+      const existing = list.rows.findIndex(row => 'userId' in target ? row.user_id === target.userId : row.id === target.rotationId);
+      let id: string;
+      if ('userId' in target) {
+        const entry = await client.query(`INSERT INTO ${schema}.oncall_rotations(schedule_id,user_id,position)
+          VALUES($1,$2,$3) ON CONFLICT(schedule_id,user_id) DO UPDATE SET is_active=true RETURNING id`,
+          [scheduleId,target.userId,list.rows.length + 1]);
+        id = entry.rows[0].id;
+      } else {
+        if (existing < 0) throw new NotFoundError('Rotation', target.rotationId);
+        id = target.rotationId;
+      }
+      const ordered: string[] = list.rows.map(row => row.id).filter(current => current !== id);
+      const index = position !== undefined ? Math.min(ordered.length, Math.max(0, position - 1))
+        : existing >= 0 ? existing : ordered.length;
+      ordered.splice(index, 0, id);
+      const records = await client.query(`UPDATE ${schema}.oncall_rotations r SET position=ordinal.rank
+        FROM unnest($1::uuid[]) WITH ORDINALITY AS ordinal(id,rank) WHERE r.id=ordinal.id RETURNING r.*`, [ordered]);
+      moved = records.rows.find(row => row.id === id);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
     }
-
-    // Get max position if not specified
-    if (position === undefined) {
-      const maxResult = await pool.query(
-        `SELECT COALESCE(MAX(position), 0) + 1 as next_pos FROM ${schema}.oncall_rotations WHERE schedule_id = $1`,
-        [scheduleId]
-      );
-      position = maxResult.rows[0].next_pos;
-    }
-
-    const result = await pool.query(
-      `INSERT INTO ${schema}.oncall_rotations (schedule_id, user_id, position)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (schedule_id, user_id) DO UPDATE SET position = $3, is_active = true
-       RETURNING *`,
-      [scheduleId, userId, position]
-    );
-
-    // Invalidate oncall caches (member_count changed)
     await cacheService.invalidateTenant(tenantSlug, 'oncall');
-
-    logger.info({ scheduleId, userId }, 'User added to on-call rotation');
-    return result.rows[0];
+    return moved;
   }
 
-  async updateRotationPosition(tenantSlug: string, scheduleId: string, rotationId: string, position: number): Promise<unknown> {
-    const schema = tenantService.getSchemaName(tenantSlug);
+  async addToRotation(tenantSlug: string, scheduleId: string, userId: string, position?: number) {
+    return this.positionMember(tenantSlug, scheduleId, { userId }, position);
+  }
 
-    const result = await pool.query(
-      `UPDATE ${schema}.oncall_rotations SET position = $1 WHERE id = $2 AND schedule_id = $3 RETURNING *`,
-      [position, rotationId, scheduleId]
-    );
-
-    if (result.rows.length === 0) {
-      throw new NotFoundError('Rotation', rotationId);
-    }
-
-    return result.rows[0];
+  async updateRotationPosition(tenantSlug: string, scheduleId: string, rotationId: string, position: number) {
+    return this.positionMember(tenantSlug, scheduleId, { rotationId }, position);
   }
 
   async removeFromRotation(tenantSlug: string, scheduleId: string, rotationId: string): Promise<void> {
@@ -362,27 +373,21 @@ export class OnCallScheduleService {
   async getShifts(tenantSlug: string, scheduleId: string, startDate: Date, endDate: Date): Promise<unknown[]> {
     const schema = tenantService.getSchemaName(tenantSlug);
 
-    const result = await pool.query(
-      `SELECT s.*, u.name as user_name, u.email as user_email, u.avatar_url,
-              ou.name as original_user_name
-       FROM ${schema}.oncall_shifts s
-       LEFT JOIN ${schema}.users u ON s.user_id = u.id
-       LEFT JOIN ${schema}.users ou ON s.original_user_id = ou.id
-       WHERE s.schedule_id = $1 AND s.start_time >= $2 AND s.end_time <= $3
-       ORDER BY s.start_time`,
-      [scheduleId, startDate, endDate]
-    );
-
-    return result.rows;
+    return readOncallCoverage(schema, startDate, endDate, { scheduleId });
   }
 
   async createShift(tenantSlug: string, params: CreateShiftParams, createdBy: string): Promise<unknown> {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const result = await pool.query(
-      `INSERT INTO ${schema}.oncall_shifts (schedule_id, user_id, start_time, end_time, shift_type, layer, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING *`,
+      `WITH booking AS (
+        INSERT INTO ${schema}.oncall_shifts (schedule_id, user_id, start_time, end_time, shift_type, layer, created_by)
+        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *
+       ), anchor AS (
+        UPDATE ${schema}.oncall_schedules s SET rotation_start_at=b.end_time, rotation_anchor_user_id=b.user_id
+        FROM booking b WHERE s.id=b.schedule_id AND b.shift_type='primary'
+          AND s.rotation_enabled AND s.rotation_start_at IS NULL
+       ) SELECT * FROM booking`,
       [
         params.scheduleId,
         params.userId,
@@ -394,6 +399,7 @@ export class OnCallScheduleService {
       ]
     );
 
+    await cacheService.invalidateTenant(tenantSlug, 'oncall');
     logger.info({ shiftId: result.rows[0].id }, 'On-call shift created');
     return result.rows[0];
   }
@@ -433,42 +439,10 @@ export class OnCallScheduleService {
   }
 
   // Who is on call
-  async whoIsOnCall(tenantSlug: string, scheduleId?: string, applicationId?: string): Promise<unknown[]> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-
-    let query = `
-      SELECT s.id as schedule_id, s.name as schedule_name,
-             sh.id as shift_id, sh.start_time, sh.end_time, sh.shift_type, sh.original_user_id,
-             u.id as user_id, u.name as user_name, u.email as user_email, u.phone
-      FROM ${schema}.oncall_schedules s
-      JOIN ${schema}.oncall_shifts sh ON sh.schedule_id = s.id
-      JOIN ${schema}.users u ON sh.user_id = u.id
-      WHERE s.is_active = true
-        AND sh.start_time <= NOW()
-        AND sh.end_time > NOW()
-        AND sh.shift_type IN ('primary', 'override')
-    `;
-
-    const values: unknown[] = [];
-    let paramIndex = 1;
-
-    if (scheduleId) {
-      query += ` AND s.id = $${paramIndex++}`;
-      values.push(scheduleId);
-    }
-
-    if (applicationId) {
-      query += ` AND EXISTS (
-        SELECT 1 FROM ${schema}.oncall_schedule_applications sa
-        WHERE sa.schedule_id = s.id AND sa.application_id = $${paramIndex++}
-      )`;
-      values.push(applicationId);
-    }
-
-    query += ' ORDER BY sh.shift_type DESC, sh.start_time';
-
-    const result = await pool.query(query, values);
-    return result.rows;
+  async whoIsOnCall(tenantSlug: string, scheduleId?: string, applicationId?: string, at = new Date()) {
+    const rows = await readOncallCoverage(tenantService.getSchemaName(tenantSlug), at, new Date(at.getTime() + 1),
+      { scheduleId, applicationId, activeOnly: true });
+    return rows.filter(row => row.shift_type === 'primary' || row.shift_type === 'override');
   }
 
   // Link schedule to applications
@@ -865,15 +839,6 @@ export class EscalationPolicyService {
 // ICAL EXPORT
 // ============================================
 
-interface ICalShift {
-  id: string;
-  start_time: Date;
-  end_time: Date;
-  user_name: string;
-  user_email?: string;
-  shift_type: string;
-}
-
 interface ICalExportParams {
   scheduleId: string;
   from?: Date;
@@ -940,31 +905,13 @@ export class ICalExportService {
 
     // Default date range: 30 days before to 90 days after
     const now = new Date();
-    const from = params.from || new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const to = params.to || new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+    const dayMs = 86_400_000;
+    const from = params.from ?? new Date((params.to ?? now).getTime() - 30 * dayMs);
+    const to = params.to ?? new Date((params.from ?? now).getTime() + 90 * dayMs);
+    validateDateRange(from, to, 365);
 
-    // Build query for shifts
-    let query = `
-      SELECT s.id, s.start_time, s.end_time, s.shift_type,
-             u.name as user_name, u.email as user_email
-      FROM ${schema}.oncall_shifts s
-      LEFT JOIN ${schema}.users u ON s.user_id = u.id
-      WHERE s.schedule_id = $1
-        AND s.start_time >= $2
-        AND s.end_time <= $3
-    `;
-    const values: unknown[] = [params.scheduleId, from, to];
-    let paramIndex = 4;
-
-    if (params.userId) {
-      query += ` AND s.user_id = $${paramIndex++}`;
-      values.push(params.userId);
-    }
-
-    query += ' ORDER BY s.start_time';
-
-    const result = await pool.query(query, values);
-    const shifts: ICalShift[] = result.rows;
+    const coverage = await readOncallCoverage(schema, from, to, { scheduleId: params.scheduleId });
+    const shifts = params.userId ? coverage.filter(row => row.user_id === params.userId) : coverage;
 
     // Generate iCalendar content
     const lines: string[] = [
@@ -977,23 +924,13 @@ export class ICalExportService {
       `X-WR-TIMEZONE:${schedule.timezone || 'UTC'}`,
     ];
 
-    // Add timezone definition
-    lines.push(
-      'BEGIN:VTIMEZONE',
-      `TZID:${schedule.timezone || 'UTC'}`,
-      'BEGIN:STANDARD',
-      'DTSTART:19700101T000000',
-      'TZOFFSETFROM:+0000',
-      'TZOFFSETTO:+0000',
-      'END:STANDARD',
-      'END:VTIMEZONE'
-    );
+    // Event instants use UTC; clients render them in the calendar's named time zone.
 
     // Add events for each shift
     for (const shift of shifts) {
       const summary = `On-Call: ${shift.user_name} - ${schedule.name}`;
       const description = `On-call shift for ${schedule.name}\\nShift type: ${shift.shift_type}`;
-      const uid = this.generateUID(shift.id, tenantSlug);
+      const uid = this.generateUID(shift.segment_id, tenantSlug);
 
       lines.push(
         'BEGIN:VEVENT',

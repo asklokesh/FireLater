@@ -5,6 +5,7 @@ import { tenantService } from './tenant.js';
 import { emailService } from './email.js';
 import { slackService } from './slack/index.js';
 import { teamsService } from './teams/index.js';
+import { requestPublicWebhook } from '../utils/public-webhook.js';
 import { logger } from '../utils/logger.js';
 
 // ============================================
@@ -14,7 +15,7 @@ import { logger } from '../utils/logger.js';
 // - Email (via SendGrid)
 // - Slack (via Slack Web API)
 // - Webhooks (via HTTP POST)
-// - SMS (via Twilio - placeholder)
+// - SMS (via Twilio)
 
 interface DeliveryResult {
   success: boolean;
@@ -208,7 +209,7 @@ class NotificationDeliveryService {
     return results;
   }
 
-  private async deliverToChannel(
+  async deliverToChannel(
     tenantSlug: string,
     channel: { id: string; type: string; config: Record<string, unknown> },
     notification: NotificationPayload
@@ -253,7 +254,7 @@ class NotificationDeliveryService {
     );
 
     let subject = notification.title;
-    let body = notification.body;
+    let body = escapeHtml(notification.body);
 
     if (templateResult.rows.length > 0) {
       const template = templateResult.rows[0];
@@ -273,6 +274,9 @@ class NotificationDeliveryService {
       body = Handlebars.compile(template.body_template)(templateData);
     }
 
+    const meetingUrl = notification.eventType === 'cab.invitation' && notification.entityId
+      ? new URL('/my-work/cab/' + encodeURIComponent(notification.entityId), process.env.APP_BASE_URL || 'http://localhost:3000').href
+      : undefined;
     // Send via email service
     const htmlBody = `
 <!DOCTYPE html>
@@ -290,10 +294,11 @@ class NotificationDeliveryService {
 <body>
   <div class="container">
     <div class="header">
-      <h2>${subject}</h2>
+      <h2>${escapeHtml(subject)}</h2>
     </div>
     <div class="content">
       ${body}
+      ${meetingUrl ? `<p><a href="${escapeHtml(meetingUrl)}">View CAB invitation</a></p>` : ''}
     </div>
     <div class="footer">
       <p>This notification was sent by FireLater ITSM</p>
@@ -345,6 +350,12 @@ class NotificationDeliveryService {
     const token = config.botToken as string;
     const defaultChannel = config.defaultChannel as string;
 
+    if (!token && notification.eventType === 'cab.invitation' && typeof config.webhookUrl === 'string') {
+      const result = await requestPublicWebhook(config.webhookUrl, {method:'POST',body:JSON.stringify({
+        text:escapeSlack(notification.title)+'\n'+escapeSlack(notification.body),
+      })});
+      return {success:result.ok,channelType:'slack'};
+    }
     if (!token) {
       return { success: false, channelType: 'slack', error: 'Slack bot token not configured' };
     }
@@ -471,7 +482,7 @@ class NotificationDeliveryService {
         }],
       };
 
-      const response = await fetch(webhookUrl, {
+      const response = await requestPublicWebhook(webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(card),
@@ -629,7 +640,7 @@ class NotificationDeliveryService {
         requestHeaders['X-Firelater-Signature'] = `sha256=${signature}`;
       }
 
-      const response = await fetch(url, {
+      const response = await requestPublicWebhook(url, {
         method: 'POST',
         headers: requestHeaders,
         body: JSON.stringify(payload),

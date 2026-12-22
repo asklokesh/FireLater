@@ -74,10 +74,10 @@ describe('ForgotPasswordPage', () => {
       expect(link.closest('a')).toHaveAttribute('href', '/login');
     });
 
-    it('renders flame icon', () => {
+    it('identifies the platform on the recovery screen', () => {
       render(<ForgotPasswordPage />);
 
-      expect(screen.getByTestId('flame-icon')).toBeInTheDocument();
+      expect(screen.getByRole('complementary', { name: 'FireLater platform' })).toBeInTheDocument();
     });
   });
 

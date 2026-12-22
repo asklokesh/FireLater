@@ -11,7 +11,7 @@ const queue = vi.hoisted(() => ({
 
 vi.mock('bullmq', async (importOriginal) => ({
   ...(await importOriginal<typeof import('bullmq')>()),
-  Queue: vi.fn(() => queue),
+  Queue: vi.fn(function () { return queue; }),
 }));
 
 vi.mock('../../../src/config/redis.js', () => ({

@@ -1,3 +1,4 @@
+import { hasPrivatePayload } from '../utils/request-privacy.js';
 import { randomUUID } from 'node:crypto';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
@@ -196,10 +197,11 @@ export async function errorHandler(error: FastifyError | Error, request: Fastify
     }
   }
 
-  logError(error, n.statusCode, n.code, context);
+  const reportable = hasPrivatePayload(request) ? new Error('Private workspace operation failed') : error;
+  logError(reportable, n.statusCode, n.code, context);
   if (n.statusCode >= 500 && !isReplay(request)) {
     // (a replayed request is tracked once, by the outer request)
-    captureException(error, { ...context, errorCode: n.code });
+    captureException(reportable, { ...context, errorCode: n.code });
   }
 
   // Raw messages of unexpected (5xx) errors are exposed only in development, as before.
@@ -275,8 +277,9 @@ export async function errorHandlerPlugin(app: FastifyInstance): Promise<void> {
       const code = isValidation ? ErrorCode.VALIDATION_ERROR : codeForStatus(status);
       const context = buildErrorContext(request);
       const err = new Error(typeof body.message === 'string' ? body.message : String(body.error));
-      logError(err, status, code, context);
-      if (status >= 500) captureException(err, { ...context, errorCode: code });
+      const reportable = hasPrivatePayload(request) ? new Error('Private workspace operation failed') : err;
+      logError(reportable, status, code, context);
+      if (status >= 500) captureException(reportable, { ...context, errorCode: code });
       return JSON.stringify({
         statusCode: status,
         error: typeof body.error === 'string' ? body.error : reply.raw.statusMessage || 'Error',

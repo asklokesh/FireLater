@@ -1,5 +1,14 @@
 'use client';
 
+import { usePermission } from '@/stores/auth';
+import { richTextForEdit } from '@/lib/rich-text';
+import { RichText } from '@/components/ui/rich-text';
+
+
+import { RecordAttachments } from '@/components/RecordAttachments';
+import { ImportedHistory } from '@/components/ImportedHistory';
+import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -62,6 +71,7 @@ interface RequestData {
 }
 
 interface ApprovalData {
+  can_decide: boolean;
   id: string;
   step_name: string;
   status: string;
@@ -79,11 +89,9 @@ interface CommentData {
   id: string;
   content: string;
   is_internal: boolean;
-  user: {
-    id: string;
-    name: string;
-    email: string;
-  };
+  user_name?: string | null;
+  user_email?: string | null;
+  user?: {name: string};
   created_at: string;
 }
 
@@ -138,6 +146,7 @@ export default function RequestDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [newComment, setNewComment] = useState('');
   const [isInternal, setIsInternal] = useState(false);
+  const canWriteInternal = usePermission('requests:update');
   const [approvalComment, setApprovalComment] = useState('');
   const [cancelReason, setCancelReason] = useState('');
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -151,73 +160,72 @@ export default function RequestDetailPage() {
     costCenter: '',
   });
 
-  const loadRequest = useCallback(async () => {
-    try {
-      setIsLoading(true);
+  const loadRequest = useCallback((signal?: AbortSignal) => {
+    return requestsApi.get(requestId).then((data) => {
+      if (signal?.aborted) return;
       setError(null);
-      const data = await requestsApi.get(requestId);
       setRequest(data);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load request:', err);
       setError('Failed to load request details');
-    } finally {
+    }).finally(() => {
+      if (signal?.aborted) return;
       setIsLoading(false);
-    }
+    });
   }, [requestId]);
 
-  const loadApprovals = useCallback(async () => {
-    try {
-      const response = await requestsApi.getApprovals(requestId);
+  const loadApprovals = useCallback((signal?: AbortSignal) => {
+    return requestsApi.getApprovals(requestId).then((response) => {
+      if (signal?.aborted) return;
       setApprovals(response.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load approvals:', err);
-    }
+    });
   }, [requestId]);
 
-  const loadComments = useCallback(async () => {
-    try {
-      const response = await requestsApi.getComments(requestId);
+  const loadComments = useCallback((signal?: AbortSignal) => {
+    return requestsApi.getComments(requestId).then((response) => {
+      if (signal?.aborted) return;
       setComments(response.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load comments:', err);
-    }
+    });
   }, [requestId]);
 
-  const loadHistory = useCallback(async () => {
-    try {
-      const response = await requestsApi.getHistory(requestId);
+  const loadHistory = useCallback((signal?: AbortSignal) => {
+    return requestsApi.getHistory(requestId).then((response) => {
+      if (signal?.aborted) return;
       setHistory(response.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load history:', err);
-    }
+    });
   }, [requestId]);
 
-  const loadUsers = useCallback(async () => {
-    try {
-      const response = await usersApi.list({ limit: 100 });
+  const loadUsers = useCallback((signal?: AbortSignal) => {
+    return usersApi.list({ limit: 100 }).then((response) => {
+      if (signal?.aborted) return;
       setUsers(response.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load users:', err);
-    }
+    });
   }, []);
 
   useEffect(() => {
-    loadRequest();
-    loadApprovals();
-    loadComments();
-    loadHistory();
-    loadUsers();
+    const controller = new AbortController();
+    loadRequest(controller.signal);
+    loadApprovals(controller.signal);
+    loadComments(controller.signal);
+    loadHistory(controller.signal);
+    loadUsers(controller.signal);
+    return () => controller.abort();
   }, [loadRequest, loadApprovals, loadComments, loadHistory, loadUsers]);
 
-  useEffect(() => {
-    if (request) {
-      setEditForm({
-        priority: (request.priority as 'low' | 'medium' | 'high' | 'critical') || 'medium',
-        notes: request.notes || '',
-        costCenter: request.cost_center || '',
-      });
-    }
-  }, [request]);
+
 
   const handleSaveEdit = async () => {
     try {
@@ -225,7 +233,7 @@ export default function RequestDetailPage() {
       setActionError(null);
       await requestsApi.update(requestId, {
         priority: editForm.priority,
-        notes: editForm.notes || undefined,
+        notes: editForm.notes === richTextForEdit(request?.notes) ? undefined : editForm.notes,
         costCenter: editForm.costCenter || undefined,
       });
       setIsEditing(false);
@@ -239,15 +247,15 @@ export default function RequestDetailPage() {
     }
   };
 
-  const handleCancelEdit = () => {
+  const editRequest = (editing: boolean) => {
     if (request) {
       setEditForm({
         priority: (request.priority as 'low' | 'medium' | 'high' | 'critical') || 'medium',
-        notes: request.notes || '',
+        notes: richTextForEdit(request.notes),
         costCenter: request.cost_center || '',
       });
     }
-    setIsEditing(false);
+    setIsEditing(editing);
     setActionError(null);
   };
 
@@ -287,12 +295,12 @@ export default function RequestDetailPage() {
 
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComment.trim()) return;
+    if (!canWriteInternal || !newComment.trim()) return;
 
     try {
       setIsSubmitting(true);
       setActionError(null);
-      await requestsApi.addComment(requestId, newComment, isInternal);
+      await requestsApi.addComment(requestId, newComment, canWriteInternal && isInternal);
       setNewComment('');
       loadComments();
     } catch (err) {
@@ -436,7 +444,7 @@ export default function RequestDetailPage() {
           </Link>
           <div>
             <div className="flex items-center space-x-3">
-              <h1 className="text-2xl font-bold text-foreground">{request.request_id}</h1>
+              <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={request.request_id} />{request.request_id}</h1>
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusCfg.bg} ${statusCfg.text}`}>
                 <StatusIcon className="h-3 w-3 mr-1" />
                 {request.status.replace('_', ' ')}
@@ -458,13 +466,13 @@ export default function RequestDetailPage() {
                 </span>
               )}
             </div>
-            <p className="mt-1 text-lg text-secondary">{request.catalog_item.name}</p>
+            <p className="mt-1 text-lg text-secondary">{request.catalog_item.name || String(request.form_data?.title || 'Service request')}</p>
           </div>
         </div>
         <div className="flex items-center space-x-2">
           {isEditing ? (
             <>
-              <Button variant="outline" onClick={handleCancelEdit} disabled={isSubmitting}>
+              <Button variant="outline" onClick={() => editRequest(false)} disabled={isSubmitting}>
                 <X className="h-4 w-4 mr-2" />
                 Cancel
               </Button>
@@ -480,7 +488,7 @@ export default function RequestDetailPage() {
           ) : (
             <>
               {canEdit && (
-                <Button variant="outline" onClick={() => setIsEditing(true)}>
+                <Button variant="outline" onClick={() => editRequest(true)}>
                   <Edit className="h-4 w-4 mr-2" />
                   Edit
                 </Button>
@@ -554,7 +562,7 @@ export default function RequestDetailPage() {
                 <div className="space-y-6">
                   <div>
                     <h3 className="text-sm font-medium text-muted mb-2">Description</h3>
-                    <p className="text-foreground">{request.catalog_item.description}</p>
+                    <RichText className="text-foreground" value={request.catalog_item.description} />
                   </div>
 
                   <div>
@@ -568,7 +576,7 @@ export default function RequestDetailPage() {
                         placeholder="Add additional notes..."
                       />
                     ) : (
-                      <p className="text-foreground">{request.notes || 'No additional notes'}</p>
+                      <RichText className="text-foreground" value={request.notes || 'No additional notes'} />
                     )}
                   </div>
 
@@ -592,10 +600,11 @@ export default function RequestDetailPage() {
                     </div>
                   </div>
 
+                  <RecordAttachments entityType="request" id={request.id} />
                   {request.cancel_reason && (
                     <div className="bg-error-subtle border border-red-200 rounded-lg p-4">
                       <h3 className="text-sm font-medium text-error mb-1">Cancellation Reason</h3>
-                      <p className="text-sm text-error">{request.cancel_reason}</p>
+                      <RichText className="text-sm text-error" value={request.cancel_reason} />
                     </div>
                   )}
                 </div>
@@ -626,10 +635,10 @@ export default function RequestDetailPage() {
                         </div>
 
                         {approval.comments && (
-                          <p className="text-sm text-secondary mb-3">{approval.comments}</p>
+                          <RichText className="text-sm text-secondary mb-3" value={approval.comments} />
                         )}
 
-                        {approval.status === 'pending' && (
+                        {approval.status === 'pending' && approval.can_decide && (
                           <div className="space-y-3">
                             <textarea
                               value={approvalComment}
@@ -677,7 +686,7 @@ export default function RequestDetailPage() {
               {activeTab === 'comments' && (
                 <div className="space-y-4">
                   {/* Comment Form */}
-                  <form onSubmit={handleAddComment} className="space-y-3">
+                  {canWriteInternal && (<form onSubmit={handleAddComment} className="space-y-3">
                     <textarea
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
@@ -686,7 +695,7 @@ export default function RequestDetailPage() {
                       className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                     <div className="flex items-center justify-between">
-                      <label className="flex items-center text-sm text-secondary">
+                      {canWriteInternal && <label className="flex items-center text-sm text-secondary">
                         <input
                           type="checkbox"
                           checked={isInternal}
@@ -694,13 +703,13 @@ export default function RequestDetailPage() {
                           className="mr-2 rounded"
                         />
                         Internal note (not visible to requester)
-                      </label>
+                      </label>}
                       <Button type="submit" disabled={isSubmitting || !newComment.trim()} size="sm">
                         <Send className="h-4 w-4 mr-1" />
                         Send
                       </Button>
                     </div>
-                  </form>
+                  </form>)}
 
                   {/* Comments List */}
                   <div className="space-y-4">
@@ -717,10 +726,10 @@ export default function RequestDetailPage() {
                           <div className="flex items-center justify-between mb-2">
                             <div className="flex items-center">
                               <div className="h-8 w-8 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
-                                {comment.user.name.charAt(0)}
+                                {(comment.user_name || comment.user?.name || 'Workspace member').charAt(0)}
                               </div>
                               <div className="ml-3">
-                                <p className="text-sm font-medium text-foreground">{comment.user.name}</p>
+                                <p className="text-sm font-medium text-foreground">{comment.user_name || comment.user?.name || 'Workspace member'}</p>
                                 <p className="text-xs text-muted">{formatDate(comment.created_at)}</p>
                               </div>
                             </div>
@@ -730,7 +739,7 @@ export default function RequestDetailPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-sm text-secondary whitespace-pre-wrap">{comment.content}</p>
+                          <RichText className="text-sm text-secondary" value={comment.content} />
                         </div>
                       ))
                     )}
@@ -741,8 +750,9 @@ export default function RequestDetailPage() {
               {/* History Tab */}
               {activeTab === 'history' && (
                 <div className="space-y-4">
+                  <ImportedHistory recordType="requests" id={request.id} />
                   {history.length === 0 ? (
-                    <p className="text-muted text-center py-8">No history available</p>
+                    <p className="text-muted text-center py-8">No native status changes recorded.</p>
                   ) : (
                     <div className="flow-root">
                       <ul className="-mb-8">
@@ -773,7 +783,7 @@ export default function RequestDetailPage() {
                                     <span className="font-medium">{item.to_status.replace('_', ' ')}</span>
                                   </div>
                                   {item.notes && (
-                                    <p className="mt-1 text-sm text-secondary">{item.notes}</p>
+                                    <RichText className="mt-1 text-sm text-secondary" value={item.notes} />
                                   )}
                                   <p className="mt-1 text-xs text-muted">{formatDate(item.created_at)}</p>
                                 </div>

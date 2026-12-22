@@ -1,5 +1,5 @@
 import { Job, Worker } from 'bullmq';
-import { config } from '../../config/index.js';
+import { queueConnection as connection } from '../../config/queue-connection.js';
 import { pool } from '../../config/database.js';
 import { logger } from '../../utils/logger.js';
 import { captureJobFailure } from '../../lib/jobErrors.js';
@@ -11,10 +11,6 @@ import { flagTenantBreaches } from '../slaMonitor.js';
 import { reconcileSlaClocks, sendSlaWarnings } from '../../services/sla-clock.js';
 
 // Redis connection for worker
-const connection = {
-  host: new URL(config.redis.url).hostname || 'localhost',
-  port: parseInt(new URL(config.redis.url).port || '6379', 10),
-};
 
 // ============================================
 // JOB DATA TYPES

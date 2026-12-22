@@ -1,599 +1,174 @@
-/**
- * SSO Authentication Routes
- * Handles SAML 2.0 and OIDC authentication flows
- *
- * Note: This is a foundational implementation. Full SAML/OIDC flows would require
- * additional configuration and testing with real identity providers.
- */
-
-import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { SAML } from '@node-saml/node-saml';
-import { ssoService } from '../services/sso/index.js';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { redis } from '../config/redis.js';
 import { pool } from '../config/database.js';
 import { tenantService } from '../services/tenant.js';
-import { BadRequestError, NotFoundError, UnauthorizedError } from '../utils/errors.js';
+import { ssoService } from '../services/sso/index.js';
+import { oidcFinish, oidcStart, samlClient, samlFinish, type Identity } from '../services/sso/protocol.js';
+import { apiOrigin, webOrigin, checkedConfiguration, createProviderSchema, presentProvider, updateProviderSchema } from '../services/sso/configuration.js';
+import { issueSSOSession } from '../services/sso/session.js';
+import { authenticate, requireRole } from '../middleware/auth.js';
+import { getRefreshTokenCookieOptions } from './auth.js';
+import { validate } from '../middleware/validation.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
-import type { SAMLConfig, OIDCConfig, SSOProvider } from '../services/sso/types.js';
+import type { SSOProvider } from '../services/sso/types.js';
+import { samlCallbackBodySchema } from '../schemas/sso.js';
 
-export default async function ssoRoutes(fastify: FastifyInstance) {
-  /**
-   * Initiate SSO login
-   * GET /v1/sso/login/:tenantSlug/:providerId?
-   */
-  fastify.get<{
-    Params: { tenantSlug: string; providerId?: string };
-    Querystring: { relayState?: string };
-  }>('/login/:tenantSlug/:providerId?', async (request, reply) => {
-    const { tenantSlug, providerId } = request.params;
-    const { relayState } = request.query;
+interface RouteIds { tenantSlug: string; providerId: string }
+interface Flow { tenant: string; provider: string; browser: string; nonce: string; verifier: string; revision: string }
+interface Handoff { tenant: string; provider: string; identity: Identity; revision: string }
+const slug = z.string().regex(/^[a-z0-9-]{2,56}$/);
+const providerParams = z.object({ tenantSlug: slug, providerId: z.guid() });
+const newToken = () => randomBytes(32).toString('base64url');
+const digest = (value: string) => createHash('sha256').update(value).digest('hex');
+const flowCookie = (state: string) => 'fl_sso_' + state.slice(0,16);
+const handoffCookie = 'fl_sso_session';
+const handoffPath = '/v1/sso/session';
+const revision = (provider: SSOProvider) => provider.revision || provider.updatedAt.toISOString();
 
-    // Get SSO provider
-    const provider = providerId
-      ? await ssoService.getProviderById(tenantSlug, providerId)
-      : await ssoService.getDefaultProvider(tenantSlug);
-
-    if (!provider || !provider.enabled) {
-      throw new NotFoundError('SSO Provider', providerId || 'default');
-    }
-
-    // Route to appropriate authentication flow
-    if (provider.providerType === 'saml') {
-      return handleSAMLLogin(request, reply, tenantSlug, provider, relayState);
-    } else {
-      return handleOIDCLogin(request, reply, tenantSlug, provider, relayState);
-    }
-  });
-
-  /**
-   * SSO callback handler for SAML (POST)
-   */
-  fastify.post<{
-    Params: { tenantSlug: string; providerId: string };
-    Body: { SAMLResponse: string; RelayState?: string };
-  }>('/callback/:tenantSlug/:providerId', async (request, reply) => {
-    const { tenantSlug, providerId } = request.params;
-    const { SAMLResponse, RelayState } = request.body;
-
-    const provider = await ssoService.getProviderById(tenantSlug, providerId);
-    if (!provider || !provider.enabled) {
-      throw new NotFoundError('SSO Provider', providerId);
-    }
-
-    if (provider.providerType === 'saml') {
-      return handleSAMLCallback(request, reply, tenantSlug, provider, SAMLResponse, RelayState);
-    } else {
-      throw new BadRequestError('Use GET for OIDC callback');
-    }
-  });
-
-  /**
-   * SSO callback handler for OIDC (GET)
-   */
-  fastify.get<{
-    Params: { tenantSlug: string; providerId: string };
-    Querystring: { code?: string; state?: string; error?: string };
-  }>('/callback/:tenantSlug/:providerId', async (request, reply) => {
-    const { tenantSlug, providerId } = request.params;
-    const { code, state, error } = request.query;
-
-    if (error) {
-      throw new UnauthorizedError(`SSO authentication failed: ${error}`);
-    }
-
-    const provider = await ssoService.getProviderById(tenantSlug, providerId);
-    if (!provider || !provider.enabled) {
-      throw new NotFoundError('SSO Provider', providerId);
-    }
-
-    if (provider.providerType === 'oidc') {
-      return handleOIDCCallback(request, reply, tenantSlug, provider, code, state);
-    } else {
-      throw new BadRequestError('Use POST for SAML callback');
-    }
-  });
-
-  /**
-   * Initiate SSO logout
-   * GET /v1/sso/logout/:tenantSlug/:sessionId
-   */
-  fastify.get<{
-    Params: { tenantSlug: string; sessionId: string };
-  }>('/logout/:tenantSlug/:sessionId', async (request, reply) => {
-    const { tenantSlug, sessionId } = request.params;
-
-    const tenant = await tenantService.findBySlug(tenantSlug);
-    if (!tenant) {
-      throw new NotFoundError('Tenant', tenantSlug);
-    }
-
-    const schemaName = `tenant_${tenant.slug}`;
-
-    // Get session info
-    const sessionResult = await pool.query(
-      `SELECT * FROM ${schemaName}.sso_sessions WHERE id = $1`,
-      [sessionId]
-    );
-
-    if (sessionResult.rows.length === 0) {
-      throw new NotFoundError('SSO Session', sessionId);
-    }
-
-    const session = sessionResult.rows[0];
-
-    // Get provider
-    const provider = await ssoService.getProviderById(tenantSlug, session.provider_id);
-    if (!provider) {
-      throw new NotFoundError('SSO Provider', session.provider_id);
-    }
-
-    // Delete session
-    await pool.query(
-      `DELETE FROM ${schemaName}.sso_sessions WHERE id = $1`,
-      [sessionId]
-    );
-
-    logger.info({ sessionId, userId: session.user_id }, 'SSO session logged out');
-
-    // If provider supports SLO, redirect to IdP logout
-    if (provider.providerType === 'saml') {
-      const samlConfig = provider.configuration as SAMLConfig;
-      if (samlConfig.logoutUrl) {
-        return reply.redirect(samlConfig.logoutUrl);
-      }
-    }
-
-    // Otherwise, just return success
-    return { success: true, message: 'Logged out successfully' };
-  });
-
-  /**
-   * Get SSO metadata (for SAML)
-   * GET /v1/sso/metadata/:tenantSlug/:providerId
-   */
-  fastify.get<{
-    Params: { tenantSlug: string; providerId: string };
-  }>('/metadata/:tenantSlug/:providerId', async (request, reply) => {
-    const { tenantSlug, providerId } = request.params;
-
-    const provider = await ssoService.getProviderById(tenantSlug, providerId);
-    if (!provider || provider.providerType !== 'saml') {
-      throw new NotFoundError('SAML Provider', providerId);
-    }
-
-    const samlConfig = provider.configuration as SAMLConfig;
-
-    // Generate SAML metadata XML
-    const metadata = generateSAMLMetadata(samlConfig, tenantSlug, providerId);
-
-    reply.type('application/xml');
-    return metadata;
-  });
+async function activeTenant(tenantSlug: string) {
+  const tenant = await tenantService.findBySlug(tenantSlug);
+  if (!tenant || tenant.status !== 'active') throw new NotFoundError('Workspace', tenantSlug);
 }
-
-/**
- * Handle SAML login initiation
- * Note: Full implementation would use @node-saml/node-saml to generate AuthnRequest
- */
-async function handleSAMLLogin(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  tenantSlug: string,
-  provider: SSOProvider,
-  relayState?: string
-): Promise<void> {
-  const samlConfig = provider.configuration as SAMLConfig;
-
-  // For now, redirect directly to IdP entryPoint
-  // Full implementation would generate a proper SAML AuthnRequest
-  logger.info({ providerId: provider.id, tenantSlug }, 'Initiating SAML login');
-
-  const params = new URLSearchParams();
-  if (relayState) {
-    params.append('RelayState', relayState);
-  }
-
-  const redirectUrl = samlConfig.entryPoint + (params.toString() ? `?${params.toString()}` : '');
-  return reply.redirect(redirectUrl);
+async function activeProvider(tenant: string, id?: string) {
+  await activeTenant(tenant);
+  const provider = id ? await ssoService.getProviderById(tenant,id) : await ssoService.getDefaultProvider(tenant);
+  if (!provider?.enabled) throw new NotFoundError('Identity provider', id || 'default');
+  return provider;
 }
-
-/**
- * Handle SAML callback
- * Validates SAML response and creates/updates user session
- */
-async function handleSAMLCallback(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  tenantSlug: string,
-  provider: SSOProvider,
-  samlResponse: string,
-  relayState?: string
-): Promise<any> {
-  const samlConfig = provider.configuration as SAMLConfig;
-
+async function receive(req: FastifyRequest<{ Params: RouteIds }>, reply: FastifyReply, saml: boolean) {
+  const { tenantSlug, providerId } = req.params;
   try {
-    // Initialize SAML service provider
-    const saml = new SAML({
-      callbackUrl: samlConfig.callbackUrl,
-      entryPoint: samlConfig.entryPoint,
-      issuer: samlConfig.issuer,
-      // @ts-ignore - cert is valid but type definitions incomplete
-      cert: samlConfig.cert,
-      acceptedClockSkewMs: 60000, // 1 minute clock skew tolerance
-      wantAssertionsSigned: samlConfig.wantAssertionsSigned ?? true,
-      // @ts-ignore - wantAuthnResponseSigned is valid but type definitions incomplete
-      wantAuthnResponseSigned: samlConfig.wantAuthnResponseSigned ?? true,
-    });
-
-    // Validate SAML response
-    const { profile } = await saml.validatePostResponseAsync({
-      SAMLResponse: samlResponse,
-    });
-
-    if (!profile) {
-      throw new UnauthorizedError('Invalid SAML response: no profile found');
-    }
-
-    logger.info({
-      providerId: provider.id,
-      tenantSlug,
-      nameId: profile.nameID,
-      sessionIndex: profile.sessionIndex
-    }, 'SAML response validated successfully');
-
-    // Extract user attributes from SAML assertion
-    const attributeMap = provider.attributeMappings || {};
-    const email = profile.email || profile[attributeMap.email as string] || profile.nameID;
-    const firstName = profile.firstName || profile[attributeMap.firstName as string] || '';
-    const lastName = profile.lastName || profile[attributeMap.lastName as string] || '';
-    const displayName = profile.displayName || profile[attributeMap.displayName as string] || `${firstName} ${lastName}`.trim();
-
-    if (!email) {
-      throw new UnauthorizedError('Email not found in SAML assertion');
-    }
-
-    // Get tenant schema
-    const tenantResult = await pool.query(
-      'SELECT id FROM public.tenants WHERE slug = $1',
-      [tenantSlug]
-    );
-
-    if (tenantResult.rows.length === 0) {
-      throw new NotFoundError('Tenant', tenantSlug);
-    }
-
-    const schema = `tenant_${tenantResult.rows[0].id.replace(/-/g, '_')}`;
-
-    // Check if user exists
-    let userResult = await pool.query(
-      `SELECT * FROM ${schema}.users WHERE email = $1 LIMIT 1`,
-      [email]
-    );
-
-    let userId: string;
-
-    if (userResult.rows.length === 0 && provider.autoCreateUsers) {
-      // JIT provision new user
-      const insertResult = await pool.query(
-        `INSERT INTO ${schema}.users (email, name, role, is_active, email_verified)
-         VALUES ($1, $2, $3, true, $4)
-         RETURNING id`,
-        [email, displayName || email, provider.defaultRole || 'requester', !provider.requireVerifiedEmail]
-      );
-      userId = insertResult.rows[0].id;
-
-      logger.info({ userId, email, tenantSlug }, 'JIT provisioned new user from SAML');
-    } else if (userResult.rows.length === 0) {
-      throw new UnauthorizedError('User not found and auto-provisioning is disabled');
-    } else {
-      userId = userResult.rows[0].id;
-    }
-
-    // Create SSO session
-    await pool.query(
-      `INSERT INTO ${schema}.sso_sessions (user_id, provider_id, session_index, name_id, login_time, last_activity)
-       VALUES ($1, $2, $3, $4, NOW(), NOW())
-       ON CONFLICT (user_id, provider_id, session_index) DO UPDATE
-       SET last_activity = NOW()`,
-      [userId, provider.id, profile.sessionIndex, profile.nameID]
-    );
-
-    // Generate JWT token for application
-    const token = await reply.jwtSign({
-      userId,
-      tenantSlug,
-      roles: [userResult.rows[0]?.role || provider.defaultRole],
-      // @ts-ignore - ssoProvider is custom payload field
-      ssoProvider: provider.id
-    } as any);
-
-    // Set token in HTTP-only cookie
-    reply.setCookie('token', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 15 * 60, // 15 minutes
-    });
-
-    logger.info({ userId, tenantSlug, providerId: provider.id }, 'SSO login successful');
-
-    // Redirect to application (or RelayState if provided)
-    const redirectUrl = relayState || `/${tenantSlug}/dashboard`;
-    return reply.redirect(redirectUrl);
-
+    const body = req.body as { RelayState?: string; SAMLResponse?: string } | undefined;
+    const query = new URL(req.url, apiOrigin()).searchParams;
+    const state = saml ? body?.RelayState : query.get('state');
+    if (!state || !/^[A-Za-z0-9_-]{43}$/.test(state)) throw new UnauthorizedError('Login expired.');
+    const browser = req.cookies[flowCookie(state)];
+    if (!browser) throw new UnauthorizedError('Login must finish in the original browser.');
+    const key = 'sso:flow:' + state;
+    const saved = await redis.get(key);
+    if (!saved) throw new UnauthorizedError('Login expired.');
+    const flow: Flow = JSON.parse(saved);
+    if (flow.tenant !== tenantSlug || flow.provider !== providerId ||
+        !timingSafeEqual(Buffer.from(flow.browser), Buffer.from(digest(browser)))) throw new UnauthorizedError('Login mismatch.');
+    // A second callback with the same state cannot start another session.
+    if (await redis.getdel(key) !== saved) throw new UnauthorizedError('Login already completed.');
+    const provider = await activeProvider(tenantSlug,providerId);
+    if (flow.revision !== revision(provider) || (provider.providerType === 'saml') !== saml) throw new UnauthorizedError('Identity provider changed.');
+    const identity = saml ? await samlFinish(tenantSlug,provider,state,body?.SAMLResponse || '')
+      : await oidcFinish(tenantSlug,provider,query,state,flow.verifier,flow.nonce);
+    const ticket = newToken();
+    const handoff: Handoff = { tenant: tenantSlug, provider: providerId, identity, revision: flow.revision };
+    await redis.set('sso:handoff:' + digest(ticket), JSON.stringify(handoff), 'EX', 90);
+    reply.clearCookie(flowCookie(state), { path: '/v1/sso/callback/' + tenantSlug + '/' + providerId });
+    reply.setCookie(handoffCookie, ticket, { path: handoffPath, httpOnly: true, secure: apiOrigin().startsWith('https:'), sameSite: 'lax', maxAge: 90 });
+    return reply.redirect(webOrigin() + '/login/sso/complete',303);
   } catch (error) {
-    logger.error({
-      err: error,
-      providerId: provider.id,
-      tenantSlug
-    }, 'SAML validation failed');
-
-    if (error instanceof UnauthorizedError || error instanceof BadRequestError) {
-      throw error;
-    }
-
-    throw new UnauthorizedError('SAML authentication failed: Invalid response');
+    const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'SSO_CALLBACK_ERROR';
+    logger.warn({ tenantSlug, providerId, code }, 'SSO callback could not be verified');
+    return reply.redirect(webOrigin() + '/login/sso/complete?error=failed',303);
   }
 }
 
-/**
- * Handle OIDC login initiation
- */
-async function handleOIDCLogin(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  tenantSlug: string,
-  provider: SSOProvider,
-  relayState?: string
-): Promise<void> {
-  const oidcConfig = provider.configuration as OIDCConfig;
+export default async function ssoRoutes(app: FastifyInstance) {
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('cache-control','no-store').header('referrer-policy','no-referrer');
+  });
+  if (!app.hasContentTypeParser('application/x-www-form-urlencoded')) {
+    app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string', bodyLimit: 2_100_000 }, (_req, body, done) => {
+      const fields = new URLSearchParams(body as string);
+      if (fields.getAll('SAMLResponse').length !== 1 || fields.getAll('RelayState').length !== 1) return done(new BadRequestError('Invalid SAML response form.'));
+      done(null, { SAMLResponse: fields.get('SAMLResponse'), RelayState: fields.get('RelayState') });
+    });
+  }
 
-  // Create authorization URL
-  const params = new URLSearchParams({
-    client_id: oidcConfig.clientID,
-    redirect_uri: oidcConfig.callbackURL,
-    scope: oidcConfig.scope,
-    response_type: oidcConfig.responseType,
-    ...(relayState && { state: relayState }),
+  app.get('/providers', { preHandler: requireRole('admin') }, async req => {
+    const tenant = req.user.tenantSlug;
+    return { data: (await ssoService.listProviders(tenant)).map(provider => presentProvider(tenant,provider)) };
+  });
+  app.post('/providers', { preHandler: [requireRole('admin'), validate({ body: createProviderSchema })] }, async (req,reply) => {
+    const input = createProviderSchema.parse(req.body);
+    const configuration = checkedConfiguration(input.providerType,input.configuration);
+    const provider = await ssoService.createProvider(req.user.tenantSlug, { ...input, configuration,
+      providerName: 'generic', defaultRole: 'requester', autoCreateUsers: input.autoCreateUsers ?? false, attributeMappings: { email: 'email' } }, req.user.userId);
+    return reply.code(201).send(presentProvider(req.user.tenantSlug,provider));
+  });
+  app.patch<{ Params: {id: string} }>('/providers/:id', { preHandler: [requireRole('admin'),validate({ body: updateProviderSchema })] }, async req => {
+    const tenant = req.user.tenantSlug, current = await ssoService.getProviderById(tenant,req.params.id);
+    if (!current) throw new NotFoundError('Identity provider',req.params.id);
+    const { configuration: fields, expectedRevision, ...changes } = updateProviderSchema.parse(req.body);
+    if (expectedRevision !== undefined && expectedRevision !== current.revision) {
+      throw new ConflictError('This identity provider changed. Review the latest settings before saving.');
+    }
+    // Use only recognized fields when editing providers created by a previous version.
+    let configuration: SSOProvider['configuration'] | undefined;
+    if (fields) {
+      const source = current.configuration;
+      const previous = 'clientID' in source ? { issuer: source.issuer, clientID: source.clientID, clientSecret: source.clientSecret }
+        : { idpIssuer: source.idpIssuer, entryPoint: source.entryPoint, cert: source.cert, emailAttribute: source.emailAttribute || 'email' };
+      configuration = checkedConfiguration(current.providerType,{ ...previous, ...fields });
+    }
+    return presentProvider(tenant,await ssoService.updateProvider(tenant,current.id,{ ...changes, configuration },current.revision));
+  });
+  app.delete<{ Params: {id:string} }>('/providers/:id',{ preHandler: requireRole('admin') },async (req,reply) => {
+    await ssoService.deleteProvider(req.user.tenantSlug,req.params.id);
+    return reply.code(204).send();
   });
 
-  const authUrl = `${oidcConfig.authorizationURL}?${params.toString()}`;
-
-  logger.info({ providerId: provider.id, tenantSlug }, 'Initiating OIDC login');
-
-  return reply.redirect(authUrl);
-}
-
-/**
- * Handle OIDC callback
- */
-async function handleOIDCCallback(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  tenantSlug: string,
-  provider: SSOProvider,
-  code?: string,
-  _state?: string
-): Promise<any> {
-  if (!code) {
-    throw new BadRequestError('Authorization code not found');
-  }
-
-  const oidcConfig = provider.configuration as OIDCConfig;
-
-  // Exchange code for tokens
-  const tokenResponse = await fetch(oidcConfig.tokenURL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: new URLSearchParams({
-      grant_type: 'authorization_code',
-      code,
-      redirect_uri: oidcConfig.callbackURL,
-      client_id: oidcConfig.clientID,
-      client_secret: oidcConfig.clientSecret,
-    }),
+  app.get<{ Params: {tenantSlug:string} }>('/options/:tenantSlug', { preHandler: validate({ params: z.object({tenantSlug:slug}) }) }, async req => {
+    const { tenantSlug } = req.params;
+    const tenant = await tenantService.findBySlug(tenantSlug);
+    if (tenant?.status !== 'active') return {data:[]};
+    const schema = tenantService.getSchemaName(tenantSlug);
+    return { data: (await pool.query(`SELECT id,name,provider_type AS "providerType" FROM ${schema}.sso_providers WHERE enabled ORDER BY is_default DESC,name`)).rows };
   });
-
-  if (!tokenResponse.ok) {
-    throw new UnauthorizedError('Token exchange failed');
-  }
-
-  const tokenData = (await tokenResponse.json()) as { access_token: string };
-
-  // Get user info
-  const userInfoResponse = await fetch(oidcConfig.userInfoURL, {
-    headers: {
-      Authorization: `Bearer ${tokenData.access_token}`,
-    },
+  app.get<{ Params: {tenantSlug:string;providerId?:string} }>('/login/:tenantSlug/:providerId?',
+    { preHandler: validate({params:z.object({tenantSlug:slug,providerId:z.guid().optional()})}) }, async (req,reply) => {
+    const { tenantSlug, providerId } = req.params;
+    const provider = await activeProvider(tenantSlug,providerId);
+    const state = newToken(), browser = newToken();
+    const flow: Flow = { tenant: tenantSlug, provider: provider.id, browser: digest(browser), verifier: newToken(), nonce: newToken(), revision: revision(provider) };
+    const saml = provider.providerType === 'saml';
+    let target: string;
+    try {
+      target = saml ? await samlClient(tenantSlug,provider,state).getAuthorizeUrlAsync(state,undefined,{})
+        : await oidcStart(tenantSlug,provider,state,flow.verifier,flow.nonce);
+    } catch { return reply.redirect(webOrigin() + '/login/sso/complete?error=failed',303); }
+    await redis.set('sso:flow:' + state, JSON.stringify(flow), 'EX', 600);
+    reply.setCookie(flowCookie(state), browser, { path: '/v1/sso/callback/' + tenantSlug + '/' + provider.id,
+      httpOnly: true, secure: saml || apiOrigin().startsWith('https:'), sameSite: saml ? 'none' : 'lax', maxAge: 600 });
+    return reply.redirect(target);
   });
-
-  if (!userInfoResponse.ok) {
-    throw new UnauthorizedError('Failed to fetch user info');
-  }
-
-  const userInfo = (await userInfoResponse.json()) as Record<string, any>;
-
-  // Extract user attributes
-  const userAttributes = ssoService.extractUserAttributes(
-    userInfo,
-    provider.attributeMappings
-  );
-
-  if (!userAttributes.email) {
-    throw new UnauthorizedError('Email attribute not found in OIDC response');
-  }
-
-  // Find or create user
-  const user = await findOrCreateUser(
-    tenantSlug,
-    { ...userAttributes, email: userAttributes.email },
-    provider
-  );
-
-  // Create SSO session
-  const session = await createSSOSession(
-    tenantSlug,
-    user.id,
-    provider.id,
-    { userInfo, tokenData }
-  );
-
-  logger.info({ userId: user.id, providerId: provider.id }, 'OIDC login successful');
-
-  return {
-    success: true,
-    user: {
-      id: user.id,
-      email: user.email,
-      firstName: user.first_name,
-      lastName: user.last_name,
-    },
-    session: {
-      id: session.id,
-      expiresAt: session.expires_at,
-    },
-  };
-}
-
-/**
- * Find or create user based on SSO attributes
- */
-async function findOrCreateUser(
-  tenantSlug: string,
-  userAttributes: {
-    email: string;
-    firstName?: string;
-    lastName?: string;
-    displayName?: string;
-    groups?: string[];
-    roles?: string[];
-  },
-  provider: SSOProvider
-): Promise<any> {
-  const tenant = await tenantService.findBySlug(tenantSlug);
-  if (!tenant) {
-    throw new NotFoundError('Tenant', tenantSlug);
-  }
-
-  const schemaName = `tenant_${tenant.slug}`;
-
-  // Check if user exists
-  const existingUser = await pool.query(
-    `SELECT * FROM ${schemaName}.users WHERE email = $1`,
-    [userAttributes.email]
-  );
-
-  if (existingUser.rows.length > 0) {
-    const user = existingUser.rows[0];
-
-    // Update user attributes if JIT provisioning enabled
-    if (provider.jitProvisioning) {
-      await pool.query(
-        `UPDATE ${schemaName}.users
-         SET first_name = COALESCE($1, first_name),
-             last_name = COALESCE($2, last_name),
-             updated_at = NOW()
-         WHERE id = $3`,
-        [userAttributes.firstName, userAttributes.lastName, user.id]
-      );
-    }
-
-    return user;
-  }
-
-  // Create new user if auto-create enabled
-  if (!provider.autoCreateUsers) {
-    throw new UnauthorizedError('User not found and auto-create is disabled');
-  }
-
-  // Create user
-  const newUser = await pool.query(
-    `INSERT INTO ${schemaName}.users (
-      email, first_name, last_name, role, email_verified, created_at, updated_at
-    ) VALUES ($1, $2, $3, $4, true, NOW(), NOW())
-    RETURNING *`,
-    [
-      userAttributes.email,
-      userAttributes.firstName,
-      userAttributes.lastName,
-      provider.defaultRole || 'requester',
-    ]
-  );
-
-  logger.info(
-    { userId: newUser.rows[0].id, email: userAttributes.email },
-    'User auto-created via SSO'
-  );
-
-  return newUser.rows[0];
-}
-
-/**
- * Create SSO session
- */
-async function createSSOSession(
-  tenantSlug: string,
-  userId: string,
-  providerId: string,
-  metadata: any
-): Promise<any> {
-  const tenant = await tenantService.findBySlug(tenantSlug);
-  if (!tenant) {
-    throw new NotFoundError('Tenant', tenantSlug);
-  }
-
-  const schemaName = `tenant_${tenant.slug}`;
-
-  // Create session (expires in 24 hours by default)
-  const session = await pool.query(
-    `INSERT INTO ${schemaName}.sso_sessions (
-      user_id, provider_id, session_index, name_id, idp_session_id,
-      login_time, last_activity, expires_at, metadata
-    ) VALUES ($1, $2, $3, $4, $5, NOW(), NOW(), NOW() + INTERVAL '24 hours', $6)
-    RETURNING *`,
-    [
-      userId,
-      providerId,
-      metadata.sessionIndex || null,
-      metadata.nameID || null,
-      metadata.sessionId || null,
-      JSON.stringify(metadata),
-    ]
-  );
-
-  return session.rows[0];
-}
-
-/**
- * Generate SAML metadata XML
- */
-function generateSAMLMetadata(
-  config: SAMLConfig,
-  _tenantSlug: string,
-  _providerId: string
-): string {
-  const entityId = config.issuer;
-  const acsUrl = config.callbackUrl;
-  const sloUrl = config.logoutCallbackUrl || '';
-
-  return `<?xml version="1.0"?>
-<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata"
-                     xmlns:ds="http://www.w3.org/2000/09/xmldsig#"
-                     entityID="${entityId}">
-  <md:SPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol"
-                      AuthnRequestsSigned="true"
-                      WantAssertionsSigned="true">
-    <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"
-                                 Location="${acsUrl}"
-                                 index="1"
-                                 isDefault="true"/>
-    ${
-      sloUrl
-        ? `<md:SingleLogoutService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect"
-                                Location="${sloUrl}"/>`
-        : ''
-    }
-  </md:SPSSODescriptor>
-</md:EntityDescriptor>`;
+  app.get<{ Params:RouteIds }>('/callback/:tenantSlug/:providerId',{ preHandler: validate({params:providerParams}) },(req,reply) => receive(req,reply,false));
+  app.post<{ Params:RouteIds }>('/callback/:tenantSlug/:providerId',{ preHandler: validate({params:providerParams,body:samlCallbackBodySchema}) },(req,reply) => receive(req,reply,true));
+  app.post('/session', async (req,reply) => {
+    if (req.headers.origin !== webOrigin()) throw new ForbiddenError('Complete sign-in from this workspace.');
+    const ticket = req.cookies[handoffCookie];
+    if (!ticket || !/^[A-Za-z0-9_-]{43}$/.test(ticket)) throw new UnauthorizedError('Login expired. Sign in again.');
+    const saved = await redis.getdel('sso:handoff:' + digest(ticket));
+    reply.clearCookie(handoffCookie,{path:handoffPath});
+    if (!saved) throw new UnauthorizedError('Login expired. Sign in again.');
+    const flow: Handoff = JSON.parse(saved);
+    const provider = await activeProvider(flow.tenant,flow.provider);
+    if (revision(provider) !== flow.revision) throw new UnauthorizedError('Identity provider changed. Sign in again.');
+    const { refreshToken,...session } = await issueSSOSession(flow.tenant,flow.provider,flow.identity,payload => app.jwt.sign(payload));
+    reply.setCookie('refreshToken',refreshToken,getRefreshTokenCookieOptions());
+    return session;
+  });
+  app.get<{ Params:RouteIds }>('/metadata/:tenantSlug/:providerId',{ preHandler: validate({params:providerParams}) }, async (req,reply) => {
+    const {tenantSlug,providerId} = req.params;
+    const provider = await activeProvider(tenantSlug,providerId);
+    if (provider.providerType !== 'saml') throw new NotFoundError('SAML provider',providerId);
+    return reply.type('application/xml').send(samlClient(tenantSlug,provider,'metadata').generateServiceProviderMetadata(null));
+  });
+  app.get<{Params:{tenantSlug:string;sessionId:string}}>('/logout/:tenantSlug/:sessionId',
+    {preHandler:[authenticate,validate({params:z.object({tenantSlug:slug,sessionId:z.guid()})})]},async req => {
+    if (req.user.tenantSlug !== req.params.tenantSlug) throw new ForbiddenError('Workspace mismatch.');
+    const schema = tenantService.getSchemaName(req.user.tenantSlug);
+    const result = await pool.query(`DELETE FROM ${schema}.sso_sessions WHERE id=$1 AND user_id=$2 RETURNING id`,[req.params.sessionId,req.user.userId]);
+    if (!result.rowCount) throw new NotFoundError('SSO session',req.params.sessionId);
+    return {success:true};
+  });
 }

@@ -1,11 +1,40 @@
-import { FastifyPluginAsync } from 'fastify';
+import { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import multipart from '@fastify/multipart';
-import { requirePermission } from '../middleware/auth.js';
+import { authenticate, requirePermission, userHasPermission } from '../middleware/auth.js';
+import { ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { tenantService } from '../services/tenant.js';
+import { validate } from '../middleware/validation.js';
+import { entityParams, uploadUrlSchema, confirmUploadSchema } from '../schemas/attachments.js';
 import { storageService, EntityType } from '../services/storage.js';
 
 // ============================================
 // ATTACHMENTS ROUTES
 // ============================================
+
+const moduleFor = { issue: 'issues', comment: 'issues', change: 'changes', request: 'requests', application: 'applications' };
+function visibilityFlag(metadata: Record<string, unknown> | undefined, flag: 'internal'|'restricted') {
+  const origin = metadata?.legacyImport;
+  return !!origin && typeof origin === 'object' && (origin as Record<string,unknown>)[flag] === true;
+}
+function attachmentAccess(action: 'read' | 'update') {
+  return async (request: FastifyRequest, reply: FastifyReply) => {
+    await authenticate(request, reply);
+    const params = request.params as { id?: string; entityType?: EntityType };
+    let type = params.entityType || (request.body as { entityType?: EntityType } | undefined)?.entityType;
+    if (params.id) {
+      const file = await storageService.getById(request.user.tenantSlug, params.id);
+      if (!file) throw new NotFoundError('Attachment', params.id);
+      type = file.entity_type as EntityType;
+      if ((visibilityFlag(file.metadata,'restricted') && !request.user.roles.includes('admin')) ||
+          (visibilityFlag(file.metadata,'internal') && !(await userHasPermission(request, moduleFor[type] + ':update')))) {
+        throw new NotFoundError('Attachment', params.id);
+      }
+    }
+    if (!type || !Object.hasOwn(moduleFor, type) || !(await userHasPermission(request, moduleFor[type] + ':' + action))) {
+      throw new ForbiddenError('Attachment access is restricted for this record.');
+    }
+  };
+}
 
 const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   // Register multipart for file uploads in this route only
@@ -26,7 +55,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/upload-url',
     {
-      preHandler: [requirePermission('issues:write')],
+      preHandler: [validate({ body: uploadUrlSchema }), attachmentAccess('update')],
     },
     async (request, _reply) => {
       const { tenantSlug } = request.user;
@@ -60,7 +89,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/confirm-upload',
     {
-      preHandler: [requirePermission('issues:write')],
+      preHandler: [validate({ body: confirmUploadSchema }), attachmentAccess('update')],
     },
     async (request, _reply) => {
       const { tenantSlug, userId } = request.user;
@@ -68,15 +97,16 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
         request.body;
 
       // Create attachment record (file already uploaded via presigned URL)
-      const schema = `tenant_${tenantSlug}`;
+      const bucket = await storageService.verifyDirectUpload(tenantSlug, entityType, entityId, storageKey, mimeType, fileSize);
+      const schema = tenantService.getSchemaName(tenantSlug);
       const { pool } = await import('../config/database.js');
 
       const result = await pool.query(
         `INSERT INTO ${schema}.attachments (
           entity_type, entity_id, filename, original_filename,
           file_size, mime_type, file_extension, storage_key,
-          checksum, metadata, uploaded_by
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+          checksum, metadata, uploaded_by, storage_bucket
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         RETURNING *`,
         [
           entityType,
@@ -90,9 +120,11 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
           checksum || null,
           JSON.stringify(metadata || {}),
           userId,
+          bucket,
         ]
       );
 
+      await storageService.invalidateUploadCaches(tenantSlug, entityType, entityId);
       return result.rows[0];
     }
   );
@@ -103,7 +135,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/:entityType/:entityId',
     {
-      preHandler: [requirePermission('issues:write')],
+      preHandler: [validate({ params: entityParams }), attachmentAccess('update')],
     },
     async (request, reply) => {
       const { tenantSlug, userId } = request.user;
@@ -138,7 +170,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/:entityType/:entityId',
     {
-      preHandler: [requirePermission('issues:read')],
+      preHandler: [attachmentAccess('read')],
     },
     async (request, _reply) => {
       const { tenantSlug } = request.user;
@@ -146,7 +178,11 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
 
       const attachments = await storageService.listByEntity(tenantSlug, entityType, entityId);
 
-      return { attachments };
+      const visible = request.user.roles.includes('admin') ? attachments : attachments.filter(file=>!visibilityFlag(file.metadata,'restricted'));
+      if (visible.some(file=>visibilityFlag(file.metadata,'internal')) && !(await userHasPermission(request,moduleFor[entityType]+':update'))) {
+        return { attachments: visible.filter(file=>!visibilityFlag(file.metadata,'internal')) };
+      }
+      return { attachments: visible };
     }
   );
 
@@ -156,7 +192,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/file/:id',
     {
-      preHandler: [requirePermission('issues:read')],
+      preHandler: [attachmentAccess('read')],
     },
     async (request, _reply) => {
       const { tenantSlug } = request.user;
@@ -179,7 +215,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/file/:id/download-url',
     {
-      preHandler: [requirePermission('issues:read')],
+      preHandler: [attachmentAccess('read')],
     },
     async (request, _reply) => {
       const { tenantSlug } = request.user;
@@ -199,7 +235,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/file/:id/view-url',
     {
-      preHandler: [requirePermission('issues:read')],
+      preHandler: [attachmentAccess('read')],
     },
     async (request, _reply) => {
       const { tenantSlug } = request.user;
@@ -218,24 +254,18 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/file/:id/download',
     {
-      preHandler: [requirePermission('issues:read')],
+      preHandler: [attachmentAccess('read')],
     },
     async (request, reply) => {
       const { tenantSlug } = request.user;
       const { id } = request.params;
 
-      try {
-        const { content, filename, mimeType } = await storageService.download(tenantSlug, id);
-
-        return reply
-          .header('Content-Type', mimeType)
-          .header('Content-Disposition', `attachment; filename="${filename}"`)
-          .send(content);
-      } catch {
-        // Fall back to redirect to presigned URL
-        const url = await storageService.getDownloadUrl(tenantSlug, id);
-        return reply.redirect(url);
-      }
+      const { content, filename, mimeType } = await storageService.download(tenantSlug, id);
+      return reply
+        .header('Content-Type', mimeType)
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(filename))
+        .send(content);
     }
   );
 
@@ -245,7 +275,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/file/:id',
     {
-      preHandler: [requirePermission('issues:write')],
+      preHandler: [attachmentAccess('update')],
     },
     async (request, _reply) => {
       const { tenantSlug, userId } = request.user;

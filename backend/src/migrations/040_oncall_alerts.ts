@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
 /**
@@ -12,7 +12,7 @@ import { logger } from '../utils/logger.js';
  * No foreign keys: tenant creation clones tenant_template with
  * LIKE ... INCLUDING ALL, which copies indexes and checks but not references.
  */
-export async function migration040OncallAlerts(pool: Pool): Promise<void> {
+export async function migration040OncallAlerts(pool: MigrationDatabase): Promise<void> {
   const schemasResult = await pool.query(
     `SELECT nspname FROM pg_namespace WHERE nspname LIKE 'tenant\\_%'`
   );

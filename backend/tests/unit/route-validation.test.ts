@@ -14,7 +14,7 @@ import { z, ZodError } from 'zod';
 
 // Common validation schemas used across routes
 const uuidParamSchema = z.object({
-  id: z.string().uuid('Invalid UUID format'),
+  id: z.guid('Invalid UUID format'),
 });
 
 const paginationSchema = z.object({
@@ -201,8 +201,8 @@ describe('Route Input Validation', () => {
 
   describe('Compound Parameter Validation', () => {
     const issueWorklogParamSchema = z.object({
-      issueId: z.string().uuid(),
-      worklogId: z.string().uuid(),
+      issueId: z.guid(),
+      worklogId: z.guid(),
     });
 
     it('should validate compound UUID parameters', () => {
@@ -232,7 +232,7 @@ describe('Route Input Validation', () => {
       q: z.string().max(500).optional(),
       status: statusEnumSchema.optional(),
       priority: priorityEnumSchema.optional(),
-      assignedTo: z.string().uuid().optional(),
+      assignedTo: z.guid().optional(),
     });
 
     it('should accept valid search queries', () => {
@@ -277,8 +277,8 @@ describe('Route Input Validation', () => {
 
     it('should indicate field names in error paths', () => {
       const compoundSchema = z.object({
-        userId: z.string().uuid(),
-        roleId: z.string().uuid(),
+        userId: z.guid(),
+        roleId: z.guid(),
       });
 
       const result = compoundSchema.safeParse({
@@ -294,7 +294,7 @@ describe('Route Input Validation', () => {
 
     it('should collect all validation errors', () => {
       const multiFieldSchema = z.object({
-        id: z.string().uuid(),
+        id: z.guid(),
         name: z.string().min(1),
         page: z.coerce.number().positive(),
       });
@@ -315,7 +315,7 @@ describe('Route Input Validation', () => {
 
   describe('ZodError Handling', () => {
     it('should be catchable as ZodError instance', () => {
-      const schema = z.object({ id: z.string().uuid() });
+      const schema = z.object({ id: z.guid() });
 
       try {
         schema.parse({ id: 'invalid' });
@@ -326,7 +326,7 @@ describe('Route Input Validation', () => {
     });
 
     it('should provide structured error details', () => {
-      const schema = z.object({ id: z.string().uuid() });
+      const schema = z.object({ id: z.guid() });
       const result = schema.safeParse({ id: 'invalid' });
 
       expect(result.success).toBe(false);

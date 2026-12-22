@@ -57,18 +57,18 @@ const createItemSchema = z.object({
   name: z.string().min(2).max(255),
   shortDescription: z.string().max(500).optional(),
   description: z.string().max(5000).optional(),
-  categoryId: z.string().uuid().optional(),
+  categoryId: z.guid().optional(),
   icon: z.string().max(100).optional(),
   imageUrl: z.string().url().max(2048).optional(),
   formSchema: formSchemaSchema,
-  fulfillmentGroupId: z.string().uuid().optional(),
+  fulfillmentGroupId: z.guid().optional(),
   approvalRequired: z.boolean().optional(),
-  approvalGroupId: z.string().uuid().optional(),
+  approvalGroupId: z.guid().optional(),
   expectedCompletionDays: z.number().int().min(1).max(365).optional(),
   costCenter: z.string().max(100).optional(),
   price: z.number().min(0).max(999999999).optional(),
   tags: z.array(z.string().max(100)).max(50).optional(),
-  metadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
 });
 
 describe('Catalog Validation Schemas', () => {

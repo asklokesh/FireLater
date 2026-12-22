@@ -1,3 +1,6 @@
+import { dispatchWorkflowEvents } from '../services/workflow-events.js';
+import { dispatchCabInvitations } from '../services/cab-invitations.js';
+import { deliverWorkspaceWebhooks } from '../services/webhook-delivery.js';
 import { logger } from '../utils/logger.js';
 import { queueDueScheduledReports } from './processors/scheduledReports.js';
 import { scheduleHealthScoreCalculation } from './processors/healthScores.js';
@@ -19,6 +22,9 @@ interface ScheduledTask {
 }
 
 const scheduledTasks: ScheduledTask[] = [
+  {name:'workflow-events',intervalMs:2000,handler:dispatchWorkflowEvents,isRunning:false},
+  {name:'cab-invitations',intervalMs:10000,handler:dispatchCabInvitations,isRunning:false},
+  {name:'webhook-delivery',intervalMs:5000,handler:deliverWorkspaceWebhooks,isRunning:false},
   {
     name: 'scheduled-reports',
     intervalMs: 60 * 1000, // Every minute
@@ -39,7 +45,7 @@ const scheduledTasks: ScheduledTask[] = [
   },
   {
     name: 'cloud-sync',
-    intervalMs: 6 * 60 * 60 * 1000, // Every 6 hours
+    intervalMs: 5 * 60 * 1000, // Check which cloud accounts are due
     handler: scheduleCloudSync,
     isRunning: false,
   },

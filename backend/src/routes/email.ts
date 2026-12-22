@@ -1,7 +1,9 @@
+import { requirePermission } from '../middleware/auth.js';
 import { FastifyInstance } from 'fastify';
-import crypto from 'crypto';
+import multipart from '@fastify/multipart';
+import { authenticateSendGrid, inboundSecret, matchesSecret, verifyMailgun } from '../middleware/inboundEmail.js';
+import { redis } from '../config/redis.js';
 import { emailInboundService, InboundEmail } from '../services/email-inbound.js';
-import { logger } from '../utils/logger.js';
 import { validate } from '../middleware/validation.js';
 import {
   emailConfigSchema,
@@ -31,70 +33,25 @@ import {
 // WEBHOOK SIGNATURE VERIFICATION
 // ============================================
 
-/**
- * Verify Mailgun webhook signature
- * Mailgun sends: timestamp, token, signature in the request body
- * Signature = HMAC-SHA256(timestamp + token, signingKey)
- */
-function verifyMailgunSignature(
-  timestamp: string,
-  token: string,
-  signature: string,
-  signingKey: string | undefined
-): boolean {
-  if (!signingKey) {
-    // If no signing key configured, log warning but allow request (backward compatibility)
-    logger.warn('Mailgun webhook signature verification skipped - no signing key configured');
-    return true;
-  }
-
-  const encodedToken = crypto
-    .createHmac('sha256', signingKey)
-    .update(timestamp + token)
-    .digest('hex');
-
-  return encodedToken === signature;
-}
-
-/**
- * Verify SendGrid Event Webhook signature using a shared secret
- * SendGrid inbound parse doesn't have built-in signature verification,
- * but we implement basic verification using a configured webhook secret header
- */
-function verifySendGridSecret(
-  headers: Record<string, string | string[] | undefined>,
-  webhookSecret: string | undefined
-): boolean {
-  if (!webhookSecret) {
-    // If no secret configured, allow request (backward compatibility)
-    logger.warn('SendGrid webhook secret verification skipped - no secret configured');
-    return true;
-  }
-
-  // Check for custom verification header that can be configured in SendGrid
-  const providedSecret = headers['x-sendgrid-webhook-secret'] as string | undefined;
-  return providedSecret === webhookSecret;
-}
-
 export default async function emailRoutes(fastify: FastifyInstance) {
+  await fastify.register(multipart, {
+    attachFieldsToBody: 'keyValues', limits: { fields: 80, fieldSize: 2 * 1024 * 1024, files: 10, parts: 90 },
+    async onFile(part) { part.file.resume(); },
+  });
+  fastify.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) =>
+    done(null, Object.fromEntries(new URLSearchParams(String(body)))));
+
   // ============================================
   // WEBHOOK ENDPOINTS (Public - no auth required)
   // ============================================
 
   // SendGrid inbound parse webhook
   fastify.post('/webhook/sendgrid/:tenantSlug', {
-    config: { rawBody: true },
+    preParsing: authenticateSendGrid,
   }, async (request, reply) => {
     const { tenantSlug } = request.params as { tenantSlug: string };
 
     try {
-      // Verify webhook signature if configured
-      const webhookSecret = process.env.SENDGRID_WEBHOOK_SECRET;
-      if (!verifySendGridSecret(request.headers as Record<string, string | string[] | undefined>, webhookSecret)) {
-        logger.warn({ tenantSlug }, 'SendGrid webhook signature verification failed');
-        return reply.code(401).send({ error: 'Invalid webhook signature' });
-      }
-
       // SendGrid sends form-encoded data
       const body = request.body as Record<string, string>;
 
@@ -137,15 +94,14 @@ export default async function emailRoutes(fastify: FastifyInstance) {
       const parsed = mailgunInboundSchema.parse(body);
 
       // Verify Mailgun webhook signature if credentials provided
-      const signingKey = process.env.MAILGUN_WEBHOOK_SIGNING_KEY;
-      if (parsed.timestamp && parsed.token && parsed.signature) {
-        if (!verifyMailgunSignature(parsed.timestamp, parsed.token, parsed.signature, signingKey)) {
-          logger.warn({ tenantSlug }, 'Mailgun webhook signature verification failed');
-          return reply.code(401).send({ error: 'Invalid webhook signature' });
-        }
-      } else if (signingKey) {
-        // If signing key is configured but signature fields are missing, warn
-        logger.warn({ tenantSlug }, 'Mailgun webhook missing signature fields but signing key is configured');
+      if (!verifyMailgun(tenantSlug, parsed.timestamp, parsed.token, parsed.signature)) {
+        return reply.code(401).send({ error: 'Invalid webhook signature' });
+      }
+      const nonce = `email:mailgun:${tenantSlug}:${parsed.signature}`;
+      const claim = await redis.set(nonce, 'processing', 'EX', 600, 'NX');
+      if (!claim) {
+        const handled = await redis.get(nonce);
+        return handled === 'done' ? reply.send({ duplicate: true }) : reply.code(409).send({ error: 'Delivery is being processed' });
       }
 
       const email: InboundEmail = {
@@ -159,9 +115,14 @@ export default async function emailRoutes(fastify: FastifyInstance) {
         references: parsed.References ? parsed.References.split(/\s+/) : undefined,
       };
 
-      const result = await emailInboundService.processInboundEmail(tenantSlug, email, parsed.recipient);
-
-      return reply.send(result);
+      try {
+        const result = await emailInboundService.processInboundEmail(tenantSlug, email, parsed.recipient);
+        await redis.set(nonce, 'done', 'EX', 600);
+        return reply.send(result);
+      } catch (error) {
+        await redis.del(nonce);
+        throw error;
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to process email';
       return reply.code(400).send({ error: message });
@@ -170,6 +131,12 @@ export default async function emailRoutes(fastify: FastifyInstance) {
 
   // Generic/test inbound webhook (useful for testing)
   fastify.post('/webhook/inbound/:tenantSlug', {
+    onRequest: async (request, reply) => {
+      const { tenantSlug } = request.params as { tenantSlug: string };
+      if (!matchesSecret(request.headers['x-inbound-webhook-secret'], inboundSecret('INBOUND_WEBHOOK_SECRET', tenantSlug))) {
+        return reply.code(401).send({ error: 'Invalid webhook credential' });
+      }
+    },
     preHandler: [validate({ body: genericInboundSchema })],
   }, async (request, reply) => {
     const { tenantSlug } = request.params as { tenantSlug: string };
@@ -203,35 +170,21 @@ export default async function emailRoutes(fastify: FastifyInstance) {
   // ============================================
 
   // Require authentication for config management
-  fastify.addHook('onRequest', async (request, reply) => {
-    const path = request.url;
-
-    // Skip auth for webhook endpoints
-    if (path.includes('/webhook/')) {
-      return;
-    }
-
-    const tenant = request.tenant!
-    if (!tenant) {
-      return reply.code(401).send({ error: 'Unauthorized' });
-    }
-  });
-
   // List email configurations
-  fastify.get('/configs', async (request, _reply) => {
-    const tenant = request.tenant!
+  fastify.get('/configs', { preHandler: [requirePermission('settings:read')] }, async (request, _reply) => {
+    const { tenantSlug } = request.user;
 
-    const configs = await emailInboundService.listEmailConfigs(tenant.slug);
+    const configs = await emailInboundService.listEmailConfigs(tenantSlug);
 
     return { data: configs };
   });
 
   // Get single email configuration
-  fastify.get('/configs/:id', async (request, reply) => {
-    const tenant = request.tenant!
+  fastify.get('/configs/:id', { preHandler: [requirePermission('settings:read')] }, async (request, reply) => {
+    const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
 
-    const config = await emailInboundService.getEmailConfigById(tenant.slug, id);
+    const config = await emailInboundService.getEmailConfigById(tenantSlug, id);
 
     if (!config) {
       return reply.code(404).send({ error: 'Email configuration not found' });
@@ -242,13 +195,13 @@ export default async function emailRoutes(fastify: FastifyInstance) {
 
   // Create email configuration
   fastify.post('/configs', {
-    preHandler: [validate({ body: emailConfigSchema })],
+    preHandler: [requirePermission('settings:update'), validate({ body: emailConfigSchema })],
   }, async (request, reply) => {
-    const tenant = request.tenant!
+    const { tenantSlug } = request.user;
     const body = request.body as EmailConfigInput;
 
     try {
-      const config = await emailInboundService.createEmailConfig(tenant.slug, body);
+      const config = await emailInboundService.createEmailConfig(tenantSlug, body);
       return reply.code(201).send({ data: config });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to create email configuration';
@@ -258,14 +211,14 @@ export default async function emailRoutes(fastify: FastifyInstance) {
 
   // Update email configuration
   fastify.patch('/configs/:id', {
-    preHandler: [validate({ body: updateEmailConfigSchema })],
+    preHandler: [requirePermission('settings:update'), validate({ body: updateEmailConfigSchema })],
   }, async (request, reply) => {
-    const tenant = request.tenant!
+    const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
     const body = request.body as UpdateEmailConfigInput;
 
     try {
-      const config = await emailInboundService.updateEmailConfig(tenant.slug, id, body);
+      const config = await emailInboundService.updateEmailConfig(tenantSlug, id, body);
 
       if (!config) {
         return reply.code(404).send({ error: 'Email configuration not found' });
@@ -279,12 +232,12 @@ export default async function emailRoutes(fastify: FastifyInstance) {
   });
 
   // Delete email configuration
-  fastify.delete('/configs/:id', async (request, reply) => {
-    const tenant = request.tenant!
+  fastify.delete('/configs/:id', { preHandler: [requirePermission('settings:update')] }, async (request, reply) => {
+    const { tenantSlug } = request.user;
     const { id } = request.params as { id: string };
 
     try {
-      const deleted = await emailInboundService.deleteEmailConfig(tenant.slug, id);
+      const deleted = await emailInboundService.deleteEmailConfig(tenantSlug, id);
 
       if (!deleted) {
         return reply.code(404).send({ error: 'Email configuration not found' });
@@ -298,8 +251,8 @@ export default async function emailRoutes(fastify: FastifyInstance) {
   });
 
   // Get email logs
-  fastify.get('/logs', async (request, _reply) => {
-    const tenant = request.tenant!
+  fastify.get('/logs', { preHandler: [requirePermission('settings:read')] }, async (request, _reply) => {
+    const { tenantSlug } = request.user;
     const query = request.query as {
       configId?: string;
       action?: string;
@@ -308,7 +261,7 @@ export default async function emailRoutes(fastify: FastifyInstance) {
       limit?: string;
     };
 
-    const result = await emailInboundService.getEmailLogs(tenant.slug, {
+    const result = await emailInboundService.getEmailLogs(tenantSlug, {
       configId: query.configId,
       action: query.action,
       success: query.success ? query.success === 'true' : undefined,
@@ -327,8 +280,8 @@ export default async function emailRoutes(fastify: FastifyInstance) {
   });
 
   // Test webhook endpoint (for verifying setup)
-  fastify.post('/test', async (request, reply) => {
-    const tenant = request.tenant!
+  fastify.post('/test', { preHandler: [requirePermission('settings:update')] }, async (request, reply) => {
+    const { tenantSlug } = request.user;
     const body = request.body as { to: string; subject?: string; body?: string };
 
     if (!body.to) {
@@ -343,21 +296,21 @@ export default async function emailRoutes(fastify: FastifyInstance) {
       textBody: body.body || 'This is a test email to verify the email-to-ticket integration.',
     };
 
-    const result = await emailInboundService.processInboundEmail(tenant.slug, testEmail, body.to);
+    const result = await emailInboundService.processInboundEmail(tenantSlug, testEmail, body.to);
 
     return result;
   });
 
   // Get webhook URLs for setup instructions
-  fastify.get('/webhook-urls', async (request, _reply) => {
-    const tenant = request.tenant!
+  fastify.get('/webhook-urls', { preHandler: [requirePermission('settings:read')] }, async (request, _reply) => {
+    const { tenantSlug } = request.user;
     const baseUrl = process.env.API_URL || `${request.protocol}://${request.hostname}`;
 
     return {
       data: {
-        sendgrid: `${baseUrl}/v1/email/webhook/sendgrid/${tenant.slug}`,
-        mailgun: `${baseUrl}/v1/email/webhook/mailgun/${tenant.slug}`,
-        generic: `${baseUrl}/v1/email/webhook/inbound/${tenant.slug}`,
+        sendgrid: `${baseUrl}/v1/email/webhook/sendgrid/${tenantSlug}`,
+        mailgun: `${baseUrl}/v1/email/webhook/mailgun/${tenantSlug}`,
+        generic: `${baseUrl}/v1/email/webhook/inbound/${tenantSlug}`,
         instructions: {
           sendgrid: 'Configure SendGrid Inbound Parse to point to the SendGrid webhook URL. Enable text and html body fields.',
           mailgun: 'Configure Mailgun Routes to forward to the Mailgun webhook URL. Set up a receiving route matching your support email.',

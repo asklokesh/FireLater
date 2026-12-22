@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Reusable building blocks shared by all endpoint schemas. */
-export const uuidSchema = z.string().uuid();
+export const uuidSchema = z.guid();
 export const idParamSchema = z.object({ id: uuidSchema });
 /**
  * Free-form identifier from a path segment (not a UUID): non-empty, up to 255 chars,

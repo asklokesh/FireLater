@@ -8,7 +8,7 @@ import { z } from 'zod';
 const empty = (v: unknown) => (v === '' ? undefined : v);
 const int = (min: number, max: number) => z.preprocess(empty, z.coerce.number().int().min(min).max(max).optional());
 const str = (max = 200) => z.preprocess(empty, z.string().max(max).optional());
-const uuid = () => z.preprocess(empty, z.string().uuid().optional());
+const uuid = () => z.preprocess(empty, z.guid().optional());
 const flag = () => z.preprocess(empty, z.enum(['true', 'false', '1', '0']).optional());
 const date = () => str(64);
 
@@ -25,7 +25,8 @@ export const dashboardQuerySchema = obj({ days: int(1, 3650), months: int(1, 120
 export const emailLogsQuerySchema = obj({ configId: uuid(), action: str(100), success: flag() });
 export const emergencyChangesQuerySchema = obj({ post_review_status: str(50) });
 export const knowledgeFilterQuerySchema = obj({
-  category: str(100), status: str(50), type: str(50), visibility: str(50), q: str(1000), search: str(1000),
+  category: uuid(), categoryId: uuid(), authorId: uuid(), tag: str(100), publishedOnly: flag(),
+  status: str(50), type: str(50), visibility: str(50), q: str(1000), search: str(1000),
 });
 export const oncallSchedulesQuerySchema = obj({ group_id: uuid(), is_active: flag() });
 export const oncallShiftsQuerySchema = obj({ start_date: date(), end_date: date() });

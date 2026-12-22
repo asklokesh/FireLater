@@ -6,7 +6,7 @@ vi.mock('../../src/middleware/auth.js', () => {
   const pass = async (request: { user?: unknown }) => {
     request.user = { userId: '11111111-1111-4111-8111-111111111111', tenantId: 't1', tenantSlug: 'acme', email: 'a@acme.test', roles: ['admin'] };
   };
-  return { authenticate: pass, optionalAuth: pass, requirePermission: () => pass, requireRole: () => pass };
+  return { requireDeploymentOperator: pass, userHasPermission: async () => true, authenticate: pass, optionalAuth: pass, requirePermission: () => pass, requireRole: () => pass };
 });
 
 // Queues/redis are not reachable in unit tests.

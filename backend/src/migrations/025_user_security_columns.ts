@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration025UserSecurityColumns(pool: Pool): Promise<void> {
+export async function migration025UserSecurityColumns(pool: MigrationDatabase): Promise<void> {
   await pool.query(`
     -- Add security columns to tenant_template users table
     ALTER TABLE tenant_template.users

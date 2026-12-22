@@ -46,7 +46,7 @@ test.describe('CSRF Protection E2E', () => {
     // Should be rejected with 403 Forbidden due to missing CSRF token
     expect(response.status()).toBe(403);
     const body = await response.json();
-    expect(body.message).toContain('CSRF');
+    expect(body.message).toMatch(/csrf/i);
   });
 
   test('should accept state-changing request with valid JWT (no CSRF needed)', async ({ request }) => {
@@ -62,13 +62,10 @@ test.describe('CSRF Protection E2E', () => {
     });
 
     // Registration may fail if tenant exists, but that's ok for this test
-    if (!registerResponse.ok()) {
-      console.log('Registration failed (expected if tenant exists)');
-      return; // Skip this test if we can't register
-    }
+    expect(registerResponse.status()).toBe(201);
 
     const registerBody = await registerResponse.json();
-    const { accessToken, tenant } = registerBody;
+    const { accessToken } = registerBody;
 
     // Now make a state-changing request with JWT (no CSRF token needed)
     const createResponse = await request.post('/v1/issues', {
@@ -104,7 +101,7 @@ test.describe('CSRF Protection E2E', () => {
 
     // Step 3: Make state-changing request with CSRF token (simulate non-JWT auth)
     // Note: This will still fail auth, but we're testing CSRF validation specifically
-    const response = await request.post('/v1/catalog', {
+    const response = await request.post('/v1/catalog/items', {
       headers: {
         'x-csrf-token': csrfToken,
         'cookie': cookies,
@@ -134,7 +131,7 @@ test.describe('CSRF Protection E2E', () => {
     }
 
     // Step 2: Use invalid token with valid cookie
-    const response = await request.post('/v1/catalog', {
+    const response = await request.post('/v1/catalog/items', {
       headers: {
         'x-csrf-token': 'invalid-token-12345',
         'cookie': cookies,
@@ -152,7 +149,7 @@ test.describe('CSRF Protection E2E', () => {
 
   test('should allow GET requests without CSRF token', async ({ request }) => {
     // GET requests should not require CSRF protection
-    const response = await request.get('/v1/catalog');
+    const response = await request.get('/v1/catalog/items');
 
     // Will fail with 401 auth, but NOT 403 CSRF
     expect(response.status()).not.toBe(403);

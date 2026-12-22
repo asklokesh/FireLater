@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getErrorMessage } from '@/lib/errorMessages';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { authApi, setAccessToken, setTenantSlug, getTenantSlug, getAccessToken } from '@/lib/api';
 
@@ -8,6 +9,7 @@ interface User {
   name: string;
   tenantSlug: string;
   roles: string[];
+  permissions?: string[];
 }
 
 interface AuthState {
@@ -53,7 +55,9 @@ export const useAuthStore = create<AuthState>()(
             isLoading: false,
           });
         } catch (error: unknown) {
-          const message = error instanceof Error ? error.message : 'Login failed';
+          const message = error && typeof error === 'object' && 'isAxiosError' in error
+            ? getErrorMessage(error)
+            : error instanceof Error ? error.message : 'Login failed';
           set({ error: message, isLoading: false });
           throw error;
         }
@@ -78,54 +82,25 @@ export const useAuthStore = create<AuthState>()(
       },
 
       checkAuth: async () => {
-        const { isAuthenticated, tenantSlug: storedTenant } = get();
-        const tenant = storedTenant || getTenantSlug();
-        const token = getAccessToken();
-
-        // If we have stored auth state and a token, trust it initially
-        // This prevents unnecessary API calls on every page load
-        if (isAuthenticated && tenant && token) {
-          set({ isLoading: false });
-          // Validate session in background without blocking UI
-          try {
-            const user = await authApi.me();
-            set({
-              user: { ...user, tenantSlug: tenant },
-              tenantSlug: tenant,
-              isAuthenticated: true,
-            });
-          } catch {
-            // Token might be expired but refresh interceptor should handle it
-            // Only logout if we get a definitive auth failure after refresh attempt
-            set({
-              user: null,
-              tenantSlug: null,
-              isAuthenticated: false,
-              isLoading: false,
-            });
-          }
+        const tenant = get().tenantSlug || getTenantSlug();
+        if (!tenant) {
+          set({ user: null, tenantSlug: null, isAuthenticated: false, isLoading: false });
           return;
         }
-
-        // No stored auth state or token - need to validate
-        set({ isLoading: true });
+        const previouslySignedIn = get().isAuthenticated && !!getAccessToken();
+        if (!previouslySignedIn) set({ isLoading: true });
         try {
-          if (!tenant) {
-            throw new Error('No tenant context');
-          }
           const user = await authApi.me();
-          set({
-            user: { ...user, tenantSlug: tenant },
-            tenantSlug: tenant,
-            isAuthenticated: true,
-            isLoading: false,
-          });
-        } catch {
-          set({
-            user: null,
-            isAuthenticated: false,
-            isLoading: false,
-          });
+          if (getTenantSlug() !== tenant) return;
+          set({ user: { ...user, tenantSlug: tenant }, tenantSlug: tenant, isAuthenticated: true, isLoading: false });
+        } catch (error) {
+          if (getTenantSlug() && getTenantSlug() !== tenant) return;
+          const status = (error as { response?: { status?: number } })?.response?.status;
+          if (!previouslySignedIn || status === 401 || status === 403) {
+            set({ user: null, tenantSlug: null, isAuthenticated: false, isLoading: false });
+          } else {
+            set({ isLoading: false });
+          }
         }
       },
 
@@ -133,7 +108,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'auth-storage',
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => window.localStorage),
       partialize: (state) => ({
         user: state.user,
         tenantSlug: state.tenantSlug,
@@ -151,3 +126,7 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+export function usePermission(permission: string) {
+  return useAuthStore(state => Boolean(state.user?.roles.includes('admin') || state.user?.permissions?.includes(permission)));
+}

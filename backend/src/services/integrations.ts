@@ -1,7 +1,9 @@
+import { sealWebhookHeaders, sealWebhookValue, sendWebhook } from './webhook-delivery.js';
 import crypto from 'crypto';
 import { pool } from '../config/database.js';
 import { logger } from '../utils/logger.js';
 import { encrypt, decrypt } from '../utils/encryption.js';
+import { requestPublicWebhook } from '../utils/public-webhook.js';
 import { validateUrlForSSRF } from '../utils/ssrf.js';
 import { cacheService } from '../utils/cache.js';
 import { tenantService } from './tenant.js';
@@ -345,26 +347,27 @@ export const webhooksService = {
       data.name,
       data.description || null,
       data.url,
-      secret,
+      sealWebhookValue(secret),
       JSON.stringify(data.events),
       JSON.stringify(data.filters || {}),
       data.retryCount ?? 3,
       data.retryDelay ?? 60,
       data.timeout ?? 30,
-      JSON.stringify(data.customHeaders || {}),
+      JSON.stringify(sealWebhookHeaders(data.customHeaders || {})),
       userId,
     ]);
 
     // Invalidate cache
     await cacheService.invalidateTenant(tenantSlug, 'integrations');
 
-    return result.rows[0];
+    return { ...result.rows[0], secret };
   },
 
   async update(tenantSlug: string, id: string, data: {
     name?: string;
     description?: string;
     url?: string;
+    secret?: string;
     events?: string[];
     filters?: Record<string, unknown>;
     isActive?: boolean;
@@ -396,6 +399,10 @@ export const webhooksService = {
       updates.push(`url = $${paramIndex++}`);
       values.push(data.url);
     }
+    if (data.secret) {
+      updates.push(`secret = $${paramIndex++}`);
+      values.push(sealWebhookValue(data.secret));
+    }
     if (data.events !== undefined) {
       updates.push(`events = $${paramIndex++}`);
       values.push(JSON.stringify(data.events));
@@ -422,7 +429,7 @@ export const webhooksService = {
     }
     if (data.customHeaders !== undefined) {
       updates.push(`custom_headers = $${paramIndex++}`);
-      values.push(JSON.stringify(data.customHeaders));
+      values.push(JSON.stringify(sealWebhookHeaders(data.customHeaders)));
     }
 
     if (updates.length === 0) return this.findById(tenantSlug, id);
@@ -456,116 +463,15 @@ export const webhooksService = {
   },
 
   async trigger(tenantSlug: string, event: string, payload: Record<string, unknown>): Promise<void> {
-    const webhooks = await this.findByEvent(tenantSlug, event);
     const schema = getSchema(tenantSlug);
-
-    // Process webhooks in parallel for better performance
-    await Promise.allSettled(webhooks.map(async (webhook) => {
-      try {
-        // Create delivery record
-        const deliveryResult = await pool.query(`
-          INSERT INTO ${schema}.webhook_deliveries (
-            webhook_id, event, payload, status
-          ) VALUES ($1, $2, $3, 'pending')
-          RETURNING id
-        `, [webhook.id, event, JSON.stringify(payload)]);
-
-        const deliveryId = deliveryResult.rows[0].id;
-
-        // Sign payload - secret is required for webhook security
-        if (!webhook.secret) {
-          logger.error({ webhookId: webhook.id }, 'Webhook missing secret, skipping delivery');
-          return;
-        }
-        const timestamp = Date.now();
-        const signature = crypto
-          .createHmac('sha256', webhook.secret)
-          .update(`${timestamp}.${JSON.stringify(payload)}`)
-          .digest('hex');
-
-        // Make request
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/json',
-          'X-Webhook-Signature': signature,
-          'X-Webhook-Timestamp': timestamp.toString(),
-          'X-Webhook-Event': event,
-          ...webhook.custom_headers,
-        };
-
-        // Validate webhook URL before making request (defense-in-depth)
-        try {
-          await validateUrlForSSRF(webhook.url);
-        } catch (ssrfError) {
-          logger.error(
-            { webhookId: webhook.id, url: webhook.url, error: ssrfError },
-            'Webhook URL failed SSRF validation'
-          );
-          throw ssrfError;
-        }
-
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), webhook.timeout * 1000);
-
-        try {
-          const response = await fetch(webhook.url, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify(payload),
-            signal: controller.signal,
-          });
-
-          clearTimeout(timeoutId);
-
-          const responseBody = await response.text();
-
-          // Update delivery status
-          await pool.query(`
-            UPDATE ${schema}.webhook_deliveries
-            SET status = $1, response_status = $2, response_body = $3,
-                delivered_at = NOW(), attempt_count = attempt_count + 1
-            WHERE id = $4
-          `, [
-            response.ok ? 'success' : 'failed',
-            response.status,
-            responseBody.substring(0, 5000),
-            deliveryId,
-          ]);
-
-          // Update webhook stats
-          await pool.query(`
-            UPDATE ${schema}.webhooks
-            SET last_triggered_at = NOW(),
-                ${response.ok ? 'success_count = success_count + 1' : 'failure_count = failure_count + 1'}
-            WHERE id = $1
-          `, [webhook.id]);
-
-        } catch (error) {
-          clearTimeout(timeoutId);
-          const message = error instanceof Error ? error.message : 'Unknown error';
-
-          // Schedule retry
-          const nextRetry = new Date(Date.now() + webhook.retry_delay * 1000);
-
-          await pool.query(`
-            UPDATE ${schema}.webhook_deliveries
-            SET status = 'failed', error_message = $1, attempt_count = attempt_count + 1,
-                next_retry_at = CASE WHEN attempt_count < $2 THEN $3 ELSE NULL END
-            WHERE id = $4
-          `, [message, webhook.retry_count, nextRetry, deliveryId]);
-
-          await pool.query(`
-            UPDATE ${schema}.webhooks
-            SET last_triggered_at = NOW(), failure_count = failure_count + 1
-            WHERE id = $1
-          `, [webhook.id]);
-        }
-      } catch (error) {
-        logger.error({ err: error, webhookId: webhook.id, event }, 'Failed to trigger webhook');
-      }
-    }));
+    await pool.query(`INSERT INTO ${schema}.webhook_deliveries (webhook_id,event,payload,status,next_retry_at)
+      SELECT id,$1,$2,'pending',now() FROM ${schema}.webhooks WHERE is_active AND events ? $1
+      AND NOT EXISTS (SELECT FROM jsonb_each(filters) f WHERE NOT
+        (coalesce($3::jsonb->f.key=f.value,false) OR coalesce(jsonb_typeof(f.value)='array' AND f.value @> jsonb_build_array($3::jsonb->f.key),false)))`,
+      [event, JSON.stringify({event,data:payload}), JSON.stringify(payload)]);
   },
 
-  async getDeliveries(tenantSlug: string, webhookId?: string, limit = 50): Promise<unknown[]> {
+  async getDeliveries(tenantSlug: string, webhookId?: string, limit = 50, status?: string, offset = 0): Promise<unknown[]> {
     const schema = getSchema(tenantSlug);
     const params: unknown[] = [];
     let whereClause = '';
@@ -575,13 +481,18 @@ export const webhooksService = {
       params.push(webhookId);
     }
 
+    if (status) {
+      params.push(status);
+      whereClause += (whereClause ? ' AND ' : 'WHERE ') + 'wd.status = $' + params.length;
+    }
+    params.push(limit, offset);
     const result = await pool.query(`
       SELECT wd.*, w.name as webhook_name
       FROM ${schema}.webhook_deliveries wd
       LEFT JOIN ${schema}.webhooks w ON wd.webhook_id = w.id
       ${whereClause}
-      ORDER BY wd.created_at DESC
-      LIMIT ${limit}
+      ORDER BY wd.created_at DESC, wd.id DESC
+      LIMIT $${params.length - 1} OFFSET $${params.length}
     `, params);
 
     return result.rows;
@@ -608,23 +519,7 @@ export const webhooksService = {
         return { success: false, error: 'Webhook is missing a secret' };
       }
 
-      const timestamp = Date.now();
-      const signature = crypto
-        .createHmac('sha256', webhook.secret)
-        .update(`${timestamp}.${JSON.stringify(testPayload)}`)
-        .digest('hex');
-
-      const response = await fetch(webhook.url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Webhook-Signature': signature,
-          'X-Webhook-Timestamp': timestamp.toString(),
-          'X-Webhook-Event': 'webhook.test',
-          ...webhook.custom_headers,
-        },
-        body: JSON.stringify(testPayload),
-      });
+      const response = await sendWebhook(webhook,'webhook.test',crypto.randomUUID(),testPayload);
 
       return { success: response.ok, status: response.status };
     } catch (error) {
@@ -637,9 +532,27 @@ export const webhooksService = {
 // INTEGRATIONS SERVICE
 // ============================================
 
+const confidentialConfigField = /password|secret|token|credential|api[_-]?key|private[_-]?key|webhook[_-]?url|authorization|headers/i;
+
+function integrationConfig(value: Record<string, unknown>, mode: 'store' | 'public' | 'internal'): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).flatMap(([key, item]): [string, unknown][] => {
+    if (confidentialConfigField.test(key)) {
+      if (mode === 'public') return [];
+      if (mode === 'store') return [[key, { sealed: encrypt(JSON.stringify(item)) }]];
+      if (item && typeof item === 'object' && 'sealed' in item && typeof item.sealed === 'string') {
+        const plain = decrypt(item.sealed);
+        if (plain === item.sealed) throw new Error('Unable to decrypt integration settings.');
+        return [[key, JSON.parse(plain)]];
+      }
+    }
+    if (Array.isArray(item)) return [[key, item.map(element => element && typeof element === 'object' ? integrationConfig(element, mode) : element)]];
+    return [[key, item && typeof item === 'object' ? integrationConfig(item as Record<string, unknown>, mode) : item]];
+  }));
+}
+
 export const integrationsService = {
   async list(tenantSlug: string): Promise<Integration[]> {
-    const cacheKey = `${tenantSlug}:integrations:list`;
+    const cacheKey = `${tenantSlug}:integrations:public:list`;
 
     return cacheService.getOrSet(
       cacheKey,
@@ -651,14 +564,14 @@ export const integrationsService = {
           ORDER BY i.created_at DESC
         `);
         // Don't return credentials
-        return result.rows.map((row) => ({ ...row, credentials: undefined }));
+        return result.rows.map((row) => ({ ...row, credentials: undefined, config: integrationConfig(row.config ?? {}, 'public') }));
       },
       { ttl: 900 } // 15 minutes - integrations change very infrequently
     );
   },
 
   async findById(tenantSlug: string, id: string): Promise<Integration | null> {
-    const cacheKey = `${tenantSlug}:integrations:integration:${id}`;
+    const cacheKey = `${tenantSlug}:integrations:public:integration:${id}`;
 
     return cacheService.getOrSet(
       cacheKey,
@@ -671,7 +584,8 @@ export const integrationsService = {
         `, [id]);
         const row = result.rows[0];
         if (row) {
-          row.credentials = undefined; // Don't return credentials
+          row.credentials = undefined;
+          row.config = integrationConfig(row.config ?? {}, 'public');
         }
         return row || null;
       },
@@ -694,7 +608,7 @@ export const integrationsService = {
 
     // Encrypt credentials before storing
     const credentialsJson = JSON.stringify(data.credentials || {});
-    const encryptedCredentials = credentialsJson !== '{}' ? encrypt(credentialsJson) : credentialsJson;
+    const encryptedCredentials = credentialsJson !== '{}' ? JSON.stringify(encrypt(credentialsJson)) : credentialsJson;
 
     const result = await pool.query(`
       INSERT INTO ${schema}.integrations (
@@ -706,7 +620,7 @@ export const integrationsService = {
       data.name,
       data.type,
       data.description || null,
-      JSON.stringify(data.config || {}),
+      JSON.stringify(integrationConfig(data.config || {}, 'store')),
       encryptedCredentials,
       data.syncEnabled ?? false,
       data.syncInterval ?? 60,
@@ -717,6 +631,7 @@ export const integrationsService = {
 
     const row = result.rows[0];
     row.credentials = undefined;
+    row.config = integrationConfig(row.config ?? {}, 'public');
 
     // Invalidate cache
     await cacheService.invalidateTenant(tenantSlug, 'integrations');
@@ -749,14 +664,14 @@ export const integrationsService = {
       values.push(data.description);
     }
     if (data.config !== undefined) {
-      updates.push(`config = $${paramIndex++}`);
-      values.push(JSON.stringify(data.config));
+      updates.push(`config = COALESCE(config, '{}'::jsonb) || $${paramIndex++}::jsonb`);
+      values.push(JSON.stringify(integrationConfig(data.config, 'store')));
     }
     if (data.credentials !== undefined) {
       updates.push(`credentials = $${paramIndex++}`);
       // Encrypt credentials before storing
       const credentialsJson = JSON.stringify(data.credentials);
-      const encryptedCredentials = credentialsJson !== '{}' ? encrypt(credentialsJson) : credentialsJson;
+      const encryptedCredentials = credentialsJson !== '{}' ? JSON.stringify(encrypt(credentialsJson)) : credentialsJson;
       values.push(encryptedCredentials);
     }
     if (data.isActive !== undefined) {
@@ -795,6 +710,7 @@ export const integrationsService = {
     const row = result.rows[0];
     if (row) {
       row.credentials = undefined;
+      row.config = integrationConfig(row.config ?? {}, 'public');
     }
 
     // Invalidate cache
@@ -828,7 +744,8 @@ export const integrationsService = {
     if (!row) return null;
 
     // Decrypt credentials if they exist
-    if (row.credentials) {
+    row.config = integrationConfig(row.config ?? {}, 'internal');
+    if (typeof row.credentials === 'string' && row.credentials) {
       try {
         const decryptedJson = decrypt(row.credentials);
         row.credentials = JSON.parse(decryptedJson);
@@ -847,12 +764,13 @@ export const integrationsService = {
   },
 
   async testConnection(tenantSlug: string, id: string): Promise<{ success: boolean; error?: string }> {
-    const integration = await this.findById(tenantSlug, id);
+    const integration = await this.getWithCredentials(tenantSlug, id);
     if (!integration) {
       return { success: false, error: 'Integration not found' };
     }
 
     const schema = getSchema(tenantSlug);
+    integration.config = { ...integration.config, ...integration.credentials };
     let success = false;
     let error: string | undefined;
 
@@ -885,7 +803,7 @@ export const integrationsService = {
             throw new Error('Teams webhook URL not configured');
           }
           // Test Teams webhook by sending a connectivity test
-          const response = await fetch(webhookUrl, {
+          const response = await requestPublicWebhook(webhookUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -908,8 +826,10 @@ export const integrationsService = {
             throw new Error('Jira configuration incomplete (baseUrl, email, apiToken required)');
           }
           // Test Jira API connection
+          if (!baseUrl.startsWith('https://')) throw new Error('Jira requires HTTPS.');
           const auth = Buffer.from(`${email}:${apiToken}`).toString('base64');
-          const response = await fetch(`${baseUrl}/rest/api/3/myself`, {
+          const response = await requestPublicWebhook(`${baseUrl}/rest/api/3/myself`, {
+            method: 'GET',
             headers: { 'Authorization': `Basic ${auth}` },
           });
           if (!response.ok) {
@@ -946,8 +866,10 @@ export const integrationsService = {
             throw new Error('ServiceNow configuration incomplete (instanceUrl, username, password required)');
           }
           // Test ServiceNow API connection
+          if (!instanceUrl.startsWith('https://')) throw new Error('ServiceNow requires HTTPS.');
           const auth = Buffer.from(`${username}:${password}`).toString('base64');
-          const response = await fetch(`${instanceUrl}/api/now/table/sys_user?sysparm_limit=1`, {
+          const response = await requestPublicWebhook(`${instanceUrl}/api/now/table/sys_user?sysparm_limit=1`, {
+            method: 'GET',
             headers: { 'Authorization': `Basic ${auth}` },
           });
           if (!response.ok) {
@@ -963,8 +885,8 @@ export const integrationsService = {
             throw new Error('Webhook URL not configured');
           }
           // Test webhook endpoint with a HEAD or OPTIONS request
-          const response = await fetch(url, { method: 'HEAD' }).catch(() =>
-            fetch(url, { method: 'OPTIONS' })
+          const response = await requestPublicWebhook(url, { method: 'HEAD' }).catch(() =>
+            requestPublicWebhook(url, { method: 'OPTIONS' })
           );
           if (!response.ok && response.status !== 405) {
             throw new Error(`Webhook endpoint returned ${response.status}`);

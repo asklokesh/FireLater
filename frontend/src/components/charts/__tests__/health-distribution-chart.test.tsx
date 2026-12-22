@@ -16,6 +16,13 @@ describe('HealthDistributionChart', () => {
     { range: 'excellent', count: 10, percentage: 20 },
   ];
 
+  it('renders PostgreSQL count fields and API score bands', () => {
+    render(<HealthDistributionChart data={{ critical: '1', warning: '1', good: '2', excellent: '4' }} />);
+    expect(screen.getByText('Warning (50–74)')).toBeInTheDocument();
+    expect(screen.getByText('75%')).toBeInTheDocument();
+    expect(screen.getByText('8')).toBeInTheDocument();
+  });
+
   describe('Empty State', () => {
     it('renders empty state when data is empty', () => {
       render(<HealthDistributionChart data={[]} />);
@@ -181,19 +188,19 @@ describe('HealthDistributionChart', () => {
   });
 
   describe('Styling', () => {
-    it('applies white background to container', () => {
+    it('applies workspace surface to container', () => {
       const { container } = render(<HealthDistributionChart data={mockData} />);
-      expect(container.querySelector('.bg-white')).toBeInTheDocument();
+      expect(container.querySelector('.bg-surface')).toBeInTheDocument();
     });
 
     it('applies rounded corners to container', () => {
       const { container } = render(<HealthDistributionChart data={mockData} />);
-      expect(container.querySelector('.rounded-lg')).toBeInTheDocument();
+      expect(container.querySelector('.rounded-xl')).toBeInTheDocument();
     });
 
     it('applies shadow to container', () => {
       const { container } = render(<HealthDistributionChart data={mockData} />);
-      expect(container.querySelector('.shadow')).toBeInTheDocument();
+      expect(container.querySelector('.shadow-sm')).toBeInTheDocument();
     });
 
     it('applies border to header', () => {
@@ -412,8 +419,8 @@ describe('HealthIndicator', () => {
   describe('Color Styling', () => {
     it('applies red color for critical score', () => {
       const { container } = render(<HealthIndicator score={20} />);
-      expect(container.querySelector('.text-red-600')).toBeInTheDocument();
-      expect(container.querySelector('.bg-red-100')).toBeInTheDocument();
+      expect(container.querySelector('.text-error')).toBeInTheDocument();
+      expect(container.querySelector('.bg-error-subtle')).toBeInTheDocument();
     });
 
     it('applies orange color for poor score', () => {
@@ -430,14 +437,14 @@ describe('HealthIndicator', () => {
 
     it('applies green color for good score', () => {
       const { container } = render(<HealthIndicator score={85} />);
-      expect(container.querySelector('.text-green-500')).toBeInTheDocument();
-      expect(container.querySelector('.bg-green-100')).toBeInTheDocument();
+      expect(container.querySelector('.text-success')).toBeInTheDocument();
+      expect(container.querySelector('.bg-success-subtle')).toBeInTheDocument();
     });
 
     it('applies green color for excellent score', () => {
       const { container } = render(<HealthIndicator score={95} />);
-      expect(container.querySelector('.text-green-700')).toBeInTheDocument();
-      expect(container.querySelector('.bg-green-100')).toBeInTheDocument();
+      expect(container.querySelector('.text-success')).toBeInTheDocument();
+      expect(container.querySelector('.bg-success-subtle')).toBeInTheDocument();
     });
   });
 

@@ -266,47 +266,19 @@ describe('ChangesPage', () => {
   });
 
   describe('Search Functionality', () => {
-    it('filters changes by change number', () => {
+    it('queries all matching records and resets to the first page when the search changes', () => {
+      mockUseChanges.mockReturnValue({ data: { ...mockChangesData, pagination: { total: 81, totalPages: 5 } } });
       render(<ChangesPage />, { wrapper: createWrapper() });
-
-      const searchInput = screen.getByPlaceholderText('Search by number or title...');
-      fireEvent.change(searchInput, { target: { value: 'CHG-001' } });
-
-      expect(screen.getByText('CHG-001')).toBeInTheDocument();
-      expect(screen.queryByText('CHG-002')).not.toBeInTheDocument();
-      expect(screen.queryByText('CHG-003')).not.toBeInTheDocument();
-    });
-
-    it('filters changes by title', () => {
-      render(<ChangesPage />, { wrapper: createWrapper() });
-
-      const searchInput = screen.getByPlaceholderText('Search by number or title...');
-      fireEvent.change(searchInput, { target: { value: 'security' } });
-
-      expect(screen.getByText('CHG-002')).toBeInTheDocument();
-      expect(screen.queryByText('CHG-001')).not.toBeInTheDocument();
-      expect(screen.queryByText('CHG-003')).not.toBeInTheDocument();
-    });
-
-    it('search is case-insensitive', () => {
-      render(<ChangesPage />, { wrapper: createWrapper() });
-
-      const searchInput = screen.getByPlaceholderText('Search by number or title...');
-      fireEvent.change(searchInput, { target: { value: 'EMERGENCY' } });
-
-      expect(screen.getByText('CHG-002')).toBeInTheDocument();
-    });
-
-    it('shows all changes when search is cleared', () => {
-      render(<ChangesPage />, { wrapper: createWrapper() });
-
-      const searchInput = screen.getByPlaceholderText('Search by number or title...');
-      fireEvent.change(searchInput, { target: { value: 'security' } });
-      fireEvent.change(searchInput, { target: { value: '' } });
-
-      expect(screen.getByText('CHG-001')).toBeInTheDocument();
-      expect(screen.getByText('CHG-002')).toBeInTheDocument();
-      expect(screen.getByText('CHG-003')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      expect(mockUseChanges).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
+      const input = screen.getByPlaceholderText('Search by number or title...');
+      fireEvent.change(input, { target: { value: 'CHG-044' } });
+      expect(mockUseChanges).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'CHG-044', page: 1 }));
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      fireEvent.change(screen.getAllByRole('combobox')[2], { target: { value: 'critical' } });
+      expect(mockUseChanges).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'CHG-044', riskLevel: 'critical', page: 1 }));
+      fireEvent.change(input, { target: { value: '' } });
+      expect(mockUseChanges).toHaveBeenLastCalledWith(expect.objectContaining({ search: undefined }));
     });
   });
 
@@ -395,14 +367,6 @@ describe('ChangesPage', () => {
       expect(screen.getByText('Try adjusting your search or filters')).toBeInTheDocument();
     });
 
-    it('shows empty state when search has no results', () => {
-      render(<ChangesPage />, { wrapper: createWrapper() });
-
-      const searchInput = screen.getByPlaceholderText('Search by number or title...');
-      fireEvent.change(searchInput, { target: { value: 'nonexistent' } });
-
-      expect(screen.getByText('No changes found')).toBeInTheDocument();
-    });
   });
 
   describe('Pagination', () => {

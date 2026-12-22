@@ -1,0 +1,27 @@
+# Release rehearsals
+
+The local rehearsals use fictional identities, accounts and destinations. Test output distinguishes a provider accepting a simulated request from delivery or billing in an actual tenant.
+
+| Workflow | Run from the repository root | Verified boundary |
+| --- | --- | --- |
+| Docker login, storage and assistant | Start the [Compose model simulator](../DOCKER_DEPLOYMENT.md). Run `API_BASE_URL=http://localhost:3001 node scripts/test-docker-storage.mjs --migration --coverage --models`, using the actual port for your deployment. | Register and sign in, upload and download exact bytes through presigned URLs, deny anonymous access, then use all three AI SDK protocols to read the assigned queue and create an incident after confirmation. A repeated confirmation must fail. |
+| Corporate sign-in | `QA_BROWSER_MATCH=enterprise-login python3 scripts/test-local.py browser --compiled` and `QA_DATABASE_MATCH=sso-lifecycle python3 scripts/test-local.py database` | Configure an issuer in the browser, sign in with the local issuer, exchange the signed identity for a workspace session, disable it and remove it. The database suite checks signed SAML, OIDC, replay and rejected assertions. |
+| Entra directory | `QA_DATABASE_MATCH=entra-directory python3 scripts/test-local.py database` | Exercise the [directory lifecycle](ENTRA-DIRECTORY.md) against simulated Microsoft Graph and SCIM clients. Verify account and membership changes and access revocation. |
+| Cloud inventory and billing | `QA_DATABASE_MATCH=cloud-provider-lab python3 scripts/test-local.py database` | The AWS, Azure and Google SDKs serialize requests and parse simulated provider HTTP responses. Sync twice against real PostgreSQL. Verify that each provider's resource and daily cost appear once. Azure's token issuer is substituted in the test. |
+| Message delivery | From `backend`, run `npx vitest run tests/integration/delivery-lab.test.ts`. Run `QA_DATABASE_MATCH=webhook-delivery python3 scripts/test-local.py database` from the root. | A loopback server receives a SendGrid envelope, Slack message, Teams adaptive card and signed webhook. Tests check the recipient, signature, stable delivery ID and rejection/retry behavior. |
+| Mobile artifacts | Run the build and emulator instructions in the [mobile guide](../mobile/README.md). | Native user journeys run on Android Emulator and iOS Simulator. The GitHub release includes the test APK, unsigned IPA, Simulator ZIP and checksums. |
+| Capacity | `python3 scripts/test-local.py capacity --compiled` | Seed a fresh database with 10,000 users, roles and assigned incidents. Exercise authenticated queue, detail, profile and comment operations. Output includes HTTP status counts, achieved requests per second and percentile latency. Set `CAPACITY_RATE`, `CAPACITY_SECONDS` and `CAPACITY_CONCURRENCY` to vary arrival rate, duration and maximum simultaneous requests. Add `CAPACITY_KEEPALIVE_USERS=1` to allocate an independent persistent connection per identity and record the peak open sockets. The recorded release run used `CAPACITY_SECONDS=60 CAPACITY_KEEPALIVE_USERS=1`. |
+| Replica loss and recovery | Build the backend image with the Docker launcher, then run `python3 scripts/lab/resilience.py`. | Rehearse failure against an isolated disposable Compose project. The report in `.firelater/` records the observed outcomes and timing. |
+| Full server and browser checks | `python3 scripts/test-local.py all --compiled`, plus `npm test` in each application | Exercise the compiled API and web app, real database transactions and a backup restore. Each invocation provisions its own database and Redis. |
+
+## SDK versions exercised
+
+The December 11 release used OpenAI 7.73.0 for Responses and OpenRouter Chat Completions, Anthropic 1.20.0 for Messages, openid-client 6.9.1 and node-saml 5.2.0. Cloud clients included AWS EC2 3.1189.0, Azure Identity 4.14.1, Compute 25.3.1, Resources 8.0.0 and Cost Management 1.0.0, Google Compute 7.11.0 and BigQuery 9.7.1. Messaging packages included SendGrid Mail 8.1.6 and Slack Web API 8.8.0. [Reproducible dependency versions](../backend/package-lock.json)
+
+## Provider references
+
+The model simulator implements the Responses, Messages and Chat Completions tool-call formats. The production adapters use the model and key the user chooses. [OpenAI function calling](https://developers.openai.com/api/docs/guides/function-calling) · [Claude tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools) · [OpenRouter tool calling](https://openrouter.ai/docs/guides/features/tool-calling)
+
+Cloud fixtures exercise the documented inventory and billing data shapes. The installed SDK and dependency versions are recorded in the [backend lockfile](../backend/package-lock.json). [AWS EC2](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_DescribeInstances.html) · [Azure usage query](https://learn.microsoft.com/en-us/rest/api/cost-management/query/usage) · [Google Compute Engine](https://cloud.google.com/compute/docs/reference/rest/v1/instances/aggregatedList)
+
+The message receiver records the payload and returns an acknowledgment. Delivery to a real inbox or channel requires its owner’s connection. [SendGrid Mail Send](https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send) · [Slack incoming webhooks](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)

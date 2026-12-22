@@ -45,12 +45,12 @@ vi.mock('../../../src/config/redis.js', () => ({
 
 // Mock BullMQ
 vi.mock('bullmq', () => {
-  const MockQueue = vi.fn().mockImplementation(() => ({
+  const MockQueue = vi.fn().mockImplementation(function () { return {
     add: vi.fn(),
     close: vi.fn(),
-  }));
+  }; });
 
-  const MockWorker = vi.fn().mockImplementation((_name: string, processor: (job: Record<string, unknown>) => Promise<void>) => {
+  const MockWorker = vi.fn().mockImplementation(function (_name: string, processor: (job: Record<string, unknown>) => Promise<void>) {
     capturedProcessor.fn = processor;
     return {
       on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {

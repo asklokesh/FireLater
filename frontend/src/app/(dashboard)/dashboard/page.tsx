@@ -1,527 +1,309 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { Fragment, Suspense, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
-  AlertCircle,
-  RefreshCw,
-  ShoppingCart,
-  Server,
-  TrendingUp,
-  Clock,
-  Loader2,
-  ArrowUp,
-  ArrowDown,
-  Radio,
+  DashboardViewControls,
+  defaultPanels,
+  defaultSources,
+  useDashboardViews,
+} from '@/components/dashboard/dashboard-views';
+import {
+  Activity,
+  ArrowUpRight,
+  CalendarDays,
+  CircleAlert,
+  GitBranch,
+  Inbox,
   Pause,
   Play,
+  RefreshCw,
+  Sparkles,
+  type LucideIcon,
 } from 'lucide-react';
-import { useDashboard, useRecentActivity, useUpcomingChanges, useIssueTrends, useIssuesByPriority } from '@/hooks/useApi';
 import { useQueryClient } from '@tanstack/react-query';
+import {
+  useDashboard,
+  useIssuesByPriority,
+  useIssueTrends,
+  useRecentActivity,
+  useUpcomingChanges,
+} from '@/hooks/useApi';
+import { ChangeVolume, IssueVolume } from '@/components/dashboard/issue-volume';
+import { PriorityMix } from '@/components/dashboard/priority-mix';
+import { ActivityFeed, ChangeSchedule } from '@/components/dashboard/work-feed';
+import { useAuthStore } from '@/stores/auth';
+import MyWorkPage from '../my-work/page';
+import './overview.css';
 
-// Auto-refresh interval in milliseconds (30 seconds)
-const AUTO_REFRESH_INTERVAL = 30000;
-
-const statusColors: Record<string, string> = {
-  open: 'bg-error-subtle text-error ring-error/20',
-  in_progress: 'bg-info-subtle text-info ring-info/20',
-  pending: 'bg-warning-subtle text-warning ring-warning/20',
-  resolved: 'bg-success-subtle text-success ring-success/20',
-  scheduled: 'bg-info-subtle text-info ring-info/20',
-  implementing: 'bg-warning-subtle text-warning ring-warning/20',
-};
-
-const riskColors: Record<string, string> = {
-  low: 'bg-success-subtle text-success ring-success/20',
-  medium: 'bg-warning-subtle text-warning ring-warning/20',
-  high: 'bg-error-subtle text-error ring-error/20',
-};
-
-// Simple line chart component
-function IssueTrendsChart({ data }: { data: { date: string; created: number; resolved: number }[] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-48 text-muted">
-        No trend data available
-      </div>
-    );
-  }
-
-  const maxValue = Math.max(...data.flatMap((d) => [d.created, d.resolved])) || 1;
-  const chartHeight = 160;
-  const chartWidth = 100;
-  const padding = 10;
-
-  const getY = (value: number) => chartHeight - padding - ((value / maxValue) * (chartHeight - 2 * padding));
-  const getX = (index: number) => padding + (index / Math.max(data.length - 1, 1)) * (chartWidth - 2 * padding);
-
-  const createdPath = data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(d.created)}`).join(' ');
-  const resolvedPath = data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(d.resolved)}`).join(' ');
-
-  const totalCreated = data.reduce((sum, d) => sum + d.created, 0);
-  const totalResolved = data.reduce((sum, d) => sum + d.resolved, 0);
-  const trend = totalResolved > totalCreated;
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4 text-sm">
-          <span className="flex items-center">
-            <span className="w-3 h-0.5 bg-error mr-1"></span>
-            Created ({totalCreated})
-          </span>
-          <span className="flex items-center">
-            <span className="w-3 h-0.5 bg-success mr-1"></span>
-            Resolved ({totalResolved})
-          </span>
-        </div>
-        <div className={`flex items-center text-sm ${trend ? 'text-success' : 'text-error'}`}>
-          {trend ? <ArrowDown className="h-4 w-4 mr-1" /> : <ArrowUp className="h-4 w-4 mr-1" />}
-          {trend ? 'Backlog decreasing' : 'Backlog increasing'}
-        </div>
-      </div>
-      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full h-48">
-        {/* Grid lines */}
-        {[0, 0.25, 0.5, 0.75, 1].map((ratio) => (
-          <line
-            key={ratio}
-            x1={padding}
-            y1={chartHeight - padding - ratio * (chartHeight - 2 * padding)}
-            x2={chartWidth - padding}
-            y2={chartHeight - padding - ratio * (chartHeight - 2 * padding)}
-            stroke="#e8e6dd"
-            strokeWidth="0.5"
-          />
-        ))}
-        {/* Lines */}
-        <path d={createdPath} fill="none" stroke="#c96442" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d={resolvedPath} fill="none" stroke="#4b9b6f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        {/* Points */}
-        {data.map((d, i) => (
-          <g key={i}>
-            <circle cx={getX(i)} cy={getY(d.created)} r="2" fill="#c96442" />
-            <circle cx={getX(i)} cy={getY(d.resolved)} r="2" fill="#4b9b6f" />
-          </g>
-        ))}
-      </svg>
-      <div className="flex justify-between text-xs text-muted">
-        <span>{data[0]?.date ? new Date(data[0].date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}</span>
-        <span>{data[data.length - 1]?.date ? new Date(data[data.length - 1].date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}</span>
-      </div>
-    </div>
-  );
-}
-
-// Priority distribution bar chart
-function PriorityDistributionChart({ data }: { data: { priority: string; count: number }[] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-32 text-muted">
-        No data available
-      </div>
-    );
-  }
-
-  const maxCount = Math.max(...data.map((d) => d.count)) || 1;
-  const total = data.reduce((sum, d) => sum + d.count, 0);
-
-  const priorityColors: Record<string, string> = {
-    critical: 'bg-error',
-    high: 'bg-warning',
-    medium: 'bg-primary',
-    low: 'bg-success',
-  };
-
-  return (
-    <div className="space-y-3">
-      {data.map((item) => (
-        <div key={item.priority} className="flex items-center">
-          <div className="w-16 text-xs font-medium text-secondary capitalize">{item.priority}</div>
-          <div className="flex-1 mx-2">
-            <div className="h-6 bg-background rounded-full overflow-hidden">
-              <div
-                className={`h-full ${priorityColors[item.priority] || 'bg-muted'} rounded-full transition-all duration-500`}
-                style={{ width: `${(item.count / maxCount) * 100}%` }}
-              />
-            </div>
-          </div>
-          <div className="w-16 text-right text-sm font-medium text-foreground">
-            {item.count}
-            <span className="text-xs text-secondary ml-1">({total > 0 ? Math.round((item.count / total) * 100) : 0}%)</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+interface Metric {
+  label: string;
+  value: number;
+  detail: string;
+  href: string;
+  icon: LucideIcon;
+  tone: string;
 }
 
 export default function DashboardPage() {
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  const [lastUpdatedKey, setLastUpdatedKey] = useState(0);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const queryClient = useQueryClient();
-
-  const refetchOptions = {
-    refetchInterval: autoRefresh ? AUTO_REFRESH_INTERVAL : false as const,
-  };
-
-  const { data: dashboardData, isLoading: dashboardLoading, error: dashboardError, isFetching: dashboardFetching, dataUpdatedAt } = useDashboard(refetchOptions);
-  const { data: activityData, isLoading: activityLoading, isFetching: activityFetching } = useRecentActivity(10, refetchOptions);
-  const { data: changesData, isLoading: changesLoading, isFetching: changesFetching } = useUpcomingChanges(7, refetchOptions);
-  const { data: trendsData, isLoading: trendsLoading, isFetching: trendsFetching } = useIssueTrends(14, refetchOptions);
-  const { data: priorityData, isLoading: priorityLoading, isFetching: priorityFetching } = useIssuesByPriority(refetchOptions);
-
-  const isAnyFetching = dashboardFetching || activityFetching || changesFetching || trendsFetching || priorityFetching;
-
-  // Derive last updated time from query's dataUpdatedAt timestamp
-  const lastUpdated = useMemo(() => {
-    // Use dataUpdatedAt from react-query if available, otherwise use current time
-    return dataUpdatedAt ? new Date(dataUpdatedAt) : new Date();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataUpdatedAt, lastUpdatedKey]);
-
-  // Manual refresh handler
-  const handleManualRefresh = useCallback(async () => {
-    setIsRefreshing(true);
-    await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-    setLastUpdatedKey(k => k + 1);
-    setIsRefreshing(false);
-  }, [queryClient]);
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const formatLastUpdated = (date: Date) => {
-    return date.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-  };
-
-  if (dashboardLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <span className="ml-2 text-secondary">Loading dashboard...</span>
-      </div>
-    );
+  const user = useAuthStore((state) => state.user);
+  if (
+    user &&
+    !user.roles.includes('admin') &&
+    !user.permissions?.some((p) => ['dashboard:read', 'dashboards:read'].includes(p))
+  ) {
+    return <MyWorkPage />;
   }
-
-  if (dashboardError) {
-    return (
-      <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
-        <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading dashboard</h3>
-        <p className="text-error">Please try refreshing the page</p>
-      </div>
-    );
+  return (
+    <Suspense fallback={<div aria-busy="true">Loading dashboard…</div>}>
+      <DashboardContent />
+    </Suspense>
+  );
+}
+function DashboardContent() {
+  const params = useSearchParams();
+  const id = params?.get('view') ?? '';
+  const views = useDashboardViews();
+  const view = views.data?.find((item) => item.id === id);
+  const panels = view?.widgets ?? defaultPanels;
+  const sources = view?.sources ?? defaultSources;
+  const showChanges = sources.volume === 'changes';
+  function selectView(next: string) {
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set('view', next);
+    else url.searchParams.delete('view');
+    window.history.pushState(null, '', url);
+    setPeriod(null);
   }
-
-  const stats = [
+  const [live, setLive] = useState(true);
+  const [period, setPeriod] = useState<{ id: string; days: number } | null>(null);
+  const days = period?.id === id ? period.days : (view?.days ?? 14);
+  const client = useQueryClient();
+  const options = { refetchInterval: live ? 30_000 : (false as const) };
+  const overview = useDashboard(options);
+  const trends = useIssueTrends(
+    days,
+    panels.includes('volume') && !showChanges ? options : { enabled: false },
+  );
+  const priorities = useIssuesByPriority(panels.includes('priorities') ? options : { enabled: false });
+  const activity = useRecentActivity(40, panels.includes('activity') ? options : { enabled: false });
+  const schedule = useUpcomingChanges(7, panels.includes('changes') ? options : { enabled: false });
+  const [updating, setUpdating] = useState(false);
+  async function refresh() {
+    setUpdating(true);
+    try {
+      await client.invalidateQueries({ queryKey: ['dashboard'] });
+    } finally {
+      setUpdating(false);
+    }
+  }
+  const data = overview.data;
+  const critical = Number(data?.issues?.critical_open ?? 0);
+  const scheduled = Number(data?.changes?.scheduled ?? 0);
+  const health = data?.health?.avg_score;
+  const metric: Metric[] = [
     {
-      name: 'Open Issues',
-      value: dashboardData?.issues?.open ?? 0,
-      subValue: dashboardData?.issues?.critical_open ? `${dashboardData.issues.critical_open} critical` : null,
-      icon: AlertCircle,
-      color: '#c96442',
+      label: 'Open issues',
+      value: Number(data?.issues?.open ?? 0),
+      detail: `${critical} critical`,
       href: '/issues',
+      icon: CircleAlert,
+      tone: 'coral',
     },
     {
-      name: 'Pending Changes',
-      value: (dashboardData?.changes?.scheduled ?? 0) + (dashboardData?.changes?.in_progress ?? 0),
-      subValue: dashboardData?.changes?.scheduled ? `${dashboardData.changes.scheduled} scheduled` : null,
-      icon: RefreshCw,
-      color: '#d97706',
+      label: 'Active changes',
+      value: scheduled + Number(data?.changes?.in_progress ?? 0),
+      detail: `${scheduled} scheduled`,
       href: '/changes',
+      icon: GitBranch,
+      tone: 'lavender',
     },
     {
-      name: 'Active Requests',
-      value: dashboardData?.requests?.pending ?? 0,
-      subValue: dashboardData?.requests?.total ? `${dashboardData.requests.total} this month` : null,
-      icon: ShoppingCart,
-      color: '#8b5cf6',
-      href: '/catalog',
-    },
-    {
-      name: 'Avg Health Score',
-      value: dashboardData?.health?.avg_score ? `${dashboardData.health.avg_score}%` : 'N/A',
-      subValue: dashboardData?.health?.critical ? `${dashboardData.health.critical} critical` : null,
-      icon: Server,
-      color: '#4b9b6f',
-      href: '/applications',
+      label: 'Active requests',
+      value: Number(data?.requests?.pending ?? 0),
+      detail: `${Number(data?.requests?.total ?? 0)} opened in 30 days`,
+      href: '/requests',
+      icon: Inbox,
+      tone: 'blue',
     },
   ];
-
-  const recentActivity = activityData?.activity ?? [];
-  const upcomingChanges = changesData?.changes ?? [];
-
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-          <p className="mt-1 text-sm text-secondary">
-            Overview of your IT service management metrics
-          </p>
-        </div>
-        <div className="flex items-center space-x-4">
-          {/* Last Updated Indicator */}
-          <div className="flex items-center text-sm text-secondary">
-            {isAnyFetching && (
-              <Radio className="h-4 w-4 mr-2 text-primary animate-pulse" />
-            )}
-            <span>Updated: {formatLastUpdated(lastUpdated)}</span>
+  const content = {
+    volume: (
+      <section className="overview-panel">
+        <div className="overview-panel-head">
+          <div>
+            <h2>{showChanges ? 'Change volume' : 'Issue volume'}</h2>
+            <p>
+              {showChanges
+                ? 'Created and successful changes by creation date'
+                : 'Created and resolved issues over time'}
+            </p>
           </div>
-
-          {/* Auto-Refresh Toggle */}
+          <label className="overview-select">
+            <CalendarDays size={13} />
+            <select
+              aria-label={showChanges ? 'Change volume period' : 'Issue volume period'}
+              value={days}
+              onChange={(e) => setPeriod({ id, days: Number(e.target.value) })}
+            >
+              <option value={7}>7 days</option>
+              <option value={14}>14 days</option>
+              <option value={30}>30 days</option>
+            </select>
+          </label>
+        </div>
+        {showChanges ? (
+          <ChangeVolume days={days} live={live} />
+        ) : trends.isLoading || trends.isError ? (
+          <p className="overview-empty">
+            {trends.isLoading ? 'Loading trends…' : 'Could not load issue volume.'}
+          </p>
+        ) : (
+          <IssueVolume data={trends.data?.trends ?? []} />
+        )}
+      </section>
+    ),
+    priorities: (
+      <section className="overview-panel">
+        <div className="overview-panel-head">
+          <div>
+            <h2>Priority distribution</h2>
+            <p>Current open workload by severity</p>
+          </div>
+          <Link className="overview-text-link" href="/issues" aria-label="View all issues">
+            <ArrowUpRight size={16} />
+          </Link>
+        </div>
+        {priorities.isLoading || priorities.isError ? (
+          <p className="overview-empty">
+            {priorities.isLoading ? 'Loading priorities…' : 'Could not load priority distribution.'}
+          </p>
+        ) : (
+          <PriorityMix data={priorities.data?.data ?? []} />
+        )}
+      </section>
+    ),
+    activity: (
+      <ActivityFeed
+        key={id + sources.activity}
+        initialType={sources.activity}
+        records={activity.data?.activity ?? []}
+        loading={activity.isLoading}
+        failed={activity.isError}
+      />
+    ),
+    changes: (
+      <ChangeSchedule
+        records={schedule.data?.changes ?? []}
+        loading={schedule.isLoading}
+        failed={schedule.isError}
+      />
+    ),
+  };
+  return (
+    <div className="operations-overview">
+      <div className="overview-heading">
+        <div>
+          <p className="overview-date">
+            <CalendarDays size={13} />
+            {new Date().toLocaleDateString('en-US', {
+              weekday: 'long',
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric',
+            })}
+          </p>
+          <h1>{view?.name ?? 'Operations overview'}</h1>
+          <p className="overview-intro">Service health, work queues and upcoming changes.</p>
+        </div>
+        <div className="overview-actions">
+          <DashboardViewControls views={views.data ?? []} view={view} select={selectView} />
+          <div className="overview-live-controls">
+            <button
+              aria-pressed={live}
+              title={live ? 'Pause automatic refresh' : 'Resume automatic refresh'}
+              onClick={() => setLive(!live)}
+            >
+              {live ? <i /> : <Play size={11} />} {live ? 'Live' : 'Paused'}
+              {live && <Pause size={10} />}
+            </button>
+            <button
+              aria-label="Refresh dashboard"
+              title="Refresh dashboard"
+              onClick={refresh}
+              disabled={updating}
+            >
+              <RefreshCw size={14} className={updating ? 'animate-spin' : ''} />
+            </button>
+          </div>
           <button
-            onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              autoRefresh
-                ? 'bg-success-subtle text-success hover:bg-success/10'
-                : 'bg-surface-hover text-secondary hover:bg-surface-hover'
-            }`}
-            title={autoRefresh ? 'Auto-refresh enabled (30s)' : 'Auto-refresh disabled'}
+            className="overview-ask"
+            onClick={() => window.dispatchEvent(new Event('firelater:open-assistant'))}
           >
-            {autoRefresh ? (
-              <>
-                <Pause className="h-4 w-4 mr-1.5" />
-                Live
-              </>
-            ) : (
-              <>
-                <Play className="h-4 w-4 mr-1.5" />
-                Paused
-              </>
-            )}
-          </button>
-
-          {/* Manual Refresh Button */}
-          <button
-            onClick={handleManualRefresh}
-            disabled={isRefreshing}
-            className="flex items-center px-3 py-1.5 bg-primary text-primary-fg rounded-md text-sm font-medium hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            <RefreshCw className={`h-4 w-4 mr-1.5 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Refresh
+            <Sparkles size={14} />
+            Ask assistant
           </button>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <Link key={stat.name} href={stat.href} className="bg-surface border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center">
-              <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center flex-shrink-0">
-                <stat.icon className="h-5 w-5 text-primary" />
-              </div>
-              <div className="ml-4 w-0 flex-1">
-                <p className="text-sm text-secondary">{stat.name}</p>
-                <div className="flex items-baseline mt-1">
-                  <p className="text-3xl font-semibold tracking-tight tabular-nums text-foreground">{stat.value}</p>
-                  {stat.subValue && (
-                    <span className="ml-2 text-sm text-secondary">
-                      {stat.subValue}
-                    </span>
-                  )}
-                </div>
-              </div>
+      {views.isError && (
+        <p role="alert" className="overview-error">
+          Saved views could not be loaded. <button onClick={() => views.refetch()}>Retry</button>
+        </p>
+      )}
+      {id && views.isSuccess && !view && (
+        <p role="status" className="overview-error">
+          This view is unavailable. <button onClick={() => selectView('')}>Open operations overview</button>
+        </p>
+      )}
+      {overview.isError && (
+        <div role="alert" className="overview-error">
+          Could not load the overview metrics. <button onClick={refresh}>Retry</button>
+        </div>
+      )}
+      <div className="overview-metrics" aria-busy={overview.isLoading}>
+        <Link className="health-tile" href="/applications">
+          <div className="health-radar" aria-hidden="true">
+            <div>
+              <Activity size={38} strokeWidth={1.4} />
             </div>
+          </div>
+          <span className="health-label">
+            <span className="health-led" />
+            Application health
+          </span>
+          <strong>
+            {health == null ? '—' : Number(health).toLocaleString()}
+            <small>{health != null && '%'}</small>
+          </strong>
+          <span className="health-caption">
+            {overview.isLoading
+              ? 'Loading scores…'
+              : health == null
+                ? 'No health scores available'
+                : `Fleet average · ${Number(data?.applications?.total ?? 0)} active apps`}
+          </span>
+        </Link>
+        {metric.map(({ label, value, detail, href, icon: Icon, tone }) => (
+          <Link href={href} key={href} className="metric-tile">
+            <div className="metric-top">
+              <span className={`metric-icon metric-${tone}`}>
+                <Icon size={17} />
+              </span>
+              <ArrowUpRight size={14} />
+            </div>
+            <span className="metric-label">{label}</span>
+            <strong>{data ? value.toLocaleString() : '—'}</strong>
+            <small>{data ? detail : overview.isLoading ? 'Loading…' : 'Unavailable'}</small>
           </Link>
         ))}
       </div>
 
-      {/* Issue Trends and Priority Distribution */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Issue Trends Chart */}
-        <div className="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-border">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-medium text-foreground">Issue Trends (14 days)</h3>
-              <Link href="/reports" className="text-sm text-primary hover:text-primary-hover">
-                View reports
-              </Link>
-            </div>
-          </div>
-          <div className="p-5">
-            {trendsLoading ? (
-              <div className="flex items-center justify-center h-48">
-                <Loader2 className="h-6 w-6 animate-spin text-muted" />
-              </div>
-            ) : (
-              <IssueTrendsChart data={trendsData?.trends || []} />
-            )}
-          </div>
-        </div>
-
-        {/* Priority Distribution */}
-        <div className="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-border">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-medium text-foreground">Open Issues by Priority</h3>
-              <Link href="/issues" className="text-sm text-primary hover:text-primary-hover">
-                View all
-              </Link>
-            </div>
-          </div>
-          <div className="p-5">
-            {priorityLoading ? (
-              <div className="flex items-center justify-center h-32">
-                <Loader2 className="h-6 w-6 animate-spin text-muted" />
-              </div>
-            ) : (
-              <PriorityDistributionChart data={priorityData?.data || []} />
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Recent Activity and Upcoming Changes */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Recent Activity */}
-        <div className="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-border">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-medium text-foreground">Recent Activity</h3>
-              <Link href="/issues" className="text-sm text-primary hover:text-primary-hover">
-                View all
-              </Link>
-            </div>
-          </div>
-          {activityLoading ? (
-            <div className="p-8 text-center">
-              <Loader2 className="h-6 w-6 animate-spin text-muted mx-auto" />
-            </div>
-          ) : recentActivity.length > 0 ? (
-            <ul className="divide-y divide-border">
-              {recentActivity.slice(0, 5).map((item: { id: string; type: string; reference_id: string; title: string; status: string; created_at: string }) => (
-                <li key={item.id} className="px-5 py-4 hover:bg-surface-hover transition-colors duration-150">
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center space-x-3">
-                        <span className="text-sm font-medium text-foreground">{item.reference_id}</span>
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${
-                          item.type === 'issue' ? 'bg-error-subtle text-error ring-error/20' :
-                          item.type === 'change' ? 'bg-warning-subtle text-warning ring-warning/20' :
-                          'bg-info-subtle text-info ring-info/20'
-                        }`}>
-                          {item.type}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm text-secondary truncate">{item.title}</p>
-                    </div>
-                    <div className="ml-4 flex flex-col items-end space-y-1">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${
-                        statusColors[item.status] || 'bg-surface-hover text-secondary ring-border-strong'
-                      }`}>
-                        {item.status.replace('_', ' ')}
-                      </span>
-                      <span className="text-xs text-muted">{formatDate(item.created_at)}</span>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="p-8 text-center text-secondary">
-              No recent activity
-            </div>
-          )}
-        </div>
-
-        {/* Upcoming Changes */}
-        <div className="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-border">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-medium text-foreground">Upcoming Changes</h3>
-              <Link href="/changes" className="text-sm text-primary hover:text-primary-hover">
-                View all
-              </Link>
-            </div>
-          </div>
-          {changesLoading ? (
-            <div className="p-8 text-center">
-              <Loader2 className="h-6 w-6 animate-spin text-muted mx-auto" />
-            </div>
-          ) : upcomingChanges.length > 0 ? (
-            <ul className="divide-y divide-border">
-              {upcomingChanges.slice(0, 5).map((change: { id: string; change_id: string; title: string; risk_level: string; scheduled_start: string; application_name?: string }) => (
-                <li key={change.id} className="px-5 py-4 hover:bg-surface-hover transition-colors duration-150">
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center space-x-3">
-                        <span className="text-sm font-medium text-foreground">{change.change_id}</span>
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${
-                          riskColors[change.risk_level] || 'bg-surface-hover text-secondary ring-border-strong'
-                        }`}>
-                          {change.risk_level} risk
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm text-secondary truncate">{change.title}</p>
-                      {change.application_name && (
-                        <p className="text-xs text-muted">App: {change.application_name}</p>
-                      )}
-                    </div>
-                    <div className="ml-4 flex flex-col items-end space-y-1">
-                      <span className="text-xs text-muted flex items-center">
-                        <Clock className="h-3 w-3 mr-1" />
-                        {formatDate(change.scheduled_start)}
-                      </span>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="p-8 text-center text-secondary">
-              No upcoming changes
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
-        <h3 className="text-lg font-medium text-foreground mb-4">Quick Actions</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <Link
-            href="/issues/new"
-            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-surface-hover transition-colors"
-          >
-            <AlertCircle className="h-8 w-8 text-error mb-2" />
-            <span className="text-sm font-medium text-foreground">Create Issue</span>
-          </Link>
-          <Link
-            href="/changes/new"
-            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-surface-hover transition-colors"
-          >
-            <RefreshCw className="h-8 w-8 text-warning mb-2" />
-            <span className="text-sm font-medium text-foreground">New Change</span>
-          </Link>
-          <Link
-            href="/catalog"
-            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-surface-hover transition-colors"
-          >
-            <ShoppingCart className="h-8 w-8 text-primary mb-2" />
-            <span className="text-sm font-medium text-foreground">Service Request</span>
-          </Link>
-          <Link
-            href="/reports"
-            className="flex flex-col items-center p-4 bg-background rounded-lg hover:bg-surface-hover transition-colors"
-          >
-            <TrendingUp className="h-8 w-8 text-success mb-2" />
-            <span className="text-sm font-medium text-foreground">View Reports</span>
-          </Link>
-        </div>
+      <div className="overview-grid">
+        {panels.map((panel) => (
+          <Fragment key={panel}>{content[panel]}</Fragment>
+        ))}
       </div>
     </div>
   );

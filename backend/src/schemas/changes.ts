@@ -12,7 +12,7 @@ export const createWindowSchema = z.object({
   endDate: z.string().date().optional(),
   dayOfWeek: z.array(z.number().int().min(0).max(6)).optional(),
   timezone: z.string().max(100).optional(),
-  applications: z.array(z.string().uuid()).optional(),
+  applications: z.array(z.guid()).optional(),
   tiers: z.array(z.enum(['P1', 'P2', 'P3', 'P4'])).optional(),
   notifyBeforeMinutes: z.number().int().min(0).max(1440).optional(),
 });
@@ -37,12 +37,27 @@ export const createTemplateSchema = z.object({
     sortOrder: z.number().optional(),
   })).optional(),
   approvalRequired: z.boolean().optional(),
-  approvalGroups: z.array(z.string().uuid()).optional(),
+  approvalGroups: z.array(z.guid()).optional(),
 });
 
 export const updateTemplateSchema = createTemplateSchema.partial().extend({
   isActive: z.boolean().optional(),
 });
+
+export const listChangesQuerySchema = z.object({
+  page: z.coerce.number().int().positive().optional(),
+  per_page: z.coerce.number().int().min(1).max(100).optional(),
+  status: z.enum(['draft','submitted','review','approved','scheduled','implementing','completed','failed','rejected','rolled_back','cancelled']).optional(),
+  type: z.enum(['standard','normal','emergency']).optional(),
+  risk_level: z.enum(['low','medium','high','critical']).optional(),
+  application_id: z.guid().optional(),
+  requester_id: z.guid().optional(),
+  implementer_id: z.guid().optional(),
+  search: z.string().trim().max(200).optional(),
+  active_only: z.enum(['true', 'false']).optional(),
+  start_date: z.iso.date().optional(),
+  end_date: z.iso.date().optional(),
+}).refine(q => !q.start_date || !q.end_date || q.start_date <= q.end_date, { message: 'End date must follow start date' });
 
 export const createChangeSchema = z.object({
   title: z.string().min(5).max(500),
@@ -53,26 +68,33 @@ export const createChangeSchema = z.object({
   riskLevel: z.enum(['low', 'medium', 'high', 'critical']).optional(),
   impact: z.enum(['none', 'minor', 'moderate', 'significant', 'major']).optional(),
   urgency: z.enum(['low', 'medium', 'high']).optional(),
-  templateId: z.string().uuid().optional(),
-  applicationId: z.string().uuid().optional(),
-  environmentId: z.string().uuid().optional(),
-  assignedGroup: z.string().uuid().optional(),
+  templateId: z.guid().optional(),
+  applicationId: z.guid().optional(),
+  environmentId: z.guid().optional(),
+  assignedGroup: z.guid().optional(),
+  implementerId: z.guid().optional(),
   plannedStart: z.string().datetime().optional(),
   plannedEnd: z.string().datetime().optional(),
   downtimeMinutes: z.number().int().min(0).optional(),
-  changeWindowId: z.string().uuid().optional(),
+  changeWindowId: z.guid().optional(),
   implementationPlan: z.string().max(20000).optional(),
   rollbackPlan: z.string().max(20000).optional(),
   testPlan: z.string().max(20000).optional(),
   communicationPlan: z.string().max(10000).optional(),
-  riskAssessment: z.record(z.unknown()).optional(),
+  riskAssessment: z.record(z.string(), z.unknown()).optional(),
   cabRequired: z.boolean().optional(),
   cabDate: z.string().datetime().optional(),
-  relatedIssueId: z.string().uuid().optional(),
+  relatedIssueId: z.guid().optional(),
 });
 
 export const updateChangeSchema = createChangeSchema.partial().extend({
-  implementerId: z.string().uuid().optional(),
+  expectedRevision: z.string().regex(/^\d{1,10}$/).optional(),
+  impact: createChangeSchema.shape.impact.nullable(),
+  applicationId: z.guid().nullable().optional(),
+  plannedStart: z.string().datetime().nullable().optional(),
+  plannedEnd: z.string().datetime().nullable().optional(),
+  implementerId: z.guid().nullable().optional(),
+  assignedGroup: z.guid().nullable().optional(),
   cabNotes: z.string().max(5000).optional(),
 });
 
@@ -81,7 +103,7 @@ export const createTaskSchema = z.object({
   description: z.string().max(5000).optional(),
   taskType: z.enum(['pre_check', 'implementation', 'validation', 'rollback']).optional(),
   sortOrder: z.number().int().min(0).optional(),
-  assignedTo: z.string().uuid().optional(),
+  assignedTo: z.guid().optional(),
   plannedStart: z.string().datetime().optional(),
   plannedEnd: z.string().datetime().optional(),
   durationMinutes: z.number().int().min(0).optional(),
@@ -115,7 +137,7 @@ export const updateCabMeetingSchema = createCabMeetingSchema.partial().extend({
 });
 
 export const addAttendeeSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.guid(),
   role: z.enum(['chair', 'member', 'guest']).optional(),
 });
 
@@ -125,7 +147,7 @@ export const updateAttendeeSchema = z.object({
 });
 
 export const addMeetingChangeSchema = z.object({
-  changeId: z.string().uuid(),
+  changeId: z.guid(),
   timeAllocatedMinutes: z.number().int().min(1).max(120).optional(),
   sortOrder: z.number().int().min(0).optional(),
 });
@@ -137,14 +159,14 @@ export const updateMeetingChangeSchema = z.object({
 });
 
 export const recordDecisionSchema = z.object({
-  changeId: z.string().uuid(),
+  changeId: z.guid(),
   decision: z.enum(['approved', 'rejected', 'deferred', 'more_info_needed']),
   notes: z.string().max(5000).optional(),
 });
 
 export const addActionItemSchema = z.object({
   description: z.string().min(1).max(2000),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.guid().optional(),
   dueDate: z.string().datetime().optional(),
 });
 
@@ -153,22 +175,22 @@ export const saveMinutesSchema = z.object({
 });
 
 export const idParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const idTaskParamSchema = z.object({
-  id: z.string().uuid(),
-  taskId: z.string().uuid(),
+  id: z.guid(),
+  taskId: z.guid(),
 });
 
 export const idUserParamSchema = z.object({
-  id: z.string().uuid(),
-  userId: z.string().uuid(),
+  id: z.guid(),
+  userId: z.guid(),
 });
 
 export const idChangeParamSchema = z.object({
-  id: z.string().uuid(),
-  changeId: z.string().uuid(),
+  id: z.guid(),
+  changeId: z.guid(),
 });
 
 export const _listQuerySchema = z.object({
@@ -183,9 +205,9 @@ export const _listChangesQuerySchema = z.object({
   per_page: z.coerce.number().int().min(1).max(100).optional(),
   status: z.string().max(50).optional(),
   type: z.string().max(50).optional(),
-  application_id: z.string().uuid().optional(),
-  requester_id: z.string().uuid().optional(),
-  implementer_id: z.string().uuid().optional(),
+  application_id: z.guid().optional(),
+  requester_id: z.guid().optional(),
+  implementer_id: z.guid().optional(),
   risk_level: z.string().max(50).optional(),
 });
 
@@ -197,7 +219,7 @@ export const _cabMeetingsQuerySchema = z.object({
   page: z.coerce.number().int().positive().optional(),
   per_page: z.coerce.number().int().min(1).max(100).optional(),
   status: z.string().max(50).optional(),
-  organizer_id: z.string().uuid().optional(),
+  organizer_id: z.guid().optional(),
   from_date: z.string().optional(),
   to_date: z.string().optional(),
 });

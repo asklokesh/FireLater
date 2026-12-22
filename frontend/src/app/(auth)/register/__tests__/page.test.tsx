@@ -44,7 +44,7 @@ describe('RegisterPage', () => {
     it('renders FireLater logo and title', () => {
       render(<RegisterPage />);
       expect(screen.getByText('FireLater')).toBeInTheDocument();
-      expect(screen.getByText('Start managing your IT services today')).toBeInTheDocument();
+      expect(screen.getByText('Set up your organization’s service workspace and its first administrator.')).toBeInTheDocument();
     });
 
     it('renders all form fields', () => {
@@ -62,10 +62,6 @@ describe('RegisterPage', () => {
       expect(screen.getByRole('button', { name: 'Create Account' })).toBeInTheDocument();
     });
 
-    it('renders terms checkbox', () => {
-      render(<RegisterPage />);
-      expect(screen.getByLabelText(/I agree to the/)).toBeInTheDocument();
-    });
 
     it('renders sign in link', () => {
       render(<RegisterPage />);
@@ -170,7 +166,6 @@ describe('RegisterPage', () => {
       fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'john@acme.com' } });
       fireEvent.change(screen.getByLabelText(/^Password$/), { target: { value: 'password123' } });
       fireEvent.change(screen.getByLabelText('Confirm Password'), { target: { value: 'password123' } });
-      fireEvent.click(screen.getByLabelText(/I agree to the/));
     };
 
     it('calls register API with correct data on submit', async () => {
@@ -258,11 +253,6 @@ describe('RegisterPage', () => {
       expect(input).toHaveAttribute('required');
     });
 
-    it('terms checkbox is required', () => {
-      render(<RegisterPage />);
-      const checkbox = screen.getByLabelText(/I agree to the/);
-      expect(checkbox).toHaveAttribute('required');
-    });
   });
 
   describe('Placeholders', () => {
@@ -338,16 +328,9 @@ describe('RegisterPage', () => {
 
 
   describe('Styling', () => {
-    it('has centered layout', () => {
-      const { container } = render(<RegisterPage />);
-      const mainDiv = container.querySelector('.min-h-screen.flex.items-center.justify-center');
-      expect(mainDiv).toBeInTheDocument();
-    });
-
-    it('has gray background', () => {
-      const { container } = render(<RegisterPage />);
-      const mainDiv = container.querySelector('.bg-gray-50');
-      expect(mainDiv).toBeInTheDocument();
+    it('offers a dedicated registration landmark', () => {
+      render(<RegisterPage />);
+      expect(screen.getByRole('main')).toContainElement(screen.getByRole('heading', { name: 'Create your account' }));
     });
 
     it('submit button spans full width', () => {

@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@/test/utils';
 import ChangeDetailPage from '../page';
+import * as auth from '@/stores/auth';
 import * as useApiHooks from '@/hooks/useApi';
+
+vi.mock('@/lib/api', async (original) => ({
+  ...await original<typeof import('@/lib/api')>(),
+  api: { get: vi.fn(async (path: string) => ({data: path.endsWith('/import-history') ? {events: []} : {attachments: []}})) },
+}));
 
 // Mock Next.js navigation
 const mockPush = vi.fn();
@@ -78,6 +84,7 @@ describe('ChangeDetailPage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(auth, 'usePermission').mockReturnValue(true);
 
     mockUseChange = vi.fn(() => ({
       data: mockChange,

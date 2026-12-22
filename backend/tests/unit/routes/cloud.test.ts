@@ -57,7 +57,7 @@ describe('Cloud Routes', () => {
       name: z.string().min(1).max(255),
       description: z.string().max(1000).optional(),
       credentialType: z.enum(['access_key', 'role_arn', 'service_account']),
-      credentials: z.record(z.unknown()).optional(),
+      credentials: z.record(z.string(), z.unknown()).optional(),
       roleArn: z.string().optional(),
       externalId: z.string().optional(),
       syncEnabled: z.boolean().optional(),
@@ -267,7 +267,7 @@ describe('Cloud Routes', () => {
       name: z.string().min(1).max(255).optional(),
       description: z.string().max(1000).optional(),
       credentialType: z.enum(['access_key', 'role_arn', 'service_account']).optional(),
-      credentials: z.record(z.unknown()).optional(),
+      credentials: z.record(z.string(), z.unknown()).optional(),
       roleArn: z.string().optional(),
       externalId: z.string().optional(),
       syncEnabled: z.boolean().optional(),
@@ -308,8 +308,8 @@ describe('Cloud Routes', () => {
 
   describe('Map Resource Schema', () => {
     const mapResourceSchema = z.object({
-      applicationId: z.string().uuid(),
-      environmentId: z.string().uuid().optional(),
+      applicationId: z.guid(),
+      environmentId: z.guid().optional(),
     });
 
     it('should require applicationId', () => {
@@ -357,7 +357,7 @@ describe('Cloud Routes', () => {
       resourceType: z.string().optional(),
       tagKey: z.string().min(1),
       tagValuePattern: z.string().optional(),
-      applicationId: z.string().uuid(),
+      applicationId: z.guid(),
       environmentType: z.string().optional(),
     });
 
@@ -504,10 +504,10 @@ describe('Cloud Routes', () => {
     const listResourcesQuerySchema = z.object({
       page: z.coerce.number().int().positive().optional(),
       per_page: z.coerce.number().int().min(1).max(100).optional(),
-      cloud_account_id: z.string().uuid().optional(),
+      cloud_account_id: z.guid().optional(),
       resource_type: z.string().max(100).optional(),
-      application_id: z.string().uuid().optional(),
-      environment_id: z.string().uuid().optional(),
+      application_id: z.guid().optional(),
+      environment_id: z.guid().optional(),
       region: z.string().max(50).optional(),
       is_deleted: z.enum(['true', 'false']).optional(),
     });
@@ -588,7 +588,7 @@ describe('Cloud Routes', () => {
     const listCostsQuerySchema = z.object({
       page: z.coerce.number().int().positive().optional(),
       per_page: z.coerce.number().int().min(1).max(100).optional(),
-      cloud_account_id: z.string().uuid().optional(),
+      cloud_account_id: z.guid().optional(),
       period_type: z.enum(['daily', 'weekly', 'monthly']).optional(),
     });
 
@@ -636,11 +636,11 @@ describe('Cloud Routes', () => {
 
   describe('ID Parameter Schemas', () => {
     const accountIdParamSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     const applicationIdParamSchema = z.object({
-      applicationId: z.string().uuid(),
+      applicationId: z.guid(),
     });
 
     it('should accept valid account UUID', () => {

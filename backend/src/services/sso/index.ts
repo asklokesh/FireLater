@@ -3,9 +3,10 @@
  * Main service for managing SSO authentication (SAML 2.0 and OIDC)
  */
 
+import { storeConfiguration, readConfiguration } from './configuration.js';
 import { pool } from '../../config/database.js';
 import { tenantService } from '../tenant.js';
-import { NotFoundError, BadRequestError } from '../../utils/errors.js';
+import { NotFoundError, BadRequestError, ConflictError } from '../../utils/errors.js';
 import { logger } from '../../utils/logger.js';
 import type {
   SSOProvider,
@@ -27,7 +28,7 @@ export class SSOService {
     const schemaName = tenantService.getSchemaName(tenant.slug);
 
     const result = await pool.query(
-      `SELECT * FROM ${schemaName}.sso_providers WHERE id = $1`,
+      `SELECT *,xmin::text AS revision FROM ${schemaName}.sso_providers WHERE id = $1`,
       [providerId]
     );
 
@@ -50,8 +51,8 @@ export class SSOService {
     const schemaName = tenantService.getSchemaName(tenant.slug);
 
     const result = await pool.query(
-      `SELECT * FROM ${schemaName}.sso_providers
-       WHERE enabled = true AND is_default = true
+      `SELECT *,xmin::text AS revision FROM ${schemaName}.sso_providers
+       WHERE enabled = true ORDER BY is_default DESC, created_at, id
        LIMIT 1`
     );
 
@@ -74,7 +75,7 @@ export class SSOService {
     const schemaName = tenantService.getSchemaName(tenant.slug);
 
     const result = await pool.query(
-      `SELECT * FROM ${schemaName}.sso_providers
+      `SELECT *,xmin::text AS revision FROM ${schemaName}.sso_providers
        ORDER BY is_default DESC, name ASC`
     );
 
@@ -102,17 +103,17 @@ export class SSOService {
         configuration, attribute_mappings, jit_provisioning,
         auto_create_users, default_role, require_verified_email, created_by
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-      RETURNING *`,
+      RETURNING *,xmin::text AS revision`,
       [
         provider.name,
         provider.providerType,
         provider.providerName,
         provider.enabled ?? true,
         provider.isDefault ?? false,
-        JSON.stringify(provider.configuration),
+        JSON.stringify(storeConfiguration({ ...provider.configuration })),
         JSON.stringify(provider.attributeMappings),
         provider.jitProvisioning ?? true,
-        provider.autoCreateUsers ?? true,
+        provider.autoCreateUsers ?? false,
         provider.defaultRole ?? 'requester',
         provider.requireVerifiedEmail ?? true,
         userId,
@@ -130,7 +131,8 @@ export class SSOService {
   async updateProvider(
     tenantSlug: string,
     providerId: string,
-    updates: Partial<SSOProvider>
+    updates: Partial<SSOProvider>,
+    expectedRevision?: string
   ): Promise<SSOProvider> {
     const tenant = await tenantService.findBySlug(tenantSlug);
     if (!tenant) {
@@ -160,7 +162,7 @@ export class SSOService {
 
     if (updates.configuration !== undefined) {
       updateFields.push(`configuration = $${paramIndex++}`);
-      values.push(JSON.stringify(updates.configuration));
+      values.push(JSON.stringify(storeConfiguration({ ...updates.configuration })));
     }
 
     if (updates.attributeMappings !== undefined) {
@@ -185,16 +187,18 @@ export class SSOService {
     updateFields.push(`updated_at = NOW()`);
 
     values.push(providerId);
+    const guard = expectedRevision ? ` AND xmin::text = $${values.push(expectedRevision)}` : '';
 
     const result = await pool.query(
       `UPDATE ${schemaName}.sso_providers
        SET ${updateFields.join(', ')}
-       WHERE id = $${paramIndex}
-       RETURNING *`,
+       WHERE id = $${paramIndex}${guard}
+       RETURNING *,xmin::text AS revision`,
       values
     );
 
     if (result.rows.length === 0) {
+      if (expectedRevision) throw new ConflictError('This identity provider changed. Refresh its settings before saving.');
       throw new NotFoundError('SSO Provider', providerId);
     }
 
@@ -237,7 +241,7 @@ export class SSOService {
       providerName: row.provider_name,
       enabled: row.enabled,
       isDefault: row.is_default,
-      configuration: row.configuration,
+      configuration: readConfiguration(row.configuration ?? {}) as unknown as SSOProvider['configuration'],
       attributeMappings: row.attribute_mappings,
       jitProvisioning: row.jit_provisioning,
       autoCreateUsers: row.auto_create_users,
@@ -245,6 +249,7 @@ export class SSOService {
       requireVerifiedEmail: row.require_verified_email,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      revision: row.revision,
     };
   }
 

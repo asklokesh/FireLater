@@ -1,6 +1,9 @@
 import fs from 'fs';
-import ExcelJS from 'exceljs';
+import { execFile } from 'node:child_process';
+import writeXlsxFile, { type Row, type Sheet, type FileContent } from 'write-excel-file/node';
+import Handlebars from 'handlebars';
 import { logger } from '../utils/logger.js';
+import { ServiceUnavailableError } from '../utils/errors.js';
 
 // ============================================
 // REPORT EXPORT SERVICE
@@ -97,100 +100,35 @@ class ReportExportService {
   // ============================================
 
   async exportToExcel(report: ReportData): Promise<Buffer> {
-    const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'FireLater ITSM';
-    workbook.created = report.generatedAt;
-
-    // Create main data worksheet
-    const dataSheet = workbook.addWorksheet('Report Data');
-
-    // Add title row
-    const titleRow = dataSheet.addRow([report.title]);
-    titleRow.font = { bold: true, size: 16 };
-    dataSheet.mergeCells(1, 1, 1, 6);
-
-    // Add subtitle if present
-    if (report.subtitle) {
-      const subtitleRow = dataSheet.addRow([report.subtitle]);
-      subtitleRow.font = { italic: true, size: 12 };
-      dataSheet.mergeCells(2, 1, 2, 6);
-    }
-
-    // Add generated date
-    const dateRow = dataSheet.addRow([`Generated: ${report.generatedAt.toISOString()}`]);
-    dateRow.font = { size: 10, color: { argb: '666666' } };
-
-    // Add blank row
-    dataSheet.addRow([]);
-
-    // Add data
-    const data = Array.isArray(report.data) ? report.data : [report.data];
-
-    if (data.length > 0) {
-      // Get headers
-      const allKeys = new Set<string>();
-      for (const row of data) {
-        Object.keys(row).forEach(key => allKeys.add(key));
-      }
-      const headers = Array.from(allKeys);
-
-      // Add header row
-      const headerRow = dataSheet.addRow(headers);
-      headerRow.font = { bold: true };
-      headerRow.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: '2563EB' },
-      };
-      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-
-      // Add data rows
-      for (const row of data) {
-        const values = headers.map(h => {
-          const val = row[h];
-          if (val === null || val === undefined) return '';
-          if (typeof val === 'object') return JSON.stringify(val);
-          return val;
-        });
-        dataSheet.addRow(values);
-      }
-
-      // Auto-fit columns
-      dataSheet.columns.forEach((column, index) => {
-        let maxLength = headers[index]?.length || 10;
-        data.forEach(row => {
-          const val = row[headers[index]];
-          const cellLength = val ? String(val).length : 0;
-          if (cellLength > maxLength) {
-            maxLength = Math.min(cellLength, 50);
-          }
-        });
-        column.width = maxLength + 2;
+    const cell = (v: unknown): string | number | boolean => {
+      if (v == null) return '';
+      if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') return v;
+      return JSON.stringify(v);
+    };
+    const records = Array.isArray(report.data) ? report.data : [report.data];
+    const headers = [...new Set(records.flatMap(row => Object.keys(row)))];
+    const rows: Row[] = [[{ value: report.title, fontWeight: 'bold', fontSize: 16, columnSpan: 6 }]];
+    if (report.subtitle) rows.push([{ value: report.subtitle, fontStyle: 'italic', fontSize: 12, columnSpan: 6 }]);
+    rows.push([{ value: `Generated: ${report.generatedAt.toISOString()}`, fontSize: 10, textColor: '#666666' }], []);
+    const widths = headers.map(header => Math.min(header.length, 50) + 2);
+    if (headers.length) rows.push(headers.map(value => ({ value, fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: '#164E56' })));
+    for (const record of records) {
+      const values = headers.map((header, i) => {
+        const value = cell(record[header]);
+        widths[i] = Math.max(widths[i], Math.min(50, String(value).length) + 2);
+        return value;
       });
+      rows.push(values);
     }
-
-    // Add summary sheet if present
+    const sheets: Sheet<FileContent>[] = [{ sheet: 'Report Data', data: rows, columns: widths.map(width => ({ width })) }];
     if (report.summary) {
-      const summarySheet = workbook.addWorksheet('Summary');
-
-      summarySheet.addRow(['Report Summary']);
-      summarySheet.getRow(1).font = { bold: true, size: 14 };
-      summarySheet.addRow([]);
-
+      const summary: Row[] = [[{ value: 'Report Summary', fontWeight: 'bold', fontSize: 14 }], []];
       for (const [key, value] of Object.entries(report.summary)) {
-        const row = summarySheet.addRow([this.formatKey(key), value]);
-        row.getCell(1).font = { bold: true };
+        summary.push([{ value: this.formatKey(key), fontWeight: 'bold' }, cell(value)]);
       }
-
-      summarySheet.columns = [
-        { width: 25 },
-        { width: 30 },
-      ];
+      sheets.push({ sheet: 'Summary', data: summary, columns: [{ width: 25 }, { width: 30 }] });
     }
-
-    // Generate buffer
-    const buffer = await workbook.xlsx.writeBuffer();
-    return Buffer.from(buffer);
+    return writeXlsxFile(sheets).toBuffer();
   }
 
   private formatKey(key: string): string {
@@ -207,61 +145,64 @@ class ReportExportService {
   // ============================================
 
   async exportToPdf(report: ReportData): Promise<Buffer> {
-    // Generate HTML for the report
-    const html = this.generatePdfHtml(report);
-
-    // For PDF generation, we have a few options:
-    // 1. Use puppeteer (heavy, requires browser)
-    // 2. Use pdfkit (lightweight, code-based)
-    // 3. Use an external service
-
-    // For now, we'll return HTML that can be converted to PDF client-side
-    // or by a separate PDF generation service
-
-    // If puppeteer is available, use it
-    try {
-      // Dynamic import to avoid bundling issues
-      const puppeteer = await import('puppeteer-core');
-
-      // Try to find Chrome
-      const executablePath = this.findChrome();
-
-      if (executablePath) {
-        const browser = await puppeteer.default.launch({
-          executablePath,
-          headless: true,
-          args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    if (process.env.REPORT_PDF_RENDERER === 'weasyprint') {
+      const html = this.generatePdfHtml(report);
+      try {
+        const bytes = await new Promise<Buffer>((resolve, reject) => {
+          const renderer = execFile('/usr/bin/weasyprint',
+            ['--quiet', '--encoding', 'utf-8', '--allowed-protocols', 'data', '--', '-', '-'],
+            { encoding: 'buffer', timeout: 60_000, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 },
+            (error, stdout) => error ? reject(error) : resolve(stdout),
+          );
+          renderer.stdin?.on('error', reject);
+          renderer.stdin?.end(html);
         });
-
-        const page = await browser.newPage();
-        await page.setContent(html, { waitUntil: 'networkidle0' });
-
-        const pdfBuffer = await page.pdf({
-          format: 'A4',
-          printBackground: true,
-          margin: {
-            top: '20mm',
-            bottom: '20mm',
-            left: '15mm',
-            right: '15mm',
-          },
-        });
-
-        await browser.close();
-
-        logger.info({ title: report.title }, 'PDF generated successfully');
-        return Buffer.from(pdfBuffer);
+        return this.completePdf(bytes);
+      } catch (error) {
+        logger.warn({ error }, 'Report PDF rendering failed');
+        throw new ServiceUnavailableError('The report could not be rendered as a PDF. Try the export again.');
       }
-    } catch (error) {
-      logger.warn({ error }, 'Puppeteer not available, returning HTML for client-side PDF generation');
+    }
+    const executablePath = this.findChrome();
+    if (!executablePath) {
+      throw new ServiceUnavailableError('The PDF renderer is unavailable. Configure a Chromium executable on the report server.');
     }
 
-    // Fallback: return HTML buffer
-    return Buffer.from(html, 'utf-8');
+    try {
+      const { default: puppeteer } = await import('puppeteer-core');
+      const browser = await puppeteer.launch({ executablePath, headless: true });
+      try {
+        const page = await browser.newPage();
+        await page.setJavaScriptEnabled(false);
+        await page.setContent(this.generatePdfHtml(report), { waitUntil: 'load' });
+        const bytes = Buffer.from(await page.pdf({
+          format: 'A4', printBackground: true,
+          margin: { top: '16mm', bottom: '17mm', left: '15mm', right: '15mm' },
+          displayHeaderFooter: true,
+          headerTemplate: '<span></span>',
+          footerTemplate: '<div style="width:100%;padding:0 15mm;text-align:right;font:9px sans-serif;color:#45616b">FireLater &nbsp;·&nbsp; <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
+        }));
+        return this.completePdf(bytes);
+      } finally {
+        await browser.close();
+      }
+    } catch (error) {
+      logger.warn({ error }, 'Report PDF rendering failed');
+      throw new ServiceUnavailableError('The report could not be rendered as a PDF. Try the export again.');
+    }
+  }
+
+  private completePdf(bytes: Buffer): Buffer {
+    if (!bytes.subarray(0, 5).equals(Buffer.from('%PDF-')) || !bytes.subarray(-64).toString('ascii').trimEnd().endsWith('%%EOF')) {
+      throw new Error('Renderer returned an incomplete PDF.');
+    }
+    logger.info({ bytes: bytes.length }, 'PDF generated successfully');
+    return bytes;
   }
 
   private findChrome(): string | undefined {
     const paths = [
+      process.env.PUPPETEER_EXECUTABLE_PATH,
       // macOS
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
       '/Applications/Chromium.app/Contents/MacOS/Chromium',
@@ -276,7 +217,7 @@ class ReportExportService {
 
     for (const path of paths) {
       try {
-        if (fs.existsSync(path)) {
+        if (path && fs.existsSync(path)) {
           return path;
         }
       } catch {
@@ -290,6 +231,11 @@ class ReportExportService {
   private generatePdfHtml(report: ReportData): string {
     const data = Array.isArray(report.data) ? report.data : [report.data];
 
+    const escape = (value: unknown) => {
+      if (value == null) return '';
+      const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+      return Handlebars.Utils.escapeExpression(text);
+    };
     let tableHtml = '';
     if (data.length > 0) {
       const allKeys = new Set<string>();
@@ -298,11 +244,15 @@ class ReportExportService {
       }
       const headers = Array.from(allKeys);
 
-      tableHtml = `
+      // Wide datasets stay readable in a field list. Every column remains present.
+      tableHtml = headers.length > 7
+        ? data.map((row, i) => `<section class="record"><h2>Record ${i + 1}</h2><dl>${headers.map(h =>
+          `<div><dt>${escape(this.formatKey(h))}</dt><dd>${escape(row[h])}</dd></div>`).join('')}</dl></section>`).join('')
+        : `
 <table>
   <thead>
     <tr>
-      ${headers.map(h => `<th>${this.formatKey(h)}</th>`).join('')}
+      ${headers.map(h => `<th>${escape(this.formatKey(h))}</th>`).join('')}
     </tr>
   </thead>
   <tbody>
@@ -310,8 +260,7 @@ class ReportExportService {
     <tr>
       ${headers.map(h => {
         const val = row[h];
-        const display = val === null || val === undefined ? '' : String(val);
-        return `<td>${display}</td>`;
+        return `<td>${escape(val)}</td>`;
       }).join('')}
     </tr>
     `).join('')}
@@ -327,8 +276,8 @@ class ReportExportService {
   <dl>
     ${Object.entries(report.summary).map(([key, value]) => `
     <div class="summary-item">
-      <dt>${this.formatKey(key)}</dt>
-      <dd>${value}</dd>
+      <dt>${escape(this.formatKey(key))}</dt>
+      <dd>${escape(value)}</dd>
     </div>
     `).join('')}
   </dl>
@@ -340,8 +289,10 @@ class ReportExportService {
 <html>
 <head>
   <meta charset="utf-8">
-  <title>${report.title}</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+  <title>${escape(report.title)}</title>
   <style>
+    ${process.env.REPORT_PDF_RENDERER === 'weasyprint' ? `@page { size: A4; margin: 16mm 15mm 17mm; @bottom-right { content: "FireLater · " counter(page) " / " counter(pages); font: 9px sans-serif; color: #45616b; } }` : ''}
     * { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -349,10 +300,11 @@ class ReportExportService {
       color: #1f2937;
       max-width: 1000px;
       margin: 0 auto;
-      padding: 20px;
+      padding: 0;
+      overflow-wrap: anywhere;
     }
     .header {
-      border-bottom: 2px solid #2563eb;
+      border-bottom: 2px solid #096863;
       padding-bottom: 20px;
       margin-bottom: 30px;
     }
@@ -368,11 +320,12 @@ class ReportExportService {
     }
     .meta {
       font-size: 12px;
-      color: #9ca3af;
+      color: #46616b;
       margin-top: 10px;
     }
     table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
       margin: 20px 0;
       font-size: 13px;
@@ -383,7 +336,7 @@ class ReportExportService {
       text-align: left;
     }
     th {
-      background: #2563eb;
+      background: #163947;
       color: white;
       font-weight: 600;
     }
@@ -422,12 +375,18 @@ class ReportExportService {
       color: #1f2937;
       margin: 0;
     }
+    .record h2 { break-after: avoid; font-size: 15px; color: #096863; }
+    .record dl { margin: 0; }
+    .record dl > div { display: grid; grid-template-columns: 30% 1fr; gap: 10px; border-top: 1px solid #dbe4e5; padding: 5px 0; break-inside: avoid; }
+    .record dt { font-weight: 600; }
+    .record dd { margin: 0; white-space: pre-wrap; }
+    td { white-space: pre-wrap; }
     .footer {
       margin-top: 40px;
       padding-top: 20px;
       border-top: 1px solid #e5e7eb;
       font-size: 11px;
-      color: #9ca3af;
+      color: #46616b;
       text-align: center;
     }
     @media print {
@@ -440,20 +399,18 @@ class ReportExportService {
 </head>
 <body>
   <div class="header">
-    <h1>${report.title}</h1>
-    ${report.subtitle ? `<p class="subtitle">${report.subtitle}</p>` : ''}
+    <h1>${escape(report.title)}</h1>
+    ${report.subtitle ? `<p class="subtitle">${escape(report.subtitle)}</p>` : ''}
     <p class="meta">
-      Generated: ${report.generatedAt.toLocaleString()}
-      ${report.dateRange ? ` | Date Range: ${report.dateRange.start.toLocaleDateString()} - ${report.dateRange.end.toLocaleDateString()}` : ''}
+      Generated: ${report.generatedAt.toISOString().replace('T', ' ').slice(0, 19)} UTC
+      ${report.dateRange ? ` | Date Range: ${report.dateRange.start.toISOString().slice(0, 10)} - ${report.dateRange.end.toISOString().slice(0, 10)}` : ''}
     </p>
   </div>
 
-  ${tableHtml}
+  ${tableHtml || '<p>No records in this report.</p>'}
   ${summaryHtml}
 
-  <div class="footer">
-    <p>Generated by FireLater ITSM | ${new Date().getFullYear()}</p>
-  </div>
+
 </body>
 </html>`;
   }

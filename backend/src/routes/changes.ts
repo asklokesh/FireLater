@@ -1,3 +1,4 @@
+import { ForbiddenError } from '../lib/errors.js';
 import { FastifyInstance } from 'fastify';
 import {
   changeWindowService,
@@ -5,7 +6,9 @@ import {
   changeRequestService,
 } from '../services/changes.js';
 import { cabMeetingService } from '../services/cabMeetings.js';
-import { requirePermission } from '../middleware/auth.js';
+import { getCabInvitation } from '../services/cab-invitations.js';
+import { getImportedHistory } from '../services/migration/record-items.js';
+import { authenticate, requirePermission, userHasPermission } from '../middleware/auth.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
 import { validate } from '../middleware/validation.js';
 import {
@@ -15,6 +18,7 @@ import {
   commentSchema,
   createCabMeetingSchema,
   createChangeSchema,
+  listChangesQuerySchema,
   createTaskSchema,
   createTemplateSchema,
   createWindowSchema,
@@ -116,6 +120,9 @@ import {
 
 
 export default async function changeRoutes(app: FastifyInstance) {
+  app.get<{Params:{id:string}}>('/:id/import-history', {preHandler:[requirePermission('changes:read'),validate({params:idParamSchema})]},
+    async request=>getImportedHistory(request.user.tenantSlug,'change',request.params.id,await userHasPermission(request,'changes:update'),request.user.roles.includes('admin')));
+
   // ========================================
   // CHANGE WINDOWS
   // ========================================
@@ -279,7 +286,7 @@ export default async function changeRoutes(app: FastifyInstance) {
 
   // List change requests
   app.get('/', {
-    preHandler: [requirePermission('changes:read')],
+    preHandler: [requirePermission('changes:read'), validate({ query: listChangesQuerySchema })],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const query = request.query as Record<string, string>;
@@ -292,6 +299,10 @@ export default async function changeRoutes(app: FastifyInstance) {
       requesterId: query.requester_id,
       implementerId: query.implementer_id,
       riskLevel: query.risk_level,
+      activeOnly: query.active_only === 'true' || undefined,
+      search: query.search,
+      startDate: query.start_date,
+      endDate: query.end_date,
     };
 
     const { changes, total } = await changeRequestService.list(tenantSlug, pagination, filters);
@@ -605,7 +616,8 @@ export default async function changeRoutes(app: FastifyInstance) {
     const { tenantSlug } = request.user;
     const { id } = request.params as IdParamInput;
 
-    const comments = await changeRequestService.getComments(tenantSlug, id);
+    const includeInternal = await userHasPermission(request, 'changes:update');
+    const comments = await changeRequestService.getComments(tenantSlug, id, includeInternal);
     reply.send({ data: comments });
   });
 
@@ -617,6 +629,9 @@ export default async function changeRoutes(app: FastifyInstance) {
     const { id } = request.params as IdParamInput;
     const body = request.body as CommentInput;
 
+    if (body.isInternal && !(await userHasPermission(request, 'changes:update'))) {
+      throw new ForbiddenError('Recording an internal note requires permission to update changes.');
+    }
     const comment = await changeRequestService.addComment(
       tenantSlug,
       id,
@@ -670,6 +685,14 @@ export default async function changeRoutes(app: FastifyInstance) {
 
     const changes = await cabMeetingService.getPendingChanges(tenantSlug);
     reply.send({ data: changes });
+  });
+
+  // The invitation page exposes meeting details only to its own current or former attendee.
+  app.get<{ Params: {id:string} }>('/cab-invitations/:id', {
+    preHandler:[authenticate,validate({params:idParamSchema})],
+  }, async (request,reply) => {
+    reply.header('cache-control','no-store');
+    return getCabInvitation(request.user.tenantSlug,request.params.id,request.user.userId);
   });
 
   // Get CAB meeting by ID
@@ -766,7 +789,11 @@ export default async function changeRoutes(app: FastifyInstance) {
 
   // Update attendee status (RSVP)
   app.put<{ Params: { id: string; userId: string } }>('/cab-meetings/:id/attendees/:userId', {
-    preHandler: [requirePermission('changes:read'), validate({ params: idUserParamSchema, body: updateAttendeeSchema })],
+    preHandler: [authenticate, validate({ params: idUserParamSchema, body: updateAttendeeSchema }), async (req,reply) => {
+      const {userId} = req.params as IdUserParamInput;
+      const {status} = req.body as UpdateAttendeeInput;
+      if (userId !== req.user.userId || !['accepted','declined'].includes(status)) await requirePermission('changes:approve')(req,reply);
+    }],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id, userId } = request.params as IdUserParamInput;

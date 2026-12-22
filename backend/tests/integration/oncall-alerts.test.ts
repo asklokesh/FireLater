@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { createServer, type Server } from 'node:http';
 import path from 'node:path';
 import pg from 'pg';
 
@@ -31,13 +30,14 @@ const env = vi.hoisted(() => {
 
 // tests/setup.ts replaces Redis with an in-memory fake; this suite needs the real one.
 vi.unmock('../../src/config/redis.js');
+const publicWebhook = vi.hoisted(() => vi.fn());
+vi.mock('../../src/utils/public-webhook.js', () => ({ requestPublicWebhook: publicWebhook }));
 
 const SECOND = 1000;
 
 describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () => {
   // Loaded after the environment is set; importing them opens connections.
   let m: Awaited<ReturnType<typeof load>>;
-  let webhook: Server;
   const webhookPosts: Array<{ path: string; body: string }> = [];
 
   async function load() {
@@ -149,16 +149,13 @@ describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () =>
     });
     m = await load();
 
-    webhook = createServer((req, res) => {
-      let body = '';
-      req.on('data', (chunk) => (body += chunk));
-      req.on('end', () => {
-        webhookPosts.push({ path: req.url!, body });
-        res.end('ok');
-      });
+    const hookUrl = 'https://channels.example.test';
+    publicWebhook.mockImplementation(async (target: string, options: { body: string }) => {
+      const url = new URL(target);
+      if (url.origin !== hookUrl) throw new Error('Unknown test notification destination');
+      webhookPosts.push({ path: url.pathname, body: options.body });
+      return new Response('ok');
     });
-    await new Promise<void>((resolve) => webhook.listen(0, '127.0.0.1', resolve));
-    const hookUrl = `http://127.0.0.1:${(webhook.address() as { port: number }).port}`;
 
     for (const slug of ['acme', 'globex']) {
       await m.tenantService.create({
@@ -200,6 +197,7 @@ describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () =>
 
     app = m.Fastify();
     await app.register(m.jwt, { secret: 'integration-test-secret-at-least-32-characters' });
+    await app.register((await import('../../src/routes/issues.js')).default, { prefix: '/v1/issues' });
     await app.register(m.routes, { prefix: '/v1/oncall' });
     await app.ready();
 
@@ -215,9 +213,54 @@ describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () =>
       await m.redis.quit();
       await m.pool.end();
     }
-    webhook?.close();
     await admin((c) => c.query(`DROP DATABASE IF EXISTS ${env.database} WITH (FORCE)`));
   }, 60 * SECOND);
+
+  it('manually pages a medium issue once and records who escalated it, including when HTTP is retried', async () => {
+    const issue = await createIssue('medium');
+    expect(await alertsFor(issue.id)).toEqual([]);
+    const token = app.jwt.sign({ userId: users.admin, tenantId: 't', tenantSlug: 'acme', roles: ['admin'] });
+    const manual = (key: string) => app.inject({
+      method: 'POST', url: `/v1/issues/${issue.id}/escalate`,
+      headers: { authorization: 'Bearer ' + token, 'idempotency-key': key },
+    });
+    const history = async () => (await app.inject({
+      method: 'GET', url: `/v1/issues/${issue.id}/history`, headers: { authorization: 'Bearer ' + token },
+    })).json().data.filter((row: { reason: string | null }) => row.reason?.startsWith('Manually escalated'));
+    m.sendgrid.send.mockClear();
+    const attempts = await Promise.all([manual('first-press'), manual('first-press'), manual('first-press')]);
+    for (const response of attempts) {
+      expect(response.statusCode, response.body).toBe(200);
+      expect(response.json()).toMatchObject({ escalation_level: 1, priority: 'medium', status: 'new' });
+    }
+    const [alert] = await alertsFor(issue.id);
+    await settled(alert.id, 1);
+    expect(emailsSent()).toEqual(['override@acme.test']);
+    expect(await history()).toEqual([expect.objectContaining({
+      changed_by: users.admin, changed_by_name: 'Admin', escalation_alert_id: alert.id,
+      reason: 'Manually escalated to level 1. On-call paging queued.',
+    })]);
+    // A distinct action preserves the original API's increment while reusing the already active alert.
+    expect((await manual('second-press')).json().escalation_level).toBe(2);
+    expect(await alertsFor(issue.id)).toHaveLength(1);
+    expect((await history())[1].reason).toContain('existing on-call alert');
+    await m.issueService.resolve('acme', issue.id, 'fixed', 'Service restored', users.admin);
+    expect((await manual('first-press')).statusCode).toBe(200);
+    expect((await manual('closed-issue')).statusCode).toBe(400);
+    expect(await history()).toHaveLength(2);
+    expect(emailsSent()).toEqual(['override@acme.test']);
+  });
+
+  it('records an unrouted manual escalation and preserves the three-argument call', async () => {
+    const issue = await m.issueService.create('acme', { title: 'Unlinked local issue', priority: 'low' }, users.admin);
+    const saved = await m.issueService.escalate('acme', issue.id, users.admin);
+    expect(saved.escalation_level).toBe(1);
+    expect(await alertsFor(issue.id)).toEqual([]);
+    const entries = await m.issueService.getStatusHistory('acme', issue.id);
+    expect(entries).toContainEqual(expect.objectContaining({
+      changed_by: users.admin, escalation_alert_id: null, reason: expect.stringContaining('No active on-call'),
+    }));
+  });
 
   it('triggers, escalates and acknowledges on a seeded policy', async () => {
     m.sendgrid.send.mockClear();
@@ -287,6 +330,26 @@ describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () =>
     expect(emailsSent()).toEqual([]);
     expect(webhookPosts).toHaveLength(posts);
   }, 90 * SECOND);
+
+  it('pages the next rotation member after the last booked shift has ended', async () => {
+    const clock = Date.now();
+    const handoffTime = new Date(clock + 6 * 3600 * SECOND).toISOString().slice(11, 16);
+    const schedule = await m.schedules.create('acme', { name: 'Automatic coverage', rotationType: 'daily', timezone: 'UTC', handoffTime }, users.admin);
+    await m.schedules.addToRotation('acme', schedule.id, users.primary);
+    await m.schedules.addToRotation('acme', schedule.id, users.second);
+    await m.schedules.createShift('acme', { scheduleId: schedule.id, userId: users.primary,
+      startTime: new Date(clock - 2 * 3600 * SECOND), endTime: new Date(clock - 60 * SECOND) }, users.admin);
+    await m.pool.query(`UPDATE ${S}.oncall_escalation_steps SET schedule_id=$1 WHERE policy_id=$2 AND step_number=1`, [schedule.id, policyId]);
+    try {
+      m.sendgrid.send.mockClear();
+      const { alert } = await triggered();
+      expect(emailsSent()).toEqual(['second@acme.test']);
+      expect((await call('POST', `/alerts/${alert.id}/acknowledge`, 'second')).statusCode).toBe(200);
+      await m.issueService.close('acme', alert.issue_id, users.admin);
+    } finally {
+      await m.pool.query(`UPDATE ${S}.oncall_escalation_steps SET schedule_id=$1 WHERE policy_id=$2 AND step_number=1`, [scheduleId, policyId]);
+    }
+  });
 
   it('creates no alert for medium or low priority, or an unlinked application', async () => {
     const other = (await m.pool.query(

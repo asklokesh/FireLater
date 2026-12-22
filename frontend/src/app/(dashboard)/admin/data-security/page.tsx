@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
 import { Lock, Plus, Trash2, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
@@ -34,7 +36,6 @@ const classificationColors: Record<string, { bg: string; text: string }> = {
 
 export default function DataSecurityPage() {
   // State for settings
-  const [settings, setSettings] = useState<DataSecuritySettings | null>(null);
   const [formData, setFormData] = useState({
     data_residency_region: '',
     encryption_key_id: '',
@@ -54,51 +55,37 @@ export default function DataSecurityPage() {
   });
 
   // State for loading/errors
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isAddingClassification, setIsAddingClassification] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Load settings and classifications
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const [settingsRes, classificationsRes] = await Promise.all([
-        api.get('/v1/data-security/settings'),
-        api.get('/v1/data-security/classifications'),
-      ]);
-
-      setSettings(settingsRes.data);
+  const fetchSecurity = useCallback(() => Promise.all([
+    api.get<DataSecuritySettings>('/v1/data-security/settings'),
+    api.get('/v1/data-security/classifications'),
+  ]), []);
+  const { loading: isLoading, reload: loadData } = useAdminLoad(
+    fetchSecurity,
+    ([settingsRes, classificationsRes]) => {
       setFormData({
         data_residency_region: settingsRes.data.data_residency_region || '',
         encryption_key_id: settingsRes.data.encryption_key_id || '',
         pii_masking_enabled: settingsRes.data.pii_masking_enabled || false,
         pci_tokenization_enabled: settingsRes.data.pci_tokenization_enabled || false,
       });
-
       setClassifications(classificationsRes.data.classifications || []);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load data security settings';
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+      setError(null);
+    },
+    err => setError(err instanceof Error ? err.message : 'Failed to load data security settings'),
+  );
 
   const handleSaveSettings = async () => {
     try {
       setIsSaving(true);
       setError(null);
 
-      const response = await api.put('/v1/data-security/settings', formData);
-      setSettings(response.data);
+      await api.put('/v1/data-security/settings', formData);
       setSuccessMessage('Settings saved successfully');
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err) {
@@ -130,7 +117,7 @@ export default function DataSecurityPage() {
       setShowAddModal(false);
 
       // Reload classifications
-      await loadData();
+      loadData();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to add classification';
       setError(message);
@@ -149,7 +136,7 @@ export default function DataSecurityPage() {
       setSuccessMessage('Classification deleted successfully');
       setTimeout(() => setSuccessMessage(null), 3000);
 
-      await loadData();
+      loadData();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to delete classification';
       setError(message);

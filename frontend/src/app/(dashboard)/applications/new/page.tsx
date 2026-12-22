@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -40,29 +40,26 @@ export default function NewApplicationPage() {
     ownerId: '',
     supportGroupId: '',
     environment: 'production',
-    criticality: 'medium',
+    criticality: 'business_operational',
+    tier: 'P3' as 'P1' | 'P2' | 'P3' | 'P4',
     url: '',
     documentationUrl: '',
     version: '',
-    status: 'operational',
+    status: 'active',
   });
 
-  const loadReferenceData = useCallback(async () => {
-    try {
-      const [usersRes, groupsRes] = await Promise.all([
-        usersApi.list({ limit: 100 }),
-        groupsApi.list({ limit: 100 }),
-      ]);
-      setUsers(usersRes.data || []);
-      setGroups(groupsRes.data || []);
-    } catch (err) {
-      console.error('Failed to load reference data:', err);
-    }
-  }, []);
-
   useEffect(() => {
-    loadReferenceData();
-  }, [loadReferenceData]);
+    let subscribed = true;
+    Promise.all([usersApi.list({ limit: 100 }), groupsApi.list({ limit: 100 })])
+      .then(([usersResponse, groupsResponse]) => {
+        if (subscribed) {
+          setUsers(usersResponse.data || []);
+          setGroups(groupsResponse.data || []);
+        }
+      })
+      .catch(() => { if (subscribed) setError('Unable to load owners and support groups.'); });
+    return () => { subscribed = false; };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,8 +79,9 @@ export default function NewApplicationPage() {
       setIsSubmitting(true);
       const response = await applicationsApi.create({
         name: formData.name,
-        tier: 'P3' as const,
+        tier: formData.tier,
         description: formData.description || undefined,
+        metadata: { short_name: formData.shortName, url: formData.url, documentation_url: formData.documentationUrl, version: formData.version },
         ownerUserId: formData.ownerId || undefined,
         supportGroupId: formData.supportGroupId || undefined,
         lifecycleStage: formData.environment as 'development' | 'staging' | 'production' | 'sunset' | undefined,
@@ -199,7 +197,7 @@ export default function NewApplicationPage() {
                   <option value="production">Production</option>
                   <option value="staging">Staging</option>
                   <option value="development">Development</option>
-                  <option value="testing">Testing</option>
+                  <option value="sunset">Sunset</option>
                 </select>
               </div>
 
@@ -210,26 +208,30 @@ export default function NewApplicationPage() {
                   onChange={(e) => setFormData((p) => ({ ...p, criticality: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="critical">Critical - Business critical, no downtime allowed</option>
-                  <option value="high">High - Important for daily operations</option>
-                  <option value="medium">Medium - Standard business application</option>
-                  <option value="low">Low - Non-essential, limited impact if unavailable</option>
+                  <option value="mission_critical">Critical - Business critical, no downtime allowed</option>
+                  <option value="business_critical">High - Important for daily operations</option>
+                  <option value="business_operational">Medium - Standard business application</option>
+                  <option value="administrative">Low - Non-essential, limited impact if unavailable</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Status</label>
-              <select
+              <label className="mb-3 block text-sm font-medium text-secondary">Service tier
+                <select value={formData.tier} onChange={e => setFormData(p => ({ ...p, tier: e.target.value as typeof p.tier }))}
+                  className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm">
+                  {['P1', 'P2', 'P3', 'P4'].map(tier => <option value={tier} key={tier}>{tier}</option>)}
+                </select>
+              </label>
+              <label htmlFor="application-status" className="block text-sm font-medium text-secondary mb-1">Status</label>
+              <select id="application-status"
                 value={formData.status}
                 onChange={(e) => setFormData((p) => ({ ...p, status: e.target.value }))}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="operational">Operational</option>
-                <option value="degraded">Degraded</option>
-                <option value="partial_outage">Partial Outage</option>
-                <option value="major_outage">Major Outage</option>
-                <option value="maintenance">Maintenance</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="deprecated">Deprecated</option>
               </select>
             </div>
           </div>

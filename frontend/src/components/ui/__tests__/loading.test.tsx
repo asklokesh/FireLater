@@ -33,8 +33,8 @@ describe('LoadingSpinner Component', () => {
   it('renders large size spinner', () => {
     render(<LoadingSpinner size="lg" />);
     const spinner = document.querySelector('svg');
-    expect(spinner).toHaveClass('h-12');
-    expect(spinner).toHaveClass('w-12');
+    expect(spinner).toHaveClass('h-10');
+    expect(spinner).toHaveClass('w-10');
   });
 
   it('displays text when provided', () => {
@@ -66,7 +66,7 @@ describe('LoadingSpinner Component', () => {
   it('spinner has correct color', () => {
     render(<LoadingSpinner />);
     const spinner = document.querySelector('svg');
-    expect(spinner).toHaveClass('text-blue-600');
+    expect(spinner).toHaveClass('text-primary');
   });
 });
 
@@ -84,8 +84,8 @@ describe('PageLoading Component', () => {
   it('uses large spinner size', () => {
     render(<PageLoading />);
     const spinner = document.querySelector('svg');
-    expect(spinner).toHaveClass('h-12');
-    expect(spinner).toHaveClass('w-12');
+    expect(spinner).toHaveClass('h-10');
+    expect(spinner).toHaveClass('w-10');
   });
 
   it('has minimum height container', () => {
@@ -106,19 +106,19 @@ describe('PageLoading Component', () => {
 describe('TableLoading Component', () => {
   it('renders with default rows and columns', () => {
     const { container } = render(<TableLoading />);
-    const rows = container.querySelectorAll('.flex.gap-4.mb-3');
+    const rows = container.querySelectorAll('.flex.gap-4');
     expect(rows).toHaveLength(5); // default rows
   });
 
   it('renders with custom number of rows', () => {
     const { container } = render(<TableLoading rows={3} />);
-    const rows = container.querySelectorAll('.flex.gap-4.mb-3');
+    const rows = container.querySelectorAll('.flex.gap-4');
     expect(rows).toHaveLength(3);
   });
 
   it('renders with custom number of columns', () => {
     const { container } = render(<TableLoading rows={1} columns={6} />);
-    const firstRow = container.querySelector('.flex.gap-4.mb-3');
+    const firstRow = container.querySelector('.flex.gap-4');
     const columns = firstRow?.querySelectorAll('.h-8');
     expect(columns).toHaveLength(6);
   });
@@ -131,15 +131,15 @@ describe('TableLoading Component', () => {
 
   it('renders header skeleton', () => {
     const { container } = render(<TableLoading />);
-    const header = container.querySelector('.h-10.bg-gray-200');
+    const header = container.querySelector('.h-9.bg-surface-hover');
     expect(header).toBeInTheDocument();
   });
 
   it('applies correct skeleton styling', () => {
     const { container } = render(<TableLoading rows={1} columns={1} />);
-    const cell = container.querySelector('.h-8.bg-gray-100');
+    const cell = container.querySelector('.h-8.bg-surface-hover');
     expect(cell).toBeInTheDocument();
-    expect(cell).toHaveClass('rounded');
+    expect(cell).toHaveClass('rounded-md');
     expect(cell).toHaveClass('flex-1');
   });
 });
@@ -147,13 +147,13 @@ describe('TableLoading Component', () => {
 describe('CardLoading Component', () => {
   it('renders with default card count', () => {
     const { container } = render(<CardLoading />);
-    const cards = container.querySelectorAll('.animate-pulse.bg-white');
+    const cards = container.querySelectorAll('.animate-pulse.bg-surface');
     expect(cards).toHaveLength(3);
   });
 
   it('renders with custom card count', () => {
     const { container } = render(<CardLoading count={5} />);
-    const cards = container.querySelectorAll('.animate-pulse.bg-white');
+    const cards = container.querySelectorAll('.animate-pulse.bg-surface');
     expect(cards).toHaveLength(5);
   });
 
@@ -167,22 +167,22 @@ describe('CardLoading Component', () => {
 
   it('cards have correct styling', () => {
     const { container } = render(<CardLoading count={1} />);
-    const card = container.querySelector('.animate-pulse.bg-white');
-    expect(card).toHaveClass('rounded-lg');
-    expect(card).toHaveClass('p-6');
-    expect(card).toHaveClass('shadow-sm');
+    const card = container.querySelector('.animate-pulse.bg-surface');
+    expect(card).toHaveClass('rounded-xl');
+    expect(card).toHaveClass('p-5');
+    expect(card).toHaveClass('border-border');
   });
 
   it('renders skeleton lines inside cards', () => {
     const { container } = render(<CardLoading count={1} />);
-    const card = container.querySelector('.animate-pulse.bg-white');
-    const skeletonLines = card?.querySelectorAll('.bg-gray-200, .bg-gray-100');
+    const card = container.querySelector('.animate-pulse.bg-surface');
+    const skeletonLines = card?.querySelectorAll('.bg-surface-hover');
     expect(skeletonLines!.length).toBeGreaterThan(0);
   });
 
   it('renders zero cards when count is 0', () => {
     const { container } = render(<CardLoading count={0} />);
-    const cards = container.querySelectorAll('.animate-pulse.bg-white');
+    const cards = container.querySelectorAll('.animate-pulse.bg-surface');
     expect(cards).toHaveLength(0);
   });
 });
@@ -222,7 +222,7 @@ describe('InlineLoading Component', () => {
     const { container } = render(<InlineLoading />);
     const span = container.querySelector('.inline-flex');
     expect(span).toHaveClass('text-sm');
-    expect(span).toHaveClass('text-gray-500');
+    expect(span).toHaveClass('text-muted');
   });
 
   it('aligns items with gap', () => {

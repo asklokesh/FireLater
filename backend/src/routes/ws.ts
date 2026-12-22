@@ -1,3 +1,4 @@
+import { assertDirectorySession } from '../services/directory/session.js';
 // Real-time WebSocket endpoint. Authenticated with the access JWT, scoped to the token's tenant.
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'crypto';
@@ -25,8 +26,11 @@ export default async function wsRoutes(app: FastifyInstance) {
   realtimeBridge.attachHub(hub);
 
   app.get('/', { websocket: true }, (socket, request) => {
+    let user: JwtPayload;
     const send = (msg: ServerMessage) => {
-      if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg));
+      const write = () => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg)); };
+      if (!user?.directoryVersion) { write();return; }
+      void assertDirectorySession(user).then(write,()=>socket.close(4401,'Directory session revoked'));
     };
 
     // Browsers cannot set headers on WebSocket, so accept ?token= as well as Authorization.
@@ -34,7 +38,6 @@ export default async function wsRoutes(app: FastifyInstance) {
     const header = request.headers.authorization;
     const token = query.token || (header?.startsWith('Bearer ') ? header.slice(7) : undefined);
 
-    let user: JwtPayload;
     try {
       if (!token) throw new Error('missing token');
       user = app.jwt.verify<JwtPayload>(token);
@@ -62,7 +65,8 @@ export default async function wsRoutes(app: FastifyInstance) {
       return true;
     };
 
-    socket.on('message', (raw: Buffer) => {
+    socket.on('message', async (raw: Buffer) => {
+      if(user.directoryVersion) {try {await assertDirectorySession(user);} catch {socket.close(4401,'Directory session revoked');return;}}
       const parsed = parseClientMessage(raw.toString());
       if (!parsed.ok) {
         send({ type: 'error', message: parsed.error });

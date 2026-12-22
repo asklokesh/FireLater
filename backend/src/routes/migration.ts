@@ -1,356 +1,118 @@
-/**
- * Migration API Routes
- * Endpoints for ITSM data migration
- */
-
-import { FastifyPluginAsync } from 'fastify';
+import type { FastifyPluginAsync } from 'fastify';
+import { ARCHIVE_LIMIT } from '../services/migration/archive.js';
+import multipart from '@fastify/multipart';
+import { z } from 'zod';
 import { migrationService } from '../services/migration/index.js';
-import { authenticate } from '../middleware/auth.js';
-import { BadRequestError } from '../utils/errors.js';
-import type {
-  MigrationUploadRequest,
-  MigrationExecuteRequest,
-  SourceSystem,
-  EntityType,
-} from '../services/migration/types.js';
-import type { JobIdParams } from '../schemas/migration.js';
+import { requirePermission } from '../middleware/auth.js';
+import { validate } from '../middleware/validation.js';
+import { BadRequestError, ForbiddenError } from '../utils/errors.js';
+import {
+  supportedSource,
+  supportedEntity,
+  executeMigrationBodySchema,
+  saveMappingTemplateSchema,
+  type SaveMappingTemplateInput,
+  jobIdParamSchema,
+} from '../schemas/migration.js';
 
-const migrationRoutes: FastifyPluginAsync = async (fastify) => {
-  // Upload and create migration job
-  fastify.post<{
-    Body: {
-      tenantSlug: string;
-      sourceSystem: SourceSystem;
-      entityType: EntityType;
-      mappingTemplateId?: string;
-      dryRun?: boolean;
-    };
-  }>(
-    '/upload',
-    {
-      onRequest: [authenticate],
-      schema: {
-        tags: ['migration'],
-        summary: 'Upload file and create migration job',
-        description: 'Upload CSV/XML/JSON file from ITSM system and create migration job with preview',
-        consumes: ['multipart/form-data'],
-        body: {
-          type: 'object',
-          required: ['tenantSlug', 'sourceSystem', 'entityType'],
-          properties: {
-            tenantSlug: {
-              type: 'string',
-              description: 'Tenant slug',
-            },
-            sourceSystem: {
-              type: 'string',
-              enum: ['servicenow', 'bmc_remedy', 'jira', 'generic_csv'],
-              description: 'Source ITSM system',
-            },
-            entityType: {
-              type: 'string',
-              enum: ['incident', 'request', 'change', 'user', 'group', 'application', 'problem'],
-              description: 'Entity type to import',
-            },
-            mappingTemplateId: {
-              type: 'string',
-              description: 'Optional mapping template ID',
-            },
-            dryRun: {
-              type: 'boolean',
-              description: 'Preview only, do not execute',
-            },
-            file: {
-              type: 'string',
-              format: 'binary',
-              description: 'File to upload (CSV, XML, or JSON)',
-            },
-          },
-        },
-        response: {
-          200: {
-            description: 'Migration job created successfully',
-            type: 'object',
-            properties: {
-              job: {
-                type: 'object',
-                properties: {
-                  id: { type: 'string' },
-                  status: { type: 'string' },
-                  totalRecords: { type: 'number' },
-                  createdAt: { type: 'string' },
-                },
-              },
-              preview: {
-                type: 'object',
-                properties: {
-                  totalRecords: { type: 'number' },
-                  sampleRecords: { type: 'array' },
-                  fieldMappings: { type: 'array' },
-                  unmappedFields: { type: 'array' },
-                  recommendations: { type: 'array' },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-    async (request, reply) => {
-      // Handle multipart file upload
-      const data = await request.file();
-
-      if (!data) {
-        throw new BadRequestError('No file uploaded');
+const fieldsSchema = z
+  .object({
+    sourceSystem: supportedSource,
+    entityType: supportedEntity,
+    mappingTemplateId: z.guid().optional(),
+    tenantSlug: z.string().optional(),
+    dryRun: z.enum(['true', 'false']).optional(),
+  })
+  .strict();
+function scoped(actorTenant: string, supplied?: string) {
+  if (supplied && actorTenant !== supplied) throw new ForbiddenError('Workspace access denied.');
+  return actorTenant;
+}
+const migrationRoutes: FastifyPluginAsync = async (app) => {
+  await app.register(multipart, {
+    limits: { files: 1, fileSize: ARCHIVE_LIMIT, fields: 5, parts: 6, fieldSize: 512 },
+  });
+  const onRequest = [requirePermission('admin:write')];
+  app.post('/upload', { onRequest }, async (request, reply) => {
+    if (!request.isMultipart()) throw new BadRequestError('Upload a multipart file.');
+    let file: Buffer | undefined,
+      name = '';
+    const fields: Record<string, string> = Object.create(null);
+    for await (const part of request.parts()) {
+      if (part.type === 'file') {
+        if (file || part.fieldname !== 'file') throw new BadRequestError('Upload one file named file.');
+        file = await part.toBuffer();
+        name = part.filename.replaceAll('\\', '/').split('/').pop()?.slice(0, 255) || 'upload';
+      } else {
+        if (Object.hasOwn(fields, part.fieldname)) throw new BadRequestError('Duplicate upload field.');
+        fields[part.fieldname] = String(part.value);
       }
-
-      const buffer = await data.toBuffer();
-
-      const uploadRequest: MigrationUploadRequest = {
-        tenantSlug: request.body.tenantSlug,
-        sourceSystem: request.body.sourceSystem,
-        entityType: request.body.entityType,
-        file: buffer,
-        filename: data.filename,
-        mappingTemplateId: request.body.mappingTemplateId,
-        dryRun: request.body.dryRun || false,
-      };
-
-      const result = await migrationService.createMigrationJob(
-        uploadRequest,
-        request.user!.userId
-      );
-
-      reply.send(result);
     }
-  );
-
-  // Execute migration job
-  fastify.post<{
-    Params: { jobId: string };
-    Body: {
-      mappingConfig?: any;
-      continueOnError?: boolean;
-      batchSize?: number;
-    };
-  }>(
-    '/:jobId/execute',
-    {
-      onRequest: [authenticate],
-      schema: {
-        tags: ['migration'],
-        summary: 'Execute migration job',
-        description: 'Execute a pending migration job to import data',
-        params: {
-          type: 'object',
-          properties: {
-            jobId: { type: 'string', format: 'uuid' },
-          },
-        },
-        body: {
-          type: 'object',
-          properties: {
-            mappingConfig: {
-              type: 'object',
-              description: 'Optional custom mapping configuration',
-            },
-            continueOnError: {
-              type: 'boolean',
-              description: 'Continue import even if some records fail',
-            },
-            batchSize: {
-              type: 'number',
-              description: 'Number of records to process per batch',
-            },
-          },
-        },
-        response: {
-          200: {
-            description: 'Migration executed successfully',
-            type: 'object',
-            properties: {
-              jobId: { type: 'string' },
-              status: { type: 'string' },
-              totalRecords: { type: 'number' },
-              successfulRecords: { type: 'number' },
-              failedRecords: { type: 'number' },
-              errors: { type: 'array' },
-              summary: { type: 'object' },
-            },
-          },
-        },
+    const parsed = fieldsSchema.safeParse(fields);
+    if (!file || !parsed.success)
+      throw new BadRequestError('Select one file, a supported source and a record type.');
+    const { sourceSystem, entityType, mappingTemplateId, tenantSlug } = parsed.data;
+    const result = await migrationService.createMigrationJob(
+      {
+        tenantSlug: scoped(request.user.tenantSlug, tenantSlug),
+        sourceSystem,
+        entityType,
+        mappingTemplateId,
+        file,
+        filename: name,
       },
-    },
-    async (request, reply) => {
-      const { jobId } = request.params as JobIdParams;
-      const executeRequest: MigrationExecuteRequest = {
-        jobId,
-        mappingConfig: request.body.mappingConfig,
-        continueOnError: request.body.continueOnError,
-        batchSize: request.body.batchSize,
-      };
-
-      const report = await migrationService.executeMigration(executeRequest);
-
-      reply.send(report);
-    }
-  );
-
-  // Get migration job status
-  fastify.get<{
-    Params: { jobId: string };
-  }>(
-    '/:jobId',
-    {
-      onRequest: [authenticate],
-      schema: {
-        tags: ['migration'],
-        summary: 'Get migration job status',
-        description: 'Get details and status of a migration job',
-        params: {
-          type: 'object',
-          properties: {
-            jobId: { type: 'string', format: 'uuid' },
-          },
-        },
-        response: {
-          200: {
-            description: 'Migration job details',
-            type: 'object',
-            properties: {
-              id: { type: 'string' },
-              status: { type: 'string' },
-              totalRecords: { type: 'number' },
-              processedRecords: { type: 'number' },
-              successfulRecords: { type: 'number' },
-              failedRecords: { type: 'number' },
-              createdAt: { type: 'string' },
-              completedAt: { type: 'string' },
-            },
-          },
-        },
-      },
-    },
-    async (request, reply) => {
-      const { jobId } = request.params as JobIdParams;
-      const job = await migrationService.getJobById(jobId);
-      reply.send(job);
-    }
-  );
-
-  // List migration jobs for tenant
-  fastify.get<{
-    Querystring: {
-      tenantSlug: string;
-      limit?: number;
-    };
-  }>(
+      request.user.userId,
+    );
+    return reply.code(200).send(result);
+  });
+  app.get<{ Querystring: { tenantSlug?: string; limit?: number } }>(
     '/',
     {
-      onRequest: [authenticate],
-      schema: {
-        tags: ['migration'],
-        summary: 'List migration jobs',
-        description: 'List all migration jobs for a tenant',
-        querystring: {
-          type: 'object',
-          required: ['tenantSlug'],
-          properties: {
-            tenantSlug: { type: 'string' },
-            limit: { type: 'number', minimum: 1, maximum: 100, default: 50 },
-          },
-        },
-        response: {
-          200: {
-            description: 'List of migration jobs',
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                id: { type: 'string' },
-                sourceSystem: { type: 'string' },
-                entityType: { type: 'string' },
-                status: { type: 'string' },
-                totalRecords: { type: 'number' },
-                createdAt: { type: 'string' },
-              },
-            },
-          },
-        },
-      },
+      onRequest,
+      preHandler: [
+        validate({
+          query: z.object({
+            tenantSlug: z.string().optional(),
+            limit: z.coerce.number().int().min(1).max(100).optional(),
+          }),
+        }),
+      ],
     },
-    async (request, reply) => {
-      const jobs = await migrationService.listJobs(
-        request.query.tenantSlug,
-        request.query.limit
-      );
-      reply.send(jobs);
-    }
+    async (request) =>
+      migrationService.listJobs(
+        scoped(request.user.tenantSlug, request.query.tenantSlug),
+        request.query.limit,
+      ),
   );
-
-  // Save mapping template
-  fastify.post<{
-    Body: {
-      tenantSlug: string;
-      name: string;
-      sourceSystem: SourceSystem;
-      entityType: EntityType;
-      fieldMappings: any[];
-      userMappings?: any[];
-      statusMappings?: any[];
-      priorityMappings?: any[];
-    };
-  }>(
+  app.get<{ Params: { jobId: string } }>(
+    '/:jobId',
+    { onRequest, preHandler: [validate({ params: jobIdParamSchema })] },
+    async (request) => migrationService.getJobById(request.user.tenantSlug, request.params.jobId),
+  );
+  app.post<{ Params: { jobId: string }; Body: { continueOnError?: boolean } }>(
+    '/:jobId/execute',
+    { onRequest, preHandler: [validate({ params: jobIdParamSchema, body: executeMigrationBodySchema })] },
+    async (request) =>
+      migrationService.executeMigration(
+        request.user.tenantSlug,
+        request.params.jobId,
+        request.user.userId,
+        request.body?.continueOnError,
+      ),
+  );
+  app.post<{ Body: SaveMappingTemplateInput }>(
     '/templates',
-    {
-      onRequest: [authenticate],
-      schema: {
-        tags: ['migration'],
-        summary: 'Save mapping template',
-        description: 'Save a reusable field mapping template',
-        body: {
-          type: 'object',
-          required: ['tenantSlug', 'name', 'sourceSystem', 'entityType', 'fieldMappings'],
-          properties: {
-            tenantSlug: { type: 'string' },
-            name: { type: 'string' },
-            sourceSystem: { type: 'string' },
-            entityType: { type: 'string' },
-            fieldMappings: { type: 'array' },
-            userMappings: { type: 'array' },
-            statusMappings: { type: 'array' },
-            priorityMappings: { type: 'array' },
-          },
-        },
-        response: {
-          201: {
-            description: 'Mapping template created',
-            type: 'object',
-            properties: {
-              templateId: { type: 'string' },
-            },
-          },
-        },
-      },
-    },
+    { onRequest, preHandler: [validate({ body: saveMappingTemplateSchema })] },
     async (request, reply) => {
+      const data = request.body;
       const templateId = await migrationService.saveMappingTemplate(
-        request.body.tenantSlug,
-        request.body.name,
-        {
-          entityType: request.body.entityType,
-          sourceSystem: request.body.sourceSystem,
-          fieldMappings: request.body.fieldMappings,
-          userMappings: request.body.userMappings,
-          statusMappings: request.body.statusMappings,
-          priorityMappings: request.body.priorityMappings,
-        },
-        request.user!.userId
+        scoped(request.user.tenantSlug, data.tenantSlug),
+        data.name,
+        data,
+        request.user.userId,
       );
-
-      reply.status(201).send({ templateId });
-    }
+      return reply.code(201).send({ templateId });
+    },
   );
 };
-
 export default migrationRoutes;

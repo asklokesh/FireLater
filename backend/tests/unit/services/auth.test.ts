@@ -286,15 +286,13 @@ describe('AuthService', () => {
           roles: ['admin', null],
         }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // Revoke old token
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // Insert new token
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // Delete expired
+      mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ user_id: 'user-1' }] }); // Atomic rotation
 
       const result = await authService.refresh(refreshParams.token, refreshParams.tenantSlug, mockSignToken);
 
       expect(result.accessToken).toBe('mock-jwt-token');
       expect(result.refreshToken).toBeDefined();
-      expect(mockQuery).toHaveBeenCalledTimes(4);
+      expect(mockQuery).toHaveBeenCalledTimes(2);
     });
   });
 

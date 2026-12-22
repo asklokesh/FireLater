@@ -1,35 +1,28 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
 import { CheckSquare, Loader2, AlertCircle, CheckCircle, Clock, XCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 
-interface MakerCheckerApproval {
-  approver_id: string;
-  approver_email: string;
-  decision: 'approved' | 'rejected';
-  comment: string | null;
-  decided_at: string;
-}
-
 interface MakerCheckerRequest {
   id: string;
-  entity_type: string;
-  entity_id: string;
-  entity_title: string | null;
-  action: string;
-  payload: Record<string, unknown>;
-  submitter_id: string;
-  submitter_email: string;
+  operation_type: string;
+  entity_type?: string;
+  entity_id?: string;
+  justification?: string;
+  maker_id: string;
+  maker_email?: string;
   status: 'pending' | 'approved' | 'rejected' | 'expired';
-  required_approvals: number;
-  current_approvals: number;
   created_at: string;
-  expires_at: string | null;
-  approvals: MakerCheckerApproval[];
+  expires_at?: string;
+  checker_email?: string;
+  checker_comment?: string;
+  decided_at?: string;
 }
 
 type FilterStatus = 'pending' | 'approved' | 'rejected' | 'all';
@@ -46,7 +39,6 @@ export default function MakerCheckerPage() {
 
   const [requests, setRequests] = useState<MakerCheckerRequest[]>([]);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('pending');
-  const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -56,29 +48,18 @@ export default function MakerCheckerPage() {
   const [rejectingRequestId, setRejectingRequestId] = useState<string | null>(null);
   const [rejectingReason, setRejectingReason] = useState('');
 
-  useEffect(() => {
-    loadRequests();
+  const fetchRequests = useCallback(() => {
+    const params = filterStatus === 'all' ? {} : { status: filterStatus };
+    return api.get('/v1/maker-checker/operations', { params });
   }, [filterStatus]);
-
-  const loadRequests = async () => {
-    try {
-      setIsLoading(true);
+  const { loading: isLoading, reload: loadRequests } = useAdminLoad(
+    fetchRequests,
+    response => {
+      setRequests(response.data.operations);
       setError(null);
-
-      const params: Record<string, string> = {};
-      if (filterStatus !== 'all') {
-        params.status = filterStatus;
-      }
-
-      const response = await api.get('/v1/maker-checker/requests', { params });
-      setRequests(response.data || []);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load requests';
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    },
+    err => setError(err instanceof Error ? err.message : 'Failed to load requests'),
+  );
 
   const handleApprove = async (requestId: string) => {
     if (!user) return;
@@ -87,9 +68,7 @@ export default function MakerCheckerPage() {
       setIsSubmitting(requestId);
       setError(null);
 
-      await api.post(`/v1/maker-checker/requests/${requestId}/approve`, {
-        approverId: user.id,
-        approverEmail: user.email,
+      await api.post(`/v1/maker-checker/operations/${requestId}/approve`, {
         comment: approvingComment,
       });
 
@@ -98,7 +77,7 @@ export default function MakerCheckerPage() {
       setApprovingRequestId(null);
       setApprovingComment('');
 
-      await loadRequests();
+      loadRequests();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to approve request';
       setError(message);
@@ -114,10 +93,8 @@ export default function MakerCheckerPage() {
       setIsSubmitting(requestId);
       setError(null);
 
-      await api.post(`/v1/maker-checker/requests/${requestId}/reject`, {
-        approverId: user.id,
-        approverEmail: user.email,
-        reason: rejectingReason,
+      await api.post(`/v1/maker-checker/operations/${requestId}/reject`, {
+        comment: rejectingReason,
       });
 
       setSuccessMessage('Request rejected successfully');
@@ -125,7 +102,7 @@ export default function MakerCheckerPage() {
       setRejectingRequestId(null);
       setRejectingReason('');
 
-      await loadRequests();
+      loadRequests();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to reject request';
       setError(message);
@@ -223,7 +200,7 @@ export default function MakerCheckerPage() {
                         {request.entity_type}
                       </span>
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-background text-foreground">
-                        {request.action}
+                        {request.operation_type}
                       </span>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.text}`}
@@ -232,9 +209,9 @@ export default function MakerCheckerPage() {
                         {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
                       </span>
                     </div>
-                    {request.entity_title && (
+                    {request.justification && (
                       <h3 className="mt-2 text-lg font-semibold text-foreground">
-                        {request.entity_title}
+                        {request.justification}
                       </h3>
                     )}
                     <p className="mt-1 text-sm text-muted">
@@ -247,7 +224,7 @@ export default function MakerCheckerPage() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-3 border-t border-b border-border">
                   <div>
                     <p className="text-xs text-muted uppercase">Submitter</p>
-                    <p className="text-sm font-medium text-foreground">{request.submitter_email}</p>
+                    <p className="text-sm font-medium text-foreground">{request.maker_email}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted uppercase">Created</p>
@@ -264,52 +241,22 @@ export default function MakerCheckerPage() {
                   <div>
                     <p className="text-xs text-muted uppercase">Approvals</p>
                     <p className="text-sm font-medium text-foreground">
-                      {request.current_approvals} of {request.required_approvals}
+                      {request.status === 'approved' ? '1 of 1' : '0 of 1'}
                     </p>
                   </div>
                 </div>
 
                 {/* Approvals List */}
-                {request.approvals.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-secondary">Approval Details:</p>
-                    <div className="space-y-2">
-                      {request.approvals.map((approval, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-start gap-3 p-3 bg-background rounded-xl"
-                        >
-                          <div className="flex-1">
-                            <p className="text-sm font-medium text-foreground">
-                              {approval.approver_email}
-                            </p>
-                            <p className="text-xs text-muted mt-1">
-                              {approval.decision === 'approved' ? 'Approved' : 'Rejected'} on{' '}
-                              {formatDate(approval.decided_at)}
-                            </p>
-                            {approval.comment && (
-                              <p className="text-xs text-secondary mt-1 italic">
-                                &quot;{approval.comment}&quot;
-                              </p>
-                            )}
-                          </div>
-                          <span
-                            className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
-                              approval.decision === 'approved'
-                                ? 'bg-success-subtle text-success'
-                                : 'bg-error-subtle text-error'
-                            }`}
-                          >
-                            {approval.decision === 'approved' ? 'Approved' : 'Rejected'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                {request.decided_at && (
+                  <div className="rounded-lg border border-border p-3 text-sm">
+                    <strong>Decision</strong>
+                    <p>{request.status} · {request.checker_email} · {formatDate(request.decided_at)}</p>
+                    {request.checker_comment && <p>{request.checker_comment}</p>}
                   </div>
                 )}
 
                 {/* Action Buttons */}
-                {request.status === 'pending' && (
+                {request.status === 'pending' && request.maker_id !== user?.id && (
                   <div className="space-y-3 pt-2 border-t border-border">
                     {/* Approve Section */}
                     {approvingRequestId === request.id ? (

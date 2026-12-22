@@ -134,7 +134,11 @@ export const schemaRegistry: Record<string, RouteSchemas> = {
   'PUT /v1/applications/:id/environments/:envId': { params: applications.appEnvParamSchema, body: applications.updateEnvironmentSchema },
   'DELETE /v1/applications/:id/environments/:envId': { params: applications.appEnvParamSchema },
   'GET /v1/assets/:id': { params: assets.assetIdSchema },
-  'PUT /v1/assets/:id': { params: assets.assetIdSchema },
+  'POST /v1/assets': { body: assets.createAssetSchema },
+  'PUT /v1/assets/:id': { params: assets.assetIdSchema, body: assets.updateAssetSchema },
+  'POST /v1/assets/:id/issues/:issueId': { params: assets.assetIssueParams },
+  'DELETE /v1/assets/:id/issues/:issueId': { params: assets.assetIssueParams },
+  'PATCH /v1/assets/:id': { params: assets.assetIdSchema, body: assets.updateAssetSchema },
   'DELETE /v1/assets/:id': { params: assets.assetIdSchema },
   'GET /v1/bulk/jobs/:id': { params: bulk.jobIdParamSchema },
   'GET /v1/catalog/categories/:id': { params: catalog.categoryIdParamSchema },
@@ -206,9 +210,9 @@ export const schemaRegistry: Record<string, RouteSchemas> = {
   'GET /v1/cloud/applications/:applicationId/costs': { params: cloud.applicationIdParamSchema, query: cloud.applicationCostsQuerySchema },
   'POST /v1/cloud/mapping-rules': { body: cloud.createMappingRuleSchema },
   'DELETE /v1/cloud/mapping-rules/:id': { params: cloud.mappingRuleIdParamSchema },
-  'POST /v1/compliance-reports/compliance-reports/generate': { body: complianceReports.generateReportSchema },
-  'POST /v1/compliance-reports/compliance-reports/schedules': { body: complianceReports.createScheduleSchema },
-  'PUT /v1/compliance-reports/compliance-reports/schedules/:id': { params: complianceReports.idParamSchema, body: complianceReports.updateScheduleSchema },
+  'POST /v1/compliance-reports/generate': { body: complianceReports.generateReportSchema },
+  'POST /v1/compliance-reports/schedules': { body: complianceReports.createScheduleSchema },
+  'PUT /v1/compliance-reports/schedules/:id': { params: complianceReports.idParamSchema, body: complianceReports.updateScheduleSchema },
   'PUT /v1/data-security/settings': { body: dataSecurity.updateSettingsSchema },
   'POST /v1/data-security/classifications': { body: dataSecurity.addClassificationSchema },
   'POST /v1/data-security/unmask': { body: dataSecurity.unmaskSchema },
@@ -228,7 +232,9 @@ export const schemaRegistry: Record<string, RouteSchemas> = {
   'GET /v1/health/applications/:applicationId/history': { params: health.applicationIdParamSchema, query: health.historyQuerySchema },
   'POST /v1/health/applications/:applicationId/calculate': { params: health.applicationIdParamSchema },
   'POST /v1/kb': { body: knowledge.createArticleSchema },
-  'PUT /v1/kb/:articleId': { body: knowledge.updateArticleSchema },
+  'PUT /v1/kb/:articleId': { params: knowledge.articleIdSchema, body: knowledge.updateArticleSchema },
+  'POST /v1/kb/:articleId/feedback': { params: knowledge.articleIdSchema, body: knowledge.articleFeedbackSchema },
+  'POST /v1/kb/:articleId/link': { params: knowledge.articleIdSchema, body: knowledge.articleLinkSchema },
   'POST /v1/notifications/:id/read': { params: notifications.notificationIdParamSchema },
   'DELETE /v1/notifications/:id': { params: notifications.notificationIdParamSchema },
   'PUT /v1/notifications/preferences': { body: notifications.updatePreferenceSchema },
@@ -311,6 +317,8 @@ export const schemaRegistry: Record<string, RouteSchemas> = {
   'GET /v1/requests/:id/approvals': { params: requests.requestIdParamSchema },
   'POST /v1/requests/:id/approvals/:approvalId/approve': { params: requests.requestApprovalParamSchema, body: requests.approvalActionSchema },
   'POST /v1/requests/:id/approvals/:approvalId/reject': { params: requests.requestApprovalParamSchema, body: requests.approvalActionSchema },
+  'GET /v1/requests/approval-delegates': { query: requests.approvalDelegatesQuerySchema },
+  'POST /v1/requests/:id/approvals/:approvalId/delegate': { params: requests.requestApprovalParamSchema, body: requests.delegateApprovalSchema },
   'GET /v1/requests/:id/comments': { params: requests.requestIdParamSchema },
   'POST /v1/requests/:id/comments': { params: requests.requestIdParamSchema, body: requests.addCommentSchema },
   'GET /v1/requests/:id/history': { params: requests.requestIdParamSchema },
@@ -367,7 +375,7 @@ export const schemaRegistry: Record<string, RouteSchemas> = {
   'GET /v1/changes/cab-meetings/upcoming': { query: q.changesFilterQuerySchema },
   'GET /v1/changes/change-windows': { query: q.changeWindowsQuerySchema },
   'GET /v1/changes/change-windows/upcoming': { query: q.upcomingDaysQuerySchema },
-  'GET /v1/compliance-reports/compliance-reports/runs': { query: q.dashboardQuerySchema },
+  'GET /v1/compliance-reports/runs': { query: q.dashboardQuerySchema },
   'GET /v1/dashboard/activity': { query: q.dashboardQuerySchema },
   'GET /v1/dashboard/changes/upcoming': { query: q.dashboardQuerySchema },
   'GET /v1/dashboard/cloud/costs': { query: q.dashboardQuerySchema },
@@ -465,7 +473,7 @@ export const defaultQuerySchema = z.object({
   q: z.string().max(1000).optional(),
 }).passthrough();
 
-export const defaultBodySchema = z.record(z.unknown()).optional();
+export const defaultBodySchema = z.record(z.string(), z.unknown()).optional();
 
 const derivedParamsCache = new Map<string, ZodTypeAny | undefined>();
 export function deriveParamsSchema(url: string): ZodTypeAny | undefined {
@@ -475,7 +483,7 @@ export function deriveParamsSchema(url: string): ZodTypeAny | undefined {
   if (names.length) {
     const shape: Record<string, ZodTypeAny> = {};
     for (const { name, optional } of names) {
-      const base: ZodTypeAny = UUID_PARAMS.has(name) ? z.string().uuid() : stringParam;
+      const base: ZodTypeAny = UUID_PARAMS.has(name) ? z.guid() : stringParam;
       shape[name] = optional ? base.optional() : base;
     }
     schema = z.object(shape).passthrough();
@@ -487,7 +495,8 @@ export function deriveParamsSchema(url: string): ZodTypeAny | undefined {
 export function lookupSchemas(method: string, url: string): RouteSchemas | undefined {
   const m = method.toUpperCase();
   const normalized = url.length > 1 && url.endsWith('/') ? url.slice(0, -1) : url;
-  const explicit = schemaRegistry[`${m} ${normalized}`];
+  const schemaPath = normalized.replace(/^\/v1\/compliance-reports\/compliance-reports\//, '/v1/compliance-reports/');
+  const explicit = schemaRegistry[`${m} ${schemaPath}`];
   const result: RouteSchemas = { ...explicit };
   if (!result.params) result.params = deriveParamsSchema(normalized);
   if (m === 'GET') {

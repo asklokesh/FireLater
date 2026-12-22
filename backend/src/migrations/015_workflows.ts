@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration015Workflows(pool: Pool): Promise<void> {
+export async function migration015Workflows(pool: MigrationDatabase): Promise<void> {
   await pool.query(`
     -- ============================================
     -- WORKFLOW AUTOMATION MODULE

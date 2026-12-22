@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 import { SEARCH_ENTITIES } from '../lib/search/entities.js';
 
@@ -17,7 +17,7 @@ import { SEARCH_ENTITIES } from '../lib/search/entities.js';
  * New tenants pick these up because tenant creation clones tenant_template
  * with LIKE ... INCLUDING ALL.
  */
-export async function migration037AdvancedSearch(pool: Pool): Promise<void> {
+export async function migration037AdvancedSearch(pool: MigrationDatabase): Promise<void> {
   const schemasResult = await pool.query(
     `SELECT nspname FROM pg_namespace WHERE nspname LIKE 'tenant\\_%'`
   );

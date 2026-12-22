@@ -6,6 +6,7 @@ import ReportsPage from '../page';
 // Mock Next.js router
 const mockPush = vi.fn();
 vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({
     push: mockPush,
   }),
@@ -22,6 +23,7 @@ const mockUpdateSchedule = vi.fn();
 
 vi.mock('@/lib/api', () => ({
   reportsApi: {
+    downloadExecution: vi.fn().mockResolvedValue(undefined),
     listTemplates: (...args: any[]) => mockListTemplates(...args),
     listExecutions: (...args: any[]) => mockListExecutions(...args),
     listSchedules: (...args: any[]) => mockListSchedules(...args),
@@ -214,21 +216,21 @@ describe('ReportsPage', () => {
     it('defaults to templates tab', () => {
       renderWithQueryClient(<ReportsPage />);
       const templatesTab = screen.getByText('Report Templates').closest('button');
-      expect(templatesTab).toHaveClass('border-blue-500', 'text-blue-600');
+      expect(templatesTab).toHaveClass('border-primary', 'text-primary');
     });
 
     it('switches to history tab', () => {
       renderWithQueryClient(<ReportsPage />);
       fireEvent.click(screen.getByText('Report History'));
       const historyTab = screen.getByText('Report History').closest('button');
-      expect(historyTab).toHaveClass('border-blue-500', 'text-blue-600');
+      expect(historyTab).toHaveClass('border-primary', 'text-primary');
     });
 
     it('switches to scheduled tab', () => {
       renderWithQueryClient(<ReportsPage />);
       fireEvent.click(screen.getByText('Scheduled Reports'));
       const scheduledTab = screen.getByText('Scheduled Reports').closest('button');
-      expect(scheduledTab).toHaveClass('border-blue-500', 'text-blue-600');
+      expect(scheduledTab).toHaveClass('border-primary', 'text-primary');
     });
 
     it('displays template count badge', async () => {
@@ -275,7 +277,7 @@ describe('ReportsPage', () => {
     it('displays template type icons with correct colors', async () => {
       renderWithQueryClient(<ReportsPage />);
       await waitFor(() => {
-        const coloredDivs = document.querySelectorAll('.bg-red-100, .bg-yellow-100, .bg-purple-100');
+        const coloredDivs = document.querySelectorAll('.bg-error-subtle, .bg-warning-subtle, .bg-info-subtle');
         expect(coloredDivs.length).toBeGreaterThan(0);
       });
     });
@@ -404,12 +406,14 @@ describe('ReportsPage', () => {
     });
 
     it('displays download button for completed executions', () => {
-      expect(screen.getByRole('link', { name: /Download/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Download/i })).toBeInTheDocument();
     });
 
-    it('download button has correct URL', () => {
-      const downloadButton = screen.getByRole('link', { name: /Download/i });
-      expect(downloadButton).toHaveAttribute('href', 'https://example.com/reports/exec-1.pdf');
+    it('downloads the stored execution through the authenticated API', async () => {
+      const downloadButton = screen.getByRole('button', { name: /Download/i });
+      fireEvent.click(downloadButton);
+      const { reportsApi } = await import('@/lib/api');
+      expect(reportsApi.downloadExecution).toHaveBeenCalledWith('exec-1','pdf');
     });
 
     it('displays completed_at when available', async () => {
@@ -532,7 +536,7 @@ describe('ReportsPage', () => {
       await waitFor(() => {
         const activeBadges = screen.getAllByText('Active');
         activeBadges.forEach((badge) => {
-          expect(badge).toHaveClass('bg-green-100', 'text-green-800');
+          expect(badge).toHaveClass('bg-success-subtle', 'text-success');
         });
       });
     });
@@ -541,7 +545,7 @@ describe('ReportsPage', () => {
       fireEvent.click(screen.getByText('Scheduled Reports'));
       await waitFor(() => {
         const pausedBadge = screen.getByText('Paused');
-        expect(pausedBadge).toHaveClass('bg-gray-100', 'text-gray-800');
+        expect(pausedBadge).toHaveClass('bg-background', 'text-foreground');
       });
     });
 

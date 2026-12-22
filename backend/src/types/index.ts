@@ -46,6 +46,7 @@ export type ProblemPriority = 'critical' | 'high' | 'medium' | 'low';
 export type KnownErrorStatus = 'active' | 'workaround_available' | 'permanent_fix_planned' | 'retired';
 
 export interface JwtPayload {
+  directoryVersion?: number;
   userId: string;
   tenantId: string;
   tenantSlug: string;
@@ -65,6 +66,5 @@ declare module 'fastify' {
     tenantSlug?: string;
     tenant?: { id: string; name: string; slug: string };
     startTime?: number;
-    csrfProtection?: () => Promise<void>;
   }
 }

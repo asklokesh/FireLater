@@ -33,13 +33,13 @@ describe('Button Component', () => {
     it('renders primary variant by default', () => {
       render(<Button>Primary</Button>);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('bg-blue-600');
+      expect(button).toHaveClass('bg-primary');
     });
 
     it('renders secondary variant', () => {
       render(<Button variant="secondary">Secondary</Button>);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('bg-gray-600');
+      expect(button).toHaveClass('bg-surface');
     });
 
     it('renders outline variant', () => {
@@ -58,7 +58,7 @@ describe('Button Component', () => {
     it('renders danger variant', () => {
       render(<Button variant="danger">Danger</Button>);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('bg-red-600');
+      expect(button).toHaveClass('bg-error');
     });
   });
 
@@ -80,8 +80,8 @@ describe('Button Component', () => {
     it('renders large size', () => {
       render(<Button size="lg">Large</Button>);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('px-6');
-      expect(button).toHaveClass('py-3');
+      expect(button).toHaveClass('px-5');
+      expect(button).toHaveClass('py-2.5');
     });
   });
 

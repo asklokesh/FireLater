@@ -1,5 +1,9 @@
 'use client';
 
+import { RichText } from '@/components/ui/rich-text';
+import { richTextForEdit } from '@/lib/rich-text';
+
+import { getErrorMessage } from '@/lib/errorMessages';
 import { useState } from 'react';
 import {
   Plus,
@@ -126,7 +130,7 @@ export default function AssetsPage() {
   const deleteAssetMutation = useDeleteAsset();
 
   const assets = assetsData?.data || [];
-  const stats = statsData?.data;
+  const stats = statsData?.data ?? statsData;
   const users = usersData?.data || [];
 
   const handleDelete = async (id: string) => {
@@ -436,9 +440,10 @@ interface AssetModalProps {
 }
 
 function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProps) {
+  const [saveError, setSaveError] = useState('');
   const [formData, setFormData] = useState({
     name: asset?.name || '',
-    description: asset?.description || '',
+    description: richTextForEdit(asset?.description),
     assetType: asset?.asset_type || 'hardware' as AssetType,
     category: asset?.category || 'other' as AssetCategory,
     status: asset?.status || 'active' as AssetStatus,
@@ -473,7 +478,7 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
       category: formData.category,
     };
 
-    if (formData.description) data.description = formData.description;
+    if (formData.description) data.description = formData.description === richTextForEdit(asset?.description) ? asset?.description || formData.description : formData.description;
     if (formData.status) data.status = formData.status;
     if (formData.location) data.location = formData.location;
     if (formData.department) data.department = formData.department;
@@ -495,7 +500,12 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
     if (formData.macAddress) data.macAddress = formData.macAddress;
     if (formData.hostname) data.hostname = formData.hostname;
 
-    await onSave(data);
+    setSaveError('');
+    try {
+      await onSave(data);
+    } catch (error) {
+      setSaveError(getErrorMessage(error));
+    }
   };
 
   const tabs = [
@@ -539,6 +549,7 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
           </div>
 
           <form onSubmit={handleSubmit}>
+          {saveError && <p role="alert" className="mb-4 rounded-md bg-error-subtle p-3 text-sm text-error">{saveError}</p>}
             <div className="p-4 max-h-[60vh] overflow-y-auto">
               {activeTab === 'general' && (
                 <div className="space-y-4">
@@ -910,7 +921,7 @@ function AssetDetailDrawer({ asset, onClose, onEdit }: AssetDetailDrawerProps) {
             {asset.description && (
               <div>
                 <h3 className="text-sm font-medium text-muted mb-1">Description</h3>
-                <p className="text-foreground">{asset.description}</p>
+                <RichText className="text-foreground" value={asset.description} />
               </div>
             )}
 

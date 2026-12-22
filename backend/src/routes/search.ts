@@ -1,9 +1,8 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { searchService } from '../services/search.js';
-import { authService } from '../services/auth.js';
-import { tenantService } from '../services/tenant.js';
-import { requirePermission } from '../middleware/auth.js';
+import { articleAccess } from '../lib/knowledge-access.js';
+import { searchService, type SearchCaller } from '../services/search.js';
+import { loadPermissions, requirePermission } from '../middleware/auth.js';
 import { BadRequestError } from '../utils/errors.js';
 import {
   SEARCH_ENTITIES,
@@ -63,18 +62,12 @@ function parseFiltersParam(raw: string | undefined): FilterGroup | undefined {
   return filterGroupSchema.parse(json);
 }
 
-/** Resolves which entity types the authenticated user may search. */
-export async function resolveAllowedTypes(request: FastifyRequest): Promise<SearchEntityType[]> {
+/** Resolves workspace-level permissions and knowledge publication rights together. */
+async function resolveSearchCaller(request: FastifyRequest): Promise<SearchCaller> {
   const { userId, tenantSlug, roles } = request.user;
-  const isAdmin = roles?.includes('admin') ?? false;
-  if (isAdmin) return allowedEntityTypes([], true);
-
-  let permissions = await authService.getCachedPermissions(userId, tenantSlug);
-  if (!permissions) {
-    permissions = await authService.getUserPermissions(userId, tenantService.getSchemaName(tenantSlug));
-    await authService.cacheUserPermissions(userId, tenantSlug, permissions);
-  }
-  return allowedEntityTypes(permissions, false);
+  const isAdmin = roles.includes('admin');
+  const permissions = isAdmin ? [] : await loadPermissions(userId, tenantSlug);
+  return { userId, allowedTypes: allowedEntityTypes(permissions, isAdmin), knowledge: articleAccess(request.user, permissions) };
 }
 
 export default async function searchRoutes(app: FastifyInstance) {
@@ -85,10 +78,10 @@ export default async function searchRoutes(app: FastifyInstance) {
     preHandler: [...searchGuard.preHandler, validate({ query: searchQuerySchema })],
   }, async (request, reply) => {
     const query = request.query as SearchQueryInput;
-    const allowedTypes = await resolveAllowedTypes(request);
+    const caller = await resolveSearchCaller(request);
     const result = await searchService.search(
       request.user.tenantSlug,
-      { userId: request.user.userId, allowedTypes },
+      caller,
       {
         q: query.q,
         entityTypes: parseTypes(query.types),
@@ -106,10 +99,10 @@ export default async function searchRoutes(app: FastifyInstance) {
     preHandler: [...searchGuard.preHandler, validate({ body: searchBodyDefaultSchema })],
   }, async (request, reply) => {
     const body = request.body as SearchBodyDefaultInput;
-    const allowedTypes = await resolveAllowedTypes(request);
+    const caller = await resolveSearchCaller(request);
     const result = await searchService.search(
       request.user.tenantSlug,
-      { userId: request.user.userId, allowedTypes },
+      caller,
       body
     );
     reply.send(result);
@@ -117,10 +110,10 @@ export default async function searchRoutes(app: FastifyInstance) {
 
   // GET /v1/search/fields  (filter builder metadata for the caller)
   app.get('/fields', searchGuard, async (request, reply) => {
-    const allowedTypes = await resolveAllowedTypes(request);
+    const caller = await resolveSearchCaller(request);
     reply.send({
       operators: FILTER_OPERATORS,
-      entities: allowedTypes.map((type) => ({
+      entities: caller.allowedTypes.map((type) => ({
         type,
         fields: Object.entries(SEARCH_ENTITIES[type].fields).map(([name, def]) => ({ name, type: def.type })),
       })),
@@ -132,10 +125,10 @@ export default async function searchRoutes(app: FastifyInstance) {
     preHandler: [...searchGuard.preHandler, validate({ query: suggestQuerySchema })],
   }, async (request, reply) => {
     const query = request.query as SuggestQueryInput;
-    const allowedTypes = await resolveAllowedTypes(request);
+    const caller = await resolveSearchCaller(request);
     const suggestions = await searchService.suggest(
       request.user.tenantSlug,
-      { userId: request.user.userId, allowedTypes },
+      caller,
       query.q,
       query.limit
     );

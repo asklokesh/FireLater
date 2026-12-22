@@ -49,6 +49,13 @@ describe('IssueTrendsChart', () => {
     { date: '2024-01-14', opened: 10, resolved: 15, total: 27 },
   ];
 
+  it('summarizes created and resolved counts returned by the dashboard API', () => {
+    render(<IssueTrendsChart data={[{ date: '2026-12-01', created: 4, resolved: 1 }, { date: '2026-12-02', created: 5, resolved: 2 }]} />);
+    expect(screen.getByText('9')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('-6')).toBeInTheDocument();
+  });
+
   describe('Empty State', () => {
     it('renders empty state when data is empty', () => {
       render(<IssueTrendsChart data={[]} />);
@@ -195,21 +202,21 @@ describe('IssueTrendsChart', () => {
   });
 
   describe('Styling', () => {
-    it('applies white background to container', () => {
+    it('applies the workspace surface to container', () => {
       const { container } = render(<IssueTrendsChart data={mockData} />);
-      const chartContainer = container.querySelector('.bg-white');
+      const chartContainer = container.querySelector('.bg-surface');
       expect(chartContainer).toBeInTheDocument();
     });
 
     it('applies rounded corners to container', () => {
       const { container } = render(<IssueTrendsChart data={mockData} />);
-      const chartContainer = container.querySelector('.rounded-lg');
+      const chartContainer = container.querySelector('.rounded-xl');
       expect(chartContainer).toBeInTheDocument();
     });
 
     it('applies shadow to container', () => {
       const { container } = render(<IssueTrendsChart data={mockData} />);
-      const chartContainer = container.querySelector('.shadow');
+      const chartContainer = container.querySelector('.shadow-sm');
       expect(chartContainer).toBeInTheDocument();
     });
   });

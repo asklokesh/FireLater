@@ -1,5 +1,7 @@
 'use client';
 
+import { plainField } from '@/lib/rich-text';
+
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -371,7 +373,7 @@ function SearchPageContent() {
                         <span className="ml-auto text-muted">Updated {formatDate(r.updatedAt)}</span>
                       </div>
                       <Link href={r.url} className="block mt-1.5 font-medium text-foreground hover:text-primary">
-                        {r.title}
+                        {plainField(r.title)}
                       </Link>
                       {r.snippet && <HighlightedText text={r.snippet} className="block mt-1 text-sm text-secondary line-clamp-2" />}
                     </li>

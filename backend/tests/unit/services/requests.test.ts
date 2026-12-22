@@ -56,6 +56,8 @@ describe('RequestService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockQuery.mockReset();
+    mockClientQuery.mockReset();
   });
 
   // ==================
@@ -464,7 +466,7 @@ describe('RequestService', () => {
       mockClientQuery
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
         .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'pending_approval' }] }) // lock row
-        .mockResolvedValueOnce({ rows: [{ status: 'pending' }] }) // approval check
+        .mockResolvedValueOnce({ rows: [{ status: 'pending', assigned: true }] }) // approval check
         .mockResolvedValueOnce({ rowCount: 1 }) // update approval
         .mockResolvedValueOnce({ rows: [{ count: '0' }] }) // pending count
         .mockResolvedValueOnce({ rowCount: 1 }) // update request status
@@ -484,14 +486,14 @@ describe('RequestService', () => {
       );
 
       expect(result).toHaveProperty('status', 'approved');
-      expect(mockClientQuery.mock.calls[3][0]).toContain("status = 'approved'");
+      expect(mockClientQuery.mock.calls[3][1][0]).toBe('approved');
     });
 
     it('should keep pending_approval status if more approvals needed', async () => {
       mockClientQuery
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'pending_approval' }] })
-        .mockResolvedValueOnce({ rows: [{ status: 'pending' }] })
+        .mockResolvedValueOnce({ rows: [{ status: 'pending', assigned: true }] })
         .mockResolvedValueOnce({ rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ count: '1' }] }) // still 1 pending
         .mockResolvedValueOnce({ rowCount: 1 })
@@ -547,7 +549,7 @@ describe('RequestService', () => {
       mockClientQuery
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'pending_approval' }] })
-        .mockResolvedValueOnce({ rows: [{ status: 'approved' }] }); // already processed
+        .mockResolvedValueOnce({ rows: [{ status: 'approved', assigned: true }] }); // already processed
 
       await expect(
         requestService.approve(tenantSlug, 'req-1', 'approval-1', 'test', 'user-1')
@@ -563,7 +565,7 @@ describe('RequestService', () => {
       mockClientQuery
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
         .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'pending_approval' }] })
-        .mockResolvedValueOnce({ rows: [{ status: 'pending' }] })
+        .mockResolvedValueOnce({ rows: [{ status: 'pending', assigned: true }] })
         .mockResolvedValueOnce({ rowCount: 1 }) // update approval
         .mockResolvedValueOnce({ rowCount: 1 }) // update request
         .mockResolvedValueOnce({ rowCount: 1 }) // status history
@@ -609,7 +611,7 @@ describe('RequestService', () => {
       mockClientQuery
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
         .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'pending_approval' }] })
-        .mockResolvedValueOnce({ rows: [{ status: 'approved' }] }); // already processed
+        .mockResolvedValueOnce({ rows: [{ status: 'approved', assigned: true }] }); // already processed
 
       await expect(
         requestService.reject(tenantSlug, 'req-1', 'approval-1', 'test', 'user-1')
@@ -620,155 +622,44 @@ describe('RequestService', () => {
   // ==================
   // START WORK
   // ==================
-  describe('startWork', () => {
-    it('should start work on submitted request', async () => {
-      mockQuery
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'submitted' }] })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rowCount: 1 }) // status history
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'in_progress' }] });
-
-      const result = await requestService.startWork(tenantSlug, 'req-1', 'user-1');
-
-      expect(result).toHaveProperty('status', 'in_progress');
-    });
-
-    it('should start work on approved request', async () => {
-      mockQuery
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'approved' }] })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'in_progress' }] });
-
-      const result = await requestService.startWork(tenantSlug, 'req-1', 'user-1');
-
-      expect(result).toHaveProperty('status', 'in_progress');
-    });
-
-    it('should throw NotFoundError if request not found', async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-
-      await expect(requestService.startWork(tenantSlug, 'nonexistent', 'user-1')).rejects.toThrow(
-        NotFoundError
-      );
-    });
-
-    it('should throw BadRequestError if request cannot start work', async () => {
-      mockQuery.mockResolvedValueOnce({
-        rows: [{ id: 'req-1', status: 'in_progress' }],
-      });
-
-      await expect(requestService.startWork(tenantSlug, 'req-1', 'user-1')).rejects.toThrow(
-        BadRequestError
-      );
+  describe('fulfillment transitions', () => {
+    const id = 'req-1', actor = 'user-1', note = 'Operator handoff';
+    const actions = {
+      in_progress: () => requestService.startWork(tenantSlug, id, actor),
+      completed: () => requestService.complete(tenantSlug, id, actor, note),
+      cancelled: () => requestService.cancel(tenantSlug, id, note, actor),
+    };
+    const allowed: Record<string, string[]> = {
+      submitted: ['in_progress', 'cancelled'], pending_approval: ['cancelled'], approved: ['in_progress', 'cancelled'],
+      in_progress: ['completed', 'cancelled'], rejected: [], completed: [], cancelled: [],
+    };
+    for (const [from, destinations] of Object.entries(allowed)) {
+      for (const next of Object.keys(actions) as (keyof typeof actions)[]) {
+        it(from + ' to ' + next, async () => {
+          mockClientQuery.mockImplementation(async (sql: string) => ({
+            rows: sql.includes('FOR UPDATE') ? [{ id, status: from }] : [],
+          }));
+          mockQuery.mockResolvedValue({ rows: [{ id, status: next }] });
+          if (destinations.includes(next)) {
+            expect(await actions[next]()).toMatchObject({ status: next });
+            expect(mockClientQuery).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO tenant_test.request_status_history'),
+              [id, from, next, actor, next === 'in_progress' ? null : note]);
+            expect(mockClientQuery).toHaveBeenCalledWith('COMMIT');
+          } else {
+            await expect(actions[next]()).rejects.toThrow(BadRequestError);
+            expect(mockClientQuery).not.toHaveBeenCalledWith(expect.stringContaining('UPDATE tenant_test'), expect.anything());
+            expect(mockClientQuery).toHaveBeenCalledWith('ROLLBACK');
+          }
+          expect(mockRelease).toHaveBeenCalledTimes(1);
+        });
+      }
+    }
+    it('reports missing service requests', async () => {
+      mockClientQuery.mockResolvedValue({ rows: [] });
+      await expect(actions.in_progress()).rejects.toThrow(NotFoundError);
     });
   });
 
-  // ==================
-  // COMPLETE REQUEST
-  // ==================
-  describe('complete', () => {
-    it('should complete in_progress request', async () => {
-      mockQuery
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'in_progress' }] })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'completed' }] });
-
-      const result = await requestService.complete(tenantSlug, 'req-1', 'user-1', 'Work completed');
-
-      expect(result).toHaveProperty('status', 'completed');
-    });
-
-    it('should throw NotFoundError if request not found', async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-
-      await expect(requestService.complete(tenantSlug, 'nonexistent', 'user-1')).rejects.toThrow(
-        NotFoundError
-      );
-    });
-
-    it('should throw BadRequestError if not in_progress', async () => {
-      mockQuery.mockResolvedValueOnce({
-        rows: [{ id: 'req-1', status: 'submitted' }],
-      });
-
-      await expect(requestService.complete(tenantSlug, 'req-1', 'user-1')).rejects.toThrow(
-        BadRequestError
-      );
-    });
-  });
-
-  // ==================
-  // CANCEL REQUEST
-  // ==================
-  describe('cancel', () => {
-    it('should cancel submitted request', async () => {
-      mockQuery
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'submitted' }] })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'cancelled' }] });
-
-      const result = await requestService.cancel(tenantSlug, 'req-1', 'Not needed anymore', 'user-1');
-
-      expect(result).toHaveProperty('status', 'cancelled');
-    });
-
-    it('should cancel in_progress request', async () => {
-      mockQuery
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'in_progress' }] })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'cancelled' }] });
-
-      const result = await requestService.cancel(tenantSlug, 'req-1', 'Changed requirements', 'user-1');
-
-      expect(result).toHaveProperty('status', 'cancelled');
-    });
-
-    it('should throw NotFoundError if request not found', async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-
-      await expect(
-        requestService.cancel(tenantSlug, 'nonexistent', 'reason', 'user-1')
-      ).rejects.toThrow(NotFoundError);
-    });
-
-    it('should throw BadRequestError if request already completed', async () => {
-      mockQuery.mockResolvedValueOnce({
-        rows: [{ id: 'req-1', status: 'completed' }],
-      });
-
-      await expect(
-        requestService.cancel(tenantSlug, 'req-1', 'reason', 'user-1')
-      ).rejects.toThrow(BadRequestError);
-    });
-
-    it('should throw BadRequestError if request already cancelled', async () => {
-      mockQuery.mockResolvedValueOnce({
-        rows: [{ id: 'req-1', status: 'cancelled' }],
-      });
-
-      await expect(
-        requestService.cancel(tenantSlug, 'req-1', 'reason', 'user-1')
-      ).rejects.toThrow(BadRequestError);
-    });
-
-    it('should throw BadRequestError if request rejected', async () => {
-      mockQuery.mockResolvedValueOnce({
-        rows: [{ id: 'req-1', status: 'rejected' }],
-      });
-
-      await expect(
-        requestService.cancel(tenantSlug, 'req-1', 'reason', 'user-1')
-      ).rejects.toThrow(BadRequestError);
-    });
-  });
-
-  // ==================
-  // APPROVALS
-  // ==================
   describe('getPendingApprovals', () => {
     it('should get pending approvals for user', async () => {
       mockQuery.mockResolvedValueOnce({
@@ -884,9 +775,9 @@ describe('RequestService', () => {
   // ==================
   describe('delegateApproval', () => {
     it('should delegate approval to another user', async () => {
-      mockQuery
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1' }] }) // findById
-        .mockResolvedValueOnce({ rows: [{ id: 'approval-1', status: 'pending' }] }) // approval check
+      mockClientQuery.mockResolvedValueOnce({rows:[]})
+        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'pending_approval' }] }) // findById
+        .mockResolvedValueOnce({ rows: [{ id: 'approval-1', status: 'pending', assigned: true }] }) // approval check
         .mockResolvedValueOnce({ rows: [{ id: 'user-2', name: 'Jane', email: 'jane@test.com', status: 'active' }] }) // delegate user
         .mockResolvedValueOnce({ rows: [{ id: 'approval-1', status: 'delegated' }] }) // update approval
         .mockResolvedValueOnce({ rowCount: 1 }) // create new approval
@@ -906,27 +797,27 @@ describe('RequestService', () => {
     });
 
     it('should throw NotFoundError if request not found', async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockClientQuery.mockResolvedValueOnce({rows:[]}).mockResolvedValueOnce({ rows: [] });
 
       await expect(
         requestService.delegateApproval(tenantSlug, 'nonexistent', 'approval-1', 'user-2', 'reason', 'user-1')
       ).rejects.toThrow(NotFoundError);
     });
 
-    it('should throw BadRequestError if approval not found or not authorized', async () => {
-      mockQuery
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1' }] })
+    it('should throw NotFoundError if approval not found', async () => {
+      mockClientQuery.mockResolvedValueOnce({rows:[]})
+        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'pending_approval' }] })
         .mockResolvedValueOnce({ rows: [] }); // approval not found
 
       await expect(
         requestService.delegateApproval(tenantSlug, 'req-1', 'nonexistent', 'user-2', 'reason', 'user-1')
-      ).rejects.toThrow(BadRequestError);
+      ).rejects.toThrow(NotFoundError);
     });
 
     it('should throw NotFoundError if delegate user not found', async () => {
-      mockQuery
-        .mockResolvedValueOnce({ rows: [{ id: 'req-1' }] })
-        .mockResolvedValueOnce({ rows: [{ id: 'approval-1', status: 'pending' }] })
+      mockClientQuery.mockResolvedValueOnce({rows:[]})
+        .mockResolvedValueOnce({ rows: [{ id: 'req-1', status: 'pending_approval' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'approval-1', status: 'pending', assigned: true }] })
         .mockResolvedValueOnce({ rows: [] }); // delegate user not found
 
       await expect(

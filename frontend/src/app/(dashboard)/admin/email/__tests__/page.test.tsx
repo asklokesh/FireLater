@@ -364,7 +364,7 @@ describe('EmailIntegrationPage', () => {
     it('starts with Configurations tab active', () => {
       render(<EmailIntegrationPage />);
       const configsTab = screen.getByRole('button', { name: /Configurations/i });
-      expect(configsTab).toHaveClass('border-blue-500');
+      expect(configsTab).toHaveClass('border-primary');
     });
 
     it('switches tabs on click', async () => {
@@ -372,7 +372,7 @@ describe('EmailIntegrationPage', () => {
       const logsTab = screen.getByRole('button', { name: /Email Logs/i });
       fireEvent.click(logsTab);
       await waitFor(() => {
-        expect(logsTab).toHaveClass('border-blue-500');
+        expect(logsTab).toHaveClass('border-primary');
       });
     });
   });

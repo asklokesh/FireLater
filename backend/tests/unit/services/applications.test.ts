@@ -314,16 +314,11 @@ describe('ApplicationService', () => {
       expect(result?.support_group_name).toBe('Support Team');
     });
 
-    it('should use caching for findById operations', async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [mockApplication] });
-
-      await applicationService.findById(tenantSlug, 'APP-000001');
-
-      expect(cacheService.getOrSet).toHaveBeenCalledWith(
-        `${tenantSlug}:applications:app:APP-000001`,
-        expect.any(Function),
-        { ttl: 600 }
-      );
+    it('reads the current application revision for editing', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ ...mockApplication, revision: '501' }] });
+      const app = await applicationService.findById(tenantSlug, 'APP-000001');
+      expect(app).toMatchObject({ revision: '501' });
+      expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('a.xmin::text AS revision'), ['APP-000001']);
     });
   });
 
@@ -484,8 +479,7 @@ describe('ApplicationService', () => {
 
     it('should update application name', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] }) // update
-        .mockResolvedValueOnce({ rows: [] }) // audit log
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...existingApp, name: 'Updated Name' }] }); // findById refetch
 
       const result = await applicationService.update(
@@ -504,8 +498,7 @@ describe('ApplicationService', () => {
 
     it('should update multiple fields at once', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...existingApp, tier: 'tier1', status: 'inactive' }] });
 
       await applicationService.update(
@@ -527,8 +520,7 @@ describe('ApplicationService', () => {
 
     it('should update application description', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...existingApp, description: 'New description' }] });
 
       await applicationService.update(
@@ -546,8 +538,7 @@ describe('ApplicationService', () => {
 
     it('should update application lifecycleStage', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...existingApp, lifecycle_stage: 'sunset' }] });
 
       await applicationService.update(
@@ -582,8 +573,7 @@ describe('ApplicationService', () => {
 
     it('should allow setting owner fields to null', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...existingApp, owner_user_id: null }] });
 
       await applicationService.update(
@@ -601,8 +591,7 @@ describe('ApplicationService', () => {
 
     it('should update ownerGroupId', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...existingApp, owner_group_id: 'group-123' }] });
 
       await applicationService.update(
@@ -620,8 +609,7 @@ describe('ApplicationService', () => {
 
     it('should update supportGroupId', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...existingApp, support_group_id: 'support-team' }] });
 
       await applicationService.update(
@@ -640,8 +628,7 @@ describe('ApplicationService', () => {
     it('should update metadata as JSON', async () => {
       const metadata = { env: 'production', version: '3.0' };
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...existingApp, metadata }] });
 
       await applicationService.update(
@@ -659,8 +646,7 @@ describe('ApplicationService', () => {
 
     it('should update businessUnit', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...existingApp, business_unit: 'Operations' }] });
 
       await applicationService.update(
@@ -679,8 +665,7 @@ describe('ApplicationService', () => {
     it('should update tags', async () => {
       const tags = ['critical', 'payment', 'production'];
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...existingApp, tags }] });
 
       await applicationService.update(
@@ -698,8 +683,7 @@ describe('ApplicationService', () => {
 
     it('should create audit log on update', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [existingApp] });
 
       await applicationService.update(
@@ -717,8 +701,7 @@ describe('ApplicationService', () => {
 
     it('should invalidate cache after update', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ entity_id: existingApp.id }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [existingApp] });
 
       await applicationService.update(

@@ -1,11 +1,14 @@
 import { FastifyInstance } from 'fastify';
 import { requestService } from '../services/requests.js';
-import { requirePermission } from '../middleware/auth.js';
+import { getImportedHistory } from '../services/migration/record-items.js';
+import { requirePermission, userHasPermission } from '../middleware/auth.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
 import { validate } from '../middleware/validation.js';
 import {
   addCommentSchema,
   approvalActionSchema,
+  approvalDelegatesQuerySchema,
+  delegateApprovalSchema,
   assignRequestSchema,
   cancelRequestSchema,
   completeRequestSchema,
@@ -97,6 +100,12 @@ export default async function requestRoutes(app: FastifyInstance) {
     const approvals = await requestService.getPendingApprovals(tenantSlug, userId);
     reply.send({ data: approvals });
   });
+
+  app.get<{ Querystring: { q?: string } }>('/approval-delegates', {
+    preHandler: [requirePermission('approvals:approve'), validate({ query: approvalDelegatesQuerySchema })],
+  }, async (request) => ({
+    data: await requestService.listApprovalDelegates(request.user.tenantSlug, request.user.userId, request.query.q || ''),
+  }));
 
   // Get request by ID
   app.get<{ Params: { id: string } }>('/:id', {
@@ -195,7 +204,7 @@ export default async function requestRoutes(app: FastifyInstance) {
     const { tenantSlug } = request.user;
     const { id } = request.params as RequestIdParamInput;
 
-    const approvals = await requestService.getApprovals(tenantSlug, id);
+    const approvals = await requestService.getApprovals(tenantSlug, id, request.user.userId);
     reply.send({ data: approvals });
   });
 
@@ -235,6 +244,11 @@ export default async function requestRoutes(app: FastifyInstance) {
     reply.send(serviceRequest);
   });
 
+  app.post<{ Params: RequestApprovalParamInput; Body: { delegateTo: string; comments?: string } }>('/:id/approvals/:approvalId/delegate', {
+    preHandler: [requirePermission('approvals:approve'), validate({ params: requestApprovalParamSchema, body: delegateApprovalSchema })],
+  }, async (request) => requestService.delegateApproval(request.user.tenantSlug, request.params.id, request.params.approvalId,
+    request.body.delegateTo, request.body.comments || '', request.user.userId));
+
   // Get request comments
   app.get<{ Params: { id: string } }>('/:id/comments', {
     preHandler: [requirePermission('requests:read'), validate({ params: requestIdParamSchema })],
@@ -242,7 +256,8 @@ export default async function requestRoutes(app: FastifyInstance) {
     const { tenantSlug } = request.user;
     const { id } = request.params as RequestIdParamInput;
 
-    const comments = await requestService.getComments(tenantSlug, id);
+    const includeInternal = await userHasPermission(request, 'requests:update');
+    const comments = await requestService.getComments(tenantSlug, id, includeInternal);
     reply.send({ data: comments });
   });
 
@@ -265,6 +280,10 @@ export default async function requestRoutes(app: FastifyInstance) {
   });
 
   // Get request status history
+  app.get<{Params:{id:string}}>('/:id/import-history', {
+    preHandler:[requirePermission('requests:read'), validate({params:requestIdParamSchema})],
+  }, async request=>getImportedHistory(request.user.tenantSlug,'request',request.params.id,await userHasPermission(request,'requests:update'),request.user.roles.includes('admin')));
+
   app.get<{ Params: { id: string } }>('/:id/history', {
     preHandler: [requirePermission('requests:read'), validate({ params: requestIdParamSchema })],
   }, async (request, reply) => {

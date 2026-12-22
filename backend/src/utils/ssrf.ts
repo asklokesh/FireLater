@@ -68,7 +68,7 @@ export async function validateUrlForSSRF(urlString: string): Promise<void> {
 
   // Check for blocked hostnames
   if (isBlockedHostname(hostname)) {
-    logger.warn({ hostname, url: urlString }, 'SSRF attempt blocked: dangerous hostname');
+    logger.warn({ hostname }, 'SSRF attempt blocked: dangerous hostname');
     throw new BadRequestError(
       'This hostname is not allowed for security reasons'
     );
@@ -77,7 +77,7 @@ export async function validateUrlForSSRF(urlString: string): Promise<void> {
   // Check for IP address literals in URL
   if (/^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
     if (isPrivateIP(hostname)) {
-      logger.warn({ hostname, url: urlString }, 'SSRF attempt blocked: private IP address');
+      logger.warn({ hostname }, 'SSRF attempt blocked: private IP address');
       throw new BadRequestError(
         'URLs pointing to private IP addresses are not allowed'
       );
@@ -91,7 +91,7 @@ export async function validateUrlForSSRF(urlString: string): Promise<void> {
     for (const address of addresses) {
       if (isPrivateIP(address)) {
         logger.warn(
-          { hostname, resolvedIp: address, url: urlString },
+          { hostname, resolvedIp: address },
           'SSRF attempt blocked: hostname resolves to private IP'
         );
         throw new BadRequestError(
@@ -108,7 +108,7 @@ export async function validateUrlForSSRF(urlString: string): Promise<void> {
       for (const address of addresses) {
         if (isPrivateIP(address)) {
           logger.warn(
-            { hostname, resolvedIp: address, url: urlString },
+            { hostname, resolvedIp: address },
             'SSRF attempt blocked: hostname resolves to private IPv6'
           );
           throw new BadRequestError(
@@ -154,7 +154,7 @@ export function validateUrlForSSRFSync(urlString: string): void {
 
   // Check for blocked hostnames
   if (isBlockedHostname(hostname)) {
-    logger.warn({ hostname, url: urlString }, 'SSRF attempt blocked: dangerous hostname');
+    logger.warn({ hostname }, 'SSRF attempt blocked: dangerous hostname');
     throw new BadRequestError(
       'This hostname is not allowed for security reasons'
     );
@@ -163,7 +163,7 @@ export function validateUrlForSSRFSync(urlString: string): void {
   // Check for IP address literals in URL
   if (/^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
     if (isPrivateIP(hostname)) {
-      logger.warn({ hostname, url: urlString }, 'SSRF attempt blocked: private IP address');
+      logger.warn({ hostname }, 'SSRF attempt blocked: private IP address');
       throw new BadRequestError(
         'URLs pointing to private IP addresses are not allowed'
       );

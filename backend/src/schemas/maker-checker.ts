@@ -4,7 +4,7 @@ export const createOperationSchema = z.object({
   operationType: z.string().min(1).max(100),
   entityType: z.string().max(100).optional(),
   entityId: z.string().max(100).optional(),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   justification: z.string().max(5000).optional(),
 }).passthrough();
 

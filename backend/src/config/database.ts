@@ -11,6 +11,11 @@ const originalPool = new Pool({
   statement_timeout: parseInt(process.env.DB_STATEMENT_TIMEOUT || '30000'),
 });
 
+// pg evicts failed idle connections. The listener lets the next checkout reconnect after a primary switch.
+originalPool.on('error', (err) => {
+  logger.warn({ err }, 'Idle PostgreSQL connection disconnected');
+});
+
 // Slow query threshold in milliseconds
 const SLOW_QUERY_THRESHOLD = parseInt(process.env.DB_SLOW_QUERY_THRESHOLD || '100');
 

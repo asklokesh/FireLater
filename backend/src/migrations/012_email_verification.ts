@@ -1,6 +1,6 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 
-export async function migration012EmailVerification(pool: Pool): Promise<void> {
+export async function migration012EmailVerification(pool: MigrationDatabase): Promise<void> {
   // Get all tenant schemas
   const schemasResult = await pool.query(`
     SELECT schema_name FROM information_schema.schemata

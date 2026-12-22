@@ -41,7 +41,7 @@ describe('Users Routes', () => {
       phone: z.string().max(50).optional(),
       timezone: z.string().max(100).optional(),
       status: z.enum(['active', 'inactive', 'pending']).optional(),
-      roleIds: z.array(z.string().uuid()).optional(),
+      roleIds: z.array(z.guid()).optional(),
     });
 
     it('should require email and name', () => {
@@ -176,7 +176,7 @@ describe('Users Routes', () => {
       timezone: z.string().max(100).optional(),
       status: z.enum(['active', 'inactive', 'pending']).optional(),
       avatarUrl: z.string().url().optional(),
-      settings: z.record(z.unknown()).optional(),
+      settings: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should accept partial update', () => {
@@ -234,7 +234,7 @@ describe('Users Routes', () => {
 
   describe('Assign Roles Schema', () => {
     const assignRolesSchema = z.object({
-      roleIds: z.array(z.string().uuid()),
+      roleIds: z.array(z.guid()),
     });
 
     it('should require roleIds array', () => {
@@ -274,7 +274,7 @@ describe('Users Routes', () => {
 
   describe('User ID Parameter Schema', () => {
     const userIdParamSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {

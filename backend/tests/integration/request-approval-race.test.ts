@@ -1,253 +1,123 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { pool } from '../../src/config/database.js';
-import { requestService } from '../../src/services/requests.js';
-import { tenantService } from '../../src/services/tenant.js';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-/**
- * Integration test for concurrent approval race condition fix
- *
- * Scenario: Two approvers attempt to approve a request simultaneously
- * Expected: Only one approval succeeds per approval record
- * Previous Bug: Both approvers could mark the request as 'approved' simultaneously
- *               leading to duplicate notifications and inconsistent state
- */
-// NOTE: These tests require a real database connection
-// Skipping - race condition handling is implemented with SERIALIZABLE isolation
-describe.skip('Request Approval Race Condition', () => {
-  const tenantSlug = 'test-tenant-race';
-  let schema: string;
-  let testRequestId: string;
-  let approval1Id: string;
-  let approval2Id: string;
-  let userId1: string;
-  let userId2: string;
-  let catalogItemId: string;
+const database = vi.hoisted(() => {
+  const url = process.env.RELEASE_TEST_DATABASE_URL || process.env.APPROVAL_IT_DATABASE_URL;
+  if (url) process.env.DATABASE_URL = url;
+  return url;
+});
 
-  beforeEach(async () => {
-    // Create test tenant
-    schema = tenantService.getSchemaName(tenantSlug);
-
-    // Create schema if not exists
-    await pool.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
-
-    // Create minimal tables for testing
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS ${schema}.users (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        email VARCHAR(255) UNIQUE NOT NULL,
-        name VARCHAR(255)
-      )
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS ${schema}.catalog_items (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        name VARCHAR(255) NOT NULL,
-        is_active BOOLEAN DEFAULT true,
-        approval_required BOOLEAN DEFAULT true,
-        approval_group_id UUID,
-        expected_completion_days INTEGER DEFAULT 5,
-        price DECIMAL(10, 2) DEFAULT 0,
-        cost_center VARCHAR(100),
-        fulfillment_group_id UUID
-      )
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS ${schema}.service_requests (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        request_number VARCHAR(50) NOT NULL,
-        catalog_item_id UUID NOT NULL,
-        requester_id UUID NOT NULL,
-        requested_for_id UUID NOT NULL,
-        status VARCHAR(50) NOT NULL,
-        priority VARCHAR(20),
-        form_data JSONB,
-        notes TEXT,
-        cost_center VARCHAR(100),
-        total_cost DECIMAL(10, 2),
-        fulfillment_group_id UUID,
-        due_date TIMESTAMP,
-        created_at TIMESTAMP DEFAULT NOW(),
-        updated_at TIMESTAMP DEFAULT NOW()
-      )
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS ${schema}.request_approvals (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        request_id UUID NOT NULL,
-        step_number INTEGER NOT NULL,
-        approver_group_id UUID,
-        approver_user_id UUID,
-        status VARCHAR(50) DEFAULT 'pending',
-        decision VARCHAR(50),
-        comments TEXT,
-        decided_at TIMESTAMP,
-        created_at TIMESTAMP DEFAULT NOW()
-      )
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS ${schema}.request_status_history (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        request_id UUID NOT NULL,
-        from_status VARCHAR(50),
-        to_status VARCHAR(50) NOT NULL,
-        changed_by UUID NOT NULL,
-        reason TEXT,
-        created_at TIMESTAMP DEFAULT NOW()
-      )
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS ${schema}.audit_logs (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        user_id UUID,
-        action VARCHAR(50),
-        entity_type VARCHAR(50),
-        entity_id UUID,
-        changes JSONB,
-        created_at TIMESTAMP DEFAULT NOW()
-      )
-    `);
-
-    // Create test users
-    const user1Result = await pool.query(
-      `INSERT INTO ${schema}.users (email, name) VALUES ($1, $2) RETURNING id`,
-      ['approver1@test.com', 'Approver One']
-    );
-    userId1 = user1Result.rows[0].id;
-
-    const user2Result = await pool.query(
-      `INSERT INTO ${schema}.users (email, name) VALUES ($1, $2) RETURNING id`,
-      ['approver2@test.com', 'Approver Two']
-    );
-    userId2 = user2Result.rows[0].id;
-
-    // Create catalog item
-    const catalogResult = await pool.query(
-      `INSERT INTO ${schema}.catalog_items (name) VALUES ($1) RETURNING id`,
-      ['Test Service']
-    );
-    catalogItemId = catalogResult.rows[0].id;
-
-    // Create test request requiring 2 approvals
-    const requestResult = await pool.query(
-      `INSERT INTO ${schema}.service_requests
-       (request_number, catalog_item_id, requester_id, requested_for_id, status)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      ['REQ-001', catalogItemId, userId1, userId1, 'pending_approval']
-    );
-    testRequestId = requestResult.rows[0].id;
-
-    // Create 2 pending approvals
-    const approval1Result = await pool.query(
-      `INSERT INTO ${schema}.request_approvals
-       (request_id, step_number, approver_user_id, status)
-       VALUES ($1, 1, $2, 'pending') RETURNING id`,
-      [testRequestId, userId1]
-    );
-    approval1Id = approval1Result.rows[0].id;
-
-    const approval2Result = await pool.query(
-      `INSERT INTO ${schema}.request_approvals
-       (request_id, step_number, approver_user_id, status)
-       VALUES ($1, 2, $2, 'pending') RETURNING id`,
-      [testRequestId, userId2]
-    );
-    approval2Id = approval2Result.rows[0].id;
-  });
-
-  afterEach(async () => {
-    // Cleanup
-    await pool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-  });
-
-  it('should prevent race condition when two approvals happen simultaneously', async () => {
-    // Simulate concurrent approvals using Promise.all
-    const [result1, result2] = await Promise.allSettled([
-      requestService.approve(tenantSlug, testRequestId, approval1Id, 'Approved by user 1', userId1),
-      requestService.approve(tenantSlug, testRequestId, approval2Id, 'Approved by user 2', userId2),
+// Uses a newly provisioned tenant in an already migrated PostgreSQL database.
+describe.skipIf(!database)('request approval assignment and concurrency on PostgreSQL', () => {
+  const tenant = 'approval-test-' + randomUUID().slice(0, 8);
+  const schema = 'tenant_' + tenant.replaceAll('-', '_');
+  let pool: typeof import('../../src/config/database.js').pool;
+  let service: typeof import('../../src/services/requests.js').requestService;
+  let admin: string, group: string, reviewer: string, outsider: string, tenantId: string;
+  beforeAll(async () => {
+    ({ pool } = await import('../../src/config/database.js'));
+    ({ requestService: service } = await import('../../src/services/requests.js'));
+    const { tenantService } = await import('../../src/services/tenant.js');
+    const entry = await tenantService.create({
+      slug: tenant,
+      name: tenant,
+      adminEmail: 'approver@example.test',
+      adminName: 'Approver',
+      adminPassword: randomUUID(),
+    });
+    tenantId = entry.id;
+    admin = (await pool.query(`SELECT id FROM ${schema}.users WHERE email=$1`, ['approver@example.test']))
+      .rows[0].id;
+    [reviewer, outsider] = (
+      await pool.query(`INSERT INTO ${schema}.users(name,email,password_hash)
+      VALUES ('Reviewer','reviewer@example.test','test'),('Observer','observer@example.test','test') RETURNING id`)
+    ).rows.map((u) => u.id);
+    group = (await pool.query(`INSERT INTO ${schema}.groups(name) VALUES('Reviewers') RETURNING id`)).rows[0]
+      .id;
+    await pool.query(`INSERT INTO ${schema}.group_members(group_id,user_id) VALUES($1,$2)`, [
+      group,
+      reviewer,
     ]);
-
-    // Both approvals should succeed
-    expect(result1.status).toBe('fulfilled');
-    expect(result2.status).toBe('fulfilled');
-
-    // Verify both approval records are marked as approved
-    const approvalCheck = await pool.query(
-      `SELECT id, status FROM ${schema}.request_approvals WHERE request_id = $1 ORDER BY step_number`,
-      [testRequestId]
-    );
-
-    expect(approvalCheck.rows.length).toBe(2);
-    expect(approvalCheck.rows[0].status).toBe('approved');
-    expect(approvalCheck.rows[1].status).toBe('approved');
-
-    // Verify request status is 'approved' (all approvals complete)
-    const requestCheck = await pool.query(
-      `SELECT status FROM ${schema}.service_requests WHERE id = $1`,
-      [testRequestId]
-    );
-
-    expect(requestCheck.rows[0].status).toBe('approved');
-
-    // Verify only ONE status history entry for final approval
-    const historyCheck = await pool.query(
-      `SELECT COUNT(*) as count FROM ${schema}.request_status_history
-       WHERE request_id = $1 AND to_status = 'approved'`,
-      [testRequestId]
-    );
-
-    expect(parseInt(historyCheck.rows[0].count, 10)).toBe(1);
   });
-
-  it('should prevent double-approval of the same approval record', async () => {
-    // Attempt to approve the same approval twice concurrently
-    const [result1, result2] = await Promise.allSettled([
-      requestService.approve(tenantSlug, testRequestId, approval1Id, 'Approved by user 1', userId1),
-      requestService.approve(tenantSlug, testRequestId, approval1Id, 'Duplicate approval', userId1),
-    ]);
-
-    // One should succeed, one should fail
-    const succeeded = [result1, result2].filter((r) => r.status === 'fulfilled');
-    const failed = [result1, result2].filter((r) => r.status === 'rejected');
-
-    expect(succeeded.length).toBe(1);
-    expect(failed.length).toBe(1);
-
-    // Verify the failure reason
-    if (failed[0].status === 'rejected') {
-      expect(failed[0].reason.message).toContain('already been processed');
+  afterAll(async () => {
+    if (tenantId) {
+      await pool.query('DROP SCHEMA ' + schema + ' CASCADE');
+      await pool.query('DELETE FROM public.tenants WHERE id=$1', [tenantId]);
     }
-
-    // Verify approval is marked as approved only once
-    const approvalCheck = await pool.query(
-      `SELECT status FROM ${schema}.request_approvals WHERE id = $1`,
-      [approval1Id]
-    );
-
-    expect(approvalCheck.rows[0].status).toBe('approved');
+    await pool?.end();
   });
-
-  it('should handle concurrent approve and reject correctly', async () => {
-    // Attempt to approve and reject the same request concurrently
-    const [result1, result2] = await Promise.allSettled([
-      requestService.approve(tenantSlug, testRequestId, approval1Id, 'Approved', userId1),
-      requestService.reject(tenantSlug, testRequestId, approval2Id, 'Rejected', userId2),
+  async function pending(assignees: (string | null)[]) {
+    const req = (
+      await pool.query(
+        `INSERT INTO ${schema}.service_requests(request_number,status,requester_id)
+      VALUES(${schema}.next_id('request'),'pending_approval',$1) RETURNING id`,
+        [admin],
+      )
+    ).rows[0].id;
+    const approvals: string[] = [];
+    for (const approver of assignees) {
+      const a = await pool.query(
+        `INSERT INTO ${schema}.request_approvals(request_id,approver_id,approver_group_id)
+        VALUES($1,$2,$3) RETURNING id`,
+        [req, approver, approver ? null : group],
+      );
+      approvals.push(a.rows[0].id);
+    }
+    return { req, approvals };
+  }
+  it('commits a single terminal history entry for simultaneous approvals', async () => {
+    const { req, approvals } = await pending([admin, reviewer]);
+    await Promise.all([
+      service.approve(tenant, req, approvals[0], '', admin),
+      service.approve(tenant, req, approvals[1], '', reviewer),
     ]);
-
-    // Both should succeed (different approvals)
-    expect(result1.status).toBe('fulfilled');
-    expect(result2.status).toBe('fulfilled');
-
-    // Verify request status is 'rejected' (rejection takes precedence)
-    const requestCheck = await pool.query(
-      `SELECT status FROM ${schema}.service_requests WHERE id = $1`,
-      [testRequestId]
+    expect(
+      (await pool.query(`SELECT to_status FROM ${schema}.request_status_history WHERE request_id=$1`, [req]))
+        .rows,
+    ).toEqual([{ to_status: 'approved' }]);
+  });
+  it('accepts only one competing decision on the same approval', async () => {
+    const {
+      req,
+      approvals: [id],
+    } = await pending([admin]);
+    const results = await Promise.allSettled([
+      service.approve(tenant, req, id, '', admin),
+      service.reject(tenant, req, id, '', admin),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+  });
+  it('removes all pending actions on rejection', async () => {
+    const { req, approvals } = await pending([admin, reviewer]);
+    await service.reject(tenant, req, approvals[0], 'Budget', admin);
+    await expect(service.approve(tenant, req, approvals[1], '', reviewer)).rejects.toThrow('not pending');
+    expect(await service.getPendingApprovals(tenant, reviewer)).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ request_id: req })]),
     );
-
-    expect(requestCheck.rows[0].status).toBe('rejected');
+  });
+  it('restricts group decisions and atomically transfers a decision to an eligible delegate', async () => {
+    const {
+      req,
+      approvals: [id],
+    } = await pending([null]);
+    await expect(service.approve(tenant, req, id, '', outsider)).rejects.toThrow('different approver');
+    expect(await service.getPendingApprovals(tenant, reviewer)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id })]),
+    );
+    expect(await service.listApprovalDelegates(tenant, reviewer, 'Approver')).toEqual([
+      expect.objectContaining({ id: admin }),
+    ]);
+    await expect(service.delegateApproval(tenant, req, id, outsider, '', reviewer)).rejects.toThrow(
+      'Eligible approver',
+    );
+    const races = await Promise.allSettled([
+      service.delegateApproval(tenant, req, id, admin, 'Cover shift', reviewer),
+      service.delegateApproval(tenant, req, id, admin, 'Retry', reviewer),
+    ]);
+    expect(races.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const inbox = (await service.getPendingApprovals(tenant, admin)) as { id: string; request_id: string }[];
+    const next = inbox.filter((row) => row.request_id === req);
+    expect(next).toHaveLength(1);
+    expect((await service.approve(tenant, req, next[0].id, '', admin)).status).toBe('approved');
   });
 });

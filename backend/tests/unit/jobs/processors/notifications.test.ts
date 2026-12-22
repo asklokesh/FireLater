@@ -55,12 +55,12 @@ vi.mock('../../../../src/services/slack/index.js', () => ({
 
 // Mock BullMQ Worker to prevent actual Redis connection
 vi.mock('bullmq', () => ({
-  Worker: vi.fn().mockImplementation(() => ({
+  Worker: vi.fn().mockImplementation(function () { return {
     on: vi.fn(),
     close: vi.fn(),
     isRunning: vi.fn().mockReturnValue(true),
     name: 'notifications',
-  })),
+  }; }),
   Job: vi.fn(),
 }));
 

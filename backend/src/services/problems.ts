@@ -1,6 +1,7 @@
+import { applyProblemTransition } from './problem-lifecycle.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
-import { NotFoundError, BadRequestError } from '../utils/errors.js';
+import { NotFoundError, BadRequestError, ConflictError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import type { PaginationParams, ProblemStatus, ProblemType, ProblemPriority, IssueImpact, IssueUrgency } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
@@ -64,12 +65,18 @@ interface FinancialImpactParams {
   costBreakdown?: CostBreakdown | null;
 }
 
+const editableProblemColumns = {
+  title: 'title', description: 'description', priority: 'priority', impact: 'impact', urgency: 'urgency',
+  assignedTo: 'assigned_to', assignedGroup: 'assigned_group', applicationId: 'application_id',
+  rootCause: 'root_cause', workaround: 'workaround',
+} as const;
+
 interface UpdateProblemParams {
   title?: string;
   description?: string;
   priority?: ProblemPriority;
-  impact?: IssueImpact;
-  urgency?: IssueUrgency;
+  impact?: IssueImpact | null;
+  urgency?: IssueUrgency | null;
   categoryId?: string;
   assignedTo?: string | null;
   assignedGroup?: string | null;
@@ -80,6 +87,9 @@ interface UpdateProblemParams {
   resolutionCode?: string;
   tags?: string[];
   rcaData?: RcaData;
+  rcaPatch?: RcaData;
+  expectedFields?: Partial<Record<keyof typeof editableProblemColumns, string | null>>;
+  expectedRca?: Partial<{ fiveWhys: FiveWhyEntry[] | null; fishbone: FishboneDiagram | null; summary: string | null }>;
 }
 
 interface Problem {
@@ -128,16 +138,6 @@ interface Problem {
   updated_at: Date;
 }
 
-const VALID_STATUS_TRANSITIONS: Record<ProblemStatus, ProblemStatus[]> = {
-  new: ['assigned', 'investigating', 'closed'],
-  assigned: ['investigating', 'closed'],
-  investigating: ['root_cause_identified', 'closed'],
-  root_cause_identified: ['known_error', 'resolved', 'investigating'],
-  known_error: ['resolved', 'closed'],
-  resolved: ['closed', 'investigating'],
-  closed: ['investigating'],
-};
-
 export class ProblemService {
   async list(tenantSlug: string, params: PaginationParams, filters?: {
     status?: string;
@@ -149,7 +149,7 @@ export class ProblemService {
     search?: string;
     isKnownError?: boolean;
     problemType?: string;
-  }): Promise<{ problems: Problem[]; total: number }> {
+  }): Promise<{ problems: Problem[]; total: number; summary: { open: number; knownErrors: number; investigating: number; resolved: number } }> {
     const cacheKey = `${tenantSlug}:problems:list:${JSON.stringify({ params, filters })}`;
 
     return cacheService.getOrSet(
@@ -205,7 +205,12 @@ export class ProblemService {
         const sortOrder = params.order === 'asc' ? 'asc' : 'desc';
 
         const countResult = await pool.query(
-          `SELECT COUNT(*) FROM ${schema}.problems p ${whereClause}`,
+          `SELECT COUNT(*),
+                  COUNT(*) FILTER (WHERE p.status NOT IN ('resolved','closed'))::int AS open,
+                  COUNT(*) FILTER (WHERE p.is_known_error)::int AS known_errors,
+                  COUNT(*) FILTER (WHERE p.status = 'investigating')::int AS investigating,
+                  COUNT(*) FILTER (WHERE p.status = 'resolved')::int AS resolved
+           FROM ${schema}.problems p ${whereClause}`,
           values
         );
         const total = parseInt(countResult.rows[0].count, 10);
@@ -222,50 +227,43 @@ export class ProblemService {
            LEFT JOIN ${schema}.groups g ON p.assigned_group = g.id
            LEFT JOIN ${schema}.applications app ON p.application_id = app.id
            ${whereClause}
-           ORDER BY p.${sortColumn} ${sortOrder}
+           ORDER BY p.${sortColumn} ${sortOrder}, p.id ${sortOrder}
            LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
           [...values, params.perPage, offset]
         );
 
-        return { problems: result.rows, total };
+        const counts = countResult.rows[0];
+        return { problems: result.rows, total, summary: { open: counts.open, knownErrors: counts.known_errors, investigating: counts.investigating, resolved: counts.resolved } };
       },
       { ttl: 300 } // 5 minutes - problems change moderately frequently
     );
   }
 
   async getById(tenantSlug: string, problemId: string): Promise<Problem> {
-    const cacheKey = `${tenantSlug}:problems:problem:${problemId}`;
+    const schema = tenantService.getSchemaName(tenantSlug);
 
-    return cacheService.getOrSet(
-      cacheKey,
-      async () => {
-        const schema = tenantService.getSchemaName(tenantSlug);
-
-        const result = await pool.query(
-          `SELECT p.*,
-                  r.name as reporter_name, r.email as reporter_email,
-                  a.name as assignee_name, a.email as assignee_email,
-                  g.name as assigned_group_name,
-                  app.name as application_name, app.app_id as application_app_id,
-                  rca.name as root_cause_identified_by_name
-           FROM ${schema}.problems p
-           LEFT JOIN ${schema}.users r ON p.reporter_id = r.id
-           LEFT JOIN ${schema}.users a ON p.assigned_to = a.id
-           LEFT JOIN ${schema}.groups g ON p.assigned_group = g.id
-           LEFT JOIN ${schema}.applications app ON p.application_id = app.id
-           LEFT JOIN ${schema}.users rca ON p.root_cause_identified_by = rca.id
-           WHERE p.id = $1`,
-          [problemId]
-        );
-
-        if (result.rows.length === 0) {
-          throw new NotFoundError('Problem', problemId);
-        }
-
-        return result.rows[0];
-      },
-      { ttl: 300 } // 5 minutes - problem details accessed frequently
+    const result = await pool.query(
+      `SELECT p.*,
+              r.name as reporter_name, r.email as reporter_email,
+              a.name as assignee_name, a.email as assignee_email,
+              g.name as assigned_group_name,
+              app.name as application_name, app.app_id as application_app_id,
+              rca.name as root_cause_identified_by_name
+       FROM ${schema}.problems p
+       LEFT JOIN ${schema}.users r ON p.reporter_id = r.id
+       LEFT JOIN ${schema}.users a ON p.assigned_to = a.id
+       LEFT JOIN ${schema}.groups g ON p.assigned_group = g.id
+       LEFT JOIN ${schema}.applications app ON p.application_id = app.id
+       LEFT JOIN ${schema}.users rca ON p.root_cause_identified_by = rca.id
+       WHERE p.id = $1`,
+      [problemId]
     );
+
+    if (result.rows.length === 0) {
+      throw new NotFoundError('Problem', problemId);
+    }
+
+    return result.rows[0];
   }
 
   async create(tenantSlug: string, reporterId: string, params: CreateProblemParams): Promise<Problem> {
@@ -277,12 +275,15 @@ export class ProblemService {
     const sanitizedDescription = params.description ? sanitizeMarkdown(params.description) : null;
 
     const result = await pool.query(
-      `INSERT INTO ${schema}.problems (
+      `WITH created AS (INSERT INTO ${schema}.problems (
         problem_number, title, description, priority, impact, urgency,
         category_id, problem_type, application_id, reporter_id,
         assigned_to, assigned_group, tags
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-      RETURNING *`,
+      RETURNING *), recorded AS (
+        INSERT INTO ${schema}.problem_status_history(problem_id, from_status, to_status, changed_by)
+        SELECT id, NULL, status, reporter_id FROM created
+      ) SELECT * FROM created`,
       [
         problemNumber,
         params.title,
@@ -301,8 +302,6 @@ export class ProblemService {
     );
 
     const problem = result.rows[0];
-
-    await this.recordStatusChange(schema, problem.id, null, 'new', reporterId);
 
     logger.info({ problemId: problem.id, problemNumber }, 'Problem created');
 
@@ -364,21 +363,26 @@ export class ProblemService {
       updates.push(`root_cause = $${paramIndex++}`);
       // Sanitize root cause to prevent XSS attacks
       values.push(sanitizeMarkdown(params.rootCause));
-      if (params.rootCause && !existing.root_cause) {
-        updates.push(`root_cause_identified_at = NOW()`);
-        updates.push(`root_cause_identified_by = $${paramIndex++}`);
+      const documented = values[values.length - 1] as string;
+      if (!documented.trim() && ['root_cause_identified', 'known_error', 'resolved', 'closed'].includes(existing.status)) {
+        throw new BadRequestError('A documented root cause is required in this status.');
+      }
+      if (documented.trim()) {
+        updates.push('root_cause_identified_at = COALESCE(root_cause_identified_at, NOW())');
+        updates.push(`root_cause_identified_by = COALESCE(root_cause_identified_by, $${paramIndex++}::uuid)`);
         values.push(userId);
+      } else {
+        updates.push('root_cause_identified_at = NULL', 'root_cause_identified_by = NULL');
       }
     }
     if (params.workaround !== undefined) {
       updates.push(`workaround = $${paramIndex++}`);
       // Sanitize workaround to prevent XSS attacks
       values.push(sanitizeMarkdown(params.workaround));
-      if (params.workaround) {
-        updates.push(`has_workaround = true`);
-        if (!existing.workaround_documented_at) {
-          updates.push(`workaround_documented_at = NOW()`);
-        }
+      if ((values[values.length - 1] as string).trim()) {
+        updates.push('has_workaround = true', 'workaround_documented_at = COALESCE(workaround_documented_at, NOW())');
+      } else {
+        updates.push('has_workaround = false', 'workaround_documented_at = NULL');
       }
     }
     if (params.resolution !== undefined) {
@@ -394,6 +398,11 @@ export class ProblemService {
       updates.push(`tags = $${paramIndex++}`);
       values.push(params.tags);
     }
+    if (params.rcaPatch !== undefined && params.rcaData !== undefined) throw new BadRequestError('Supply either a full analysis or partial analysis fields.');
+    if (params.rcaPatch !== undefined) {
+      updates.push(`rca_data = COALESCE(rca_data, '{}'::jsonb) || $${paramIndex++}::jsonb`);
+      values.push(JSON.stringify(params.rcaPatch));
+    }
     if (params.rcaData !== undefined) {
       updates.push(`rca_data = $${paramIndex++}`);
       values.push(JSON.stringify(params.rcaData));
@@ -405,10 +414,31 @@ export class ProblemService {
 
     updates.push('updated_at = NOW()');
 
+    const originalValues: string[] = [];
+    for (const key of Object.keys(editableProblemColumns) as (keyof typeof editableProblemColumns)[]) {
+      const original = params.expectedFields?.[key];
+      if (original !== undefined) {
+        originalValues.push(`${editableProblemColumns[key]} IS NOT DISTINCT FROM $${paramIndex++}`);
+        values.push(original);
+      }
+    }
+    for (const key of ['fiveWhys','fishbone','summary'] as const) {
+      const original = params.expectedRca?.[key];
+      if (original !== undefined) {
+        originalValues.push(`NULLIF(rca_data->'${key}', 'null'::jsonb) IS NOT DISTINCT FROM $${paramIndex++}::jsonb`);
+        values.push(original === null ? null : JSON.stringify(original));
+      }
+    }
+    const guard = originalValues.length ? ' AND ' + originalValues.join(' AND ') : '';
+    const eligibility = updates.includes('root_cause_identified_at = NULL')
+      ? " AND status NOT IN ('root_cause_identified','known_error','resolved','closed')"
+      : '';
     const result = await pool.query(
-      `UPDATE ${schema}.problems SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`,
+      `UPDATE ${schema}.problems SET ${updates.join(', ')} WHERE id = $${paramIndex}${eligibility}${guard} RETURNING *`,
       [...values, problemId]
     );
+
+    if (!result.rows.length) throw new ConflictError('The problem changed. Reload and try again.');
 
     // Invalidate cache (non-blocking)
     cacheService.invalidateTenant(tenantSlug, 'problems').catch((err) => {
@@ -418,86 +448,19 @@ export class ProblemService {
     return result.rows[0];
   }
 
-  async updateStatus(tenantSlug: string, problemId: string, newStatus: ProblemStatus, userId: string, reason?: string): Promise<Problem> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-
-    const problem = await this.getById(tenantSlug, problemId);
-    const currentStatus = problem.status as ProblemStatus;
-
-    const allowedTransitions = VALID_STATUS_TRANSITIONS[currentStatus] || [];
-    if (!allowedTransitions.includes(newStatus)) {
-      throw new BadRequestError(
-        `Cannot transition problem from '${currentStatus}' to '${newStatus}'. Allowed transitions: ${allowedTransitions.join(', ')}`
-      );
-    }
-
-    // Require root cause before resolution or closure
-    if (newStatus === 'resolved' || newStatus === 'closed') {
-      if (!problem.root_cause_identified_at) {
-        throw new BadRequestError(
-          'Cannot resolve or close problem without identifying root cause. Please set root_cause_identified_at first.'
-        );
-      }
-
-      if (!problem.root_cause || (problem.root_cause as string).trim().length === 0) {
-        throw new BadRequestError(
-          'Root cause description is required before resolving or closing the problem.'
-        );
-      }
-    }
-
-    const updates: string[] = ['status = $1', 'updated_at = NOW()'];
-    const values: unknown[] = [newStatus];
-    let paramIndex = 2;
-
-    if (newStatus === 'resolved') {
-      updates.push(`resolved_at = NOW()`);
-      updates.push(`resolved_by = $${paramIndex++}`);
-      values.push(userId);
-    } else if (newStatus === 'closed') {
-      updates.push(`closed_at = NOW()`);
-      updates.push(`closed_by = $${paramIndex++}`);
-      values.push(userId);
-    } else if (newStatus === 'known_error') {
-      updates.push(`is_known_error = true`);
-      updates.push(`known_error_since = NOW()`);
-    }
-
-    const result = await pool.query(
-      `UPDATE ${schema}.problems SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`,
-      [...values, problemId]
-    );
-
-    await this.recordStatusChange(schema, problemId, currentStatus, newStatus, userId, reason);
-
-    // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'problems').catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after status update');
-    });
-
-    return result.rows[0];
+  async updateStatus(tenantSlug: string, problemId: string, newStatus: ProblemStatus, userId: string | null, reason?: string): Promise<Problem> {
+    const current = await this.getById(tenantSlug, problemId);
+    const updated = await applyProblemTransition(pool, tenantService.getSchemaName(tenantSlug), current, newStatus, userId, reason);
+    await cacheService.invalidateTenant(tenantSlug, 'problems');
+    return updated;
   }
 
-  async assign(tenantSlug: string, problemId: string, assigneeId: string, userId: string): Promise<Problem> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-
-    const problem = await this.getById(tenantSlug, problemId);
-
-    const result = await pool.query(
-      `UPDATE ${schema}.problems SET assigned_to = $1, updated_at = NOW() WHERE id = $2 RETURNING *`,
-      [assigneeId, problemId]
-    );
-
-    if (problem.status === 'new') {
-      await this.updateStatus(tenantSlug, problemId, 'assigned', userId);
-    }
-
-    // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'problems').catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after assignment');
-    });
-
-    return result.rows[0];
+  async assign(tenantSlug: string, problemId: string, assigneeId: string, userId: string | null): Promise<Problem> {
+    const current = await this.getById(tenantSlug, problemId);
+    const updated = await applyProblemTransition(pool, tenantService.getSchemaName(tenantSlug), current,
+      current.status === 'new' ? 'assigned' : current.status, userId, undefined, assigneeId);
+    await cacheService.invalidateTenant(tenantSlug, 'problems');
+    return updated;
   }
 
   async delete(tenantSlug: string, problemId: string): Promise<void> {
@@ -540,7 +503,7 @@ export class ProblemService {
     return { id: result.rows[0].id };
   }
 
-  async getComments(tenantSlug: string, problemId: string): Promise<unknown[]> {
+  async getComments(tenantSlug: string, problemId: string, includeInternal = false): Promise<unknown[]> {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     await this.getById(tenantSlug, problemId);
@@ -549,9 +512,9 @@ export class ProblemService {
       `SELECT c.*, u.name as user_name, u.email as user_email, u.avatar_url
        FROM ${schema}.problem_comments c
        LEFT JOIN ${schema}.users u ON c.user_id = u.id
-       WHERE c.problem_id = $1
+       WHERE c.problem_id = $1 AND ($2::boolean OR c.is_internal IS NOT TRUE)
        ORDER BY c.created_at DESC`,
-      [problemId]
+      [problemId, includeInternal]
     );
 
     return result.rows;
@@ -674,21 +637,6 @@ export class ProblemService {
       `SELECT ${schema}.next_id('problem') as problem_number`
     );
     return result.rows[0].problem_number;
-  }
-
-  private async recordStatusChange(
-    schema: string,
-    problemId: string,
-    fromStatus: string | null,
-    toStatus: string,
-    changedBy: string,
-    reason?: string
-  ): Promise<void> {
-    await pool.query(
-      `INSERT INTO ${schema}.problem_status_history (problem_id, from_status, to_status, changed_by, reason)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [problemId, fromStatus, toStatus, changedBy, reason]
-    );
   }
 
   private async updateRelatedIncidentsCount(schema: string, problemId: string): Promise<void> {

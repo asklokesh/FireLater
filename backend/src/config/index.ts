@@ -3,7 +3,11 @@ import { z } from 'zod';
 
 dotenv.config();
 
+const operatorUuid = '[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}';
+const operatorIdentity = new RegExp('^' + operatorUuid + ':' + operatorUuid + '$', 'i');
 const envSchema = z.object({
+  DEPLOYMENT_OPERATORS: z.string().default('').transform(value => value.split(',').map(pair => pair.trim().toLowerCase()).filter(Boolean))
+    .refine(pairs => pairs.every(pair => operatorIdentity.test(pair)), 'Use comma-separated tenant-UUID:user-UUID pairs.'),
   PORT: z.string().default('3001'),
   HOST: z.string().default('0.0.0.0'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -19,11 +23,12 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().email().optional(),
   EMAIL_FROM_NAME: z.string().default('FireLater'),
   // Slack configuration
-  SLACK_DEFAULT_WEBHOOK_URL: z.string().url().optional(),
+  SLACK_DEFAULT_WEBHOOK_URL: z.preprocess(value => value === '' ? undefined : value, z.string().url().optional()),
   // Microsoft Teams configuration
-  TEAMS_DEFAULT_WEBHOOK_URL: z.string().url().optional(),
+  TEAMS_DEFAULT_WEBHOOK_URL: z.preprocess(value => value === '' ? undefined : value, z.string().url().optional()),
   // S3/MinIO configuration
   S3_ENDPOINT: z.string().url().optional(),
+  S3_PUBLIC_ENDPOINT: z.string().url().optional(),
   S3_REGION: z.string().default('us-east-1'),
   S3_BUCKET: z.string().optional(),
   S3_ACCESS_KEY: z.string().optional(),
@@ -41,6 +46,7 @@ if (!parsed.success) {
 }
 
 export const config = {
+  deploymentOperators: parsed.data.DEPLOYMENT_OPERATORS,
   port: parseInt(parsed.data.PORT, 10),
   host: parsed.data.HOST,
   nodeEnv: parsed.data.NODE_ENV,
@@ -76,6 +82,7 @@ export const config = {
   },
   s3: {
     endpoint: parsed.data.S3_ENDPOINT,
+    publicEndpoint: parsed.data.S3_PUBLIC_ENDPOINT,
     region: parsed.data.S3_REGION,
     bucket: parsed.data.S3_BUCKET,
     accessKey: parsed.data.S3_ACCESS_KEY,

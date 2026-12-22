@@ -1,5 +1,6 @@
 'use client';
 
+import { plainField } from '@/lib/rich-text';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, History, TrendingUp, FileText, X } from 'lucide-react';
@@ -43,7 +44,7 @@ export function SearchBox({ value, onChange, onSubmit, placeholder, autoFocus }:
       }
     }
     for (const r of data.records) {
-      items.push({ kind: 'record', label: r.title, number: r.number, entity: ENTITY_SINGULAR[r.entityType], url: r.url });
+      items.push({ kind: 'record', label: plainField(r.title), number: r.number, entity: ENTITY_SINGULAR[r.entityType], url: r.url });
     }
     return items;
   }, [data]);

@@ -248,7 +248,7 @@ describe('ReportExecutionPage', () => {
       render(<ReportExecutionPage />);
       await waitFor(() => {
         const pdfButton = screen.getByRole('button', { name: 'PDF' });
-        expect(pdfButton).toHaveClass('bg-blue-100');
+        expect(pdfButton).toHaveClass('bg-primary-subtle');
       });
     });
 
@@ -262,7 +262,7 @@ describe('ReportExecutionPage', () => {
 
       await waitFor(() => {
         const csvButton = screen.getByRole('button', { name: 'CSV' });
-        expect(csvButton).toHaveClass('bg-blue-100');
+        expect(csvButton).toHaveClass('bg-primary-subtle');
       });
     });
   });
@@ -418,7 +418,7 @@ describe('ReportExecutionPage', () => {
       render(<ReportExecutionPage />);
       await waitFor(() => {
         const completedBadge = screen.getByText('completed');
-        expect(completedBadge).toHaveClass('bg-green-100', 'text-green-800');
+        expect(completedBadge).toHaveClass('bg-success-subtle', 'text-success');
       });
     });
 
@@ -426,7 +426,7 @@ describe('ReportExecutionPage', () => {
       render(<ReportExecutionPage />);
       await waitFor(() => {
         const failedBadge = screen.getByText('failed');
-        expect(failedBadge).toHaveClass('bg-red-100', 'text-red-800');
+        expect(failedBadge).toHaveClass('bg-error-subtle', 'text-error');
       });
     });
   });

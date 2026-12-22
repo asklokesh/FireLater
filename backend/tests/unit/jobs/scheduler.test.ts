@@ -1,3 +1,7 @@
+vi.mock('../../../src/services/workflow-events.js', () => ({dispatchWorkflowEvents:vi.fn().mockResolvedValue(undefined)}));
+import { dispatchWorkflowEvents } from '../../../src/services/workflow-events.js';
+vi.mock('../../../src/services/cab-invitations.js', () => ({dispatchCabInvitations:vi.fn().mockResolvedValue(undefined)}));
+vi.mock('../../../src/services/webhook-delivery.js', () => ({deliverWorkspaceWebhooks:vi.fn().mockResolvedValue(undefined)}));
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock the processor modules
@@ -122,6 +126,7 @@ describe('Scheduler Job', () => {
       // Advance past the 5 second startup delay
       await vi.advanceTimersByTimeAsync(5001);
 
+      expect(dispatchWorkflowEvents).toHaveBeenCalled();
       // Non-cleanup tasks should have run
       expect(mockQueueDueScheduledReports).toHaveBeenCalled();
       expect(mockScheduleHealthScoreCalculation).toHaveBeenCalled();
@@ -253,7 +258,7 @@ describe('Scheduler Job', () => {
 
       const status = getSchedulerStatus();
 
-      expect(status).toHaveLength(6);
+      expect(status).toHaveLength(9);
       expect(status.map((s) => s.name)).toContain('scheduled-reports');
       expect(status.map((s) => s.name)).toContain('health-scores');
       expect(status.map((s) => s.name)).toContain('sla-breaches');
@@ -281,7 +286,7 @@ describe('Scheduler Job', () => {
       expect(slaTask?.intervalMs).toBe(5 * 60 * 1000); // 5 minutes
 
       const cloudTask = status.find((s) => s.name === 'cloud-sync');
-      expect(cloudTask?.intervalMs).toBe(6 * 60 * 60 * 1000); // 6 hours
+      expect(cloudTask?.intervalMs).toBe(5 * 60 * 1000);
 
       const cleanupTask = status.find((s) => s.name === 'cleanup');
       expect(cleanupTask?.intervalMs).toBe(24 * 60 * 60 * 1000); // 24 hours
@@ -385,7 +390,7 @@ describe('Scheduler Job', () => {
 
       const results = await triggerAllTasks();
 
-      expect(results).toHaveLength(6);
+      expect(results).toHaveLength(9);
       expect(mockQueueDueScheduledReports).toHaveBeenCalled();
       expect(mockScheduleHealthScoreCalculation).toHaveBeenCalled();
       expect(mockScheduleSlaBreachChecks).toHaveBeenCalled();
@@ -419,7 +424,7 @@ describe('Scheduler Job', () => {
       const results = await triggerAllTasks();
 
       // All tasks should still be attempted
-      expect(results).toHaveLength(6);
+      expect(results).toHaveLength(9);
 
       // First task should report success: true because error is caught in runTask
       // and the task is marked as complete even after error

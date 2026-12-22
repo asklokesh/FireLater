@@ -86,9 +86,9 @@ vi.mock('../src/config/redis.js', () => ({
 
 // Mock S3 client
 vi.mock('@aws-sdk/client-s3', () => ({
-  S3Client: vi.fn().mockImplementation(() => ({
+  S3Client: vi.fn().mockImplementation(function () { return {
     send: vi.fn().mockResolvedValue({}),
-  })),
+  }; }),
   PutObjectCommand: vi.fn(),
   GetObjectCommand: vi.fn(),
   DeleteObjectCommand: vi.fn(),

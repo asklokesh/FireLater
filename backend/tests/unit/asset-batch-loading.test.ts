@@ -1,99 +1,20 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { pool } from '../../src/config/database.js';
 import { assetService } from '../../src/services/asset.js';
 import { tenantService } from '../../src/services/tenant.js';
 
-// NOTE: These tests require a real database connection and should be run as integration tests
-// Skipping in unit test suite - function is implemented in src/services/asset.ts:527
-describe.skip('Asset Batch Relationship Loading', () => {
-  const testTenantSlug = 'test-batch-assets';
-  let schema: string;
+const url = vi.hoisted(() => {
+  if (process.env.RELEASE_TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.RELEASE_TEST_DATABASE_URL;
+  return process.env.RELEASE_TEST_DATABASE_URL;
+});
+
+describe.skipIf(!url)('Asset Batch Relationship Loading', () => {
+  const testTenantSlug = 'relationships-' + Date.now().toString(36);
   let assetIds: string[] = [];
 
-  beforeEach(async () => {
-    // Create test tenant
-    await pool.query(`
-      INSERT INTO public.tenants (slug, name, status, owner_id)
-      VALUES ($1, $2, 'active', gen_random_uuid())
-      ON CONFLICT (slug) DO NOTHING
-    `, [testTenantSlug, 'Test Batch Assets Tenant']);
-
-    schema = tenantService.getSchemaName(testTenantSlug);
-
-    // Create schema if it doesn't exist
-    await pool.query(`
-      CREATE SCHEMA IF NOT EXISTS ${schema}
-    `);
-
-    // Create minimal required tables
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS ${schema}.users (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        name VARCHAR(255),
-        email VARCHAR(255) UNIQUE
-      )
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS ${schema}.id_sequences (
-        entity_type VARCHAR(50) PRIMARY KEY,
-        prefix VARCHAR(10),
-        current_value INTEGER DEFAULT 0
-      )
-    `);
-
-    await pool.query(`
-      INSERT INTO ${schema}.id_sequences (entity_type, prefix, current_value)
-      VALUES ('ASSET', 'AST', 0)
-      ON CONFLICT (entity_type) DO NOTHING
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS ${schema}.assets (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        asset_tag VARCHAR(50) NOT NULL UNIQUE,
-        name VARCHAR(200) NOT NULL,
-        description TEXT,
-        asset_type VARCHAR(50) NOT NULL,
-        category VARCHAR(50) NOT NULL,
-        status VARCHAR(50) DEFAULT 'active',
-        location VARCHAR(200),
-        department VARCHAR(100),
-        owner_id UUID REFERENCES ${schema}.users(id) ON DELETE SET NULL,
-        assigned_to_id UUID REFERENCES ${schema}.users(id) ON DELETE SET NULL,
-        manufacturer VARCHAR(100),
-        model VARCHAR(100),
-        serial_number VARCHAR(100),
-        version VARCHAR(50),
-        license_type VARCHAR(50),
-        license_count INTEGER,
-        license_expiry DATE,
-        purchase_date DATE,
-        purchase_cost DECIMAL(12, 2),
-        warranty_expiry DATE,
-        vendor VARCHAR(100),
-        po_number VARCHAR(50),
-        ip_address VARCHAR(50),
-        mac_address VARCHAR(50),
-        hostname VARCHAR(100),
-        attributes JSONB DEFAULT '{}',
-        created_by UUID REFERENCES ${schema}.users(id),
-        created_at TIMESTAMPTZ DEFAULT NOW(),
-        updated_at TIMESTAMPTZ DEFAULT NOW()
-      )
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS ${schema}.asset_relationships (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        parent_asset_id UUID REFERENCES ${schema}.assets(id) ON DELETE CASCADE,
-        child_asset_id UUID REFERENCES ${schema}.assets(id) ON DELETE CASCADE,
-        relationship_type VARCHAR(50) NOT NULL,
-        created_at TIMESTAMPTZ DEFAULT NOW(),
-        CONSTRAINT unique_asset_relationship UNIQUE (parent_asset_id, child_asset_id, relationship_type)
-      )
-    `);
-
+  beforeAll(async () => {
+    await tenantService.create({slug: testTenantSlug, name: 'Relationship test', adminName: 'Operator',
+      adminEmail: 'admin@example.test', adminPassword: 'Test-Only-Strong-123!'});
     // Create test assets
     const asset1 = await assetService.createAsset(testTenantSlug, {
       name: 'Server 1',
@@ -130,10 +51,8 @@ describe.skip('Asset Batch Relationship Loading', () => {
     await assetService.createAssetRelationship(testTenantSlug, asset2.id, asset4.id, 'backup_hosts');
   });
 
-  afterEach(async () => {
-    // Clean up
-    await pool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-    await pool.query(`DELETE FROM public.tenants WHERE slug = $1`, [testTenantSlug]);
+  afterAll(async () => {
+    try { await tenantService.delete(testTenantSlug); } finally { await pool.end(); }
   });
 
   describe('batchGetAssetRelationships', () => {
@@ -251,19 +170,21 @@ describe.skip('Asset Batch Relationship Loading', () => {
       // We don't measure actual time, but we verify behavior
 
       // Batch loading: 2 queries total
-      const batchStart = Date.now();
+      const queries = vi.spyOn(pool, 'query');
       const batchResult = await assetService.batchGetAssetRelationships(
         testTenantSlug,
         assetIds
       );
-      const batchTime = Date.now() - batchStart;
+      expect(queries).toHaveBeenCalledTimes(2);
+      queries.mockClear();
 
       // Sequential loading: 2*N queries (2 per asset)
-      const sequentialStart = Date.now();
+
       const sequentialResults = await Promise.all(
         assetIds.map(id => assetService.getAssetRelationships(testTenantSlug, id))
       );
-      const sequentialTime = Date.now() - sequentialStart;
+      expect(queries).toHaveBeenCalledTimes(2 * assetIds.length);
+      queries.mockRestore();
 
       // Verify both methods produce the same data
       for (let i = 0; i < assetIds.length; i++) {
@@ -274,9 +195,6 @@ describe.skip('Asset Batch Relationship Loading', () => {
         expect(batchData!.children.length).toBe(seqData.children.length);
       }
 
-      // Batch should generally be faster, but we don't assert this
-      // because test DB is fast and timing can be unreliable
-      console.log(`Batch: ${batchTime}ms, Sequential: ${sequentialTime}ms`);
     });
   });
 });

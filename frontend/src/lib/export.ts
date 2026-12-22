@@ -140,13 +140,15 @@ export function exportToPDF<T extends Record<string, unknown>>(
     return;
   }
 
-  const headers = data.length > 0 ? Object.keys(data[0]) : [];
+  const headers = [...new Set(data.flatMap(row => Object.keys(row)))];
+  const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   const html = `
     <!DOCTYPE html>
     <html>
     <head>
-      <title>${title || 'Report'}</title>
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+      <title>${escape(title || 'Report')}</title>
       <style>
         @page {
           size: ${orientation === 'landscape' ? 'landscape' : 'portrait'};
@@ -189,7 +191,7 @@ export function exportToPDF<T extends Record<string, unknown>>(
       </style>
     </head>
     <body>
-      ${title ? `<h1>${title}</h1>` : ''}
+      ${title ? `<h1>${escape(title)}</h1>` : ''}
       <div class="meta">
         Generated: ${new Date().toLocaleString()}
         | Total Records: ${data.length}
@@ -197,30 +199,27 @@ export function exportToPDF<T extends Record<string, unknown>>(
       <table>
         <thead>
           <tr>
-            ${headers.map((h) => `<th>${formatHeader(h)}</th>`).join('')}
+            ${headers.map((h) => `<th>${escape(formatHeader(h))}</th>`).join('')}
           </tr>
         </thead>
         <tbody>
           ${data.map((row) => `
             <tr>
-              ${headers.map((h) => `<td>${formatPDFValue(row[h])}</td>`).join('')}
+              ${headers.map((h) => `<td>${escape(formatPDFValue(row[h]))}</td>`).join('')}
             </tr>
           `).join('')}
         </tbody>
       </table>
-      <script>
-        window.onload = function() {
-          window.print();
-          window.onafterprint = function() {
-            window.close();
-          };
-        };
-      </script>
     </body>
     </html>
   `;
 
+  printWindow.document.open();
   printWindow.document.write(html);
+  printWindow.onload = () => {
+    printWindow.onafterprint = () => printWindow.close();
+    printWindow.print();
+  };
   printWindow.document.close();
 }
 

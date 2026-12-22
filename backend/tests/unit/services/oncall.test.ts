@@ -59,6 +59,15 @@ import {
 import { cacheService } from '../../../src/utils/cache.js';
 import { NotFoundError } from '../../../src/utils/errors.js';
 
+const sampleBookings = [
+  { id: 'shift-1', user_id: 'user-1', user_name: 'John Doe', user_email: 'john@example.test', shift_type: 'primary',
+    start_time: '2025-01-06T09:00:00Z', end_time: '2025-01-07T09:00:00Z' },
+  { id: 'shift-2', user_id: 'user-2', user_name: 'Jane Doe', shift_type: 'primary',
+    start_time: '2025-01-07T09:00:00Z', end_time: '2025-01-08T09:00:00Z' },
+];
+const coverage = { rows: [{ id: 'schedule-1', name: 'Primary On-Call', bookings: sampleBookings, members: [], is_active: true }] };
+const january = { from: new Date('2025-01-01T00:00Z'), to: new Date('2025-01-31T00:00Z') };
+
 describe('OnCallService', () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -324,74 +333,40 @@ describe('OnCallService', () => {
       });
     });
 
-    describe('addToRotation', () => {
-      it('should add user to rotation with auto-position', async () => {
-        // findById check
-        mockQuery.mockResolvedValueOnce({ rows: [{ id: 'schedule-1' }] });
-        // get max position
-        mockQuery.mockResolvedValueOnce({ rows: [{ next_pos: 3 }] });
-        // INSERT rotation
-        mockQuery.mockResolvedValueOnce({
-          rows: [{ id: 'rot-1', user_id: 'user-1', position: 3 }],
-        });
-
-        const result = await oncallScheduleService.addToRotation(
-          'test-tenant',
-          'schedule-1',
-          'user-1'
-        );
-
-        expect(result.position).toBe(3);
-        expect(cacheService.invalidateTenant).toHaveBeenCalledWith('test-tenant', 'oncall');
+    describe('rotation positions', () => {
+      const original = [{ id: 'r1', user_id: 'u1' }, { id: 'r2', user_id: 'u2' }];
+      function setup() {
+        mockQuery.mockResolvedValueOnce({}).mockResolvedValueOnce({ rowCount: 1 }).mockResolvedValueOnce({ rows: original });
+      }
+      it('appends a new user and commits contiguous positions', async () => {
+        setup();
+        mockQuery.mockResolvedValueOnce({ rows: [{ id: 'r3' }] }).mockResolvedValueOnce({ rows: [{ id: 'r3', position: 3 }] });
+        const row = await oncallScheduleService.addToRotation('test-tenant', 's', 'u3');
+        expect(row.position).toBe(3);
+        expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('WITH ORDINALITY'), [['r1','r2','r3']]);
+        expect(mockQuery).toHaveBeenCalledWith('COMMIT');
       });
-
-      it('should add user to rotation with specified position', async () => {
-        mockQuery.mockResolvedValueOnce({ rows: [{ id: 'schedule-1' }] });
-        mockQuery.mockResolvedValueOnce({
-          rows: [{ id: 'rot-1', user_id: 'user-1', position: 1 }],
-        });
-
-        const result = await oncallScheduleService.addToRotation(
-          'test-tenant',
-          'schedule-1',
-          'user-1',
-          1
-        );
-
-        expect(result.position).toBe(1);
+      it('inserts at an explicit position and shifts existing members down', async () => {
+        setup();
+        mockQuery.mockResolvedValueOnce({ rows: [{ id: 'r3' }] }).mockResolvedValueOnce({ rows: [{ id: 'r3', position: 1 }] });
+        await oncallScheduleService.addToRotation('test-tenant', 's', 'u3', 1);
+        expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('WITH ORDINALITY'), [['r3','r1','r2']]);
       });
-
-      it('should throw NotFoundError if schedule does not exist', async () => {
-        mockQuery.mockResolvedValueOnce({ rows: [] });
-
-        await expect(
-          oncallScheduleService.addToRotation('test-tenant', 'nonexistent', 'user-1')
-        ).rejects.toThrow(NotFoundError);
+      it('rolls back when the schedule does not exist', async () => {
+        mockQuery.mockResolvedValueOnce({}).mockResolvedValueOnce({ rowCount: 0 });
+        await expect(oncallScheduleService.addToRotation('test-tenant','s','u')).rejects.toThrow(NotFoundError);
+        expect(mockQuery).toHaveBeenCalledWith('ROLLBACK');
       });
-    });
-
-    describe('updateRotationPosition', () => {
-      it('should update rotation position', async () => {
-        mockQuery.mockResolvedValueOnce({
-          rows: [{ id: 'rot-1', position: 5 }],
-        });
-
-        const result = await oncallScheduleService.updateRotationPosition(
-          'test-tenant',
-          'schedule-1',
-          'rot-1',
-          5
-        );
-
-        expect(result.position).toBe(5);
+      it('moves an active member to the requested position', async () => {
+        setup();
+        mockQuery.mockResolvedValueOnce({ rows: [{ id: 'r2', position: 1 }] });
+        expect((await oncallScheduleService.updateRotationPosition('test-tenant','s','r2',1)).position).toBe(1);
+        expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('WITH ORDINALITY'), [['r2','r1']]);
       });
-
-      it('should throw NotFoundError if rotation does not exist', async () => {
-        mockQuery.mockResolvedValueOnce({ rows: [] });
-
-        await expect(
-          oncallScheduleService.updateRotationPosition('test-tenant', 'schedule-1', 'nonexistent', 1)
-        ).rejects.toThrow(NotFoundError);
+      it('rejects reordering a member outside the schedule', async () => {
+        setup();
+        await expect(oncallScheduleService.updateRotationPosition('test-tenant','s','elsewhere',1)).rejects.toThrow(NotFoundError);
+        expect(mockQuery).toHaveBeenCalledWith('ROLLBACK');
       });
     });
 
@@ -415,12 +390,7 @@ describe('OnCallService', () => {
         const startDate = new Date('2025-01-01');
         const endDate = new Date('2025-01-31');
 
-        mockQuery.mockResolvedValueOnce({
-          rows: [
-            { id: 'shift-1', user_name: 'John Doe', start_time: startDate },
-            { id: 'shift-2', user_name: 'Jane Doe', start_time: new Date('2025-01-08') },
-          ],
-        });
+        mockQuery.mockResolvedValueOnce(coverage);
 
         const result = await oncallScheduleService.getShifts(
           'test-tenant',
@@ -431,7 +401,7 @@ describe('OnCallService', () => {
 
         expect(result).toHaveLength(2);
         expect(mockQuery).toHaveBeenCalledWith(
-          expect.stringContaining('start_time >= $2'),
+          expect.stringContaining('sh.schedule_id=s.id'),
           expect.arrayContaining([startDate, endDate])
         );
       });
@@ -537,25 +507,15 @@ describe('OnCallService', () => {
 
     describe('whoIsOnCall', () => {
       it('should return current on-call users', async () => {
-        mockQuery.mockResolvedValueOnce({
-          rows: [
-            {
-              schedule_id: 'schedule-1',
-              schedule_name: 'Primary',
-              user_id: 'user-1',
-              user_name: 'John Doe',
-              shift_type: 'primary',
-            },
-          ],
-        });
-
-        const result = await oncallScheduleService.whoIsOnCall('test-tenant');
+        mockQuery.mockResolvedValueOnce(coverage);
+        const at = new Date('2025-01-06T12:00Z');
+        const result = await oncallScheduleService.whoIsOnCall('test-tenant', undefined, undefined, at);
 
         expect(result).toHaveLength(1);
         expect(result[0].user_name).toBe('John Doe');
         expect(mockQuery).toHaveBeenCalledWith(
-          expect.stringContaining('sh.start_time <= NOW()'),
-          []
+          expect.stringContaining('s.is_active'),
+          [at, new Date(at.getTime()+1), null, null, true]
         );
       });
 
@@ -565,8 +525,8 @@ describe('OnCallService', () => {
         await oncallScheduleService.whoIsOnCall('test-tenant', 'schedule-1');
 
         expect(mockQuery).toHaveBeenCalledWith(
-          expect.stringContaining('s.id = $1'),
-          ['schedule-1']
+          expect.stringContaining('s.id=$3'),
+          [expect.any(Date), expect.any(Date), 'schedule-1', null, true]
         );
       });
 
@@ -576,8 +536,8 @@ describe('OnCallService', () => {
         await oncallScheduleService.whoIsOnCall('test-tenant', undefined, 'app-1');
 
         expect(mockQuery).toHaveBeenCalledWith(
-          expect.stringContaining('sa.application_id = $1'),
-          ['app-1']
+          expect.stringContaining('sa.application_id=$4'),
+          [expect.any(Date), expect.any(Date), null, 'app-1', true]
         );
       });
     });
@@ -1141,21 +1101,10 @@ describe('OnCallService', () => {
           rows: [{ id: 'schedule-1', name: 'Primary On-Call', timezone: 'UTC' }],
         });
         // Get shifts
-        mockQuery.mockResolvedValueOnce({
-          rows: [
-            {
-              id: 'shift-1',
-              start_time: new Date('2025-01-06T09:00:00Z'),
-              end_time: new Date('2025-01-07T09:00:00Z'),
-              user_name: 'John Doe',
-              user_email: 'john@example.com',
-              shift_type: 'primary',
-            },
-          ],
-        });
+        mockQuery.mockResolvedValueOnce(coverage);
 
         const result = await icalExportService.generateICalendar('test-tenant', {
-          scheduleId: 'schedule-1',
+          scheduleId: 'schedule-1', ...january,
         });
 
         expect(result).toContain('BEGIN:VCALENDAR');
@@ -1178,37 +1127,20 @@ describe('OnCallService', () => {
         mockQuery.mockResolvedValueOnce({
           rows: [{ id: 'schedule-1', name: 'Primary', timezone: 'UTC' }],
         });
-        mockQuery.mockResolvedValueOnce({ rows: [] });
-
-        await icalExportService.generateICalendar('test-tenant', {
-          scheduleId: 'schedule-1',
-          userId: 'user-1',
-        });
-
-        expect(mockQuery).toHaveBeenCalledWith(
-          expect.stringContaining('s.user_id = $4'),
-          expect.arrayContaining(['user-1'])
-        );
+        mockQuery.mockResolvedValueOnce(coverage);
+        const text = await icalExportService.generateICalendar('test-tenant', { scheduleId: 'schedule-1', userId: 'user-1', ...january });
+        expect(text).toContain('John Doe');
+        expect(text).not.toContain('Jane Doe');
       });
 
       it('should include alarm in events', async () => {
         mockQuery.mockResolvedValueOnce({
           rows: [{ id: 'schedule-1', name: 'Primary', timezone: 'UTC' }],
         });
-        mockQuery.mockResolvedValueOnce({
-          rows: [
-            {
-              id: 'shift-1',
-              start_time: new Date('2025-01-06T09:00:00Z'),
-              end_time: new Date('2025-01-07T09:00:00Z'),
-              user_name: 'John Doe',
-              shift_type: 'primary',
-            },
-          ],
-        });
+        mockQuery.mockResolvedValueOnce(coverage);
 
         const result = await icalExportService.generateICalendar('test-tenant', {
-          scheduleId: 'schedule-1',
+          scheduleId: 'schedule-1', ...january,
         });
 
         expect(result).toContain('BEGIN:VALARM');

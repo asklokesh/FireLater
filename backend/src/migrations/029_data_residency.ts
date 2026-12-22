@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration029DataResidency(pool: Pool): Promise<void> {
+export async function migration029DataResidency(pool: MigrationDatabase): Promise<void> {
   // Apply to tenant_template first
   await pool.query(`
     -- Per-tenant residency and encryption settings

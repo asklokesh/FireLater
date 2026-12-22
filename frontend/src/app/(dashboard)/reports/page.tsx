@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { reportsApi } from '@/lib/api';
 import {
   Plus,
   Search,
@@ -69,11 +71,13 @@ interface ReportSchedule {
   name: string;
   schedule_type: 'daily' | 'weekly' | 'monthly' | 'custom';
   cron_expression?: string;
-  delivery_method: 'email' | 'webhook' | 'slack';
+  delivery_method: 'workspace' | 'email' | 'webhook' | 'slack';
   recipients: string[];
   is_active: boolean;
   next_run_at?: string;
   last_run_at?: string;
+  last_run_status?: 'completed' | 'failed';
+  last_run_error?: string;
   created_at: string;
 }
 
@@ -96,8 +100,12 @@ const typeColors: Record<string, string> = {
 };
 
 export default function ReportsPage() {
+  return <Suspense fallback={<p>Loading reports…</p>}><ReportList /></Suspense>;
+}
+function ReportList() {
+  const search = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<TabType>('templates');
+  const [activeTab, setActiveTab] = useState<TabType>(search.get('tab') === 'scheduled' ? 'scheduled' : 'templates');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
 
   const { data: templatesData, isLoading: templatesLoading } = useReportTemplates();
@@ -429,16 +437,14 @@ export default function ReportsPage() {
                         {formatFileSize(execution.file_size)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right">
-                        {execution.status === 'completed' && execution.output_url && (
-                          <a
-                            href={execution.output_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                        {execution.status === 'completed' && (
+                          <button
+                            onClick={() => reportsApi.downloadExecution(execution.id, execution.output_format).catch(() => window.alert('Unable to download the report.'))}
                             className="inline-flex items-center px-3 py-1.5 border border-border-strong rounded-lg text-sm font-medium text-secondary bg-surface hover:bg-background"
                           >
                             <Download className="h-4 w-4 mr-1" />
                             Download
-                          </a>
+                          </button>
                         )}
                       </td>
                     </tr>
@@ -506,7 +512,7 @@ export default function ReportsPage() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm text-muted">
-                        <span className="capitalize">{schedule.delivery_method}</span>
+                        <span className="capitalize">{schedule.delivery_method === 'workspace' ? 'Workspace history' : schedule.delivery_method}</span>
                         {schedule.recipients.length > 0 && (
                           <p className="text-xs text-muted">
                             {schedule.recipients.slice(0, 2).join(', ')}
@@ -517,6 +523,10 @@ export default function ReportsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                       {schedule.next_run_at ? formatDate(schedule.next_run_at) : '-'}
+                      {schedule.last_run_status && <p className={schedule.last_run_status === 'failed' ? 'text-error text-xs' : 'text-xs text-muted'}>
+                        Last run {schedule.last_run_status}{schedule.last_run_at && ' · ' + formatDate(schedule.last_run_at)}
+                        {schedule.last_run_error && <span className="block whitespace-normal">{schedule.last_run_error}</span>}
+                      </p>}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span

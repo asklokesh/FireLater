@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration034RegulatorySla(pool: Pool): Promise<void> {
+export async function migration034RegulatorySla(pool: MigrationDatabase): Promise<void> {
   // Apply to tenant_template first
   await applyToSchema(pool, 'tenant_template');
 
@@ -21,7 +21,7 @@ export async function migration034RegulatorySla(pool: Pool): Promise<void> {
   logger.info('Migration 034: regulatory SLA tables created in all schemas');
 }
 
-async function applyToSchema(pool: Pool, schema: string): Promise<void> {
+async function applyToSchema(pool: MigrationDatabase, schema: string): Promise<void> {
   await pool.query(`
     -- Jurisdiction/regulation → deadline configurations
     CREATE TABLE IF NOT EXISTS ${schema}.regulatory_frameworks (

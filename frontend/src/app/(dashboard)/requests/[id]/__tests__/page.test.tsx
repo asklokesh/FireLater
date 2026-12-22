@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@/test/utils';
 import RequestDetailPage from '../page';
 import { requestsApi, usersApi } from '@/lib/api';
 
@@ -19,8 +19,15 @@ vi.mock('next/link', () => ({
   default: ({ children, href }: any) => <a href={href}>{children}</a>,
 }));
 
+const mockPermission = vi.hoisted(() => vi.fn<(permission: string) => boolean>());
+vi.mock('@/stores/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/stores/auth')>()),
+  usePermission: mockPermission,
+}));
+
 // Mock API
 vi.mock('@/lib/api', () => ({
+  api: { get: vi.fn(async (path: string) => ({data: path.endsWith('/import-history') ? {events: []} : {attachments: []}})) },
   requestsApi: {
     get: vi.fn(),
     getApprovals: vi.fn(),
@@ -92,6 +99,7 @@ const mockApprovals = [
   },
   {
     id: 'approval-2',
+    can_decide: true,
     step_name: 'Finance Approval',
     status: 'pending',
     approver_id: 'user-5',
@@ -108,13 +116,11 @@ const mockApprovals = [
 const mockComments = [
   {
     id: 'comment-1',
-    content: 'Processing request',
+    content: '<p>Processing request</p>',
     is_internal: false,
-    user: {
-      id: 'user-3',
-      name: 'Bob Wilson',
-      email: 'bob@example.com',
-    },
+    user_id: 'user-3',
+    user_name: 'Bob Wilson',
+    user_email: 'bob@example.com',
     created_at: '2024-01-02T10:00:00Z',
   },
   {
@@ -157,6 +163,7 @@ const mockUsers = [
 
 describe('RequestDetailPage', () => {
   beforeEach(() => {
+    mockPermission.mockReturnValue(true);
     vi.clearAllMocks();
 
     // Default mock implementations
@@ -1013,7 +1020,7 @@ describe('RequestDetailPage', () => {
         // Find Cancelled in Progress section (red text)
         const cancelledTexts = screen.getAllByText(/cancelled/i);
         const progressCancelled = cancelledTexts.find(el =>
-          el.classList.contains('text-red-600')
+          el.classList.contains('text-error')
         );
         expect(progressCancelled).toBeInTheDocument();
       });
@@ -1028,7 +1035,7 @@ describe('RequestDetailPage', () => {
       await waitFor(() => {
         const rejectedTexts = screen.getAllByText(/rejected/i);
         const progressRejected = rejectedTexts.find(el =>
-          el.classList.contains('text-red-600')
+          el.classList.contains('text-error')
         );
         expect(progressRejected).toBeInTheDocument();
       });
@@ -1089,24 +1096,18 @@ describe('RequestDetailPage', () => {
   });
 
   describe('Internal Comment Checkbox', () => {
-    it('shows internal note checkbox in comments tab', async () => {
+    it('hides comment entry from a read-only requester', async () => {
+      mockPermission.mockReturnValue(false);
       render(<RequestDetailPage />);
-
-      await waitFor(() => {
-        expect(screen.getByText('REQ0001234')).toBeInTheDocument();
-      });
-
-      const commentsButton = screen.getByRole('button', { name: /comments/i });
-      fireEvent.click(commentsButton);
-
-      await waitFor(() => {
-        // "internal note" may appear in multiple places (existing internal comments)
-        const internalNoteElements = screen.getAllByText(/internal note/i);
-        expect(internalNoteElements.length).toBeGreaterThan(0);
-      });
+      await screen.findByText('REQ0001234');
+      fireEvent.click(screen.getByRole('button', {name: /comments/i}));
+      await screen.findByText('Processing request');
+      expect(screen.queryByRole('checkbox', {name: /internal note/i})).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText('Add a comment...')).not.toBeInTheDocument();
     });
 
-    it('allows toggling internal note checkbox', async () => {
+    it('lets request staff choose an internal note', async () => {
+      mockPermission.mockImplementation(permission => permission === 'requests:update');
       render(<RequestDetailPage />);
 
       await waitFor(() => {
@@ -1135,7 +1136,7 @@ describe('RequestDetailPage', () => {
 
       // The approvals tab should show a badge with count
       const approvalsButton = screen.getByRole('button', { name: /approvals/i });
-      const badge = approvalsButton.querySelector('.bg-yellow-100');
+      const badge = approvalsButton.querySelector('.bg-warning-subtle');
       expect(badge).toBeInTheDocument();
     });
   });
@@ -1150,7 +1151,7 @@ describe('RequestDetailPage', () => {
 
       // The comments tab should show a badge with count
       const commentsButton = screen.getByRole('button', { name: /comments/i });
-      const badge = commentsButton.querySelector('.bg-gray-100');
+      const badge = commentsButton.querySelector('.bg-surface-hover');
       expect(badge).toBeInTheDocument();
     });
   });

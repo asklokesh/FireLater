@@ -105,7 +105,7 @@ describe('DashboardService', () => {
       await dashboardService.getIssueTrends('test-tenant');
 
       expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining('INTERVAL'),
+        expect.stringContaining('generate_series(current_date - ($1::integer - 1)'),
         [30]
       );
     });

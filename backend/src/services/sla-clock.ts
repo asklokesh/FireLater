@@ -182,68 +182,10 @@ export async function syncSlaClock(tenantSlug: string, issueIds: string[], now =
   if (issueIds.length === 0) return [];
   const schema = tenantService.getSchemaName(tenantSlug);
   const client = await pool.connect();
-  const changed: string[] = [];
-
+  let changed: string[];
   try {
     await client.query('BEGIN');
-    const result = await client.query(
-      `SELECT id, status, priority, sla_snapshot, sla_paused_at, sla_paused_minutes,
-              response_due_at, resolution_due_at, first_response_at, resolved_at
-       FROM ${schema}.issues
-       WHERE id = ANY($1) AND sla_snapshot IS NOT NULL
-       ORDER BY id FOR UPDATE`,
-      [issueIds]
-    );
-
-    for (const issue of result.rows) {
-      const snapshot: SlaSnapshot = issue.sla_snapshot;
-      const shouldPause = snapshot.pauseStatuses.includes(issue.status);
-
-      if (applyPriority(issue)) {
-        await client.query(
-          `UPDATE ${schema}.issues
-           SET response_due_at = $2, resolution_due_at = $3, sla_snapshot = $4, updated_at = NOW()
-           WHERE id = $1`,
-          [issue.id, issue.response_due_at, issue.resolution_due_at, JSON.stringify(snapshot)]
-        );
-        changed.push(issue.id);
-      }
-
-      if (shouldPause && !issue.sla_paused_at) {
-        await client.query(
-          `UPDATE ${schema}.issues SET sla_paused_at = $2 WHERE id = $1`,
-          [issue.id, now]
-        );
-        changed.push(issue.id);
-      } else if (!shouldPause && issue.sla_paused_at) {
-        const pausedAt = new Date(issue.sla_paused_at);
-        const [responseDue, resolutionDue] = METRICS.map(({ metric, due, done }) => {
-          if (!issue[due]) return null;
-          // Moving it would make a late response or resolution look on time.
-          if (missed(issue, due, done, pausedAt)) return issue[due];
-          const calendar = calendarFor(snapshot, metric);
-          // A target completed during the pause only waited until then; moving it
-          // by the whole pause could make a late one look on time.
-          const doneAt = issue[done] ? new Date(issue[done]) : null;
-          const until = doneAt && doneAt > pausedAt && doneAt < now ? doneAt : now;
-          const pausedMs = Math.max(0, businessMsBetween(pausedAt, until, calendar));
-          return addBusinessMinutes(new Date(issue[due]), pausedMs / 60_000, calendar);
-        });
-        const pausedMinutes = Math.round(Math.max(0, businessMsBetween(pausedAt, now, snapshot.calendar)) / 60_000);
-
-        snapshot.pausedWallMs = (snapshot.pausedWallMs ?? 0) + Math.max(0, now.getTime() - pausedAt.getTime());
-
-        await client.query(
-          `UPDATE ${schema}.issues
-           SET response_due_at = $2, resolution_due_at = $3,
-               sla_paused_minutes = sla_paused_minutes + $4, sla_paused_at = NULL,
-               sla_snapshot = $5, updated_at = NOW()
-           WHERE id = $1`,
-          [issue.id, responseDue, resolutionDue, pausedMinutes, JSON.stringify(snapshot)]
-        );
-        changed.push(issue.id);
-      }
-    }
+    changed = await syncSlaInTransaction(client, schema, issueIds, now);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
@@ -254,6 +196,71 @@ export async function syncSlaClock(tenantSlug: string, issueIds: string[], now =
 
   if (changed.length > 0) {
     await cacheService.invalidateTenant(tenantSlug, 'issues');
+  }
+  return changed;
+}
+
+/** A status writer uses its existing locks so a second writer cannot skip a pause interval. */
+export async function syncSlaInTransaction(client: Queryable, schema: string, issueIds: string[], now: Date) {
+  if (!issueIds.length) return [];
+  const changed: string[] = [];
+  const result = await client.query(
+    `SELECT id, status, priority, sla_snapshot, sla_paused_at, sla_paused_minutes,
+            response_due_at, resolution_due_at, first_response_at, resolved_at
+     FROM ${schema}.issues
+     WHERE id = ANY($1) AND sla_snapshot IS NOT NULL
+     ORDER BY id FOR UPDATE`,
+    [issueIds]
+  );
+
+  for (const issue of result.rows) {
+    const snapshot: SlaSnapshot = issue.sla_snapshot;
+    const shouldPause = snapshot.pauseStatuses.includes(issue.status);
+
+    if (applyPriority(issue)) {
+      await client.query(
+        `UPDATE ${schema}.issues
+         SET response_due_at = $2, resolution_due_at = $3, sla_snapshot = $4, updated_at = GREATEST(updated_at, NOW())
+         WHERE id = $1`,
+        [issue.id, issue.response_due_at, issue.resolution_due_at, JSON.stringify(snapshot)]
+      );
+      changed.push(issue.id);
+    }
+
+    if (shouldPause && !issue.sla_paused_at) {
+      await client.query(
+        `UPDATE ${schema}.issues SET sla_paused_at = $2 WHERE id = $1`,
+        [issue.id, now]
+      );
+      changed.push(issue.id);
+    } else if (!shouldPause && issue.sla_paused_at) {
+      const pausedAt = new Date(issue.sla_paused_at);
+      const [responseDue, resolutionDue] = METRICS.map(({ metric, due, done }) => {
+        if (!issue[due]) return null;
+        // Moving it would make a late response or resolution look on time.
+        if (missed(issue, due, done, pausedAt)) return issue[due];
+        const calendar = calendarFor(snapshot, metric);
+        // A target completed during the pause only waited until then; moving it
+        // by the whole pause could make a late one look on time.
+        const doneAt = issue[done] ? new Date(issue[done]) : null;
+        const until = doneAt && doneAt > pausedAt && doneAt < now ? doneAt : now;
+        const pausedMs = Math.max(0, businessMsBetween(pausedAt, until, calendar));
+        return addBusinessMinutes(new Date(issue[due]), pausedMs / 60_000, calendar);
+      });
+      const pausedMinutes = Math.round(Math.max(0, businessMsBetween(pausedAt, now, snapshot.calendar)) / 60_000);
+
+      snapshot.pausedWallMs = (snapshot.pausedWallMs ?? 0) + Math.max(0, now.getTime() - pausedAt.getTime());
+
+      await client.query(
+        `UPDATE ${schema}.issues
+         SET response_due_at = $2, resolution_due_at = $3,
+             sla_paused_minutes = sla_paused_minutes + $4, sla_paused_at = NULL,
+             sla_snapshot = $5, updated_at = GREATEST(updated_at, NOW())
+         WHERE id = $1`,
+        [issue.id, responseDue, resolutionDue, pausedMinutes, JSON.stringify(snapshot)]
+      );
+      changed.push(issue.id);
+    }
   }
   return changed;
 }

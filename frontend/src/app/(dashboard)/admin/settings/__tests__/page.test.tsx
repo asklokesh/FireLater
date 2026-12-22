@@ -118,7 +118,7 @@ describe('SettingsPage', () => {
       render(<SettingsPage />);
       await waitFor(() => {
         const generalButton = screen.getByText('General').closest('button');
-        expect(generalButton).toHaveClass('bg-blue-50', 'text-blue-700');
+        expect(generalButton).toHaveClass('bg-info-subtle', 'text-primary');
       });
     });
 
@@ -176,7 +176,7 @@ describe('SettingsPage', () => {
 
       await waitFor(() => {
         const securityButton = screen.getByText('Security').closest('button');
-        expect(securityButton).toHaveClass('bg-blue-50', 'text-blue-700');
+        expect(securityButton).toHaveClass('bg-info-subtle', 'text-primary');
       });
     });
   });

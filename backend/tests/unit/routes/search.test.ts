@@ -11,7 +11,8 @@ const currentUser = {
 };
 const guardCalls: string[][] = [];
 
-vi.mock('../../../src/middleware/auth.js', () => ({
+vi.mock('../../../src/middleware/auth.js', async importOriginal => ({
+  ...await importOriginal<typeof import('../../../src/middleware/auth.js')>(),
   requirePermission: vi.fn((...perms: string[]) => {
     guardCalls.push(perms);
     return async (request: { user: unknown }) => {
@@ -97,7 +98,7 @@ describe('search routes', () => {
     expect(res.statusCode).toBe(200);
     expect(searchService.search).toHaveBeenCalledWith(
       'acme',
-      { userId: currentUser.userId, allowedTypes: ['issue', 'knowledge'] },
+      { userId: currentUser.userId, allowedTypes: ['issue', 'knowledge'], knowledge: { userId: currentUser.userId, internal: true, review: false, manage: false } },
       { q: 'vpn', entityTypes: ['issue', 'problem'], filters, page: 2, perPage: 10, sort: 'created' }
     );
   });
@@ -158,7 +159,7 @@ describe('search routes', () => {
     await app.inject({ method: 'GET', url: '/v1/search/suggest?q=vp&limit=3' });
     expect(searchService.suggest).toHaveBeenCalledWith(
       'acme',
-      { userId: currentUser.userId, allowedTypes: ['issue', 'knowledge'] },
+      { userId: currentUser.userId, allowedTypes: ['issue', 'knowledge'], knowledge: { userId: currentUser.userId, internal: true, review: false, manage: false } },
       'vp',
       3
     );

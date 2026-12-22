@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:label="FireLater" android:theme="@style/WorkspaceTheme"
+        android:icon="@drawable/launcher" android:allowBackup="false"
+        android:networkSecurityConfig="@xml/network_security">
+        <activity android:name=".WorkspaceActivity" android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

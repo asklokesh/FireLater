@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock pg Pool
+const mockPoolOn = vi.hoisted(() => vi.fn());
 const mockPoolQuery = vi.hoisted(() => vi.fn());
 const mockClientQuery = vi.hoisted(() => vi.fn());
 const mockClientRelease = vi.hoisted(() => vi.fn());
@@ -8,11 +9,12 @@ const mockPoolConnect = vi.hoisted(() => vi.fn());
 const mockPoolEnd = vi.hoisted(() => vi.fn());
 
 vi.mock('pg', () => ({
-  Pool: vi.fn().mockImplementation(() => ({
-    query: mockPoolQuery,
-    connect: mockPoolConnect,
-    end: mockPoolEnd,
-  })),
+  Pool: class {
+    on = mockPoolOn;
+    query = mockPoolQuery;
+    connect = mockPoolConnect;
+    end = mockPoolEnd;
+  },
 }));
 
 // Mock logger
@@ -32,6 +34,13 @@ describe('Database Configuration', () => {
       query: mockClientQuery,
       release: mockClientRelease,
     });
+  });
+
+  it('keeps the process available when an idle PostgreSQL connection is lost', async () => {
+    await import('../../../src/config/database.js');
+    const handler = mockPoolOn.mock.calls.find(([event]) => event === 'error')?.[1];
+    expect(handler).toBeTypeOf('function');
+    expect(() => handler(new Error('Primary restarted'))).not.toThrow();
   });
 
   describe('Pool Configuration Options', () => {

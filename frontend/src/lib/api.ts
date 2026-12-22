@@ -1,11 +1,9 @@
 import { shouldRetryHttp, httpRetryDelay, parseApiError } from './errorMessages';
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-// Warn if API URL is not configured in production
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-if (!process.env.NEXT_PUBLIC_API_URL && typeof window !== 'undefined' && process.env.NODE_ENV === 'production') {
-  console.warn('[FireLater] NEXT_PUBLIC_API_URL is not configured. API calls will default to localhost which will likely fail in production.');
-}
+import { apiOrigin } from './api-origin';
+
+const API_URL = apiOrigin();
 
 // Create axios instance
 export const api: AxiosInstance = axios.create({
@@ -96,38 +94,47 @@ export function setTenantSlug(tenant: string | null) {
   }
 }
 
-// Response interceptor for error handling and token refresh
+// Simultaneous requests share one cookie rotation for the current session.
+let rotation: { tenant: string; token: string | null; promise: Promise<string> } | null = null;
+function renewSession(tenant: string, token: string | null) {
+  if (!rotation || rotation.tenant !== tenant || rotation.token !== token) {
+    const promise = axios.post(`${API_URL}/v1/auth/refresh`, { tenant }, { withCredentials: true })
+      .then(response => {
+        if (getTenantSlug() !== tenant || getAccessToken() !== token) throw new Error('The session changed.');
+        setAccessToken(response.data.accessToken);
+        return response.data.accessToken as string;
+      })
+      .finally(() => { if (rotation?.promise === promise) rotation = null; });
+    rotation = { tenant, token, promise };
+  }
+  return rotation.promise;
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config;
-
-    // If 401 and we haven't tried to refresh yet
-    if (error.response?.status === 401 && originalRequest && !originalRequest.headers['X-Retry']) {
-      try {
-        const tenant = getTenantSlug();
-        // Backend uses httpOnly cookie for refresh token, but also accepts it in body
-        // We send tenant which is required by backend
-        if (tenant) {
-          const response = await axios.post(
-            `${API_URL}/v1/auth/refresh`,
-            { tenant, refreshToken: '' }, // refreshToken will come from httpOnly cookie
-            { withCredentials: true }
-          );
-
-          const { accessToken: newToken } = response.data;
-          setAccessToken(newToken);
-
-          // Retry the original request
+    if (error.response?.status === 401 && originalRequest && !originalRequest.headers['X-Retry']
+      && !originalRequest.url?.startsWith('/v1/auth/login') && !originalRequest.url?.startsWith('/v1/auth/register') && !originalRequest.url?.startsWith('/v1/auth/logout')) {
+      const tenant = getTenantSlug();
+      const token = getAccessToken();
+      if (tenant) {
+        try {
+          // Another request may have already refreshed while this response was in flight.
+          const stale = originalRequest.headers.Authorization && originalRequest.headers.Authorization !== `Bearer ${token}`;
+          const renewed = stale && token ? token : await renewSession(tenant, token);
           originalRequest.headers['X-Retry'] = 'true';
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          originalRequest.headers.Authorization = `Bearer ${renewed}`;
           return api(originalRequest);
+        } catch (refreshError) {
+          const status = (refreshError as AxiosError)?.response?.status;
+          if ((status === 401 || status === 400 || status === 403) && getTenantSlug() === tenant && getAccessToken() === token) {
+            setAccessToken(null);
+            setTenantSlug(null);
+            window.dispatchEvent(new Event('firelater:session-expired'));
+          }
+          return Promise.reject(refreshError);
         }
-      } catch {
-        // Refresh failed, logout user
-        setAccessToken(null);
-        setTenantSlug(null);
-        window.location.href = '/login';
       }
     }
 
@@ -256,8 +263,11 @@ export const authApi = {
 
 // Issues API
 export const issuesApi = {
-  list: async (params?: { page?: number; limit?: number; state?: string; assignedTo?: string }) => {
-    const response = await api.get('/v1/issues', { params });
+  list: async (params?: { page?: number; limit?: number; state?: string; status?: string; priority?: string; search?: string; assignedTo?: string; applicationId?: string; activeOnly?: boolean }) => {
+    const { limit, assignedTo, applicationId, activeOnly, state, ...filters } = params ?? {};
+    const response = await api.get('/v1/issues', {
+      params: { ...filters, status: filters.status ?? state, per_page: limit, assigned_to: assignedTo, application_id: applicationId, active_only: activeOnly },
+    });
     return response.data;
   },
 
@@ -285,14 +295,24 @@ export const issuesApi = {
     title: string;
     description: string;
     priority: 'critical' | 'high' | 'medium' | 'low';
-    severity: 'S1' | 'S2' | 'S3' | 'S4';
-    assignedTo: string;
-    assignedGroup: string;
-    applicationId: string;
+    severity: 'S1' | 'S2' | 'S3' | 'S4' | null;
+    assignedTo: string | null;
+    assignedGroup: string | null;
+    applicationId: string | null;
+    expectedVersion: string;
   }>) => {
     const response = await api.put(`/v1/issues/${id}`, data);
     return response.data;
   },
+
+  escalate: async (id: string, requestKey: string) => {
+    const response = await api.post(`/v1/issues/${id}/escalate`, {}, { headers: { 'Idempotency-Key': requestKey } });
+    return response.data;
+  },
+
+  history: async (id: string): Promise<Array<{
+    id: string; changed_by_name: string | null; reason: string | null; from_status: string | null; to_status: string; created_at: string;
+  }>> => (await api.get(`/v1/issues/${id}/history`)).data.data,
 
   addComment: async (id: string, content: string, isInternal: boolean = false) => {
     const response = await api.post(`/v1/issues/${id}/comments`, { content, isInternal });
@@ -363,7 +383,11 @@ export const problemsApi = {
     isKnownError?: boolean;
     problemType?: string;
   }) => {
-    const response = await api.get('/v1/problems', { params });
+    const { limit, assignedTo, assignedGroup, applicationId, isKnownError, problemType, ...filters } = params ?? {};
+    const response = await api.get('/v1/problems', {
+      params: { ...filters, per_page: limit, assigned_to: assignedTo, assigned_group: assignedGroup,
+        application_id: applicationId, is_known_error: isKnownError, problem_type: problemType },
+    });
     return response.data;
   },
 
@@ -393,8 +417,8 @@ export const problemsApi = {
     title: string;
     description: string;
     priority: 'critical' | 'high' | 'medium' | 'low';
-    impact: 'widespread' | 'significant' | 'moderate' | 'minor';
-    urgency: 'immediate' | 'high' | 'medium' | 'low';
+    impact: 'widespread' | 'significant' | 'moderate' | 'minor' | null;
+    urgency: 'immediate' | 'high' | 'medium' | 'low' | null;
     categoryId: string;
     assignedTo: string | null;
     assignedGroup: string | null;
@@ -404,6 +428,9 @@ export const problemsApi = {
     resolution: string;
     resolutionCode: string;
     tags: string[];
+    expectedFields: Record<string, string | null>;
+    expectedRca: Record<string, unknown>;
+    rcaPatch: Record<string, unknown>;
   }>) => {
     const response = await api.put(`/v1/problems/${id}`, data);
     return response.data;
@@ -470,8 +497,11 @@ export const problemsApi = {
 
 // Changes API
 export const changesApi = {
-  list: async (params?: { page?: number; limit?: number; status?: string; type?: string; riskLevel?: string; start_date?: string; end_date?: string }) => {
-    const response = await api.get('/v1/changes', { params });
+  list: async (params?: { page?: number; limit?: number; status?: string; type?: string; riskLevel?: string; applicationId?: string; activeOnly?: boolean; search?: string; start_date?: string; end_date?: string }, signal?: AbortSignal) => {
+    const { limit, riskLevel, applicationId, activeOnly, ...filters } = params ?? {};
+    const response = await api.get('/v1/changes', {
+      params: { ...filters, per_page: limit, risk_level: riskLevel, application_id: applicationId, active_only: activeOnly }, signal,
+    });
     return response.data;
   },
 
@@ -488,6 +518,8 @@ export const changesApi = {
     riskLevel?: 'low' | 'medium' | 'high' | 'critical';
     impact?: 'none' | 'minor' | 'moderate' | 'significant' | 'major';
     applicationId?: string;
+    assignedGroup?: string;
+    implementerId?: string;
     plannedStart?: string;
     plannedEnd?: string;
     implementationPlan?: string;
@@ -499,15 +531,18 @@ export const changesApi = {
   },
 
   update: async (id: string, data: Partial<{
-    title: string;
+    expectedRevision: string;
+        title: string;
     description: string;
     justification: string;
     type: 'standard' | 'normal' | 'emergency';
     riskLevel: 'low' | 'medium' | 'high' | 'critical';
-    impact: 'none' | 'minor' | 'moderate' | 'significant' | 'major';
-    applicationId: string;
-    plannedStart: string;
-    plannedEnd: string;
+    impact: 'none' | 'minor' | 'moderate' | 'significant' | 'major' | null;
+    applicationId: string | null;
+    assignedGroup: string | null;
+    implementerId: string | null;
+    plannedStart: string | null;
+    plannedEnd: string | null;
     implementationPlan: string;
     rollbackPlan: string;
     testPlan: string;
@@ -620,7 +655,9 @@ export const cabMeetingsApi = {
     location?: string;
     meetingLink?: string;
   }) => {
-    const response = await api.post('/v1/changes/cab-meetings', data);
+    const {endDate,...fields} = data;
+    const response = await api.post('/v1/changes/cab-meetings', {...fields,meetingDate:new Date(data.meetingDate).toISOString(),
+      meetingEnd:endDate ? new Date(endDate).toISOString() : undefined});
     return response.data;
   },
 
@@ -632,7 +669,10 @@ export const cabMeetingsApi = {
     location?: string;
     meetingLink?: string;
   }) => {
-    const response = await api.put(`/v1/changes/cab-meetings/${id}`, data);
+    const {endDate,...fields} = data;
+    const response = await api.put(`/v1/changes/cab-meetings/${id}`, {...fields,
+      meetingDate:data.meetingDate ? new Date(data.meetingDate).toISOString() : undefined,
+      meetingEnd:endDate ? new Date(endDate).toISOString() : undefined});
     return response.data;
   },
 
@@ -773,7 +813,7 @@ export const cabMeetingsApi = {
 
 // Applications API
 export const applicationsApi = {
-  list: async (params?: { page?: number; limit?: number; tier?: string; status?: string; search?: string }) => {
+  list: async (params?: { page?: number; limit?: number; per_page?: number; tier?: string; status?: string; lifecycle_stage?: string; search?: string }) => {
     const response = await api.get('/v1/applications', { params });
     return response.data;
   },
@@ -807,12 +847,14 @@ export const applicationsApi = {
     description: string;
     status: 'active' | 'inactive' | 'deprecated';
     lifecycleStage: 'development' | 'staging' | 'production' | 'sunset';
-    ownerUserId: string;
+    ownerUserId: string | null;
     ownerGroupId: string;
-    supportGroupId: string;
+    supportGroupId: string | null;
     businessUnit: string;
     criticality: 'mission_critical' | 'business_critical' | 'business_operational' | 'administrative';
     tags: string[];
+    expectedRevision: string;
+    metadataPatch: Record<string, unknown>;
     metadata: Record<string, unknown>;
   }>) => {
     const response = await api.put(`/v1/applications/${id}`, data);
@@ -837,8 +879,16 @@ export const catalogApi = {
   },
 
   getItem: async (id: string) => {
-    const response = await api.get(`/v1/catalog/items/${id}`);
-    return response.data;
+    const { data: item } = await api.get(`/v1/catalog/items/${id}`);
+    const days = item.expected_completion_days;
+    return {
+      ...item, description: item.description || item.short_description, includes: item.metadata?.includes,
+      requirements: item.metadata?.requirements, relatedItems: item.metadata?.relatedItems,
+      approvalRequired: item.approval_required, estimatedTime: days == null ? 'Variable' : `${days} business ${Number(days) === 1 ? 'day' : 'days'}`,
+      options: (item.form_schema?.fields || []).map((field: { name: string; label: string; options?: { value: string; label: string }[] }) => ({
+        ...field, id: field.name, name: field.label, choices: field.options,
+      })),
+    };
   },
 
   submitRequest: async (itemId: string, formData: Record<string, unknown>) => {
@@ -847,21 +897,45 @@ export const catalogApi = {
   },
 
   listRequests: async (params?: { page?: number; limit?: number; state?: string }) => {
-    const response = await api.get('/v1/requests', { params });
+    const response = await api.get('/v1/requests/my', { params: { page: params?.page, per_page: params?.limit } });
     return response.data;
   },
 };
 
 // Service Requests API
+export interface PendingRequestApproval {
+  id: string;
+  request_id: string;
+  request_number: string;
+  catalog_item_name: string | null;
+  requester_name: string | null;
+  requested_for_name?: string | null;
+  priority: 'critical' | 'high' | 'medium' | 'low';
+  notes?: string | null;
+  step_number: number;
+  created_at: string;
+}
+export interface ApprovalDelegate { id: string; name: string; email: string }
+
 export const requestsApi = {
-  list: async (params?: { page?: number; limit?: number; status?: string; priority?: string }) => {
-    const response = await api.get('/v1/requests', { params });
+  list: async (params?: { page?: number; limit?: number; status?: string; priority?: string; search?: string; catalogItemId?: string; requesterId?: string; assignedTo?: string }) => {
+    const { limit, catalogItemId, requesterId, assignedTo, ...filters } = params ?? {};
+    const response = await api.get('/v1/requests', {
+      params: { ...filters, per_page: limit, catalog_item_id: catalogItemId, requester_id: requesterId, assigned_to: assignedTo },
+    });
     return response.data;
   },
 
   get: async (id: string) => {
-    const response = await api.get(`/v1/requests/${id}`);
-    return response.data;
+    const { data: request } = await api.get(`/v1/requests/${id}`);
+    return {
+      ...request,
+      request_id: request.request_number,
+      catalog_item: { id: request.catalog_item_id, name: request.catalog_item_name, description: request.catalog_item_description },
+      requester: { id: request.requester_id, name: request.requester_name, email: request.requester_email },
+      requested_for: request.requested_for_id && { id: request.requested_for_id, name: request.requested_for_name, email: request.requested_for_email },
+      assigned_to: request.assigned_to && { id: request.assigned_to, name: request.assignee_name, email: request.assignee_email },
+    };
   },
 
   create: async (data: {
@@ -906,6 +980,16 @@ export const requestsApi = {
     return response.data;
   },
 
+  getPendingApprovals: async () => {
+    const response = await api.get<{ data: PendingRequestApproval[] }>('/v1/requests/pending-approvals');
+    return response.data;
+  },
+
+  approvalDelegates: async (search: string) => {
+    const response = await api.get<{ data: ApprovalDelegate[] }>('/v1/requests/approval-delegates', { params: { q: search || undefined } });
+    return response.data;
+  },
+
   getApprovals: async (id: string) => {
     const response = await api.get(`/v1/requests/${id}/approvals`);
     return response.data;
@@ -928,7 +1012,9 @@ export const requestsApi = {
 
   getComments: async (id: string) => {
     const response = await api.get(`/v1/requests/${id}/comments`);
-    return response.data;
+    return { ...response.data, data: response.data.data.map((comment: { user_id: string; user_name: string | null; user_email: string | null }) => ({
+      ...comment, user: { id: comment.user_id, name: comment.user_name || 'Former user', email: comment.user_email },
+    })) };
   },
 
   addComment: async (id: string, content: string, isInternal?: boolean) => {
@@ -947,7 +1033,7 @@ export const requestsApi = {
   },
 
   getAssigned: async (params?: { page?: number; limit?: number }) => {
-    const response = await api.get('/v1/requests/assigned', { params });
+    const response = await api.get('/v1/requests/assigned', { params: { page: params?.page, per_page: params?.limit } });
     return response.data;
   },
 };
@@ -981,7 +1067,11 @@ export const notificationsApi = {
 
 // Users API
 export const usersApi = {
-  list: async (params?: { page?: number; limit?: number; search?: string }) => {
+  create: async (data: { name: string; email: string; password: string; roleIds?: string[] }) => {
+    return (await api.post('/v1/users', data)).data;
+  },
+
+  list: async (params?: { page?: number; limit?: number; search?: string; status?: string }) => {
     const response = await api.get('/v1/users', { params });
     return response.data;
   },
@@ -1094,7 +1184,8 @@ export const reportsApi = {
 
   getTemplate: async (id: string) => {
     const response = await api.get(`/v1/reports/templates/${id}`);
-    return response.data;
+    const t = response.data.template ?? response.data;
+    return { ...t, output_format: Array.isArray(t.output_format) ? t.output_format : [t.output_format || 'json', ...['csv','pdf','excel','json'].filter(f => f !== (t.output_format || 'json'))] };
   },
 
   createTemplate: async (data: {
@@ -1139,7 +1230,7 @@ export const reportsApi = {
     filters?: Record<string, unknown>;
   }) => {
     const response = await api.post('/v1/reports/execute', { templateId, ...options });
-    return response.data;
+    return response.data.execution ?? response.data;
   },
 
   preview: async (templateId: string, parameters?: Record<string, unknown>) => {
@@ -1159,7 +1250,17 @@ export const reportsApi = {
 
   getExecution: async (executionId: string) => {
     const response = await api.get(`/v1/reports/executions/${executionId}`);
-    return response.data;
+    return response.data.execution ?? response.data;
+  },
+
+  downloadExecution: async (id: string, format: string) => {
+    const response = await api.get(`/v1/reports/executions/${id}/download`, { responseType: 'blob' });
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `report-${id}.${format === 'excel' ? 'xlsx' : format}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 
   // Scheduled Reports
@@ -1170,7 +1271,7 @@ export const reportsApi = {
 
   getSchedule: async (id: string) => {
     const response = await api.get(`/v1/reports/schedules/${id}`);
-    return response.data;
+    return response.data.schedule ?? response.data;
   },
 
   createSchedule: async (data: {
@@ -1180,7 +1281,7 @@ export const reportsApi = {
     scheduleType: 'daily' | 'weekly' | 'monthly' | 'custom';
     cronExpression?: string;
     timezone?: string;
-    deliveryMethod: 'email' | 'webhook' | 'slack';
+    deliveryMethod: 'workspace' | 'email' | 'webhook' | 'slack';
     recipients: string[];
     emailSubject?: string;
     emailBody?: string;
@@ -1408,7 +1509,7 @@ export const cloudApi = {
 
   getResource: async (id: string) => {
     const response = await api.get(`/v1/cloud/resources/${id}`);
-    return response.data;
+    return response.data.resource;
   },
 
   mapResourceToApplication: async (id: string, applicationId: string, environmentId?: string) => {
@@ -1490,6 +1591,7 @@ export const oncallApi = {
     rotationLength?: number;
     handoffTime?: string;
     handoffDay?: number;
+    rotationEnabled?: boolean;
     color?: string;
   }) => {
     const response = await api.post('/v1/oncall/schedules', data);
@@ -1505,6 +1607,7 @@ export const oncallApi = {
     rotationLength?: number;
     handoffTime?: string;
     handoffDay?: number;
+    rotationEnabled?: boolean;
     isActive?: boolean;
     color?: string;
   }) => {
@@ -1782,6 +1885,7 @@ export const kbApi = {
   },
 
   updateArticle: async (id: string, data: {
+    expectedVersion?: number;
     title?: string;
     content?: string;
     summary?: string;
@@ -1841,7 +1945,7 @@ export const kbApi = {
   // Categories
   listCategories: async () => {
     const response = await api.get('/v1/kb/categories');
-    return response.data;
+    return response.data.categories;
   },
 
   createCategory: async (data: {
@@ -2014,7 +2118,8 @@ export const assetApi = {
     assignedToId?: string;
     department?: string;
   }) => {
-    const response = await api.get('/v1/assets', { params });
+    const { assetType, ownerId, assignedToId, limit, ...rest } = params || {};
+    const response = await api.get('/v1/assets', { params: { ...rest, asset_type: assetType, owner_id: ownerId, assigned_to_id: assignedToId, per_page: limit } });
     return response.data;
   },
 

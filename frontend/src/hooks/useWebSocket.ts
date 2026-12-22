@@ -1,5 +1,6 @@
 'use client';
 
+import { apiOrigin } from '@/lib/api-origin';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/api';
 
@@ -47,8 +48,7 @@ export interface UseWebSocketOptions {
 type Listener = (msg: ServerMessage) => void;
 
 export function getWebSocketUrl(): string {
-  const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-  return api.replace(/^http/, 'ws').replace(/\/$/, '') + '/v1/ws';
+  return apiOrigin().replace(/^http/, 'ws').replace(/\/$/, '') + '/v1/ws';
 }
 
 /** Exponential backoff with cap: base * 2^attempt, max maxDelay. */

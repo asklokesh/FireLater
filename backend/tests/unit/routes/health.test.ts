@@ -87,7 +87,7 @@ describe('Health Routes', () => {
 
   describe('Application ID Parameter Schema', () => {
     const applicationIdParamSchema = z.object({
-      applicationId: z.string().uuid(),
+      applicationId: z.guid(),
     });
 
     it('should accept valid UUID', () => {

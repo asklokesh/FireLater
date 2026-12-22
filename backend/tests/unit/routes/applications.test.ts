@@ -43,13 +43,13 @@ describe('Applications Routes', () => {
       tier: z.enum(['P1', 'P2', 'P3', 'P4']),
       status: z.enum(['active', 'inactive', 'deprecated']).optional(),
       lifecycleStage: z.enum(['development', 'staging', 'production', 'sunset']).optional(),
-      ownerUserId: z.string().uuid().optional(),
-      ownerGroupId: z.string().uuid().optional(),
-      supportGroupId: z.string().uuid().optional(),
+      ownerUserId: z.guid().optional(),
+      ownerGroupId: z.guid().optional(),
+      supportGroupId: z.guid().optional(),
       businessUnit: z.string().max(255).optional(),
       criticality: z.enum(['mission_critical', 'business_critical', 'business_operational', 'administrative']).optional(),
       tags: z.array(z.string()).optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should require name and tier', () => {
@@ -194,13 +194,13 @@ describe('Applications Routes', () => {
       tier: z.enum(['P1', 'P2', 'P3', 'P4']).optional(),
       status: z.enum(['active', 'inactive', 'deprecated']).optional(),
       lifecycleStage: z.enum(['development', 'staging', 'production', 'sunset']).optional(),
-      ownerUserId: z.string().uuid().optional(),
-      ownerGroupId: z.string().uuid().optional(),
-      supportGroupId: z.string().uuid().optional(),
+      ownerUserId: z.guid().optional(),
+      ownerGroupId: z.guid().optional(),
+      supportGroupId: z.guid().optional(),
       businessUnit: z.string().max(255).optional(),
       criticality: z.enum(['mission_critical', 'business_critical', 'business_operational', 'administrative']).optional(),
       tags: z.array(z.string()).optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should accept partial update', () => {
@@ -233,7 +233,7 @@ describe('Applications Routes', () => {
       cloudAccount: z.string().max(255).optional(),
       cloudRegion: z.string().max(50).optional(),
       resourceIds: z.array(z.string()).optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     });
 
     it('should require name and type', () => {
@@ -326,7 +326,7 @@ describe('Applications Routes', () => {
 
   describe('Application ID Parameter Schema', () => {
     const appIdParamSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {
@@ -344,8 +344,8 @@ describe('Applications Routes', () => {
 
   describe('Application Environment Parameter Schema', () => {
     const appEnvParamSchema = z.object({
-      id: z.string().uuid(),
-      envId: z.string().uuid(),
+      id: z.guid(),
+      envId: z.guid(),
     });
 
     it('should require both id and envId', () => {
@@ -372,8 +372,8 @@ describe('Applications Routes', () => {
       status: z.enum(['active', 'inactive', 'deprecated']).optional(),
       search: z.string().max(200).optional(),
       q: z.string().max(200).optional(),
-      owner_id: z.string().uuid().optional(),
-      support_group_id: z.string().uuid().optional(),
+      owner_id: z.guid().optional(),
+      support_group_id: z.guid().optional(),
     });
 
     it('should accept empty query', () => {

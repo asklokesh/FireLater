@@ -1,6 +1,8 @@
 'use client';
 
-import { Fragment, useState, useEffect, useCallback } from 'react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { Fragment, useState, useCallback } from 'react';
 import {
   ScrollText,
   Loader2,
@@ -137,7 +139,6 @@ export default function AuditLogsPage() {
 
   // ---- Audit trail (search / filter / export) ----
   const [logs, setLogs] = useState<AuditEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -162,25 +163,19 @@ export default function AuditLogsPage() {
     return params;
   }, [query, fromDate, toDate, actionFilter, severityFilter, outcomeFilter, sourceFilter]);
 
-  const loadLogs = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const response = await api.get('/v1/audit/search', {
-        params: { ...buildParams(), limit, offset: (page - 1) * limit },
-      });
+  const fetchLogs = useCallback(() => api.get('/v1/audit/search', {
+    params: { ...buildParams(), limit, offset: (page - 1) * limit },
+  }), [buildParams, page]);
+  const { loading: isLoading } = useAdminLoad(
+    fetchLogs,
+    response => {
       setLogs(response.data?.logs || []);
       setTotal(response.data?.total || 0);
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to load audit logs'));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [buildParams, page]);
-
-  useEffect(() => {
-    if (activeTab === 'trail') loadLogs();
-  }, [activeTab, loadLogs]);
+      setError(null);
+    },
+    err => setError(errorMessage(err, 'Failed to load audit logs')),
+    activeTab === 'trail',
+  );
 
   const handleExport = async (format: 'csv' | 'json') => {
     try {
@@ -198,28 +193,21 @@ export default function AuditLogsPage() {
   // ---- Alerts ----
   const [alerts, setAlerts] = useState<AuditAlert[]>([]);
   const [rules, setRules] = useState<AlertRule[]>([]);
-  const [isAlertsLoading, setIsAlertsLoading] = useState(false);
 
-  const loadAlerts = useCallback(async () => {
-    try {
-      setIsAlertsLoading(true);
-      setError(null);
-      const [alertsRes, rulesRes] = await Promise.all([
-        api.get('/v1/audit/alerts', { params: { limit: 50 } }),
-        api.get('/v1/audit/alert-rules'),
-      ]);
+  const fetchAlerts = useCallback(() => Promise.all([
+    api.get('/v1/audit/alerts', { params: { limit: 50 } }),
+    api.get('/v1/audit/alert-rules'),
+  ]), []);
+  const { loading: isAlertsLoading, reload: loadAlerts } = useAdminLoad(
+    fetchAlerts,
+    ([alertsRes, rulesRes]) => {
       setAlerts(alertsRes.data?.alerts || []);
       setRules(rulesRes.data?.rules || []);
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to load alerts'));
-    } finally {
-      setIsAlertsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === 'alerts') loadAlerts();
-  }, [activeTab, loadAlerts]);
+      setError(null);
+    },
+    err => setError(errorMessage(err, 'Failed to load alerts')),
+    activeTab === 'alerts',
+  );
 
   const acknowledgeAlert = async (id: string) => {
     try {
@@ -247,23 +235,20 @@ export default function AuditLogsPage() {
   const [retentionMessage, setRetentionMessage] = useState<string | null>(null);
   const [isRetentionBusy, setIsRetentionBusy] = useState(false);
 
-  const loadRetention = useCallback(async () => {
-    try {
-      setError(null);
-      const response = await api.get('/v1/audit/retention/stats');
-      const s: AuditSettings = response.data?.settings;
-      setSettings(s);
+  const fetchRetention = useCallback(() => api.get('/v1/audit/retention/stats'), []);
+  const { reload: loadRetention } = useAdminLoad(
+    fetchRetention,
+    response => {
+      const config: AuditSettings = response.data?.settings;
+      setSettings(config);
       setStorage(response.data?.storage || null);
-      setRetentionDays(String(s?.retention_days ?? ''));
-      setArchiveDays(s?.archive_after_days ? String(s.archive_after_days) : '');
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to load retention settings'));
-    }
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === 'retention') loadRetention();
-  }, [activeTab, loadRetention]);
+      setRetentionDays(String(config?.retention_days ?? ''));
+      setArchiveDays(config?.archive_after_days ? String(config.archive_after_days) : '');
+      setError(null);
+    },
+    err => setError(errorMessage(err, 'Failed to load retention settings')),
+    activeTab === 'retention',
+  );
 
   const saveRetention = async () => {
     try {

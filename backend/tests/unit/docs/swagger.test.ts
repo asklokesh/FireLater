@@ -89,9 +89,8 @@ describe('Swagger Configuration', () => {
 
       const body = JSON.parse(response.body);
       expect(body.info.title).toBe('FireLater API');
-      expect(body.info.version).toBe('1.0.0');
-      expect(body.info.contact.email).toBe('support@firelater.io');
-      expect(body.info.license.name).toBe('MIT');
+      expect(body.info.version).toBe('1.2.0');
+      expect(body.info.description).toContain('Workspace assistant');
     });
 
     it('should include all API tags', async () => {
@@ -147,7 +146,7 @@ describe('Swagger Configuration', () => {
       expect(body.components.securitySchemes.cookieAuth).toBeDefined();
       expect(body.components.securitySchemes.cookieAuth.type).toBe('apiKey');
       expect(body.components.securitySchemes.cookieAuth.in).toBe('cookie');
-      expect(body.components.securitySchemes.cookieAuth.name).toBe('access_token');
+      expect(body.components.securitySchemes.cookieAuth.name).toBe('refreshToken');
     });
 
     it('should configure development server URL', async () => {
@@ -164,11 +163,11 @@ describe('Swagger Configuration', () => {
       const body = JSON.parse(response.body);
 
       expect(body.servers).toHaveLength(1);
-      expect(body.servers[0].url).toBe('http://localhost:3000');
-      expect(body.servers[0].description).toBe('Development server');
+      expect(body.servers[0].url).toBe('/');
+      expect(body.servers[0].description).toBe('Current API host');
     });
 
-    it('should include external documentation link', async () => {
+    it('serves documentation for the installed API', async () => {
       app = Fastify({ logger: false });
 
       await setupSwagger(app);
@@ -181,8 +180,7 @@ describe('Swagger Configuration', () => {
 
       const body = JSON.parse(response.body);
 
-      expect(body.externalDocs.url).toBe('https://docs.firelater.io');
-      expect(body.externalDocs.description).toBe('Full documentation');
+      expect(body.info.description).toContain('My work');
     });
 
     it('should set default security requirement', async () => {
@@ -624,8 +622,8 @@ describe('Swagger Configuration', () => {
       // Restore original value
       (config as any).isDev = originalIsDev;
 
-      expect(body.servers[0].url).toBe('https://api.firelater.io');
-      expect(body.servers[0].description).toBe('Production server');
+      expect(body.servers[0].url).toBe('/');
+      expect(body.servers[0].description).toBe('Current API host');
     });
   });
 });

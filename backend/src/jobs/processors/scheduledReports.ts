@@ -1,15 +1,13 @@
 import { Job, Worker } from 'bullmq';
-import { config } from '../../config/index.js';
+import { queueConnection as connection } from '../../config/queue-connection.js';
 import { pool } from '../../config/database.js';
 import { logger } from '../../utils/logger.js';
 import { captureJobFailure } from '../../lib/jobErrors.js';
+import { tenantService } from '../../services/tenant.js';
+import { deliverReport } from './reportDelivery.js';
 import { reportExecutionService, scheduledReportService } from '../../services/reporting.js';
 
 // Redis connection for worker
-const connection = {
-  host: new URL(config.redis.url).hostname || 'localhost',
-  port: parseInt(new URL(config.redis.url).port || '6379', 10),
-};
 
 // ============================================
 // JOB DATA TYPES
@@ -17,6 +15,7 @@ const connection = {
 
 export interface ScheduledReportJobData {
   scheduledReportId: string;
+  dueAt?: string;
   tenantSlug: string;
 }
 
@@ -33,47 +32,51 @@ export interface ExecuteReportJobData {
 // ============================================
 
 async function processScheduledReport(job: Job<ScheduledReportJobData>): Promise<unknown> {
-  const { scheduledReportId, tenantSlug } = job.data;
-
-  logger.info({ jobId: job.id, scheduledReportId, tenantSlug }, 'Processing scheduled report');
+  const { scheduledReportId, tenantSlug, dueAt } = job.data;
+  const schedule = await scheduledReportService.getById(tenantSlug, scheduledReportId);
+  if (!schedule?.is_active) return { skipped: true, reason: 'inactive' };
+  const occurrence = new Date(schedule.next_run_at);
+  if (dueAt && occurrence.getTime() !== new Date(dueAt).getTime()) return { skipped: true, reason: 'rescheduled' };
+  const schema = tenantService.getSchemaName(tenantSlug);
 
   try {
-    // Get scheduled report details
-    const scheduledReport = await scheduledReportService.getById(tenantSlug, scheduledReportId);
-    if (!scheduledReport) {
-      throw new Error(`Scheduled report not found: ${scheduledReportId}`);
+    const owner = await pool.query(`SELECT 1 FROM ${schema}.users u JOIN ${schema}.user_roles ur ON ur.user_id=u.id
+      JOIN ${schema}.roles r ON r.id=ur.role_id WHERE u.id=$1 AND u.status='active' AND
+      (r.name='admin' OR EXISTS (SELECT 1 FROM ${schema}.role_permissions rp JOIN ${schema}.permissions p
+       ON p.id=rp.permission_id WHERE rp.role_id=r.id AND p.resource='reports' AND p.action='manage')) LIMIT 1`,
+    [schedule.created_by]);
+    if (!owner.rowCount) throw new Error('The schedule owner no longer has reporting permission.');
+    // Reuse the persisted snapshot on a delivery retry, even after a worker restart.
+    const previous = await pool.query(`SELECT id, result_data, delivered FROM ${schema}.report_executions
+      WHERE scheduled_id=$1 AND created_at >= $2 AND status='completed' ORDER BY created_at LIMIT 1`,
+    [schedule.id, occurrence]);
+    let snapshot = previous.rows[0];
+    if (!snapshot) {
+      const result = await reportExecutionService.execute(tenantSlug, schedule.created_by, schedule.template_id, {
+        filters: schedule.custom_filters, outputFormat: schedule.output_format, scheduledId: schedule.id,
+      });
+      snapshot = { id: result.execution.id, result_data: result.data, delivered: false };
     }
-
-    if (!scheduledReport.is_active) {
-      logger.info({ scheduledReportId }, 'Scheduled report is inactive, skipping');
-      return { skipped: true, reason: 'inactive' };
-    }
-
-    // Execute the report
-    const result = await reportExecutionService.execute(
-      tenantSlug,
-      scheduledReport.created_by as string,
-      scheduledReport.template_id as string,
-      {
-        filters: scheduledReport.parameters as Record<string, unknown> | undefined,
-        outputFormat: (scheduledReport.output_format as string) || 'json',
+    if (!snapshot.delivered) {
+      const claim = await pool.query(`UPDATE ${schema}.report_executions SET delivery_error='dispatching'
+        WHERE id=$1 AND NOT delivered AND delivery_error IS DISTINCT FROM 'dispatching' RETURNING id`, [snapshot.id]);
+      if (!claim.rowCount) throw new Error('Delivery outcome needs review before resending.');
+      try {
+        await deliverReport(tenantSlug, schedule, snapshot.id, snapshot.result_data.rows);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Delivery failed';
+        await pool.query(`UPDATE ${schema}.report_executions SET delivery_error=$2 WHERE id=$1`, [snapshot.id, message.slice(0,500)]);
+        throw error;
       }
-    );
-
-    // Update last run time
-    await scheduledReportService.updateLastRun(tenantSlug, scheduledReportId);
-
-    logger.info(
-      { jobId: job.id, scheduledReportId, executionId: (result as { execution: { id: string } }).execution.id },
-      'Scheduled report executed successfully'
-    );
-
-    return {
-      success: true,
-      executionId: (result as { execution: { id: string } }).execution.id,
-    };
+      await pool.query(`UPDATE ${schema}.report_executions SET delivered=true,delivered_at=now(),delivery_error=NULL WHERE id=$1`, [snapshot.id]);
+    }
+    await scheduledReportService.updateLastRun(tenantSlug, scheduledReportId, 'completed', undefined, occurrence);
+    return { success: true, executionId: snapshot.id };
   } catch (error) {
-    logger.error({ err: error, jobId: job.id, scheduledReportId }, 'Failed to process scheduled report');
+    if (job.attemptsMade + 1 >= (job.opts.attempts || 1)) {
+      const reason = error instanceof Error ? error.message : 'Scheduled report failed';
+      await scheduledReportService.updateLastRun(tenantSlug, scheduledReportId, 'failed', reason.slice(0,500), occurrence);
+    }
     throw error;
   }
 }
@@ -142,8 +145,15 @@ scheduledReportsWorker.on('failed', (job, err) => {
 // SCHEDULER: Queue scheduled reports
 // ============================================
 
-export async function queueDueScheduledReports(): Promise<number> {
+export async function enqueueScheduledReport(tenantSlug: string, report: { id: string; next_run_at: string | Date }) {
   const { scheduledReportsQueue } = await import('../queues.js');
+  const dueAt = new Date(report.next_run_at);
+  return scheduledReportsQueue.add('execute-scheduled', {
+    scheduledReportId: report.id, dueAt: dueAt.toISOString(), tenantSlug,
+  }, { jobId: `scheduled-${tenantSlug}-${report.id}-${dueAt.getTime()}` });
+}
+
+export async function queueDueScheduledReports(): Promise<number> {
 
   // Get all tenants
   const tenantsResult = await pool.query(`
@@ -160,16 +170,7 @@ export async function queueDueScheduledReports(): Promise<number> {
 
     for (const report of dueReports) {
       try {
-        await scheduledReportsQueue.add(
-          'execute-scheduled',
-          {
-            scheduledReportId: report.id,
-            tenantSlug,
-          },
-          {
-            jobId: `scheduled-${report.id}-${Date.now()}`,
-          }
-        );
+        await enqueueScheduledReport(tenantSlug, report);
         queuedCount++;
       } catch (queueError) {
         logger.error(

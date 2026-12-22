@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { AuthShell } from '@/components/auth/AuthShell';
 import { CheckCircle, XCircle, Loader2, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +12,7 @@ import { authApi } from '@/lib/api';
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [status, setStatus] = useState<'verifying' | 'success' | 'error' | 'resend'>('verifying');
+  const [verificationStatus, setStatus] = useState<'verifying' | 'success' | 'error' | 'resend'>('verifying');
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
@@ -19,12 +20,11 @@ function VerifyEmailContent() {
 
   const token = searchParams.get('token');
   const tenant = searchParams.get('tenant');
+  const [enteredTenant, setEnteredTenant] = useState('');
+  const status = token && tenant ? verificationStatus : 'resend';
 
   useEffect(() => {
-    if (!token || !tenant) {
-      setStatus('resend');
-      return;
-    }
+    if (!token || !tenant) return;
 
     const verifyEmail = async () => {
       try {
@@ -45,13 +45,14 @@ function VerifyEmailContent() {
 
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !tenant) return;
+    const organization = tenant || enteredTenant.trim();
+    if (!email || !organization) return;
 
     setIsLoading(true);
     setError(null);
 
     try {
-      await authApi.resendVerification(tenant, email);
+      await authApi.resendVerification(organization, email.trim());
       setResendSuccess(true);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to send verification email.';
@@ -63,38 +64,26 @@ function VerifyEmailContent() {
 
   if (status === 'verifying') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
-        <div className="w-full max-w-md text-center bg-surface rounded-2xl border border-border shadow-sm p-8">
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
-            <span className="text-xl font-semibold tracking-tight text-foreground">
-              FireLater
-            </span>
-          </div>
+      <AuthShell>
+        <div className="text-center">
           <div className="flex justify-center mb-4">
             <Loader2 className="h-12 w-12 text-primary animate-spin" />
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Verifying your email</h2>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Verifying your email</h1>
           <p className="text-secondary">Please wait while we verify your email address...</p>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   if (status === 'success') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
-        <div className="w-full max-w-md text-center bg-surface rounded-2xl border border-border shadow-sm p-8">
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
-            <span className="text-xl font-semibold tracking-tight text-foreground">
-              FireLater
-            </span>
-          </div>
+      <AuthShell>
+        <div className="text-center">
           <div className="flex justify-center mb-4">
             <CheckCircle className="h-16 w-16 text-success" />
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Email Verified</h2>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Email Verified</h1>
           <p className="text-secondary mb-6">
             Your email has been verified successfully. Redirecting to login...
           </p>
@@ -102,24 +91,18 @@ function VerifyEmailContent() {
             <Button>Go to Login</Button>
           </Link>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   if (status === 'error') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
-        <div className="w-full max-w-md text-center bg-surface rounded-2xl border border-border shadow-sm p-8">
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
-            <span className="text-xl font-semibold tracking-tight text-foreground">
-              FireLater
-            </span>
-          </div>
+      <AuthShell>
+        <div className="text-center">
           <div className="flex justify-center mb-4">
             <XCircle className="h-16 w-16 text-error" />
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Verification Failed</h2>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Verification Failed</h1>
           <p className="text-secondary mb-6">
             {error || 'The verification link is invalid or has expired.'}
           </p>
@@ -132,27 +115,21 @@ function VerifyEmailContent() {
             </Link>
           </div>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   // Resend form
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md bg-surface rounded-2xl border border-border shadow-sm p-8">
+    <AuthShell>
+      <div>
         <div>
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
-            <span className="text-xl font-semibold tracking-tight text-foreground">
-              FireLater
-            </span>
-          </div>
           <div className="flex justify-center mt-6">
             <Mail className="h-16 w-16 text-primary" />
           </div>
-          <h2 className="mt-4 text-center text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="mt-4 text-center text-2xl font-semibold tracking-tight text-foreground">
             Verify Your Email
-          </h2>
+          </h1>
           <p className="mt-2 text-center text-sm text-secondary">
             Enter your email to receive a new verification link
           </p>
@@ -186,9 +163,9 @@ function VerifyEmailContent() {
                   id="tenant"
                   type="text"
                   placeholder="my-company"
-                  value={tenant || ''}
+                  value={tenant || enteredTenant}
                   disabled={!!tenant}
-                  onChange={() => {}}
+                  onChange={(event) => setEnteredTenant(event.target.value.toLowerCase())}
                   required
                 />
               </div>
@@ -221,7 +198,7 @@ function VerifyEmailContent() {
           </form>
         )}
       </div>
-    </div>
+    </AuthShell>
   );
 }
 

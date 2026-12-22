@@ -1,6 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { plainField } from '@/lib/rich-text';
+
+import { usePermission } from '@/stores/auth';
+import { ProblemWorklog } from '@/components/problem-worklog';
+import { RichText } from '@/components/ui/rich-text';
+import { richTextForEdit, richTextPreview } from '@/lib/rich-text';
+
+import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+
+import { useState } from 'react';
+import { isAxiosError } from 'axios';
+import { mergeDraftFields } from '@/lib/edit-draft';
+import { problemFields, problemChanges, problemLabels, type ProblemField } from './problem-edit';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -48,6 +60,7 @@ import {
   useKBArticlesForProblem,
   useKBArticles,
   useLinkKBArticle,
+  type Problem,
   ProblemComment,
   LinkedIssue,
   KBArticle,
@@ -116,6 +129,8 @@ export default function ProblemDetailPage() {
   const params = useParams();
   const router = useRouter();
   const [newComment, setNewComment] = useState('');
+  const [internalNote, setInternalNote] = useState(false);
+  const canWriteInternal = usePermission('problems:update');
   const [error, setError] = useState<string | null>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showLinkIssueModal, setShowLinkIssueModal] = useState(false);
@@ -123,28 +138,15 @@ export default function ProblemDetailPage() {
   const [showWorkaroundModal, setShowWorkaroundModal] = useState(false);
   const [rootCause, setRootCause] = useState('');
   const [workaround, setWorkaround] = useState('');
-  const [activeTab, setActiveTab] = useState<'comments' | 'issues' | 'history' | 'kb' | 'rca'>('comments');
+  const [activeTab, setActiveTab] = useState<'comments' | 'issues' | 'history' | 'kb' | 'rca' | 'worklog'>('comments');
   const [isEditing, setIsEditing] = useState(false);
   const [showLinkKBModal, setShowLinkKBModal] = useState(false);
   const [selectedKBArticleId, setSelectedKBArticleId] = useState('');
 
   // RCA Tools State
-  const [fiveWhys, setFiveWhys] = useState<FiveWhyEntry[]>([
-    { why: '', answer: '' },
-    { why: '', answer: '' },
-    { why: '', answer: '' },
-    { why: '', answer: '' },
-    { why: '', answer: '' },
-  ]);
-  const [fishbone, setFishbone] = useState<FishboneDiagram>({
-    people: [],
-    process: [],
-    equipment: [],
-    materials: [],
-    environment: [],
-    management: [],
-  });
-  const [rcaSummary, setRcaSummary] = useState('');
+  const [draftWhys, setFiveWhys] = useState<FiveWhyEntry[] | null>(null);
+  const [draftFishbone, setFishbone] = useState<FishboneDiagram | null>(null);
+  const [draftSummary, setRcaSummary] = useState<string | null>(null);
   const [rcaSaving, setRcaSaving] = useState(false);
   const [rcaSaveSuccess, setRcaSaveSuccess] = useState<string | null>(null);
   const [newCauseInputs, setNewCauseInputs] = useState<Record<string, string>>({
@@ -157,7 +159,7 @@ export default function ProblemDetailPage() {
   });
 
   const problemId = params.id as string;
-  const { data: problem, isLoading, error: fetchError } = useProblem(problemId);
+  const { data: problem, isLoading, error: fetchError, refetch } = useProblem(problemId);
   const { data: commentsData, isLoading: commentsLoading } = useProblemComments(problemId);
   const { data: linkedIssuesData, isLoading: issuesLoading } = useProblemLinkedIssues(problemId);
   const { data: historyData } = useProblemHistory(problemId);
@@ -187,102 +189,62 @@ export default function ProblemDetailPage() {
   const linkedKBArticles: KBArticle[] = linkedKBArticlesData?.data ?? [];
   const allKBArticles: KBArticle[] = allKBArticlesData?.data ?? [];
 
-  // Initialize RCA data from problem when loaded
-  useEffect(() => {
-    if (problem?.rca_data) {
-      const rcaData = problem.rca_data as RcaData;
-      if (rcaData.fiveWhys && rcaData.fiveWhys.length > 0) {
-        // Ensure we always have 5 entries
-        const whys = [...rcaData.fiveWhys];
-        while (whys.length < 5) {
-          whys.push({ why: '', answer: '' });
-        }
-        setFiveWhys(whys.slice(0, 5));
-      }
-      if (rcaData.fishbone) {
-        setFishbone({
-          people: rcaData.fishbone.people || [],
-          process: rcaData.fishbone.process || [],
-          equipment: rcaData.fishbone.equipment || [],
-          materials: rcaData.fishbone.materials || [],
-          environment: rcaData.fishbone.environment || [],
-          management: rcaData.fishbone.management || [],
-        });
-      }
-      if (rcaData.summary) {
-        setRcaSummary(rcaData.summary);
-      }
-    }
-  }, [problem?.rca_data]);
+  const savedRca = problem?.rca_data as RcaData | undefined;
+  const fiveWhys = draftWhys ?? Array.from({ length: 5 }, (_, index) => savedRca?.fiveWhys?.[index] ?? { why: '', answer: '' });
+  const fishbone: FishboneDiagram = draftFishbone ?? {
+    people: [], process: [], equipment: [], materials: [], environment: [], management: [], ...savedRca?.fishbone,
+  };
+  const rcaSummary = draftSummary ?? savedRca?.summary ?? '';
 
-  const [editForm, setEditForm] = useState({
-    title: '',
-    description: '',
-    priority: 'medium' as 'critical' | 'high' | 'medium' | 'low',
-    impact: '' as '' | 'widespread' | 'significant' | 'moderate' | 'minor',
-    urgency: '' as '' | 'immediate' | 'high' | 'medium' | 'low',
-    assignedTo: '',
-    assignedGroup: '',
-    applicationId: '',
-  });
-
-  // Initialize edit form when user clicks Edit button
+  const [editForm, setEditForm] = useState(() => problemFields());
+  const [editBase, setEditBase] = useState<Problem | null>(null);
+  const [conflicts, setConflicts] = useState<ProblemField[]>([]);
+  const [savingEdit, setSavingEdit] = useState(false);
   const handleStartEditing = () => {
-    if (problem) {
-      setEditForm({
-        title: problem.title || '',
-        description: problem.description || '',
-        priority: problem.priority || 'medium',
-        impact: problem.impact || '',
-        urgency: problem.urgency || '',
-        assignedTo: problem.assigned_to || '',
-        assignedGroup: problem.assigned_group || '',
-        applicationId: problem.application_id || '',
-      });
-    }
+    if (!problem) return;
+    setEditBase(problem);
+    setEditForm(problemFields(problem));
+    setConflicts([]);
+    setError(null);
     setIsEditing(true);
   };
 
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setEditBase(null);
+    setConflicts([]);
+    setError(null);
+  };
+
   const handleSaveEdit = async () => {
+    if (!editBase || conflicts.length || savingEdit) return;
+    const patch = problemChanges(editBase, editForm);
+    if (!patch) { handleCancelEdit(); return; }
+    setSavingEdit(true);
     setError(null);
     try {
-      await updateProblem.mutateAsync({
-        id: problemId,
-        data: {
-          title: editForm.title,
-          description: editForm.description,
-          priority: editForm.priority,
-          impact: editForm.impact || undefined,
-          urgency: editForm.urgency || undefined,
-          assignedTo: editForm.assignedTo || null,
-          assignedGroup: editForm.assignedGroup || null,
-          applicationId: editForm.applicationId || null,
-        },
-      });
-      setIsEditing(false);
+      await updateProblem.mutateAsync({ id: problemId, data: patch });
+      handleCancelEdit();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update problem';
-      setError(message);
+      if (!isAxiosError(err) || err.response?.status !== 409) {
+        setError(err instanceof Error ? err.message : 'Failed to update problem');
+        return;
+      }
+      try {
+        const {data: latest} = await refetch({throwOnError: true});
+        if (!latest || latest.id !== editBase.id) throw new Error();
+        const merged = mergeDraftFields(problemFields(editBase), editForm, problemFields(latest));
+        setEditBase(latest);
+        setEditForm(merged.values);
+        setConflicts(merged.conflicts);
+        if (!merged.conflicts.length) setError('The problem changed. Review the current fields and save your edit.');
+      } catch {
+        setError('Could not load the latest problem. Your draft is here. Try saving again.');
+      }
+    } finally {
+      setSavingEdit(false);
     }
   };
-
-  const handleCancelEdit = () => {
-    if (problem) {
-      setEditForm({
-        title: problem.title || '',
-        description: problem.description || '',
-        priority: problem.priority || 'medium',
-        impact: problem.impact || '',
-        urgency: problem.urgency || '',
-        assignedTo: problem.assigned_to || '',
-        assignedGroup: problem.assigned_group || '',
-        applicationId: problem.application_id || '',
-      });
-    }
-    setIsEditing(false);
-    setError(null);
-  };
-
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', {
@@ -309,12 +271,13 @@ export default function ProblemDetailPage() {
 
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComment.trim()) return;
+    if (!canWriteInternal || !newComment.trim()) return;
     setError(null);
 
     try {
-      await addComment.mutateAsync({ id: problemId, content: newComment });
+      await addComment.mutateAsync({ id: problemId, content: newComment, ...(canWriteInternal && internalNote ? { isInternal: true } : {}) });
       setNewComment('');
+      setInternalNote(false);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to add comment';
       setError(message);
@@ -373,31 +336,50 @@ export default function ProblemDetailPage() {
     }
   };
 
-  const handleSaveRootCause = async () => {
-    setError(null);
+  const [textBase, setTextBase] = useState<string | null>(null);
+  const [textConflict, setTextConflict] = useState(false);
+  const [textMessage, setTextMessage] = useState('');
+  const [savingText, setSavingText] = useState(false);
+  function openText(field: 'rootCause' | 'workaround') {
+    const stored = (field === 'rootCause' ? problem?.root_cause : problem?.workaround) ?? null;
+    setTextBase(stored);
+    setTextConflict(false);
+    setTextMessage('');
+    if (field === 'rootCause') { setRootCause(richTextForEdit(stored)); setShowRootCauseModal(true); }
+    else { setWorkaround(richTextForEdit(stored)); setShowWorkaroundModal(true); }
+  }
+  async function saveText(field: 'rootCause' | 'workaround') {
+    if (!problem || savingText || textConflict) return;
+    setTextMessage('');
+    setSavingText(true);
+    const isRootCause = field === 'rootCause';
+    const value = isRootCause ? rootCause : workaround;
+    const close = isRootCause ? setShowRootCauseModal : setShowWorkaroundModal;
     try {
-      await updateProblem.mutateAsync({ id: problemId, data: { rootCause } });
-      setShowRootCauseModal(false);
-      if (problem?.status === 'investigating') {
-        await handleStatusChange('root_cause_identified');
+      if (value !== richTextForEdit(textBase)) {
+        await updateProblem.mutateAsync({ id: problemId, data: { [field]:value, expectedFields: { [field]:textBase } } });
       }
+      close(false);
+      if (isRootCause && problem.status === 'investigating') await handleStatusChange('root_cause_identified');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to save root cause';
-      setError(message);
-    }
-  };
-
-  const handleSaveWorkaround = async () => {
-    setError(null);
-    try {
-      await updateProblem.mutateAsync({ id: problemId, data: { workaround } });
-      setShowWorkaroundModal(false);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to save workaround';
-      setError(message);
-    }
-  };
-
+      if (!isAxiosError(err) || err.response?.status !== 409) {
+        setTextMessage(err instanceof Error ? err.message : 'The problem could not be saved.');
+        return;
+      }
+      try {
+        const { data: latest } = await refetch({ throwOnError: true });
+        if (!latest || latest.id !== problem.id) throw new Error();
+        setTextBase((isRootCause ? latest.root_cause : latest.workaround) ?? null);
+        setTextConflict(true);
+      } catch { setTextMessage('Could not load the latest problem. Your edit is here. Try saving again.'); }
+    } finally { setSavingText(false); }
+  }
+  const textReview = textConflict ? <div role="alert" className="space-y-2 rounded-lg bg-warning-subtle p-3">
+    <p>This field changed. Review the latest saved value.</p>
+    <p className="max-h-28 overflow-auto whitespace-pre-wrap">{richTextForEdit(textBase) || 'None'}</p>
+    <Button variant="outline" onClick={() => setTextConflict(false)}>Keep my edit</Button>
+    <Button variant="outline" onClick={() => { setTextConflict(false); setShowRootCauseModal(false); setShowWorkaroundModal(false); }}>Use latest value</Button>
+  </div> : textMessage ? <p role="alert" className="text-error">{textMessage}</p> : null;
   const handleLinkKBArticle = async () => {
     if (!selectedKBArticleId) return;
     setError(null);
@@ -415,7 +397,22 @@ export default function ProblemDetailPage() {
   };
 
   // RCA Tools Handlers
+  type AnalysisField = 'fiveWhys' | 'fishbone' | 'summary';
+  const [rcaBase, setRcaBase] = useState<Partial<Record<AnalysisField, unknown>>>({});
+  const [analysisConflict, setAnalysisConflict] = useState<Partial<Record<AnalysisField, unknown>> | null>(null);
+  function beginAnalysis(field: AnalysisField) {
+    setRcaBase(base => Object.hasOwn(base,field) ? base : { ...base, [field]: savedRca?.[field] ?? null });
+  }
+  function clearAnalysis(keys: AnalysisField[]) {
+    if (keys.includes('fiveWhys')) setFiveWhys(null);
+    if (keys.includes('fishbone')) setFishbone(null);
+    if (keys.includes('summary')) setRcaSummary(null);
+    setRcaBase(base => Object.fromEntries(Object.entries(base).filter(([key]) => !keys.includes(key as AnalysisField))));
+  }
+
   const handleFiveWhyChange = (index: number, field: 'why' | 'answer', value: string) => {
+    if (rcaSaving) return;
+    beginAnalysis('fiveWhys');
     const updated = [...fiveWhys];
     updated[index] = { ...updated[index], [field]: value };
     setFiveWhys(updated);
@@ -424,44 +421,54 @@ export default function ProblemDetailPage() {
   const handleAddCause = (category: keyof FishboneDiagram) => {
     const cause = newCauseInputs[category]?.trim();
     if (!cause) return;
-    setFishbone(prev => ({
-      ...prev,
-      [category]: [...(prev[category] || []), cause],
-    }));
+    if (rcaSaving) return;
+    beginAnalysis('fishbone');
+    setFishbone({
+      ...fishbone,
+      [category]: [...(fishbone[category] || []), cause],
+    });
     setNewCauseInputs(prev => ({ ...prev, [category]: '' }));
   };
 
   const handleRemoveCause = (category: keyof FishboneDiagram, index: number) => {
-    setFishbone(prev => ({
-      ...prev,
-      [category]: (prev[category] || []).filter((_, i) => i !== index),
-    }));
+    if (rcaSaving) return;
+    beginAnalysis('fishbone');
+    setFishbone({
+      ...fishbone,
+      [category]: (fishbone[category] || []).filter((_, i) => i !== index),
+    });
   };
 
   const handleSaveRcaData = async (section: 'fiveWhys' | 'fishbone' | 'all') => {
+    if (rcaSaving || analysisConflict) return;
+    const keys = (Object.keys(rcaBase) as AnalysisField[]).filter(key => section === 'all' || section === key);
+    if (!keys.length) return;
+    const pending = { fiveWhys: fiveWhys.filter(w => w.why || w.answer), fishbone, summary: rcaSummary };
     setRcaSaving(true);
     setRcaSaveSuccess(null);
     setError(null);
-
     try {
-      const rcaData: RcaData = {
-        fiveWhys: section === 'fiveWhys' || section === 'all' ? fiveWhys.filter(w => w.why || w.answer) : problem?.rca_data?.fiveWhys,
-        fishbone: section === 'fishbone' || section === 'all' ? fishbone : problem?.rca_data?.fishbone,
-        summary: rcaSummary || problem?.rca_data?.summary,
-        analysisDate: new Date().toISOString(),
-      };
-
-      await updateProblem.mutateAsync({
-        id: problemId,
-        data: { rcaData },
-      });
-
+      const rcaPatch = { ...Object.fromEntries(keys.map(key => [key, pending[key]])), analysisDate: new Date().toISOString() };
+      const expectedRca = Object.fromEntries(keys.map(key => [key, rcaBase[key]]));
+      await updateProblem.mutateAsync({ id: problemId, data: { rcaPatch, expectedRca } });
+      clearAnalysis(keys);
       setRcaSaveSuccess(section === 'all' ? 'All RCA data saved successfully' :
         section === 'fiveWhys' ? '5 Whys analysis saved' : 'Fishbone diagram saved');
 
       // Clear success message after 3 seconds
       setTimeout(() => setRcaSaveSuccess(null), 3000);
     } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 409) {
+        try {
+          const { data: latest } = await refetch({ throwOnError: true });
+          if (!latest || latest.id !== problem?.id) throw new Error();
+          const remote = latest.rca_data;
+          const changedKeys = keys.filter(key => JSON.stringify(remote?.[key] ?? null) !== JSON.stringify(rcaBase[key]));
+          if (changedKeys.length) setAnalysisConflict(Object.fromEntries(changedKeys.map(key => [key, remote?.[key] ?? null])));
+          else setError('The problem changed. Save the analysis again using the latest record.');
+        } catch { setError('Could not load the latest analysis. Your draft is here. Try saving again.'); }
+        return;
+      }
       const message = err instanceof Error ? err.message : 'Failed to save RCA data';
       setError(message);
     } finally {
@@ -477,7 +484,7 @@ export default function ProblemDetailPage() {
     );
   }
 
-  if (fetchError || !problem) {
+  if (!problem || (fetchError && !isEditing && !showRootCauseModal && !showWorkaroundModal && !Object.keys(rcaBase).length)) {
     return (
       <div className="flex flex-col items-center justify-center h-64">
         <AlertTriangle className="h-12 w-12 text-error mb-4" />
@@ -506,7 +513,7 @@ export default function ProblemDetailPage() {
           </button>
           <div>
             <div className="flex items-center space-x-3">
-              <h1 className="text-2xl font-bold text-foreground">{problem.problem_number}</h1>
+              <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={problem.problem_number} />{problem.problem_number}</h1>
               <span
                 className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${priorityColor.bg} ${priorityColor.text}`}
               >
@@ -526,24 +533,25 @@ export default function ProblemDetailPage() {
             </div>
             {isEditing ? (
               <Input
+                disabled={savingEdit}
                 value={editForm.title}
                 onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
                 className="mt-1 text-lg"
                 placeholder="Problem title"
               />
             ) : (
-              <p className="mt-1 text-lg text-secondary">{problem.title}</p>
+              <p className="mt-1 text-lg text-secondary">{plainField(problem.title)}</p>
             )}
           </div>
         </div>
         <div className="flex items-center space-x-2">
           {isEditing ? (
             <>
-              <Button variant="outline" onClick={handleCancelEdit} disabled={updateProblem.isPending}>
+              <Button variant="outline" onClick={handleCancelEdit} disabled={savingEdit || updateProblem.isPending}>
                 <X className="h-4 w-4 mr-2" />
                 Cancel
               </Button>
-              <Button onClick={handleSaveEdit} disabled={updateProblem.isPending}>
+              <Button onClick={handleSaveEdit} disabled={savingEdit || !!conflicts.length || updateProblem.isPending}>
                 {updateProblem.isPending ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 ) : (
@@ -566,6 +574,25 @@ export default function ProblemDetailPage() {
         </div>
       </div>
 
+      {analysisConflict && <section role="alert" className="space-y-2 rounded-lg border border-warning p-4">
+        <h2 className="font-semibold">The saved analysis changed</h2>
+        <p>Review the latest values before saving your analysis.</p>
+        <pre className="max-h-40 overflow-auto whitespace-pre-wrap">{JSON.stringify(analysisConflict,null,2)}</pre>
+        <Button variant="outline" onClick={() => { setRcaBase(base => ({...base,...analysisConflict})); setAnalysisConflict(null); }}>Keep my analysis</Button>
+        <Button variant="outline" onClick={() => { clearAnalysis(Object.keys(analysisConflict) as AnalysisField[]); setAnalysisConflict(null); }}>Use latest analysis</Button>
+      </section>}
+      {editBase && conflicts.length > 0 && <section className="space-y-3 rounded-lg border border-warning p-4" role="alert">
+        <h2 className="font-semibold">Choose which changes to save</h2>
+        {conflicts.map(key => <div key={key}>
+          <p className="font-medium">{problemLabels[key]}</p>
+          <p className="text-sm text-secondary">Latest saved value</p>
+          <p className="max-h-32 overflow-auto whitespace-pre-wrap">{problemFields(editBase)[key] || 'None'}</p>
+          <div className="mt-2 flex gap-2">
+            <Button variant="outline" aria-label={'Keep my ' + problemLabels[key].toLowerCase()} onClick={() => setConflicts(keys => keys.filter(k => k !== key))}>Keep my edit</Button>
+            <Button variant="outline" aria-label={'Use latest ' + problemLabels[key].toLowerCase()} onClick={() => { setEditForm(current => ({...current, [key]: problemFields(editBase)[key]})); setConflicts(keys => keys.filter(k => k !== key)); }}>Use latest value</Button>
+          </div>
+        </div>)}
+      </section>}
       {error && (
         <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-md">
           <AlertTriangle className="h-4 w-4" />
@@ -581,6 +608,7 @@ export default function ProblemDetailPage() {
             <h2 className="text-lg font-semibold text-foreground mb-4">Description</h2>
             {isEditing ? (
               <textarea
+                disabled={savingEdit}
                 value={editForm.description}
                 onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -588,7 +616,7 @@ export default function ProblemDetailPage() {
                 placeholder="Describe the problem..."
               />
             ) : (
-              <p className="text-secondary whitespace-pre-wrap">{problem.description || 'No description provided'}</p>
+              <RichText className="text-secondary" value={problem.description || 'No description provided'} />
             )}
           </div>
 
@@ -600,13 +628,13 @@ export default function ProblemDetailPage() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-sm font-medium text-secondary">Root Cause</label>
-                    <Button size="sm" variant="outline" onClick={() => { setRootCause(problem.root_cause || ''); setShowRootCauseModal(true); }}>
+                    <Button size="sm" variant="outline" onClick={() => openText('rootCause')}>
                       <Edit className="h-3 w-3 mr-1" />
                       {problem.root_cause ? 'Edit' : 'Add'}
                     </Button>
                   </div>
                   {problem.root_cause ? (
-                    <p className="text-sm text-secondary bg-surface-hover p-3 rounded whitespace-pre-wrap">{problem.root_cause}</p>
+                    <RichText className="text-sm text-secondary bg-surface-hover p-3 rounded" value={problem.root_cause} />
                   ) : (
                     <p className="text-sm text-muted italic">Root cause not yet identified</p>
                   )}
@@ -614,13 +642,13 @@ export default function ProblemDetailPage() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-sm font-medium text-secondary">Workaround</label>
-                    <Button size="sm" variant="outline" onClick={() => { setWorkaround(problem.workaround || ''); setShowWorkaroundModal(true); }}>
+                    <Button size="sm" variant="outline" onClick={() => openText('workaround')}>
                       <Edit className="h-3 w-3 mr-1" />
                       {problem.workaround ? 'Edit' : 'Add'}
                     </Button>
                   </div>
                   {problem.workaround ? (
-                    <p className="text-sm text-secondary bg-warning-subtle p-3 rounded border border-yellow-200 whitespace-pre-wrap">{problem.workaround}</p>
+                    <RichText className="text-sm text-secondary bg-warning-subtle p-3 rounded border border-yellow-200" value={problem.workaround} />
                   ) : (
                     <p className="text-sm text-muted italic">No workaround available</p>
                   )}
@@ -628,7 +656,7 @@ export default function ProblemDetailPage() {
                 {problem.resolution && (
                   <div>
                     <label className="text-sm font-medium text-secondary mb-2 block">Resolution</label>
-                    <p className="text-sm text-secondary bg-success-subtle p-3 rounded border border-green-200 whitespace-pre-wrap">{problem.resolution}</p>
+                    <RichText className="text-sm text-secondary bg-success-subtle p-3 rounded border border-green-200" value={problem.resolution} />
                   </div>
                 )}
               </div>
@@ -660,7 +688,7 @@ export default function ProblemDetailPage() {
                 )}
                 {currentStatus === 'investigating' && (
                   <>
-                    <Button size="sm" onClick={() => { setRootCause(problem.root_cause || ''); setShowRootCauseModal(true); }}>
+                    <Button size="sm" onClick={() => openText('rootCause')}>
                       <CheckCircle className="h-4 w-4 mr-2" />
                       Document Root Cause
                     </Button>
@@ -708,7 +736,7 @@ export default function ProblemDetailPage() {
           {!isEditing && (
             <div className="bg-surface rounded-xl shadow-sm">
               <div className="border-b border-border">
-                <nav className="flex -mb-px">
+                <nav aria-label="Problem activity" className="flex flex-wrap -mb-px">
                   <button
                     onClick={() => setActiveTab('comments')}
                     className={`px-6 py-3 text-sm font-medium border-b-2 ${
@@ -719,6 +747,11 @@ export default function ProblemDetailPage() {
                   >
                     <MessageSquare className="h-4 w-4 inline mr-2" />
                     Comments
+                  </button>
+                  <button onClick={() => setActiveTab('worklog')}
+                    aria-pressed={activeTab === 'worklog'}
+                    className={`px-6 py-3 text-sm font-medium border-b-2 ${activeTab === 'worklog' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-secondary'}`}>
+                    <Timer className="h-4 w-4 inline mr-2" />Work log
                   </button>
                   <button
                     onClick={() => setActiveTab('issues')}
@@ -771,13 +804,8 @@ export default function ProblemDetailPage() {
                 {activeTab === 'comments' && (
                   <>
                     {/* Add Comment */}
-                    <form onSubmit={handleSubmitComment} className="mb-6">
+                    {canWriteInternal && (<form onSubmit={handleSubmitComment} className="mb-6">
                       <div className="flex space-x-3">
-                        <div className="flex-shrink-0">
-                          <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-medium">
-                            U
-                          </div>
-                        </div>
                         <div className="flex-1">
                           <textarea
                             value={newComment}
@@ -787,6 +815,11 @@ export default function ProblemDetailPage() {
                             className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
                           />
                           <div className="mt-2 flex justify-end">
+                            {canWriteInternal && (
+                              <label className="mr-auto inline-flex items-center gap-2 text-sm text-secondary">
+                                <input type="checkbox" checked={internalNote} onChange={e => setInternalNote(e.target.checked)} /> Internal note
+                              </label>
+                            )}
                             <Button type="submit" size="sm" disabled={!newComment.trim() || addComment.isPending}>
                               <Send className="h-4 w-4 mr-2" />
                               {addComment.isPending ? 'Sending...' : 'Send'}
@@ -794,7 +827,7 @@ export default function ProblemDetailPage() {
                           </div>
                         </div>
                       </div>
-                    </form>
+                    </form>)}
 
                     {/* Comments List */}
                     <div className="space-y-4">
@@ -818,7 +851,7 @@ export default function ProblemDetailPage() {
                                   {formatRelativeTime(comment.created_at)}
                                 </p>
                               </div>
-                              <p className="text-sm text-secondary mt-1 whitespace-pre-wrap">{comment.content}</p>
+                              <RichText className="text-sm text-secondary mt-1" value={comment.content} />
                               {comment.is_internal && (
                                 <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-warning-subtle text-warning">
                                   Internal Note
@@ -833,6 +866,8 @@ export default function ProblemDetailPage() {
                     </div>
                   </>
                 )}
+
+                {activeTab === 'worklog' && <ProblemWorklog problemId={problemId} canWrite={canWriteInternal} />}
 
                 {activeTab === 'issues' && (
                   <div className="space-y-4">
@@ -895,7 +930,7 @@ export default function ProblemDetailPage() {
                               <span className="font-medium">{statusLabels[entry.to_status] || entry.to_status}</span>
                             </p>
                             {entry.reason && (
-                              <p className="text-xs text-secondary mt-1">Reason: {entry.reason}</p>
+                              <p className="text-xs text-secondary mt-1">Reason: {richTextPreview(entry.reason)}</p>
                             )}
                             <p className="text-xs text-muted mt-1">
                               by {entry.changed_by_name || 'System'} - {formatRelativeTime(entry.changed_at)}
@@ -933,7 +968,7 @@ export default function ProblemDetailPage() {
                                   {article.title}
                                 </p>
                                 {article.summary && (
-                                  <p className="text-xs text-muted mt-1 line-clamp-2">{article.summary}</p>
+                                  <p className="text-xs text-muted mt-1 line-clamp-2">{richTextPreview(article.summary)}</p>
                                 )}
                                 <div className="flex items-center space-x-2 mt-1">
                                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
@@ -976,7 +1011,7 @@ export default function ProblemDetailPage() {
                         <Button
                           size="sm"
                           onClick={() => handleSaveRcaData('fiveWhys')}
-                          disabled={rcaSaving}
+                          disabled={rcaSaving || !!analysisConflict || !Object.hasOwn(rcaBase, 'fiveWhys')}
                         >
                           {rcaSaving ? (
                             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -1037,7 +1072,7 @@ export default function ProblemDetailPage() {
                         <Button
                           size="sm"
                           onClick={() => handleSaveRcaData('fishbone')}
-                          disabled={rcaSaving}
+                          disabled={rcaSaving || !!analysisConflict || !Object.hasOwn(rcaBase, 'fishbone')}
                         >
                           {rcaSaving ? (
                             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -1130,7 +1165,7 @@ export default function ProblemDetailPage() {
                         <Button
                           size="sm"
                           onClick={() => handleSaveRcaData('all')}
-                          disabled={rcaSaving}
+                          disabled={rcaSaving || !!analysisConflict || !Object.keys(rcaBase).length}
                         >
                           {rcaSaving ? (
                             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -1142,7 +1177,8 @@ export default function ProblemDetailPage() {
                       </div>
                       <textarea
                         value={rcaSummary}
-                        onChange={(e) => setRcaSummary(e.target.value)}
+                        disabled={rcaSaving}
+                        onChange={(e) => { beginAnalysis('summary'); setRcaSummary(e.target.value); }}
                         placeholder="Summarize the root cause analysis findings and recommended actions..."
                         rows={4}
                         className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
@@ -1171,7 +1207,8 @@ export default function ProblemDetailPage() {
                   <div>
                     <dt className="text-sm font-medium text-muted">Priority</dt>
                     <select
-                      value={editForm.priority}
+                      disabled={savingEdit}
+                value={editForm.priority}
                       onChange={(e) => setEditForm({ ...editForm, priority: e.target.value as 'critical' | 'high' | 'medium' | 'low' })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
@@ -1184,7 +1221,8 @@ export default function ProblemDetailPage() {
                   <div>
                     <dt className="text-sm font-medium text-muted">Impact</dt>
                     <select
-                      value={editForm.impact}
+                      disabled={savingEdit}
+                value={editForm.impact}
                       onChange={(e) => setEditForm({ ...editForm, impact: e.target.value as '' | 'widespread' | 'significant' | 'moderate' | 'minor' })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
@@ -1198,7 +1236,8 @@ export default function ProblemDetailPage() {
                   <div>
                     <dt className="text-sm font-medium text-muted">Urgency</dt>
                     <select
-                      value={editForm.urgency}
+                      disabled={savingEdit}
+                value={editForm.urgency}
                       onChange={(e) => setEditForm({ ...editForm, urgency: e.target.value as '' | 'immediate' | 'high' | 'medium' | 'low' })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
@@ -1212,7 +1251,8 @@ export default function ProblemDetailPage() {
                   <div>
                     <dt className="text-sm font-medium text-muted">Assigned To</dt>
                     <select
-                      value={editForm.assignedTo}
+                      disabled={savingEdit}
+                value={editForm.assignedTo}
                       onChange={(e) => setEditForm({ ...editForm, assignedTo: e.target.value })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
@@ -1225,7 +1265,8 @@ export default function ProblemDetailPage() {
                   <div>
                     <dt className="text-sm font-medium text-muted">Assignment Group</dt>
                     <select
-                      value={editForm.assignedGroup}
+                      disabled={savingEdit}
+                value={editForm.assignedGroup}
                       onChange={(e) => setEditForm({ ...editForm, assignedGroup: e.target.value })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
@@ -1238,7 +1279,8 @@ export default function ProblemDetailPage() {
                   <div>
                     <dt className="text-sm font-medium text-muted">Application</dt>
                     <select
-                      value={editForm.applicationId}
+                      disabled={savingEdit}
+                value={editForm.applicationId}
                       onChange={(e) => setEditForm({ ...editForm, applicationId: e.target.value })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
@@ -1448,15 +1490,17 @@ export default function ProblemDetailPage() {
                 </button>
               </div>
               <textarea
+                disabled={savingText}
                 value={rootCause}
                 onChange={(e) => setRootCause(e.target.value)}
                 placeholder="Describe the root cause of this problem..."
                 rows={6}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
               />
+              {textReview}
               <div className="mt-4 flex justify-end space-x-2">
                 <Button variant="outline" onClick={() => setShowRootCauseModal(false)}>Cancel</Button>
-                <Button onClick={handleSaveRootCause} disabled={!rootCause.trim() || updateProblem.isPending}>
+                <Button onClick={() => saveText('rootCause')} disabled={!rootCause.trim() || savingText || textConflict}>
                   {updateProblem.isPending ? 'Saving...' : 'Save Root Cause'}
                 </Button>
               </div>
@@ -1478,15 +1522,17 @@ export default function ProblemDetailPage() {
                 </button>
               </div>
               <textarea
+                disabled={savingText}
                 value={workaround}
                 onChange={(e) => setWorkaround(e.target.value)}
                 placeholder="Describe the temporary workaround..."
                 rows={6}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
               />
+              {textReview}
               <div className="mt-4 flex justify-end space-x-2">
                 <Button variant="outline" onClick={() => setShowWorkaroundModal(false)}>Cancel</Button>
-                <Button onClick={handleSaveWorkaround} disabled={!workaround.trim() || updateProblem.isPending}>
+                <Button onClick={() => saveText('workaround')} disabled={!workaround.trim() || savingText || textConflict}>
                   {updateProblem.isPending ? 'Saving...' : 'Save Workaround'}
                 </Button>
               </div>

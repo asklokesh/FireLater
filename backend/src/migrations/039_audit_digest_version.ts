@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
 /**
@@ -15,7 +15,7 @@ import { logger } from '../utils/logger.js';
  *   copied and the live row was deleted. Their digests (version 1) never
  *   covered `changes`, so they still verify.
  */
-export async function migration039AuditDigestVersion(pool: Pool): Promise<void> {
+export async function migration039AuditDigestVersion(pool: MigrationDatabase): Promise<void> {
   const schemasResult = await pool.query(
     `SELECT nspname FROM pg_namespace WHERE nspname LIKE 'tenant\\_%'`
   );
@@ -38,7 +38,7 @@ export async function migration039AuditDigestVersion(pool: Pool): Promise<void> 
   logger.info('Migration 039 completed: audit digest version and archive column parity');
 }
 
-async function applyToSchema(pool: Pool, schema: string): Promise<void> {
+async function applyToSchema(pool: MigrationDatabase, schema: string): Promise<void> {
   const q = `"${schema}"`;
   await pool.query(`ALTER TABLE ${q}.audit_logs ADD COLUMN IF NOT EXISTS digest_version SMALLINT`);
 

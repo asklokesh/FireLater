@@ -1,3 +1,5 @@
+import { notificationBaseUrl } from '../notification-url.js';
+import { requestPublicWebhook } from '../../utils/public-webhook.js';
 import { config } from '../../config/index.js';
 import { logger } from '../../utils/logger.js';
 import { pool } from '../../config/database.js';
@@ -120,7 +122,7 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
           {
             type: 'button',
             text: { type: 'plain_text', text: 'Review Change', emoji: true },
-            url: `${data.baseUrl}/changes/${data.changeUuid}/approve`,
+            url: `${data.baseUrl}/changes/${data.changeUuid}`,
             action_id: 'review_change',
           },
         ],
@@ -220,8 +222,8 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'Download Report', emoji: true },
-            url: `${data.baseUrl}/reports/${data.reportId}/download`,
+            text: { type: 'plain_text', text: 'View Report', emoji: true },
+            url: `${data.baseUrl}/reports/${data.reportId}`,
             action_id: 'download_report',
           },
         ],
@@ -360,14 +362,14 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'View Agenda', emoji: true },
-            url: `${data.baseUrl}/changes/cab/${data.meetingId}`,
+            text: { type: 'plain_text', text: 'View Meeting', emoji: true },
+            url: `${data.baseUrl}/my-work/cab/${data.meetingId}`,
             action_id: 'view_agenda',
           },
           {
             type: 'button',
             text: { type: 'plain_text', text: 'Join Meeting', emoji: true },
-            url: (data.meetingLink as string) || `${data.baseUrl}/changes/cab/${data.meetingId}`,
+            url: (data.meetingLink as string) || `${data.baseUrl}/my-work/cab/${data.meetingId}`,
             action_id: 'join_meeting',
           },
         ],
@@ -509,7 +511,7 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
 };
 
 function buildSlackMessage(type: string, data: Record<string, unknown>): SlackMessage {
-  const baseUrl = config.isDev ? 'http://localhost:3000' : 'https://app.firelater.io';
+  const baseUrl = notificationBaseUrl(config.isDev ? 'http://localhost:3000' : 'https://app.firelater.io');
   const templateData = { ...data, baseUrl };
 
   const templateFn = slackTemplates[type] || slackTemplates.default;
@@ -546,14 +548,15 @@ class SlackService {
     const targetWebhookUrl = webhookUrl || this.defaultWebhookUrl;
 
     if (!targetWebhookUrl) {
-      logger.info({ type }, 'Slack message would be sent (webhook not configured)');
-      return { success: true };
+      const error = 'Slack webhook URL not configured';
+      logger.warn({ type }, error);
+      if (tenantSlug) await this.trackDelivery(tenantSlug, type, 'failed', error);
+      return { success: false, error };
     }
 
-    const message = buildSlackMessage(type, data);
-
     try {
-      const response = await fetch(targetWebhookUrl, {
+      const message = buildSlackMessage(type, data);
+      const response = await requestPublicWebhook(targetWebhookUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

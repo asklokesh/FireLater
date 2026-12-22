@@ -1,4 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
+import { assertDirectorySession } from '../services/directory/session.js';
+import { config } from '../config/index.js';
 import { UnauthorizedError, ForbiddenError } from '../utils/errors.js';
 import { authService } from '../services/auth.js';
 import { tenantService } from '../services/tenant.js';
@@ -9,12 +11,13 @@ export async function authenticate(
 ): Promise<void> {
   try {
     await request.jwtVerify();
+    await assertDirectorySession(request.user);
   } catch {
     throw new UnauthorizedError('Invalid or expired token');
   }
 }
 
-async function loadPermissions(userId: string, tenantSlug: string): Promise<string[]> {
+export async function loadPermissions(userId: string, tenantSlug: string): Promise<string[]> {
   // Check cache first
   let userPermissions = await authService.getCachedPermissions(userId, tenantSlug);
 
@@ -36,8 +39,22 @@ export async function userHasPermission(request: FastifyRequest, permission: str
   return (await loadPermissions(userId, tenantSlug)).includes(permission);
 }
 
+export interface RouteAccessRule { kind: 'permission' | 'role' | 'operator'; any: string[] }
+const accessRules = new WeakMap<object, RouteAccessRule>();
+export function registeredAccessRule(handler: object) { return accessRules.get(handler); }
+
+export function isDeploymentOperator(user: { tenantId: string; userId: string }) {
+  return config.deploymentOperators.includes((user.tenantId + ':' + user.userId).toLowerCase());
+}
+
+export async function requireDeploymentOperator(request: FastifyRequest, reply: FastifyReply) {
+  await authenticate(request, reply);
+  if (!isDeploymentOperator(request.user)) throw new ForbiddenError('Deployment operator access is required.');
+}
+accessRules.set(requireDeploymentOperator, { kind: 'operator', any: [] });
+
 export function requirePermission(...permissions: string[]) {
-  return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+  const guard = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     await authenticate(request, reply);
 
     const { userId, tenantSlug } = request.user;
@@ -55,10 +72,12 @@ export function requirePermission(...permissions: string[]) {
       throw new ForbiddenError('You do not have permission to perform this action');
     }
   };
+  accessRules.set(guard, { kind: 'permission', any: permissions });
+  return guard;
 }
 
 export function requireRole(...roles: string[]) {
-  return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+  const guard = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     await authenticate(request, reply);
 
     const hasRole = roles.some((role) => request.user.roles.includes(role));
@@ -67,6 +86,8 @@ export function requireRole(...roles: string[]) {
       throw new ForbiddenError('You do not have the required role');
     }
   };
+  accessRules.set(guard, { kind: 'role', any: roles });
+  return guard;
 }
 
 export async function optionalAuth(
@@ -76,6 +97,7 @@ export async function optionalAuth(
   try {
     await request.jwtVerify();
   } catch {
-    // Token not present or invalid, continue without user
+    return;
   }
+  await assertDirectorySession(request.user);
 }

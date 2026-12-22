@@ -1,6 +1,8 @@
+import type { PoolClient } from 'pg';
+import { invalidateOperationalData } from './operations-cache.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
-import { NotFoundError, BadRequestError } from '../utils/errors.js';
+import { NotFoundError, BadRequestError, ConflictError } from '../utils/errors.js';
 import { getOffset } from '../utils/pagination.js';
 import type { PaginationParams } from '../types/index.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
@@ -18,25 +20,29 @@ interface ChangeFilters {
   requesterId?: string;
   implementerId?: string;
   riskLevel?: string;
+  search?: string;
+  startDate?: string;
+  endDate?: string;
+  activeOnly?: boolean;
 }
 
 // ============================================
 // VALID STATUS TRANSITIONS FOR CHANGES
 // ============================================
 
-const VALID_CHANGE_TRANSITIONS: Record<string, string[]> = {
-  'draft': ['submitted', 'cancelled'],
-  'submitted': ['review', 'approved', 'rejected', 'cancelled'],
-  'review': ['approved', 'rejected', 'cancelled'],
-  'approved': ['scheduled', 'cancelled'],
-  'scheduled': ['implementing', 'cancelled'],
-  'implementing': ['completed', 'failed', 'cancelled'],
-  'completed': ['closed'],
-  'failed': ['scheduled', 'cancelled'],
-  'closed': [],
-  'cancelled': [],
-  'rejected': []
-};
+const changeTransitions = {
+  submitted: ['draft'],
+  approved: ['submitted', 'review'],
+  rejected: ['submitted', 'review'],
+  scheduled: ['approved'],
+  implementing: ['scheduled'],
+  completed: ['implementing'],
+  failed: ['implementing'],
+  rolled_back: ['implementing'],
+  cancelled: ['draft', 'submitted', 'review', 'approved', 'scheduled'],
+} satisfies Record<string, string[]>;
+
+type ChangeDestination = keyof typeof changeTransitions;
 
 // ============================================
 // CHANGE WINDOW SERVICE
@@ -469,6 +475,18 @@ class ChangeTemplateService {
 // ============================================
 
 class ChangeRequestService {
+  private async validateAssignment(schema: string, group?: string | null, implementer?: string | null) {
+    if (!group && !implementer) return;
+    const { rows } = await pool.query<{ valid_group: boolean; valid_user: boolean }>(
+      `SELECT
+         ($1::uuid IS NULL OR EXISTS (SELECT 1 FROM ${schema}.groups WHERE id = $1)) AS valid_group,
+         ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM ${schema}.users WHERE id = $2 AND status = 'active')) AS valid_user`,
+      [group ?? null, implementer ?? null],
+    );
+    if (!rows[0].valid_group) throw new BadRequestError('Choose a group from this workspace.');
+    if (!rows[0].valid_user) throw new BadRequestError('Choose an active implementer from this workspace.');
+  }
+
   async list(
     tenantSlug: string,
     pagination: PaginationParams,
@@ -516,6 +534,23 @@ class ChangeRequestService {
           params.push(filters.riskLevel);
         }
 
+        if (filters.activeOnly) {
+          whereClause += " AND c.status NOT IN ('completed', 'failed', 'rejected', 'rolled_back', 'cancelled')";
+        }
+        if (filters.search) {
+          whereClause += ` AND (c.change_number ILIKE $${paramIndex} OR c.title ILIKE $${paramIndex})`;
+          params.push('%' + filters.search + '%');
+          paramIndex++;
+        }
+        if (filters.startDate) {
+          whereClause += ` AND COALESCE(c.planned_end, c.planned_start) >= $${paramIndex++}::date`;
+          params.push(filters.startDate);
+        }
+        if (filters.endDate) {
+          whereClause += ` AND c.planned_start < ($${paramIndex++}::date + INTERVAL '1 day')`;
+          params.push(filters.endDate);
+        }
+
         const countQuery = `SELECT COUNT(*) FROM ${schema}.change_requests c ${whereClause}`;
         const countResult = await pool.query(countQuery, params);
         const total = parseInt(countResult.rows[0].count, 10);
@@ -534,7 +569,7 @@ class ChangeRequestService {
           LEFT JOIN ${schema}.groups g ON c.assigned_group = g.id
           LEFT JOIN ${schema}.change_templates t ON c.template_id = t.id
           ${whereClause}
-          ORDER BY c.created_at DESC
+          ORDER BY c.created_at DESC, c.id DESC
           LIMIT $${paramIndex++} OFFSET $${paramIndex++}
         `;
         params.push(pagination.perPage, offset);
@@ -547,41 +582,44 @@ class ChangeRequestService {
   }
 
   async findById(tenantSlug: string, id: string): Promise<unknown | null> {
-    const cacheKey = `${tenantSlug}:changes:requests:change:${id}`;
+    const schema = tenantService.getSchemaName(tenantSlug);
 
-    return cacheService.getOrSet(
-      cacheKey,
-      async () => {
-        const schema = tenantService.getSchemaName(tenantSlug);
+    // Support both UUID and change_number
+    const idColumn = id.startsWith('CHG-') ? 'change_number' : 'id';
 
-        // Support both UUID and change_number
-        const idColumn = id.startsWith('CHG-') ? 'change_number' : 'id';
-
-        const result = await pool.query(
-          `SELECT c.*,
-                  a.name as application_name,
-                  req.name as requester_name, req.email as requester_email,
-                  impl.name as implementer_name, impl.email as implementer_email,
-                  g.name as assigned_group_name,
-                  t.name as template_name,
-                  e.name as environment_name,
-                  cw.name as change_window_name
-           FROM ${schema}.change_requests c
-           LEFT JOIN ${schema}.applications a ON c.application_id = a.id
-           LEFT JOIN ${schema}.users req ON c.requester_id = req.id
-           LEFT JOIN ${schema}.users impl ON c.implementer_id = impl.id
-           LEFT JOIN ${schema}.groups g ON c.assigned_group = g.id
-           LEFT JOIN ${schema}.change_templates t ON c.template_id = t.id
-           LEFT JOIN ${schema}.environments e ON c.environment_id = e.id
-           LEFT JOIN ${schema}.change_windows cw ON c.change_window_id = cw.id
-           WHERE c.${idColumn} = $1`,
-          [id]
-        );
-
-        return result.rows[0] || null;
-      },
-      { ttl: 300 } // 5 minutes - 8 joins eliminated per cached lookup
+    const result = await pool.query(
+      `SELECT c.*, c.xmin::text AS revision,
+              a.name as application_name,
+              req.name as requester_name, req.email as requester_email,
+              impl.name as implementer_name, impl.email as implementer_email,
+              g.name as assigned_group_name,
+              t.name as template_name,
+              e.name as environment_name,
+              cw.name as change_window_name,
+              decisions.approval_count, decisions.approvals
+       FROM ${schema}.change_requests c
+       LEFT JOIN ${schema}.applications a ON c.application_id = a.id
+       LEFT JOIN ${schema}.users req ON c.requester_id = req.id
+       LEFT JOIN ${schema}.users impl ON c.implementer_id = impl.id
+       LEFT JOIN ${schema}.groups g ON c.assigned_group = g.id
+       LEFT JOIN ${schema}.change_templates t ON c.template_id = t.id
+       LEFT JOIN ${schema}.environments e ON c.environment_id = e.id
+       LEFT JOIN ${schema}.change_windows cw ON c.change_window_id = cw.id
+       CROSS JOIN LATERAL (
+         SELECT (COUNT(DISTINCT ca.approver_id) FILTER (WHERE ca.status = 'approved'))::int AS approval_count,
+                COALESCE(jsonb_agg(jsonb_build_object(
+                  'id', ca.id, 'approver', jsonb_build_object('id', ca.approver_id, 'name', u.name),
+                  'status', ca.status, 'comments', ca.comments, 'approved_at', ca.decision_at
+                ) ORDER BY ca.created_at, ca.id), '[]'::jsonb) AS approvals
+         FROM ${schema}.change_approvals ca
+         LEFT JOIN ${schema}.users u ON u.id = ca.approver_id
+         WHERE ca.change_id = c.id
+       ) decisions
+       WHERE c.${idColumn} = $1`,
+      [id]
     );
+
+    return result.rows[0] || null;
   }
 
   async create(
@@ -599,6 +637,7 @@ class ChangeRequestService {
       applicationId?: string;
       environmentId?: string;
       assignedGroup?: string;
+      implementerId?: string;
       plannedStart?: string;
       plannedEnd?: string;
       downtimeMinutes?: number;
@@ -616,6 +655,10 @@ class ChangeRequestService {
   ): Promise<unknown> {
     const schema = tenantService.getSchemaName(tenantSlug);
 
+    if (data.plannedStart && data.plannedEnd && Date.parse(data.plannedEnd) <= Date.parse(data.plannedStart)) {
+      throw new BadRequestError('The planned end must follow the start.');
+    }
+    await this.validateAssignment(schema, data.assignedGroup, data.implementerId);
     // Generate change number
     const changeNumber = await this.generateChangeNumber(tenantSlug);
 
@@ -642,8 +685,8 @@ class ChangeRequestService {
         template_id, application_id, environment_id, requester_id, assigned_group,
         planned_start, planned_end, downtime_minutes, change_window_id,
         implementation_plan, rollback_plan, test_plan, communication_plan,
-        risk_assessment, cab_required, cab_date, related_issue_id
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
+        risk_assessment, cab_required, cab_date, related_issue_id, implementer_id
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27)
       RETURNING *`,
       [
         changeNumber,
@@ -672,6 +715,7 @@ class ChangeRequestService {
         data.cabRequired || false,
         data.cabDate || null,
         data.relatedIssueId || null,
+        data.implementerId ?? null,
       ]
     );
 
@@ -679,7 +723,7 @@ class ChangeRequestService {
     await this.recordStatusHistory(tenantSlug, result.rows[0].id, null, 'draft', requesterId);
 
     // Invalidate cache
-    await cacheService.invalidateTenant(tenantSlug, 'changes');
+    await invalidateOperationalData(tenantSlug, 'changes');
 
     return result.rows[0];
   }
@@ -697,20 +741,21 @@ class ChangeRequestService {
     tenantSlug: string,
     id: string,
     data: Partial<{
+      expectedRevision: string;
       title: string;
       description: string;
       justification: string;
       type: string;
       category: string;
       riskLevel: string;
-      impact: string;
+      impact: string | null;
       urgency: string;
-      applicationId: string;
+      applicationId: string | null;
       environmentId: string;
-      implementerId: string;
-      assignedGroup: string;
-      plannedStart: string;
-      plannedEnd: string;
+      implementerId: string | null;
+      assignedGroup: string | null;
+      plannedStart: string | null;
+      plannedEnd: string | null;
       downtimeMinutes: number;
       changeWindowId: string;
       implementationPlan: string;
@@ -734,8 +779,12 @@ class ChangeRequestService {
     // Only allow updates in certain statuses
     const editableStatuses = ['draft', 'submitted', 'review'];
     if (!editableStatuses.includes(existing.status as string)) {
+      if (data.expectedRevision !== undefined && data.expectedRevision !== existing.revision) {
+        throw new ConflictError('This change has left the editing stage.');
+      }
       throw new BadRequestError(`Cannot update change in status: ${existing.status}`);
     }
+    await this.validateAssignment(schema, data.assignedGroup, data.implementerId);
 
     const fields: string[] = [];
     const values: unknown[] = [];
@@ -767,9 +816,14 @@ class ChangeRequestService {
       cabNotes: 'cab_notes',
     };
 
+    let startExpression = 'planned_start';
+    let endExpression = 'planned_end';
     for (const [key, column] of Object.entries(fieldMap)) {
       if (data[key as keyof typeof data] !== undefined) {
-        fields.push(`${column} = $${paramIndex++}`);
+        const parameter = `$${paramIndex++}`;
+        if (key === 'plannedStart') startExpression = `${parameter}::timestamptz`;
+        if (key === 'plannedEnd') endExpression = `${parameter}::timestamptz`;
+        fields.push(`${column} = ${parameter}`);
         values.push(data[key as keyof typeof data]);
       }
     }
@@ -786,279 +840,150 @@ class ChangeRequestService {
     fields.push(`updated_at = NOW()`);
     values.push(existing.id);
 
+    const guard = data.expectedRevision === undefined ? '' : ` AND xmin::text = $${paramIndex + 1}`;
+    if (data.expectedRevision !== undefined) values.push(data.expectedRevision);
+    const datesChanged = data.plannedStart !== undefined || data.plannedEnd !== undefined;
+    const dateGuard = datesChanged ? ` AND (${startExpression} IS NULL OR ${endExpression} IS NULL OR ${startExpression} < ${endExpression})` : '';
     const result = await pool.query(
-      `UPDATE ${schema}.change_requests SET ${fields.join(', ')} WHERE id = $${paramIndex} RETURNING *`,
+      `UPDATE ${schema}.change_requests SET ${fields.join(', ')} WHERE id = $${paramIndex}
+       AND status IN ('draft','submitted','review')${guard}${dateGuard} RETURNING *, xmin::text AS revision`,
       values
     );
+    if (!result.rows.length) {
+      if (datesChanged) {
+        const latest = await this.findById(tenantSlug, id) as Record<string, unknown> | null;
+        if (latest && editableStatuses.includes(String(latest.status))
+          && (data.expectedRevision === undefined || data.expectedRevision === latest.revision)) {
+          throw new BadRequestError('The planned end must follow the start.');
+        }
+      }
+      throw new ConflictError('The change was updated while you were editing.');
+    }
 
-    // Invalidate cache
-    await cacheService.invalidateTenant(tenantSlug, 'changes');
-
+    await invalidateOperationalData(tenantSlug, 'changes');
     return result.rows[0];
   }
 
-  async submit(tenantSlug: string, id: string, userId: string): Promise<unknown> {
-    return this.updateStatus(tenantSlug, id, 'draft', 'submitted', userId);
+  async submit(tenant: string, id: string, actor: string) {
+    return this.transition(tenant, id, actor, 'submitted');
   }
 
-  async approve(
-    tenantSlug: string,
-    id: string,
-    userId: string,
-    comments?: string
-  ): Promise<unknown> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-    const change = await this.findById(tenantSlug, id) as Record<string, unknown> | null;
+  async approve(tenant: string, id: string, actor: string, comments?: string) {
+    return this.transition(tenant, id, actor, 'approved', { reason: comments });
+  }
 
-    if (!change) {
-      throw new NotFoundError('Change request', id);
+  async reject(tenant: string, id: string, actor: string, reason: string) {
+    return this.transition(tenant, id, actor, 'rejected', { reason });
+  }
+
+  async schedule(tenant: string, id: string, actor: string, plannedStart?: string, plannedEnd?: string) {
+    return this.transition(tenant, id, actor, 'scheduled', { plannedStart, plannedEnd });
+  }
+
+  async start(tenant: string, id: string, actor: string) {
+    return this.transition(tenant, id, actor, 'implementing');
+  }
+
+  async complete(tenant: string, id: string, actor: string, outcomeNotes?: string) {
+    return this.transition(tenant, id, actor, 'completed', { reason: outcomeNotes });
+  }
+
+  async fail(tenant: string, id: string, actor: string, outcomeNotes: string) {
+    return this.transition(tenant, id, actor, 'failed', { reason: outcomeNotes });
+  }
+
+  async rollback(tenant: string, id: string, actor: string, outcomeNotes: string) {
+    return this.transition(tenant, id, actor, 'rolled_back', { reason: outcomeNotes });
+  }
+
+  async cancel(tenant: string, id: string, actor: string, reason?: string) {
+    return this.transition(tenant, id, actor, 'cancelled', { reason });
+  }
+
+  private async transition(
+    tenant: string, id: string, actor: string, destination: ChangeDestination,
+    options: { reason?: string; plannedStart?: string; plannedEnd?: string } = {},
+  ) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await this.transitionInTransaction(client, tenant, id, actor, destination, options);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
     }
+    await invalidateOperationalData(tenant, 'changes');
+    return this.findById(tenant, id);
+  }
 
-    // Check status allows approval
-    const approvableStatuses = ['submitted', 'review'];
-    if (!approvableStatuses.includes(change.status as string)) {
-      throw new BadRequestError(`Cannot approve change in status: ${change.status}`);
-    }
-
-    // Record approval
-    await pool.query(
-      `INSERT INTO ${schema}.change_approvals (change_id, approver_id, status, decision_at, comments)
-       VALUES ($1, $2, 'approved', NOW(), $3)`,
-      [change.id, userId, comments || null]
+  async transitionInTransaction(
+    client: Pick<PoolClient, 'query'>, tenant: string, id: string, actor: string, destination: ChangeDestination,
+    options: { reason?: string; plannedStart?: string; plannedEnd?: string } = {},
+  ): Promise<string> {
+    const schema = tenantService.getSchemaName(tenant);
+    const column = id.startsWith('CHG-') ? 'change_number' : 'id';
+    const { rows: [change] } = await client.query(
+      `SELECT id, status, cab_required, planned_start, planned_end FROM ${schema}.change_requests
+       WHERE ${column} = $1 FOR UPDATE`, [id],
     );
-
-    return this.updateStatus(tenantSlug, id, change.status as string, 'approved', userId);
-  }
-
-  async reject(
-    tenantSlug: string,
-    id: string,
-    userId: string,
-    reason: string
-  ): Promise<unknown> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-    const change = await this.findById(tenantSlug, id) as Record<string, unknown> | null;
-
-    if (!change) {
-      throw new NotFoundError('Change request', id);
-    }
-
-    // Check status allows rejection
-    const rejectableStatuses = ['submitted', 'review'];
-    if (!rejectableStatuses.includes(change.status as string)) {
-      throw new BadRequestError(`Cannot reject change in status: ${change.status}`);
-    }
-
-    // Record rejection
-    await pool.query(
-      `INSERT INTO ${schema}.change_approvals (change_id, approver_id, status, decision_at, comments)
-       VALUES ($1, $2, 'rejected', NOW(), $3)`,
-      [change.id, userId, reason]
-    );
-
-    return this.updateStatus(tenantSlug, id, change.status as string, 'rejected', userId, reason);
-  }
-
-  async schedule(
-    tenantSlug: string,
-    id: string,
-    userId: string,
-    plannedStart?: string,
-    plannedEnd?: string
-  ): Promise<unknown> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-    const change = await this.findById(tenantSlug, id) as Record<string, unknown> | null;
-
-    if (!change) {
-      throw new NotFoundError('Change request', id);
-    }
-
-    if (change.status !== 'approved') {
-      throw new BadRequestError('Change must be approved before scheduling');
-    }
-
-    // Check CAB approval requirement
-    if (change.cab_required === true) {
-      // Count approvals
-      const approvalCount = await pool.query(
-        `SELECT COUNT(*) as count FROM ${schema}.change_approvals
-         WHERE change_id = $1 AND status = 'approved'`,
-        [change.id]
+    if (!change) throw new NotFoundError('Change request', id);
+    let next: string = destination;
+    let approvers: string[] = [];
+    if (change.cab_required && (destination === 'approved' || destination === 'scheduled')) {
+      const votes = await client.query(
+        `SELECT DISTINCT approver_id FROM ${schema}.change_approvals
+         WHERE change_id = $1 AND status = 'approved' AND approver_id IS NOT NULL`, [change.id],
       );
-
-      const numApprovals = parseInt(approvalCount.rows[0]?.count || '0', 10);
-
-      // Require at least 2 CAB approvals for CAB-required changes
-      const minRequiredApprovals = 2;
-
-      if (numApprovals < minRequiredApprovals) {
-        throw new BadRequestError(
-          `CAB approval required: ${numApprovals}/${minRequiredApprovals} approvals received. ` +
-          `This change requires CAB approval before it can be scheduled.`
-        );
+      approvers = votes.rows.map(row => row.approver_id);
+    }
+    // Older CAB records can already be marked approved with only one recorded vote.
+    const needsLegacyVote = destination === 'approved' && change.status === 'approved'
+      && change.cab_required && approvers.length < 2;
+    if (!changeTransitions[destination].includes(change.status) && !needsLegacyVote) {
+      throw new BadRequestError(`Cannot move a change from ${change.status} to ${destination}.`);
+    }
+    if (destination === 'approved' || destination === 'rejected') {
+      if (destination === 'approved' && approvers.includes(actor)) {
+        throw new BadRequestError('You have already approved this change.');
       }
+      await client.query(
+        `INSERT INTO ${schema}.change_approvals (change_id, approver_id, status, decision_at, comments)
+         VALUES ($1, $2, $3, NOW(), $4)`, [change.id, actor, destination, options.reason ?? null],
+      );
+      if (destination === 'approved' && change.cab_required && approvers.length === 0) next = 'review';
     }
 
-    // Update schedule if provided
-    if (plannedStart || plannedEnd) {
-      await pool.query(
-        `UPDATE ${schema}.change_requests
-         SET planned_start = COALESCE($1, planned_start),
-             planned_end = COALESCE($2, planned_end),
-             updated_at = NOW()
-         WHERE id = $3`,
-        [plannedStart || null, plannedEnd || null, change.id]
+    const fields = ['status = $1', 'updated_at = NOW()'];
+    const values: unknown[] = [next, change.id];
+    if (destination === 'scheduled') {
+      if (change.cab_required && approvers.length < 2) {
+        throw new BadRequestError(`CAB approval required: ${approvers.length}/2 distinct approvals received.`);
+      }
+      const start = options.plannedStart ?? change.planned_start;
+      const end = options.plannedEnd ?? change.planned_end;
+      if (start && end && new Date(end) <= new Date(start)) {
+        throw new BadRequestError('The scheduled end must follow the start.');
+      }
+      fields.push('planned_start = $3', 'planned_end = $4');
+      values.push(start, end);
+    } else if (destination === 'implementing') {
+      fields.push('actual_start = NOW()', 'implementer_id = COALESCE(implementer_id, $3)');
+      values.push(actor);
+    } else if (['completed', 'failed', 'rolled_back'].includes(destination)) {
+      fields.push('actual_end = NOW()', 'outcome = $3', 'outcome_notes = $4');
+      values.push(destination === 'completed' ? 'successful' : destination, options.reason ?? null);
+    }
+    await client.query(`UPDATE ${schema}.change_requests SET ${fields.join(', ')} WHERE id = $2`, values);
+    if (next !== change.status) {
+      await client.query(
+        `INSERT INTO ${schema}.change_status_history (change_id, from_status, to_status, changed_by, reason)
+         VALUES ($1, $2, $3, $4, $5)`, [change.id, change.status, next, actor, options.reason ?? null],
       );
     }
-
-    return this.updateStatus(tenantSlug, id, 'approved', 'scheduled', userId);
-  }
-
-  async start(tenantSlug: string, id: string, userId: string): Promise<unknown> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-    const change = await this.findById(tenantSlug, id) as Record<string, unknown> | null;
-
-    if (!change) {
-      throw new NotFoundError('Change request', id);
-    }
-
-    // Set actual start time
-    await pool.query(
-      `UPDATE ${schema}.change_requests SET actual_start = NOW(), implementer_id = $1, updated_at = NOW() WHERE id = $2`,
-      [userId, change.id]
-    );
-
-    return this.updateStatus(tenantSlug, id, 'scheduled', 'implementing', userId);
-  }
-
-  async complete(
-    tenantSlug: string,
-    id: string,
-    userId: string,
-    outcomeNotes?: string
-  ): Promise<unknown> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-    const change = await this.findById(tenantSlug, id) as Record<string, unknown> | null;
-
-    if (!change) {
-      throw new NotFoundError('Change request', id);
-    }
-
-    // Set actual end time and outcome
-    await pool.query(
-      `UPDATE ${schema}.change_requests
-       SET actual_end = NOW(), outcome = 'successful', outcome_notes = $1, updated_at = NOW()
-       WHERE id = $2`,
-      [outcomeNotes || null, change.id]
-    );
-
-    return this.updateStatus(tenantSlug, id, 'implementing', 'completed', userId);
-  }
-
-  async fail(
-    tenantSlug: string,
-    id: string,
-    userId: string,
-    outcomeNotes: string
-  ): Promise<unknown> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-    const change = await this.findById(tenantSlug, id) as Record<string, unknown> | null;
-
-    if (!change) {
-      throw new NotFoundError('Change request', id);
-    }
-
-    // Set actual end time and outcome
-    await pool.query(
-      `UPDATE ${schema}.change_requests
-       SET actual_end = NOW(), outcome = 'failed', outcome_notes = $1, updated_at = NOW()
-       WHERE id = $2`,
-      [outcomeNotes, change.id]
-    );
-
-    return this.updateStatus(tenantSlug, id, 'implementing', 'failed', userId, outcomeNotes);
-  }
-
-  async rollback(
-    tenantSlug: string,
-    id: string,
-    userId: string,
-    outcomeNotes: string
-  ): Promise<unknown> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-    const change = await this.findById(tenantSlug, id) as Record<string, unknown> | null;
-
-    if (!change) {
-      throw new NotFoundError('Change request', id);
-    }
-
-    // Set actual end time and outcome
-    await pool.query(
-      `UPDATE ${schema}.change_requests
-       SET actual_end = NOW(), outcome = 'rolled_back', outcome_notes = $1, updated_at = NOW()
-       WHERE id = $2`,
-      [outcomeNotes, change.id]
-    );
-
-    return this.updateStatus(tenantSlug, id, 'implementing', 'rolled_back', userId, outcomeNotes);
-  }
-
-  async cancel(tenantSlug: string, id: string, userId: string, reason?: string): Promise<unknown> {
-    const change = await this.findById(tenantSlug, id) as Record<string, unknown> | null;
-
-    if (!change) {
-      throw new NotFoundError('Change request', id);
-    }
-
-    const cancelableStatuses = ['draft', 'submitted', 'review', 'approved', 'scheduled'];
-    if (!cancelableStatuses.includes(change.status as string)) {
-      throw new BadRequestError(`Cannot cancel change in status: ${change.status}`);
-    }
-
-    return this.updateStatus(tenantSlug, id, change.status as string, 'cancelled', userId, reason);
-  }
-
-  private async updateStatus(
-    tenantSlug: string,
-    id: string,
-    fromStatus: string,
-    toStatus: string,
-    userId: string,
-    reason?: string
-  ): Promise<unknown> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-    const change = await this.findById(tenantSlug, id) as Record<string, unknown> | null;
-
-    if (!change) {
-      throw new NotFoundError('Change request', id);
-    }
-
-    if (change.status !== fromStatus && fromStatus !== null) {
-      throw new BadRequestError(`Expected status '${fromStatus}' but got '${change.status}'`);
-    }
-
-    // Validate status transition
-    const currentStatus = change.status as string;
-    const allowedTransitions = VALID_CHANGE_TRANSITIONS[currentStatus] || [];
-
-    if (!allowedTransitions.includes(toStatus)) {
-      throw new BadRequestError(
-        `Invalid transition: Cannot change from '${currentStatus}' to '${toStatus}'. ` +
-        `Allowed transitions: ${allowedTransitions.length > 0 ? allowedTransitions.join(', ') : 'none'}`
-      );
-    }
-
-    await pool.query(
-      `UPDATE ${schema}.change_requests SET status = $1, updated_at = NOW() WHERE id = $2`,
-      [toStatus, change.id]
-    );
-
-    await this.recordStatusHistory(tenantSlug, change.id as string, fromStatus, toStatus, userId, reason);
-
-    // Invalidate cache on all status changes
-    await cacheService.invalidateTenant(tenantSlug, 'changes');
-
-    return this.findById(tenantSlug, id);
+    return next;
   }
 
   private async recordStatusHistory(
@@ -1322,7 +1247,7 @@ class ChangeRequestService {
   // COMMENTS
   // ==================
 
-  async getComments(tenantSlug: string, changeId: string): Promise<unknown[]> {
+  async getComments(tenantSlug: string, changeId: string, includeInternal = false): Promise<unknown[]> {
     const schema = tenantService.getSchemaName(tenantSlug);
     const change = await this.findById(tenantSlug, changeId) as Record<string, unknown> | null;
 
@@ -1334,9 +1259,9 @@ class ChangeRequestService {
       `SELECT c.*, u.name as user_name, u.avatar_url
        FROM ${schema}.change_comments c
        LEFT JOIN ${schema}.users u ON c.user_id = u.id
-       WHERE c.change_id = $1
+       WHERE c.change_id = $1 AND ($2::boolean OR c.is_internal IS NOT TRUE)
        ORDER BY c.created_at`,
-      [change.id]
+      [change.id, includeInternal]
     );
 
     return result.rows;

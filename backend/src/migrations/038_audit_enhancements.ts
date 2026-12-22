@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 import { AUDIT_SEARCH_VECTOR_SQL } from '../lib/audit-search.js';
 
@@ -80,7 +80,7 @@ const DEFAULT_RULES: Array<{
   },
 ];
 
-export async function migration038AuditEnhancements(pool: Pool): Promise<void> {
+export async function migration038AuditEnhancements(pool: MigrationDatabase): Promise<void> {
   const schemasResult = await pool.query(
     `SELECT nspname FROM pg_namespace WHERE nspname LIKE 'tenant\\_%'`
   );
@@ -101,7 +101,7 @@ export async function migration038AuditEnhancements(pool: Pool): Promise<void> {
   logger.info('Migration 038 completed: audit enhancements (alerts, archive, search indexes)');
 }
 
-async function applyToSchema(pool: Pool, q: string): Promise<void> {
+async function applyToSchema(pool: MigrationDatabase, q: string): Promise<void> {
   // ---- audit_logs columns -------------------------------------------------
   await pool.query(`
     ALTER TABLE ${q}.audit_logs

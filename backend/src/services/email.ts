@@ -1,3 +1,4 @@
+import { notificationBaseUrl } from './notification-url.js';
 import sgMail from '@sendgrid/mail';
 import Handlebars from 'handlebars';
 import { config } from '../config/index.js';
@@ -301,23 +302,23 @@ class EmailService {
   private isConfigured: boolean;
   private fromEmail: string;
   private fromName: string;
-  private frontendUrl: string;
   private appName: string = 'FireLater';
 
   constructor() {
     this.isConfigured = !!(config.email.sendgridApiKey && config.email.from);
     this.fromEmail = config.email.from || 'noreply@firelater.io';
     this.fromName = config.email.fromName || 'FireLater';
-    this.frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+  }
+
+  private get frontendUrl(): string {
+    return notificationBaseUrl('http://localhost:3000');
   }
 
   private async send(options: EmailOptions): Promise<boolean> {
     if (!this.isConfigured) {
-      // Log email in development instead of sending
       logger.warn({
         to: options.to,
         subject: options.subject,
-        text: options.text?.substring(0, 200),
         mode: 'development',
       }, 'Email not sent - SendGrid not configured');
       return false;

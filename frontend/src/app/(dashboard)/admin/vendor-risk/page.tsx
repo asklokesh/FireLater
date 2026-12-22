@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Building2, Plus, Eye, Edit2, AlertCircle, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
+import { Building2, Plus, AlertCircle, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 
@@ -46,7 +48,6 @@ export default function VendorRiskPage() {
     byCriticality: {},
     overdueReviews: 0,
   });
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [riskFilter, setRiskFilter] = useState<string>('');
@@ -56,33 +57,26 @@ export default function VendorRiskPage() {
   const [showAddReview, setShowAddReview] = useState<string | null>(null);
   const user = useAuthStore((state) => state.user);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [vendorsRes, summaryRes] = await Promise.all([
-        api.get('/v1/vendor-risk/vendors'),
-        api.get('/v1/vendor-risk/vendors/summary'),
-      ]);
-      setVendors(vendorsRes.data.data || vendorsRes.data);
-      setSummary(summaryRes.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load vendors');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchVendors = useCallback(() => Promise.all([
+    api.get('/v1/vendor-risk/vendors'),
+    api.get('/v1/vendor-risk/vendors/summary'),
+  ]), []);
+  const { loading: loading, reload: loadData } = useAdminLoad(
+    fetchVendors,
+    ([vendorsRes, summaryRes]) => {
+      setVendors(vendorsRes.data.vendors);
+      setSummary(summaryRes.data.summary);
+      setError(null);
+    },
+    err => setError(err instanceof Error ? err.message : 'Failed to load vendors'),
+  );
 
   const loadReviews = async (vendorId: string) => {
     try {
       const res = await api.get(`/v1/vendor-risk/vendors/${vendorId}/reviews`);
       setVendorReviews((prev) => ({
         ...prev,
-        [vendorId]: res.data.data || res.data,
+        [vendorId]: res.data.reviews,
       }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load reviews');
@@ -91,9 +85,14 @@ export default function VendorRiskPage() {
 
   const handleAddVendor = async (formData: Partial<Vendor>) => {
     try {
-      await api.post('/v1/vendor-risk/vendors', formData);
+      await api.post('/v1/vendor-risk/vendors', {
+        name: formData.name, description: formData.description || undefined, website: formData.website || undefined,
+        riskTier: formData.risk_tier, criticality: formData.criticality || undefined,
+        primaryContactName: formData.primary_contact_name || undefined, primaryContactEmail: formData.primary_contact_email || undefined,
+        notes: formData.notes || undefined,
+      });
       setShowAddModal(false);
-      await loadData();
+      loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add vendor');
     }
@@ -106,9 +105,8 @@ export default function VendorRiskPage() {
     if (!user) return;
     try {
       await api.post(`/v1/vendor-risk/vendors/${vendorId}/reviews`, {
-        ...reviewData,
-        reviewer_id: user.id,
-        reviewer_email: user.email,
+        reviewType: reviewData.review_type, dueDate: reviewData.due_date,
+        reviewerId: user.id, reviewerEmail: user.email,
       });
       setShowAddReview(null);
       await loadReviews(vendorId);
@@ -123,7 +121,7 @@ export default function VendorRiskPage() {
       await api.put(`/v1/vendor-risk/vendors/${vendor.id}`, {
         is_active: !vendor.is_active,
       });
-      await loadData();
+      loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update vendor');
     }

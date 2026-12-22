@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useAdminLoad } from '../use-admin-load';
+
+import { useState, useCallback } from 'react';
 import {
   GitBranch,
   Plus,
@@ -17,20 +19,18 @@ import { api } from '@/lib/api';
 
 interface SodPolicy {
   id: string;
-  role_a: string;
-  role_b: string;
+  conflicting_role_a: string;
+  conflicting_role_b: string;
   description: string | null;
   is_active: boolean;
-  severity: 'critical' | 'high' | 'medium' | 'low';
+  name: string;
+  entity_type: string;
   created_at: string;
   updated_at: string;
 }
 
-type SeverityLevel = 'critical' | 'high' | 'medium' | 'low';
-
 export default function SodPoliciesPage() {
   const [policies, setPolicies] = useState<SodPolicy[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,30 +39,23 @@ export default function SodPoliciesPage() {
 
   // Form state
   const [formData, setFormData] = useState({
-    role_a: '',
-    role_b: '',
+    conflicting_role_a: '',
+    conflicting_role_b: '',
     description: '',
-    severity: 'high' as SeverityLevel,
+    name: '',
+    entity_type: 'change',
     is_active: true,
   });
 
-  const loadPolicies = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const response = await api.get('/v1/sod/policies');
+  const fetchPolicies = useCallback(() => api.get('/v1/sod/policies'), []);
+  const { loading: isLoading, reload: loadPolicies } = useAdminLoad(
+    fetchPolicies,
+    response => {
       setPolicies(response.data?.policies || response.data || []);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load SoD policies';
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadPolicies();
-  }, [loadPolicies]);
+      setError(null);
+    },
+    err => setError(err instanceof Error ? err.message : 'Failed to load SoD policies'),
+  );
 
   const handleCreatePolicy = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,22 +64,24 @@ export default function SodPoliciesPage() {
 
     try {
       await api.post('/v1/sod/policies', {
-        role_a: formData.role_a,
-        role_b: formData.role_b,
-        description: formData.description || null,
+        conflicting_role_a: formData.conflicting_role_a,
+        conflicting_role_b: formData.conflicting_role_b,
+        description: formData.description || undefined,
         is_active: formData.is_active,
-        severity: formData.severity,
+        name: formData.name,
+        entity_type: formData.entity_type,
       });
 
       setShowCreateModal(false);
       setFormData({
-        role_a: '',
-        role_b: '',
+        conflicting_role_a: '',
+        conflicting_role_b: '',
         description: '',
-        severity: 'high',
+        name: '',
+        entity_type: 'change',
         is_active: true,
       });
-      await loadPolicies();
+      loadPolicies();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to create policy';
       setSubmitError(message);
@@ -100,7 +95,7 @@ export default function SodPoliciesPage() {
       await api.put(`/v1/sod/policies/${id}`, {
         is_active: !currentActive,
       });
-      await loadPolicies();
+      loadPolicies();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to update policy';
       setError(message);
@@ -111,38 +106,10 @@ export default function SodPoliciesPage() {
     try {
       await api.delete(`/v1/sod/policies/${id}`);
       setDeleteConfirm(null);
-      await loadPolicies();
+      loadPolicies();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to delete policy';
       setError(message);
-    }
-  };
-
-  const getSeverityColor = (severity: SeverityLevel) => {
-    switch (severity) {
-      case 'critical':
-        return 'bg-error-subtle text-error';
-      case 'high':
-        return 'bg-warning-subtle text-warning';
-      case 'medium':
-        return 'bg-warning-subtle text-warning';
-      case 'low':
-        return 'bg-info-subtle text-primary';
-      default:
-        return 'bg-background text-foreground';
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      });
-    } catch {
-      return dateString;
     }
   };
 
@@ -199,7 +166,7 @@ export default function SodPoliciesPage() {
                   Description
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                  Severity
+                  Record type
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
                   Status
@@ -213,22 +180,17 @@ export default function SodPoliciesPage() {
               {policies.map((policy) => (
                 <tr key={policy.id} className="hover:bg-surface-hover">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
-                    {policy.role_a}
+                    {policy.conflicting_role_a}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
-                    {policy.role_b}
+                    {policy.conflicting_role_b}
                   </td>
                   <td className="px-6 py-4 text-sm text-secondary max-w-xs truncate">
-                    {policy.description || '-'}
+                    <strong className="block">{policy.name}</strong>
+                    {policy.description}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getSeverityColor(
-                        policy.severity
-                      )}`}
-                    >
-                      {policy.severity.charAt(0).toUpperCase() + policy.severity.slice(1)}
-                    </span>
+                    {policy.entity_type}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {policy.is_active ? (
@@ -312,9 +274,9 @@ export default function SodPoliciesPage() {
                   </label>
                   <Input
                     type="text"
-                    value={formData.role_a}
+                    value={formData.conflicting_role_a}
                     onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, role_a: e.target.value }))
+                      setFormData((prev) => ({ ...prev, conflicting_role_a: e.target.value }))
                     }
                     placeholder="e.g., Approver"
                     required
@@ -327,9 +289,9 @@ export default function SodPoliciesPage() {
                   </label>
                   <Input
                     type="text"
-                    value={formData.role_b}
+                    value={formData.conflicting_role_b}
                     onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, role_b: e.target.value }))
+                      setFormData((prev) => ({ ...prev, conflicting_role_b: e.target.value }))
                     }
                     placeholder="e.g., Preparer"
                     required
@@ -351,26 +313,10 @@ export default function SodPoliciesPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">
-                    Severity
-                  </label>
-                  <select
-                    value={formData.severity}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        severity: e.target.value as SeverityLevel,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                  >
-                    <option value="critical">Critical</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                  </select>
-                </div>
+                <Input label="Policy name" value={formData.name} maxLength={255} required
+                  onChange={(event) => setFormData((previous) => ({ ...previous, name: event.target.value }))} />
+                <Input label="Record type" value={formData.entity_type} maxLength={100} required
+                  onChange={(event) => setFormData((previous) => ({ ...previous, entity_type: event.target.value }))} />
 
                 <div className="flex items-center gap-2">
                   <input

@@ -8,7 +8,7 @@ import {
   type FormattedValidationIssue,
   type ValidationLocation,
 } from '../utils/validationErrors.js';
-import { lookupSchemas, schemaRegistry } from '../schemas/index.js';
+import { lookupSchemas, schemaRegistry, type RouteSchemas } from '../schemas/index.js';
 
 export interface RateLimitOptions {
   /** Maximum requests per window per key. */
@@ -219,6 +219,16 @@ export const validate = createValidator;
 
 function isValidator(hook: unknown): boolean {
   return typeof hook === 'function' && (hook as unknown as Record<symbol, boolean>)[VALIDATOR_MARK] === true;
+}
+
+// Expose the effective static shapes after inline and registry validators have been merged.
+export function registeredSchemas(hook: unknown): RouteSchemas {
+  if (!isValidator(hook)) return {};
+  const { options } = (hook as Record<symbol, { options: ValidateOptions }>)[VALIDATOR_OPTIONS];
+  return Object.fromEntries(LOCATIONS.flatMap(key => {
+    const schema = options[key];
+    return schema && typeof schema !== 'function' ? [[key, schema]] : [];
+  }));
 }
 
 /**

@@ -174,8 +174,8 @@ describe('ArticleDetailPage', () => {
     it('shows content tab by default', () => {
       render(<ArticleDetailPage />);
 
-      const contentTab = screen.getByRole('button', { name: /Content/i });
-      expect(contentTab).toHaveClass('border-blue-500');
+      const contentTab = screen.getByRole('button', { name: 'Content', exact: true });
+      expect(contentTab).toHaveClass('border-primary');
     });
 
     it('displays all editable fields', () => {
@@ -200,7 +200,7 @@ describe('ArticleDetailPage', () => {
       const historyTab = screen.getByRole('button', { name: /History/i });
       await user.click(historyTab);
 
-      expect(historyTab).toHaveClass('border-blue-500');
+      expect(historyTab).toHaveClass('border-primary');
     });
 
     it('displays version history entries', async () => {
@@ -255,11 +255,11 @@ describe('ArticleDetailPage', () => {
       const titleFields = screen.getAllByText('How to Reset Password');
       await user.click(titleFields[titleFields.length - 1]);
 
-      const buttons = screen.getAllByRole('button', { name: '' });
-      expect(buttons.length).toBeGreaterThan(0); // Save and cancel buttons
+      expect(screen.getByRole('button', { name: 'Save Title' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeEnabled();
     });
 
-    it.skip('updates field value when typing', async () => {
+    it('updates field value when typing', async () => {
       const user = userEvent.setup();
       render(<ArticleDetailPage />);
 
@@ -278,8 +278,7 @@ describe('ArticleDetailPage', () => {
       await user.clear(input);
       await user.type(input, 'New');
 
-      // Just check that the input is interactable
-      expect(input).toBeInTheDocument();
+      expect(input).toHaveValue('New');
     });
 
     it('saves field when clicking save button', async () => {
@@ -296,15 +295,31 @@ describe('ArticleDetailPage', () => {
       await user.clear(input);
       await user.type(input, 'Updated Title');
 
-      const saveButtons = screen.getAllByRole('button', { name: '' });
-      await user.click(saveButtons[0]);
+      await user.click(screen.getByRole('button', { name: 'Save Title' }));
 
       await waitFor(() => {
         expect(mockUpdateArticle.mutateAsync).toHaveBeenCalledWith({
           id: 'kb001',
-          data: { title: 'Updated Title' },
+          data: { title: 'Updated Title', expectedVersion: 3 },
         });
       });
+    });
+
+    it('preserves a draft and requires a choice after a conflicting revision', async () => {
+      mockUpdateArticle.mutateAsync.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409 } }).mockResolvedValueOnce({});
+      mockRefetch.mockResolvedValueOnce({ data: { ...mockArticle, title: 'Other saved title', version: 4 } });
+      render(<ArticleDetailPage />);
+      await userEvent.click(screen.getAllByText(mockArticle.title).at(-1)!);
+      const input = screen.getByRole('textbox', { name: 'Title' });
+      await userEvent.clear(input);
+      await userEvent.type(input, 'My drafted title');
+      await userEvent.click(screen.getByRole('button', { name: 'Save Title' }));
+      expect(await screen.findByText('Other saved title')).toBeVisible();
+      expect(input).toHaveValue('My drafted title');
+      expect(screen.getByRole('button', { name: 'Save Title' })).toBeDisabled();
+      await userEvent.click(screen.getByRole('button', { name: 'Keep my edit' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save Title' }));
+      expect(mockUpdateArticle.mutateAsync).toHaveBeenLastCalledWith({ id: 'kb001', data: { title: 'My drafted title', expectedVersion: 4 } });
     });
 
     it('cancels editing when clicking cancel button', async () => {
@@ -319,9 +334,7 @@ describe('ArticleDetailPage', () => {
       await user.clear(input);
       await user.type(input, 'New Title');
 
-      const buttons = screen.getAllByRole('button', { name: '' });
-      const cancelButton = buttons[1]; // Second button is cancel
-      await user.click(cancelButton);
+      await user.click(screen.getByRole('button', { name: 'Cancel edit' }));
 
       // Feedback textarea should still be there, but title input should be gone
       const remainingTextboxes = screen.getAllByRole('textbox');
@@ -333,7 +346,7 @@ describe('ArticleDetailPage', () => {
       const user = userEvent.setup();
       render(<ArticleDetailPage />);
 
-      const contentField = screen.getByText('Step 1: Click Forgot Password...');
+      const contentField = screen.getByRole('button', {name: 'Edit Content'});
       await user.click(contentField);
 
       const textboxes = screen.getAllByRole('textbox');
@@ -352,14 +365,14 @@ describe('ArticleDetailPage', () => {
       render(<ArticleDetailPage />);
 
       expect(screen.getByText(/Type/i)).toBeInTheDocument();
-      expect(screen.getByText('how_to')).toBeInTheDocument();
+      expect(screen.getByText('How-To')).toBeInTheDocument();
     });
 
     it('displays visibility field', () => {
       render(<ArticleDetailPage />);
 
       expect(screen.getByText(/Visibility/i)).toBeInTheDocument();
-      expect(screen.getByText('public')).toBeInTheDocument();
+      expect(screen.getByText('Public')).toBeInTheDocument();
     });
 
     it('displays category field', () => {
@@ -466,6 +479,14 @@ describe('ArticleDetailPage', () => {
       render(<ArticleDetailPage />);
 
       expect(screen.getByText('Submit for Review')).toBeInTheDocument();
+    });
+
+    it('loads the current status after another editor wins a transition', async () => {
+      mockSubmitForReview.mutateAsync.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data: { message: 'Article changed' } } });
+      render(<ArticleDetailPage />);
+      await userEvent.click(screen.getByText('Submit for Review'));
+      await waitFor(() => expect(mockRefetch).toHaveBeenCalled());
+      expect(mockSubmitForReview.mutateAsync).toHaveBeenCalledTimes(1);
     });
 
     it('submits article for review when button clicked', async () => {

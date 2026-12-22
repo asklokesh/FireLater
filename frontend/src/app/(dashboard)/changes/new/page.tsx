@@ -17,8 +17,10 @@ export default function NewChangePage() {
 
   const createChange = useCreateChange();
   const { data: applicationsData } = useApplications();
-  const { data: usersData } = useUsers();
-  const { data: groupsData } = useGroups();
+  const [userSearch, setUserSearch] = useState('');
+  const [groupSearch, setGroupSearch] = useState('');
+  const { data: usersData, isError: usersUnavailable } = useUsers({ status: 'active', search: userSearch });
+  const { data: groupsData, isError: groupsUnavailable } = useGroups({ search: groupSearch });
 
   const applications = applicationsData?.data || [];
   const users = usersData?.data || [];
@@ -33,6 +35,7 @@ export default function NewChangePage() {
     impact: 'moderate' as 'none' | 'minor' | 'moderate' | 'significant' | 'major',
     applicationId: applicationId || '',
     assignedGroup: '',
+    implementerId: '',
     plannedStart: '',
     plannedEnd: '',
     rollbackPlan: '',
@@ -100,6 +103,8 @@ export default function NewChangePage() {
         riskLevel: formData.riskLevel,
         impact: formData.impact,
         applicationId: formData.applicationId || undefined,
+        assignedGroup: formData.assignedGroup || undefined,
+        implementerId: formData.implementerId || undefined,
         plannedStart: plannedStartISO,
         plannedEnd: plannedEndISO,
         rollbackPlan: formData.rollbackPlan || undefined,
@@ -116,7 +121,8 @@ export default function NewChangePage() {
   const handleChange = (field: string) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
-    setFormData((prev) => ({ ...prev, [field]: e.target.value }));
+    const value = e.target.value;
+    setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: '' }));
     }
@@ -135,7 +141,7 @@ export default function NewChangePage() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Create Change Request</h1>
           <p className="mt-1 text-sm text-secondary">
-            Submit a new change request for approval
+            Save a draft to review before submitting it for approval.
           </p>
         </div>
       </div>
@@ -353,6 +359,12 @@ export default function NewChangePage() {
               >
                 Assignment Group
               </label>
+              {(groupSearch || groupsData?.pagination?.totalPages > 1) && (
+                <input type="search" aria-label="Filter groups" placeholder="Search groups" value={groupSearch}
+                  className="mb-2 w-full rounded-lg border border-border px-3 py-2 text-sm"
+                  onChange={event => { setGroupSearch(event.target.value); setFormData(previous => ({ ...previous, assignedGroup: '' })); }} />
+              )}
+              {groupsUnavailable && <p role="status" className="text-sm text-error">The group directory could not be loaded.</p>}
               <select
                 id="assignedGroup"
                 value={formData.assignedGroup}
@@ -368,9 +380,21 @@ export default function NewChangePage() {
               </select>
             </div>
 
-            <div className="hidden">
-              {/* Placeholder for users dropdown if needed */}
-              {users.length > 0 && null}
+            <div>
+              <label htmlFor="implementerId" className="block text-sm font-medium text-foreground mb-1">Implementer</label>
+              {(userSearch || usersData?.pagination?.totalPages > 1) && (
+                <input type="search" aria-label="Filter implementers" placeholder="Search users by name or email" value={userSearch}
+                  className="mb-2 w-full rounded-lg border border-border px-3 py-2 text-sm"
+                  onChange={event => { setUserSearch(event.target.value); setFormData(previous => ({ ...previous, implementerId: '' })); }} />
+              )}
+              {usersUnavailable && <p role="status" className="text-sm text-error">The user directory could not be loaded.</p>}
+              <select id="implementerId" value={formData.implementerId} onChange={handleChange('implementerId')}
+                className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                <option value="">Select an implementer (optional)</option>
+                {users.map((user: { id: string; name: string; email: string }) => (
+                  <option key={user.id} value={user.id}>{user.name} ({user.email})</option>
+                ))}
+              </select>
             </div>
           </div>
         </div>
@@ -444,7 +468,7 @@ export default function NewChangePage() {
             </Button>
           </Link>
           <Button type="submit" isLoading={createChange.isPending}>
-            Submit for Approval
+            Save draft
           </Button>
         </div>
       </form>

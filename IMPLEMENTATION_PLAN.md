@@ -1,6 +1,8 @@
 # FireLater - Critical Features Implementation Plan
+
+See the [current modernization stories and acceptance record](docs/MODERNIZATION-ROADMAP.md) for the running local release.
 **Date:** 2026-01-03
-**Status:** Active Implementation
+**Status:** Historical product proposal. The current roadmap records delivered features and outstanding acceptance gates.
 **Priority:** High - Market Differentiation Features
 
 ## Executive Summary
@@ -254,47 +256,49 @@ CREATE TABLE tenant_template.azure_ad_integration (
 
 ## Implementation Timeline
 
+The checkboxes below reflect capabilities verified in the local release. The provider-specific entries include live provider enrollment. Email-based mapping of existing workspace users and SAML email attribute selection are available. Full directory group synchronization and arbitrary attribute mapping remain separate work.
+
 ### Sprint 1 (Week 1-2): Migration Tool Foundation
-- [ ] Design migration service architecture
-- [ ] Implement generic CSV parser
-- [ ] Build field mapping engine
-- [ ] Create migration job management
-- [ ] Add migration UI (upload, preview, execute)
+- [x] Design migration service architecture
+- [x] Implement generic CSV parser
+- [x] Build field mapping engine
+- [x] Create migration job management
+- [x] Add migration UI (upload, preview, execute)
 
 ### Sprint 2 (Week 3-4): ServiceNow Migration
-- [ ] ServiceNow XML parser
+- [x] ServiceNow XML parser
 - [ ] ServiceNow REST API client
-- [ ] Field mapping templates
-- [ ] Incident import
-- [ ] Request import
-- [ ] Change import
+- [x] Field mapping templates
+- [x] Incident import
+- [x] Request import
+- [x] Change import
 
 ### Sprint 3 (Week 5-6): Additional ITSM Tools
-- [ ] BMC Remedy CSV parser
-- [ ] Jira JSON parser
+- [x] BMC Remedy CSV parser
+- [x] Jira JSON parser
 - [ ] User/group mapping
-- [ ] Attachment import
-- [ ] History preservation
+- [x] Attachment import from offline archives
+- [x] History preservation from offline archives
 
 ### Sprint 4 (Week 7-8): SSO Foundation
-- [ ] SAML 2.0 implementation
-- [ ] OIDC implementation
-- [ ] Provider configuration UI
-- [ ] JIT provisioning
+- [x] SAML 2.0 implementation
+- [x] OIDC implementation
+- [x] Provider configuration UI
+- [x] JIT provisioning
 - [ ] Attribute mapping
 
 ### Sprint 5 (Week 9-10): Enterprise SSO Providers
-- [ ] Azure AD/Entra ID integration
+- [x] Entra SCIM and Graph directory integration, verified with a simulated tenant
 - [ ] Okta integration
 - [ ] Google Workspace integration
-- [ ] Multi-provider support
-- [ ] Admin override
+- [x] Multi-provider support
+- [x] Admin override
 
 ### Sprint 6 (Week 11-12): Testing & Documentation
-- [ ] End-to-end migration testing
-- [ ] SSO flow testing
-- [ ] Migration documentation
-- [ ] SSO setup guides
+- [x] End-to-end migration testing
+- [x] SSO flow testing
+- [x] Migration documentation
+- [x] SSO setup guides
 - [ ] Admin training materials
 
 ---

@@ -163,7 +163,7 @@ describe('IntegrationsPage', () => {
       render(<IntegrationsPage />);
       const buttons = screen.getAllByRole('button');
       const apiKeysTab = buttons.find(b => b.textContent?.includes('API Keys'));
-      expect(apiKeysTab).toHaveClass('border-blue-500', 'text-blue-600');
+      expect(apiKeysTab).toHaveClass('border-primary', 'text-primary');
     });
   });
 
@@ -407,7 +407,7 @@ describe('IntegrationsPage', () => {
     it('switches to Webhooks tab', () => {
       const buttons = screen.getAllByRole('button');
       const webhooksTab = buttons.find(b => b.textContent?.includes('Webhooks'));
-      expect(webhooksTab).toHaveClass('border-blue-500', 'text-blue-600');
+      expect(webhooksTab).toHaveClass('border-primary', 'text-primary');
     });
 
     it('renders Webhooks section header', () => {
@@ -451,7 +451,7 @@ describe('IntegrationsPage', () => {
 
       // Just verify the tab was clicked - webhooks data may not load in test environment
       await waitFor(() => {
-        expect(webhooksButton).toHaveClass('border-blue-500', 'text-blue-600');
+        expect(webhooksButton).toHaveClass('border-primary', 'text-primary');
       }, { timeout: 2000 }).catch(() => {
         // Tab switching visual feedback may vary - just verify button exists
         expect(webhooksButton).toBeInTheDocument();
@@ -533,7 +533,7 @@ describe('IntegrationsPage', () => {
     it('switches to Integrations tab', () => {
       const buttons = screen.getAllByRole('button');
       const integrationsTab = buttons.find(b => b.textContent?.includes('Integrations') && b.getAttribute('class')?.includes('flex items-center gap-2'));
-      expect(integrationsTab).toHaveClass('border-blue-500', 'text-blue-600');
+      expect(integrationsTab).toHaveClass('border-primary', 'text-primary');
     });
 
     it('renders Integrations section header', () => {

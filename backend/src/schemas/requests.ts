@@ -1,28 +1,31 @@
 import { z } from 'zod';
 
 export const createRequestSchema = z.object({
-  catalogItemId: z.string().uuid(),
-  requestedForId: z.string().uuid().optional(),
+  catalogItemId: z.guid(),
+  requestedForId: z.guid().optional(),
   priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-  formData: z.record(z.unknown()),
+  formData: z.record(z.string(), z.unknown()),
   notes: z.string().max(2000).optional(),
   costCenter: z.string().max(100).optional(),
 });
 
 export const updateRequestSchema = z.object({
   priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-  formData: z.record(z.unknown()).optional(),
+  formData: z.record(z.string(), z.unknown()).optional(),
   notes: z.string().max(2000).optional(),
   costCenter: z.string().max(100).optional(),
 });
 
 export const assignRequestSchema = z.object({
-  assignedTo: z.string().uuid(),
+  assignedTo: z.guid(),
 });
 
 export const approvalActionSchema = z.object({
   comments: z.string().max(2000).optional(),
 });
+
+export const delegateApprovalSchema = z.object({ delegateTo: z.guid(), comments: z.string().max(2000).optional() });
+export const approvalDelegatesQuerySchema = z.object({ q: z.string().max(200).optional() });
 
 export const cancelRequestSchema = z.object({
   reason: z.string().min(1).max(2000),
@@ -38,12 +41,12 @@ export const addCommentSchema = z.object({
 });
 
 export const requestIdParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export const requestApprovalParamSchema = z.object({
-  id: z.string().uuid(),
-  approvalId: z.string().uuid(),
+  id: z.guid(),
+  approvalId: z.guid(),
 });
 
 export const listRequestsQuerySchema = z.object({
@@ -51,10 +54,10 @@ export const listRequestsQuerySchema = z.object({
   per_page: z.coerce.number().int().min(1).max(100).optional(),
   status: z.enum(['submitted', 'pending_approval', 'approved', 'rejected', 'in_progress', 'completed', 'cancelled']).optional(),
   priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-  requester_id: z.string().uuid().optional(),
-  requested_for_id: z.string().uuid().optional(),
-  assigned_to: z.string().uuid().optional(),
-  catalog_item_id: z.string().uuid().optional(),
+  requester_id: z.guid().optional(),
+  requested_for_id: z.guid().optional(),
+  assigned_to: z.guid().optional(),
+  catalog_item_id: z.guid().optional(),
   search: z.string().max(200).optional(),
   q: z.string().max(200).optional(),
 });

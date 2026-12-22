@@ -593,8 +593,8 @@ describe.skipIf(!env.enabled)('business-hours SLA (PostgreSQL + Redis)', () => {
     }
     const replicas = [await replica(1), await replica(2)];
     const { Queue } = await import('bullmq');
-    const url = new URL(env.redisUrl!);
-    const queue = new Queue('sla-monitor', { connection: { host: url.hostname, port: Number(url.port) } });
+    const { queueConnection } = await import('../../src/config/queue-connection.js');
+    const queue = new Queue('sla-monitor', { connection: queueConnection });
     try {
       const interval = 500;
       const started = Date.now();

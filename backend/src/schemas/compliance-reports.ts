@@ -34,7 +34,7 @@ export const updateScheduleSchema = z.object({
 });
 
 export const idParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 

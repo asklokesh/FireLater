@@ -22,12 +22,15 @@ export interface SSOProvider {
   requireVerifiedEmail: boolean;
   createdAt: Date;
   updatedAt: Date;
+  revision?: string;
 }
 
 export interface SAMLConfig {
   entryPoint: string;
-  issuer: string;
-  callbackUrl: string;
+  idpIssuer?: string;
+  emailAttribute?: string;
+  issuer?: string;
+  callbackUrl?: string;
   cert: string;
   privateKey?: string;
   decryptionPvk?: string;
@@ -41,14 +44,14 @@ export interface SAMLConfig {
 
 export interface OIDCConfig {
   issuer: string;
-  authorizationURL: string;
-  tokenURL: string;
-  userInfoURL: string;
+  authorizationURL?: string;
+  tokenURL?: string;
+  userInfoURL?: string;
   clientID: string;
   clientSecret: string;
-  callbackURL: string;
-  scope: string;
-  responseType: string;
+  callbackURL?: string;
+  scope?: string;
+  responseType?: string;
   responseMode?: string;
 }
 

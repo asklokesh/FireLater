@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration033Recertification(pool: Pool): Promise<void> {
+export async function migration033Recertification(pool: MigrationDatabase): Promise<void> {
   // Apply to tenant_template first
   await applyToSchema(pool, 'tenant_template');
   logger.info('Created recertification tables in tenant_template');
@@ -23,7 +23,7 @@ export async function migration033Recertification(pool: Pool): Promise<void> {
   logger.info('Migration 033: recertification tables created in all schemas');
 }
 
-async function applyToSchema(pool: Pool, schema: string): Promise<void> {
+async function applyToSchema(pool: MigrationDatabase, schema: string): Promise<void> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS ${schema}.recertification_campaigns (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

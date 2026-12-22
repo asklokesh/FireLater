@@ -17,14 +17,15 @@ import {
   MessageSquare,
   Forward,
 } from 'lucide-react';
+import type { PendingRequestApproval } from '@/lib/api';
+import { getErrorMessage } from '@/lib/errorMessages';
 import { Button } from '@/components/ui/button';
 import {
-  useServiceRequests,
-  ServiceRequest,
+  usePendingRequestApprovals,
   useApproveRequest,
   useRejectRequest,
   useDelegateApproval,
-  useUsers,
+  useApprovalDelegates,
 } from '@/hooks/useApi';
 
 const priorityColors: Record<string, { bg: string; text: string; label: string }> = {
@@ -35,17 +36,17 @@ const priorityColors: Record<string, { bg: string; text: string; label: string }
 };
 
 interface ApprovalModalProps {
-  request: ServiceRequest | null;
-  action: 'approve' | 'reject' | null;
+  request: PendingRequestApproval;
+  action: 'approve' | 'reject';
   onClose: () => void;
   onSubmit: (comments: string) => void;
   isLoading: boolean;
+  error: string;
 }
 
-function ApprovalModal({ request, action, onClose, onSubmit, isLoading }: ApprovalModalProps) {
+function ApprovalModal({ request, action, onClose, onSubmit, isLoading, error }: ApprovalModalProps) {
   const [comments, setComments] = useState('');
 
-  if (!request || !action) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,10 +54,10 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading }: Approv
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div role="dialog" aria-modal="true" aria-labelledby="approval-dialog-title" className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="p-6">
-          <h3 className="text-lg font-semibold text-foreground mb-2">
+          <h3 id="approval-dialog-title" className="text-lg font-semibold text-foreground mb-2">
             {action === 'approve' ? 'Approve Request' : 'Reject Request'}
           </h3>
           <p className="text-sm text-secondary mb-4">
@@ -70,12 +71,15 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading }: Approv
             <p className="text-xs text-muted mt-1">Requested by: {request.requester_name}</p>
           </div>
 
+          {error && <p role="alert" className="mb-3 rounded-md bg-error-subtle p-3 text-sm text-error">{error}</p>}
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary mb-1">
                 Comments {action === 'reject' && <span className="text-error">*</span>}
               </label>
               <textarea
+                aria-label="Comments"
+                maxLength={2000}
                 value={comments}
                 onChange={(e) => setComments(e.target.value)}
                 placeholder={action === 'approve' ? 'Optional approval comments...' : 'Please provide a reason for rejection...'}
@@ -120,21 +124,21 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading }: Approv
 }
 
 interface DelegationModalProps {
-  request: ServiceRequest | null;
+  request: PendingRequestApproval;
   onClose: () => void;
   onSubmit: (delegateTo: string, comments: string) => void;
   isLoading: boolean;
+  error: string;
 }
 
-function DelegationModal({ request, onClose, onSubmit, isLoading }: DelegationModalProps) {
+function DelegationModal({ request, onClose, onSubmit, isLoading, error }: DelegationModalProps) {
   const [selectedUserId, setSelectedUserId] = useState('');
   const [comments, setComments] = useState('');
   const [userSearch, setUserSearch] = useState('');
 
-  const { data: usersData } = useUsers({ search: userSearch, limit: 10 });
+  const { data: usersData, isLoading: loadingUsers, error: userError } = useApprovalDelegates(userSearch.trim());
   const users = usersData?.data ?? [];
 
-  if (!request) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,10 +148,10 @@ function DelegationModal({ request, onClose, onSubmit, isLoading }: DelegationMo
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div role="dialog" aria-modal="true" aria-labelledby="approval-dialog-title" className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="p-6">
-          <h3 className="text-lg font-semibold text-foreground mb-2">
+          <h3 id="approval-dialog-title" className="text-lg font-semibold text-foreground mb-2">
             Delegate Approval
           </h3>
           <p className="text-sm text-secondary mb-4">
@@ -159,6 +163,7 @@ function DelegationModal({ request, onClose, onSubmit, isLoading }: DelegationMo
             <p className="text-xs text-muted mt-1">Requested by: {request.requester_name}</p>
           </div>
 
+          {error && <p role="alert" className="mb-3 rounded-md bg-error-subtle p-3 text-sm text-error">{error}</p>}
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary mb-1">
@@ -168,12 +173,16 @@ function DelegationModal({ request, onClose, onSubmit, isLoading }: DelegationMo
                 type="text"
                 placeholder="Search for a user..."
                 value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
+                aria-label="Search eligible delegates"
+                onChange={e => { setSelectedUserId(''); setUserSearch(e.target.value); }}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-2"
               />
+              {loadingUsers && <p role="status" className="text-sm text-muted">Finding eligible delegates…</p>}
+              {userError && <p role="alert" className="text-sm text-error">{getErrorMessage(userError)}</p>}
+              {!loadingUsers && !userError && !users.length && <p className="text-sm text-muted">No eligible delegates found.</p>}
               {users.length > 0 && (
                 <div className="max-h-40 overflow-y-auto border border-border rounded-md">
-                  {users.map((user: { id: string; name: string; email: string }) => (
+                  {users.map(user => (
                     <button
                       key={user.id}
                       type="button"
@@ -203,6 +212,8 @@ function DelegationModal({ request, onClose, onSubmit, isLoading }: DelegationMo
                 Comments
               </label>
               <textarea
+                aria-label="Comments"
+                maxLength={2000}
                 value={comments}
                 onChange={(e) => setComments(e.target.value)}
                 placeholder="Optional comments for the delegate..."
@@ -243,31 +254,42 @@ export default function PendingApprovalsPage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [selectedRequest, setSelectedRequest] = useState<ServiceRequest | null>(null);
+  const [selectedRequest, setSelectedRequest] = useState<PendingRequestApproval | null>(null);
   const [actionType, setActionType] = useState<'approve' | 'reject' | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [delegationRequest, setDelegationRequest] = useState<ServiceRequest | null>(null);
+  const [delegationRequest, setDelegationRequest] = useState<PendingRequestApproval | null>(null);
 
-  const { data, isLoading, error, refetch } = useServiceRequests({
-    page,
-    limit: 20,
-    status: 'pending_approval',
-    search: searchQuery || undefined,
-  });
+  const [actionError, setActionError] = useState('');
+  const [bulkMessage, setBulkMessage] = useState('');
+  const [isBulkApproving, setIsBulkApproving] = useState(false);
+  const { data, isLoading, error, refetch } = usePendingRequestApprovals();
+  const allApprovals = data?.data ?? [];
+  const search = searchQuery.trim().toLowerCase();
+  const filtered = allApprovals.filter(approval =>
+    [approval.request_number, approval.catalog_item_name, approval.requester_name, approval.requested_for_name, approval.notes]
+      .some(value => value?.toLowerCase().includes(search)));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / 20));
+  const currentPage = Math.min(page, totalPages);
+  const requests = filtered.slice((currentPage - 1) * 20, currentPage * 20);
+  const selected = requests.filter(approval => selectedIds.has(approval.id));
 
-  const requests = data?.data ?? [];
-  const pagination = data?.pagination ?? { page: 1, limit: 20, total: 0, totalPages: 1 };
+  const changePage = (next: number) => {
+    setPage(next);
+    setSelectedIds(new Set());
+  };
 
   const approveMutation = useApproveRequest();
   const rejectMutation = useRejectRequest();
   const delegateMutation = useDelegateApproval();
 
-  const handleOpenModal = (request: ServiceRequest, action: 'approve' | 'reject') => {
+  const handleOpenModal = (request: PendingRequestApproval, action: 'approve' | 'reject') => {
+    setActionError('');
     setSelectedRequest(request);
     setActionType(action);
   };
 
   const handleCloseModal = () => {
+    setActionError('');
     setSelectedRequest(null);
     setActionType(null);
   };
@@ -276,19 +298,17 @@ export default function PendingApprovalsPage() {
     if (!selectedRequest || !actionType) return;
 
     try {
-      // Note: In a real implementation, we'd need to get the actual approval ID
-      // For now, using request.id as a placeholder
-      const approvalId = selectedRequest.id; // This should be the actual approval record ID
-
+      setActionError('');
+      const approvalId = selectedRequest.id;
       if (actionType === 'approve') {
         await approveMutation.mutateAsync({
-          requestId: selectedRequest.id,
+          requestId: selectedRequest.request_id,
           approvalId,
           comments: comments || undefined,
         });
       } else {
         await rejectMutation.mutateAsync({
-          requestId: selectedRequest.id,
+          requestId: selectedRequest.request_id,
           approvalId,
           comments,
         });
@@ -296,15 +316,15 @@ export default function PendingApprovalsPage() {
       handleCloseModal();
       refetch();
     } catch (error) {
-      console.error(`Failed to ${actionType} request:`, error);
+      setActionError(getErrorMessage(error));
     }
   };
 
   const handleSelectAll = () => {
-    if (selectedIds.size === requests.length) {
+    if (selected.length === requests.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(requests.map((r: ServiceRequest) => r.id)));
+      setSelectedIds(new Set(requests.map(r => r.id)));
     }
   };
 
@@ -319,35 +339,38 @@ export default function PendingApprovalsPage() {
   };
 
   const handleBulkApprove = async () => {
-    if (selectedIds.size === 0) return;
-
-    const confirmMessage = `Are you sure you want to approve ${selectedIds.size} request(s)?`;
-    if (!window.confirm(confirmMessage)) return;
-
-    for (const id of selectedIds) {
-      try {
-        await approveMutation.mutateAsync({
-          requestId: id,
-          approvalId: id, // Placeholder
-          comments: 'Bulk approved',
-        });
-      } catch (error) {
-        console.error(`Failed to approve request ${id}:`, error);
+    if (isBulkApproving || !selected.length) return;
+    if (!window.confirm(`Are you sure you want to approve ${selected.length} request(s)?`)) return;
+    setIsBulkApproving(true);
+    setBulkMessage('');
+    const failed = new Set<string>();
+    const errors: string[] = [];
+    try {
+      for (const approval of selected) {
+        try {
+          await approveMutation.mutateAsync({
+            requestId: approval.request_id, approvalId: approval.id, comments: 'Bulk approved',
+          });
+        } catch (cause) {
+          failed.add(approval.id);
+          errors.push(`${approval.request_number} (step ${approval.step_number}): ${getErrorMessage(cause)}`);
+        }
       }
-    }
-    setSelectedIds(new Set());
-    refetch();
+      setSelectedIds(failed);
+      setBulkMessage(errors.length ? `Approved ${selected.length - failed.size} of ${selected.length}. ${errors.join(' ')}` : '');
+      refetch();
+    } finally { setIsBulkApproving(false); }
   };
 
   const handleDelegateSubmit = async (delegateTo: string, comments: string) => {
     if (!delegationRequest) return;
 
     try {
-      // Note: In a real implementation, we'd need to get the actual approval ID
+      setActionError('');
       const approvalId = delegationRequest.id;
 
       await delegateMutation.mutateAsync({
-        requestId: delegationRequest.id,
+        requestId: delegationRequest.request_id,
         approvalId,
         delegateTo,
         comments: comments || undefined,
@@ -355,7 +378,7 @@ export default function PendingApprovalsPage() {
       setDelegationRequest(null);
       refetch();
     } catch (error) {
-      console.error('Failed to delegate approval:', error);
+      setActionError(getErrorMessage(error));
     }
   };
 
@@ -398,14 +421,15 @@ export default function PendingApprovalsPage() {
             </p>
           </div>
         </div>
-        {selectedIds.size > 0 && (
-          <Button onClick={handleBulkApprove}>
+        {selected.length > 0 && (
+          <Button onClick={handleBulkApprove} disabled={isBulkApproving}>
             <CheckCircle className="h-4 w-4 mr-2" />
-            Approve Selected ({selectedIds.size})
+            Approve Selected ({selected.length})
           </Button>
         )}
       </div>
 
+      {bulkMessage && <p role="alert" className="rounded-md bg-error-subtle p-3 text-sm text-error">{bulkMessage}</p>}
       {/* Search */}
       <div className="bg-surface rounded-lg shadow p-4">
         <div className="relative">
@@ -416,7 +440,7 @@ export default function PendingApprovalsPage() {
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
-              setPage(1);
+              changePage(1);
             }}
             className="w-full pl-10 pr-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
           />
@@ -432,7 +456,7 @@ export default function PendingApprovalsPage() {
             </div>
             <div className="ml-3">
               <p className="text-sm text-muted">Pending</p>
-              <p className="text-xl font-semibold text-foreground">{pagination.total}</p>
+              <p className="text-xl font-semibold text-foreground">{allApprovals.length}</p>
             </div>
           </div>
         </div>
@@ -444,7 +468,7 @@ export default function PendingApprovalsPage() {
             <div className="ml-3">
               <p className="text-sm text-muted">Critical/High Priority</p>
               <p className="text-xl font-semibold text-foreground">
-                {requests.filter((r: ServiceRequest) => r.priority === 'critical' || r.priority === 'high').length}
+                {allApprovals.filter((r: PendingRequestApproval) => r.priority === 'critical' || r.priority === 'high').length}
               </p>
             </div>
           </div>
@@ -456,7 +480,7 @@ export default function PendingApprovalsPage() {
             </div>
             <div className="ml-3">
               <p className="text-sm text-muted">Selected</p>
-              <p className="text-xl font-semibold text-foreground">{selectedIds.size}</p>
+              <p className="text-xl font-semibold text-foreground">{selected.length}</p>
             </div>
           </div>
         </div>
@@ -477,7 +501,9 @@ export default function PendingApprovalsPage() {
                   <th className="px-6 py-3 text-left">
                     <input
                       type="checkbox"
-                      checked={selectedIds.size === requests.length && requests.length > 0}
+                      aria-label="Select all approvals on this page"
+                      disabled={isBulkApproving}
+                      checked={selected.length === requests.length && requests.length > 0}
                       onChange={handleSelectAll}
                       className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
                     />
@@ -500,7 +526,7 @@ export default function PendingApprovalsPage() {
                 </tr>
               </thead>
               <tbody className="bg-surface divide-y divide-border">
-                {requests.map((request: ServiceRequest) => {
+                {requests.map((request: PendingRequestApproval) => {
                   const priority = request.priority || 'medium';
                   const priorityStyle = priorityColors[priority] || priorityColors.medium;
                   const isSelected = selectedIds.has(request.id);
@@ -510,6 +536,8 @@ export default function PendingApprovalsPage() {
                       <td className="px-6 py-4">
                         <input
                           type="checkbox"
+                          aria-label={`Select ${request.request_number} step ${request.step_number}`}
+                          disabled={isBulkApproving}
                           checked={isSelected}
                           onChange={() => handleSelectOne(request.id)}
                           className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
@@ -520,12 +548,13 @@ export default function PendingApprovalsPage() {
                           <FileText className="h-5 w-5 mr-3 mt-0.5 text-muted" />
                           <div>
                             <Link
-                              href={`/requests/${request.id}`}
+                              href={`/requests/${request.request_id}`}
                               className="text-sm font-medium text-primary hover:text-primary"
                             >
                               {request.request_number}
                             </Link>
                             <p className="text-sm text-foreground mt-1">{request.catalog_item_name}</p>
+                            <p className="text-xs text-muted">Approval step {request.step_number}</p>
                             {request.notes && (
                               <p className="text-xs text-muted mt-1 flex items-center">
                                 <MessageSquare className="h-3 w-3 mr-1" />
@@ -566,7 +595,7 @@ export default function PendingApprovalsPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => router.push(`/requests/${request.id}`)}
+                            onClick={() => router.push(`/requests/${request.request_id}`)}
                             title="View details"
                           >
                             <Eye className="h-4 w-4" />
@@ -574,7 +603,7 @@ export default function PendingApprovalsPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => setDelegationRequest(request)}
+                            onClick={() => { setActionError(''); setDelegationRequest(request); }}
                             title="Delegate approval"
                           >
                             <Forward className="h-4 w-4" />
@@ -606,8 +635,8 @@ export default function PendingApprovalsPage() {
             {requests.length === 0 && (
               <div className="text-center py-12">
                 <CheckCircle className="h-12 w-12 text-success/60 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-foreground mb-2">All caught up!</h3>
-                <p className="text-muted">No pending approvals at this time</p>
+                <h3 className="text-lg font-medium text-foreground mb-2">{search ? 'No matching approvals' : 'All caught up!'}</h3>
+                <p className="text-muted">{search ? 'Try a different search.' : 'No pending approvals at this time'}</p>
               </div>
             )}
 
@@ -615,22 +644,22 @@ export default function PendingApprovalsPage() {
             {requests.length > 0 && (
               <div className="px-6 py-4 border-t border-border flex items-center justify-between">
                 <div className="text-sm text-muted">
-                  Showing {requests.length} of {pagination.total} pending approvals
+                  Showing {requests.length} of {filtered.length} pending approvals
                 </div>
                 <div className="flex space-x-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage <= 1 || isBulkApproving}
+                    onClick={() => changePage(currentPage - 1)}
                   >
                     Previous
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={page >= pagination.totalPages}
-                    onClick={() => setPage(p => p + 1)}
+                    disabled={currentPage >= totalPages || isBulkApproving}
+                    onClick={() => changePage(currentPage + 1)}
                   >
                     Next
                   </Button>
@@ -642,21 +671,21 @@ export default function PendingApprovalsPage() {
       </div>
 
       {/* Approval Modal */}
-      <ApprovalModal
+      {selectedRequest && actionType && <ApprovalModal key={selectedRequest.id + actionType} error={actionError}
         request={selectedRequest}
         action={actionType}
         onClose={handleCloseModal}
         onSubmit={handleSubmitApproval}
         isLoading={approveMutation.isPending || rejectMutation.isPending}
-      />
+      />}
 
       {/* Delegation Modal */}
-      <DelegationModal
+      {delegationRequest && <DelegationModal key={delegationRequest.id} error={actionError}
         request={delegationRequest}
         onClose={() => setDelegationRequest(null)}
         onSubmit={handleDelegateSubmit}
         isLoading={delegateMutation.isPending}
-      />
+      />}
     </div>
   );
 }

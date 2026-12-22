@@ -1,14 +1,39 @@
+import { invalidateOperationalData } from './operations-cache.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
-import { NotFoundError, BadRequestError } from '../utils/errors.js';
+import type { PoolClient } from 'pg';
+import { NotFoundError, BadRequestError, ForbiddenError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import type { PaginationParams } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
-import { dashboardService } from './dashboard.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 
 type RequestStatus = 'submitted' | 'pending_approval' | 'approved' | 'rejected' | 'in_progress' | 'completed' | 'cancelled';
+
+function assignedApproval(schema: string, actor: '$1' | '$2' | '$3') {
+  return `(ra.approver_id = ${actor} OR EXISTS (SELECT 1 FROM ${schema}.group_members gm
+    WHERE gm.group_id = ra.approver_group_id AND gm.user_id = ${actor}))`;
+}
+
+function eligibleApprover(schema: string) {
+  return `u.status='active' AND EXISTS (SELECT 1 FROM ${schema}.user_roles ur
+    JOIN ${schema}.roles r ON r.id=ur.role_id LEFT JOIN ${schema}.role_permissions rp ON rp.role_id=r.id
+    LEFT JOIN ${schema}.permissions p ON p.id=rp.permission_id
+    WHERE ur.user_id=u.id AND (r.name='admin' OR (p.resource='approvals' AND p.action='approve')))`;
+}
+
+async function lockPendingApproval(client: PoolClient, schema: string, requestId: string, approvalId: string, actor: string) {
+  const parent = await client.query(`SELECT id,status FROM ${schema}.service_requests WHERE id=$1 FOR UPDATE`, [requestId]);
+  if (!parent.rows.length) throw new NotFoundError('Service request', requestId);
+  if (parent.rows[0].status !== 'pending_approval') throw new BadRequestError('Request is not pending approval');
+  const result = await client.query(`SELECT ra.status, ${assignedApproval(schema, '$3')} AS assigned
+    FROM ${schema}.request_approvals ra WHERE ra.id=$1 AND ra.request_id=$2 FOR UPDATE OF ra`, [approvalId, requestId, actor]);
+  const approval = result.rows[0];
+  if (!approval) throw new NotFoundError('Approval', approvalId);
+  if (!approval.assigned) throw new ForbiddenError('This approval is assigned to a different approver.');
+  if (approval.status !== 'pending') throw new BadRequestError('Approval has already been processed');
+}
 
 interface CreateRequestParams {
   catalogItemId: string;
@@ -52,7 +77,7 @@ interface ServiceRequest {
   updated_at: Date;
 }
 
-const _VALID_STATUS_TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
+const VALID_STATUS_TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
   submitted: ['pending_approval', 'approved', 'rejected', 'in_progress', 'cancelled'],
   pending_approval: ['approved', 'rejected', 'cancelled'],
   approved: ['in_progress', 'cancelled'],
@@ -109,7 +134,7 @@ export class RequestService {
           values.push(filters.catalogItemId);
         }
         if (filters?.search) {
-          whereClause += ` AND (r.request_number ILIKE $${paramIndex} OR r.notes ILIKE $${paramIndex})`;
+          whereClause += ` AND (r.request_number ILIKE $${paramIndex} OR r.notes ILIKE $${paramIndex} OR EXISTS (SELECT 1 FROM ${schema}.catalog_items item WHERE item.id = r.catalog_item_id AND item.name ILIKE $${paramIndex}))`;
           values.push(`%${filters.search}%`);
           paramIndex++;
         }
@@ -134,7 +159,7 @@ export class RequestService {
            LEFT JOIN ${schema}.catalog_items ci ON r.catalog_item_id = ci.id
            LEFT JOIN ${schema}.groups fg ON r.fulfillment_group_id = fg.id
            ${whereClause}
-           ORDER BY r.created_at DESC
+           ORDER BY r.created_at DESC, r.id DESC
            LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
           [...values, params.perPage, offset]
         );
@@ -161,7 +186,7 @@ export class RequestService {
                   req.name as requester_name, req.email as requester_email,
                   rf.name as requested_for_name, rf.email as requested_for_email,
                   a.name as assignee_name, a.email as assignee_email,
-                  ci.name as catalog_item_name, ci.form_schema,
+                  ci.name as catalog_item_name, ci.description AS catalog_item_description, ci.form_schema,
                   fg.name as fulfillment_group_name,
                   cb.name as completed_by_name
            FROM ${schema}.service_requests r
@@ -199,6 +224,9 @@ export class RequestService {
       }
 
       const catalogItem = itemResult.rows[0];
+      if (catalogItem.approval_required && !catalogItem.approval_group_id) {
+        throw new BadRequestError('This catalog item requires an approval group before it can receive requests.');
+      }
 
       // Generate request_number
       const requestNumberResult = await client.query(
@@ -271,11 +299,7 @@ export class RequestService {
 
       logger.info({ requestId: request.id, requestNumber }, 'Service request created');
 
-      // Invalidate caches (non-blocking)
-      await cacheService.invalidateTenant(tenantSlug, 'requests');
-      dashboardService.invalidateCache(tenantSlug, 'requests').catch((err) => {
-        logger.warn({ err, tenantSlug }, 'Failed to invalidate dashboard cache after request creation');
-      });
+      await invalidateOperationalData(tenantSlug, 'requests');
 
       return this.findById(tenantSlug, request.id) as Promise<ServiceRequest>;
     } catch (error) {
@@ -326,18 +350,17 @@ export class RequestService {
     updates.push(`updated_at = NOW()`);
     values.push(existing.id);
 
-    await pool.query(
-      `UPDATE ${schema}.service_requests SET ${updates.join(', ')} WHERE id = $${paramIndex}`,
+    const result = await pool.query(
+      `UPDATE ${schema}.service_requests SET ${updates.join(', ')} WHERE id = $${paramIndex}
+       AND status NOT IN ('completed', 'cancelled', 'rejected')`,
       values
     );
 
+    if (result.rowCount === 0) throw new BadRequestError('The request has closed.');
+
     logger.info({ requestId: existing.id }, 'Service request updated');
 
-    // Invalidate caches (non-blocking)
-    await cacheService.invalidateTenant(tenantSlug, 'requests');
-    dashboardService.invalidateCache(tenantSlug, 'requests').catch((err) => {
-      logger.warn({ err, tenantSlug }, 'Failed to invalidate dashboard cache after request update');
-    });
+    await invalidateOperationalData(tenantSlug, 'requests');
 
     return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
   }
@@ -356,252 +379,109 @@ export class RequestService {
     );
 
     logger.info({ requestId: existing.id, assignedTo }, 'Service request assigned');
-    await cacheService.invalidateTenant(tenantSlug, 'requests');
+    await invalidateOperationalData(tenantSlug, 'requests');
     return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
   }
 
-  async approve(tenantSlug: string, requestId: string, approvalId: string, comments: string, approvedBy: string): Promise<ServiceRequest> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-    const client = await pool.connect();
-
-    try {
-      await client.query('BEGIN');
-
-      // Lock the request row to prevent concurrent approval race conditions
-      const existingResult = await client.query(
-        `SELECT * FROM ${schema}.service_requests WHERE id = $1 FOR UPDATE`,
-        [requestId]
-      );
-
-      if (existingResult.rows.length === 0) {
-        throw new NotFoundError('Service request', requestId);
-      }
-
-      const existing = existingResult.rows[0];
-
-      if (existing.status !== 'pending_approval') {
-        throw new BadRequestError('Request is not pending approval');
-      }
-
-      // Verify approval exists and is still pending
-      const approvalCheck = await client.query(
-        `SELECT status FROM ${schema}.request_approvals WHERE id = $1 AND request_id = $2`,
-        [approvalId, existing.id]
-      );
-
-      if (approvalCheck.rows.length === 0) {
-        throw new NotFoundError('Approval', approvalId);
-      }
-
-      if (approvalCheck.rows[0].status !== 'pending') {
-        throw new BadRequestError('Approval has already been processed');
-      }
-
-      // Update approval record
-      await client.query(
-        `UPDATE ${schema}.request_approvals
-         SET status = 'approved', decision = 'approved', comments = $1, decided_at = NOW()
-         WHERE id = $2`,
-        [comments, approvalId]
-      );
-
-      // Check if all approvals are complete (lock ensures accurate count)
-      const pendingResult = await client.query(
-        `SELECT COUNT(*) FROM ${schema}.request_approvals
-         WHERE request_id = $1 AND status = 'pending'`,
-        [existing.id]
-      );
-
-      let newStatus: RequestStatus = 'pending_approval';
-      if (parseInt(pendingResult.rows[0].count, 10) === 0) {
-        newStatus = 'approved';
-      }
-
-      // Update request status
-      await client.query(
-        `UPDATE ${schema}.service_requests SET status = $1, updated_at = NOW() WHERE id = $2`,
-        [newStatus, existing.id]
-      );
-
-      // Record status change
-      if (newStatus !== existing.status) {
-        await client.query(
-          `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by, reason)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [existing.id, existing.status, newStatus, approvedBy, 'Approved']
-        );
-      }
-
-      await client.query('COMMIT');
-
-      logger.info({ requestId: existing.id, newStatus }, 'Service request approved');
-      await cacheService.invalidateTenant(tenantSlug, 'requests');
-      return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+  async approve(tenantSlug: string, requestId: string, approvalId: string, comments: string, actor: string): Promise<ServiceRequest> {
+    return this.decideApproval(tenantSlug, requestId, approvalId, 'approved', comments, actor);
   }
 
-  async reject(tenantSlug: string, requestId: string, approvalId: string, comments: string, rejectedBy: string): Promise<ServiceRequest> {
+  async reject(tenantSlug: string, requestId: string, approvalId: string, comments: string, actor: string): Promise<ServiceRequest> {
+    return this.decideApproval(tenantSlug, requestId, approvalId, 'rejected', comments, actor);
+  }
+
+  private async decideApproval(tenantSlug: string, requestId: string, approvalId: string, decision: 'approved'|'rejected', comments: string, actor: string): Promise<ServiceRequest> {
     const schema = tenantService.getSchemaName(tenantSlug);
     const client = await pool.connect();
-
     try {
       await client.query('BEGIN');
-
-      // Lock the request row to prevent concurrent rejection race conditions
-      const existingResult = await client.query(
-        `SELECT * FROM ${schema}.service_requests WHERE id = $1 FOR UPDATE`,
-        [requestId]
-      );
-
-      if (existingResult.rows.length === 0) {
-        throw new NotFoundError('Service request', requestId);
+      await lockPendingApproval(client, schema, requestId, approvalId, actor);
+      await client.query(`UPDATE ${schema}.request_approvals SET status=$1, decision=$1, comments=$2,
+        decided_at=now(), approver_id=$4 WHERE id=$3`, [decision, comments, approvalId, actor]);
+      let next: RequestStatus = decision;
+      if (decision === 'approved') {
+        const pending = await client.query(`SELECT COUNT(*) AS count FROM ${schema}.request_approvals WHERE request_id=$1 AND status='pending'`, [requestId]);
+        if (Number(pending.rows[0].count) > 0) next = 'pending_approval';
+      } else {
+        await client.query(`UPDATE ${schema}.request_approvals SET status='cancelled' WHERE request_id=$1 AND status='pending'`, [requestId]);
       }
-
-      const existing = existingResult.rows[0];
-
-      if (existing.status !== 'pending_approval') {
-        throw new BadRequestError('Request is not pending approval');
+      await client.query(`UPDATE ${schema}.service_requests SET status=$1,updated_at=now() WHERE id=$2`, [next, requestId]);
+      if (next !== 'pending_approval') {
+        await client.query(`INSERT INTO ${schema}.request_status_history(request_id,from_status,to_status,changed_by,reason)
+          VALUES ($1,'pending_approval',$2,$3,$4)`, [requestId, next, actor, comments || decision]);
       }
-
-      // Verify approval exists and is still pending
-      const approvalCheck = await client.query(
-        `SELECT status FROM ${schema}.request_approvals WHERE id = $1 AND request_id = $2`,
-        [approvalId, existing.id]
-      );
-
-      if (approvalCheck.rows.length === 0) {
-        throw new NotFoundError('Approval', approvalId);
-      }
-
-      if (approvalCheck.rows[0].status !== 'pending') {
-        throw new BadRequestError('Approval has already been processed');
-      }
-
-      // Update approval record
-      await client.query(
-        `UPDATE ${schema}.request_approvals
-         SET status = 'rejected', decision = 'rejected', comments = $1, decided_at = NOW()
-         WHERE id = $2`,
-        [comments, approvalId]
-      );
-
-      // Update request status
-      await client.query(
-        `UPDATE ${schema}.service_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1`,
-        [existing.id]
-      );
-
-      // Record status change
-      await client.query(
-        `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by, reason)
-         VALUES ($1, $2, 'rejected', $3, $4)`,
-        [existing.id, existing.status, rejectedBy, comments]
-      );
-
       await client.query('COMMIT');
-
-      logger.info({ requestId: existing.id }, 'Service request rejected');
-      await cacheService.invalidateTenant(tenantSlug, 'requests');
-      return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;
-    } finally {
-      client.release();
-    }
+    } finally { client.release(); }
+    await invalidateOperationalData(tenantSlug, 'requests');
+    return this.findById(tenantSlug, requestId) as Promise<ServiceRequest>;
   }
 
   async startWork(tenantSlug: string, requestId: string, startedBy: string): Promise<ServiceRequest> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-
-    const existing = await this.findById(tenantSlug, requestId);
-    if (!existing) {
-      throw new NotFoundError('Service request', requestId);
-    }
-
-    if (!['submitted', 'approved'].includes(existing.status)) {
-      throw new BadRequestError('Cannot start work on this request');
-    }
-
-    await pool.query(
-      `UPDATE ${schema}.service_requests SET status = 'in_progress', updated_at = NOW() WHERE id = $1`,
-      [existing.id]
-    );
-
-    await pool.query(
-      `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by)
-       VALUES ($1, $2, 'in_progress', $3)`,
-      [existing.id, existing.status, startedBy]
-    );
-
-    logger.info({ requestId: existing.id }, 'Service request work started');
-    await cacheService.invalidateTenant(tenantSlug, 'requests');
-    return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
+    return this.transitionFulfillment(tenantSlug, requestId, 'in_progress', startedBy);
   }
 
-  async complete(tenantSlug: string, requestId: string, completedBy: string, notes?: string): Promise<ServiceRequest> {
-    const schema = tenantService.getSchemaName(tenantSlug);
-
-    const existing = await this.findById(tenantSlug, requestId);
-    if (!existing) {
-      throw new NotFoundError('Service request', requestId);
-    }
-
-    if (existing.status !== 'in_progress') {
-      throw new BadRequestError('Request must be in progress to complete');
-    }
-
-    await pool.query(
-      `UPDATE ${schema}.service_requests
-       SET status = 'completed', completed_at = NOW(), completed_by = $1, updated_at = NOW()
-       WHERE id = $2`,
-      [completedBy, existing.id]
-    );
-
-    await pool.query(
-      `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by, reason)
-       VALUES ($1, 'in_progress', 'completed', $2, $3)`,
-      [existing.id, completedBy, notes]
-    );
-
-    logger.info({ requestId: existing.id }, 'Service request completed');
-    await cacheService.invalidateTenant(tenantSlug, 'requests');
-    return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
+  async complete(tenantSlug: string, requestId: string, completedBy: string, notes?: string) {
+    return this.transitionFulfillment(tenantSlug, requestId, 'completed', completedBy, notes);
   }
 
-  async cancel(tenantSlug: string, requestId: string, reason: string, cancelledBy: string): Promise<ServiceRequest> {
-    const schema = tenantService.getSchemaName(tenantSlug);
+  async cancel(tenantSlug: string, requestId: string, reason: string, cancelledBy: string) {
+    return this.transitionFulfillment(tenantSlug, requestId, 'cancelled', cancelledBy, reason);
+  }
 
-    const existing = await this.findById(tenantSlug, requestId);
-    if (!existing) {
-      throw new NotFoundError('Service request', requestId);
+  private async transitionFulfillment(
+    tenant: string, id: string, next: 'in_progress' | 'completed' | 'cancelled', actor: string, reason?: string,
+  ): Promise<ServiceRequest> {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await this.transitionInTransaction(client, tenant, id, next, actor, reason);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
     }
+    await invalidateOperationalData(tenant, 'requests');
+    return this.findById(tenant, id) as Promise<ServiceRequest>;
+  }
 
-    if (['completed', 'cancelled', 'rejected'].includes(existing.status)) {
-      throw new BadRequestError('Cannot cancel this request');
-    }
-
-    await pool.query(
-      `UPDATE ${schema}.service_requests
-       SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = $1, cancellation_reason = $2, updated_at = NOW()
-       WHERE id = $3`,
-      [cancelledBy, reason, existing.id]
+  async transitionInTransaction(
+    client: Pick<PoolClient, 'query'>, tenant: string, id: string, next: 'in_progress' | 'completed' | 'cancelled',
+    actor: string, reason?: string,
+  ): Promise<void> {
+    const schema = tenantService.getSchemaName(tenant);
+    const key = id.startsWith('REQ-') ? 'request_number' : 'id';
+    const { rows: [record] } = await client.query<{ id: string; status: RequestStatus }>(
+      `SELECT id, status FROM ${schema}.service_requests WHERE ${key} = $1 FOR UPDATE`, [id],
     );
+    if (!record) throw new NotFoundError('Service request', id);
+    if (!VALID_STATUS_TRANSITIONS[record.status]?.includes(next)) {
+      throw new BadRequestError(`Cannot move a request from ${record.status} to ${next}.`);
+    }
 
-    await pool.query(
+    const fields = ['status = $1', 'updated_at = NOW()'];
+    const values: unknown[] = [next, record.id];
+    if (next === 'completed') {
+      fields.push('completed_at = NOW()', 'completed_by = $3');
+      values.push(actor);
+    } else if (next === 'cancelled') {
+      fields.push('cancelled_at = NOW()', 'cancelled_by = $3', 'cancellation_reason = $4');
+      values.push(actor, reason);
+      await client.query(
+        `UPDATE ${schema}.request_approvals SET status = 'cancelled' WHERE request_id = $1 AND status = 'pending'`,
+        [record.id],
+      );
+    }
+    await client.query(`UPDATE ${schema}.service_requests SET ${fields.join(', ')} WHERE id = $2`, values);
+    await client.query(
       `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by, reason)
-       VALUES ($1, $2, 'cancelled', $3, $4)`,
-      [existing.id, existing.status, cancelledBy, reason]
+       VALUES ($1, $2, $3, $4, $5)`, [record.id, record.status, next, actor, reason ?? null],
     );
-
-    logger.info({ requestId: existing.id }, 'Service request cancelled');
-    await cacheService.invalidateTenant(tenantSlug, 'requests');
-    return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
   }
 
   // Approvals
@@ -609,15 +489,15 @@ export class RequestService {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const result = await pool.query(
-      `SELECT ra.*, sr.request_number, ci.name as catalog_item_name,
+      `SELECT ra.*, sr.request_number, sr.priority, sr.notes, sr.created_at AS request_created_at, rf.name AS requested_for_name, ci.name as catalog_item_name,
               req.name as requester_name, req.email as requester_email
        FROM ${schema}.request_approvals ra
        JOIN ${schema}.service_requests sr ON ra.request_id = sr.id
        LEFT JOIN ${schema}.catalog_items ci ON sr.catalog_item_id = ci.id
        LEFT JOIN ${schema}.users req ON sr.requester_id = req.id
-       LEFT JOIN ${schema}.group_members gm ON ra.approver_group_id = gm.group_id
-       WHERE ra.status = 'pending'
-         AND (ra.approver_id = $1 OR gm.user_id = $1)
+       LEFT JOIN ${schema}.users rf ON rf.id=sr.requested_for_id
+       WHERE ra.status = 'pending' AND sr.status='pending_approval'
+         AND ${assignedApproval(schema, '$1')}
        ORDER BY ra.created_at`,
       [userId]
     );
@@ -625,7 +505,7 @@ export class RequestService {
     return result.rows;
   }
 
-  async getApprovals(tenantSlug: string, requestId: string): Promise<unknown[]> {
+  async getApprovals(tenantSlug: string, requestId: string, actor?: string): Promise<unknown[]> {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const request = await this.findById(tenantSlug, requestId);
@@ -634,22 +514,23 @@ export class RequestService {
     }
 
     const result = await pool.query(
-      `SELECT ra.*, u.name as approver_name, g.name as approver_group_name,
+      `SELECT ra.*, (ra.status='pending' AND $3::text='pending_approval' AND ${assignedApproval(schema, '$2')}) IS TRUE AS can_decide,
+              u.name as approver_name, g.name as approver_group_name,
               du.name as delegated_to_name
        FROM ${schema}.request_approvals ra
        LEFT JOIN ${schema}.users u ON ra.approver_id = u.id
        LEFT JOIN ${schema}.groups g ON ra.approver_group_id = g.id
        LEFT JOIN ${schema}.users du ON ra.delegated_to = du.id
        WHERE ra.request_id = $1
-       ORDER BY ra.step_number`,
-      [request.id]
+       ORDER BY ra.step_number,ra.created_at`,
+      [request.id, actor ?? null, request.status]
     );
 
     return result.rows;
   }
 
   // Comments
-  async getComments(tenantSlug: string, requestId: string): Promise<unknown[]> {
+  async getComments(tenantSlug: string, requestId: string, includeInternal = false): Promise<unknown[]> {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const request = await this.findById(tenantSlug, requestId);
@@ -661,9 +542,9 @@ export class RequestService {
       `SELECT c.*, u.name as user_name, u.email as user_email, u.avatar_url
        FROM ${schema}.request_comments c
        LEFT JOIN ${schema}.users u ON c.user_id = u.id
-       WHERE c.request_id = $1
+       WHERE c.request_id = $1 AND ($2::boolean OR c.is_internal IS NOT TRUE)
        ORDER BY c.created_at`,
-      [request.id]
+      [request.id, includeInternal]
     );
 
     return result.rows;
@@ -696,78 +577,37 @@ export class RequestService {
     return result.rows[0];
   }
 
-  // Delegate approval to another user
-  async delegateApproval(
-    tenantSlug: string,
-    requestId: string,
-    approvalId: string,
-    delegateToUserId: string,
-    comments: string,
-    userId: string
-  ): Promise<unknown> {
-    const schema = tenantService.getSchemaName(tenantSlug);
+  async listApprovalDelegates(tenant: string, actor: string, search: string) {
+    const schema = tenantService.getSchemaName(tenant);
+    const result = await pool.query(`SELECT u.id,u.name,u.email FROM ${schema}.users u
+      WHERE u.id<>$1 AND ${eligibleApprover(schema)}
+      AND (strpos(lower(u.name),lower($2))>0 OR strpos(lower(u.email),lower($2))>0)
+      ORDER BY u.name,u.id LIMIT 50`, [actor, search.trim()]);
+    return result.rows;
+  }
 
-    const request = await this.findById(tenantSlug, requestId);
-    if (!request) {
-      throw new NotFoundError('Service request', requestId);
-    }
-
-    // Verify the approval exists and belongs to the current user
-    const approvalResult = await pool.query(
-      `SELECT * FROM ${schema}.request_approvals
-       WHERE id = $1 AND request_id = $2 AND approver_id = $3 AND status = 'pending'`,
-      [approvalId, request.id, userId]
-    );
-
-    if (approvalResult.rows.length === 0) {
-      throw new BadRequestError('Approval not found or you are not authorized to delegate it');
-    }
-
-    // Verify the delegate user exists
-    const delegateUserResult = await pool.query(
-      `SELECT id, name, email FROM ${schema}.users WHERE id = $1 AND status = 'active'`,
-      [delegateToUserId]
-    );
-
-    if (delegateUserResult.rows.length === 0) {
-      throw new NotFoundError('User to delegate to', delegateToUserId);
-    }
-
-    // Update the approval with delegation
-    const result = await pool.query(
-      `UPDATE ${schema}.request_approvals
-       SET status = 'delegated',
-           delegated_to = $1,
-           comments = $2,
-           updated_at = NOW()
-       WHERE id = $3
-       RETURNING *`,
-      [delegateToUserId, comments, approvalId]
-    );
-
-    // Create a new pending approval for the delegate
-    await pool.query(
-      `INSERT INTO ${schema}.request_approvals
-       (request_id, approver_id, step_number, status, created_at)
-       SELECT request_id, $1, step_number, 'pending', NOW()
-       FROM ${schema}.request_approvals WHERE id = $2`,
-      [delegateToUserId, approvalId]
-    );
-
-    // Log activity
-    await pool.query(
-      `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by, notes)
-       VALUES ($1, 'pending_approval', 'pending_approval', $2, $3)`,
-      [request.id, userId, `Approval delegated to ${delegateUserResult.rows[0].name}`]
-    );
-
-    logger.info({ requestId: request.id, approvalId, delegateTo: delegateToUserId }, 'Approval delegated');
-
-    return {
-      ...result.rows[0],
-      delegated_to_name: delegateUserResult.rows[0].name,
-      delegated_to_email: delegateUserResult.rows[0].email,
-    };
+  async delegateApproval(tenant: string, requestId: string, approvalId: string, target: string, comments: string, actor: string) {
+    if (target === actor) throw new BadRequestError('Choose a different approver.');
+    const schema = tenantService.getSchemaName(tenant);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await lockPendingApproval(client, schema, requestId, approvalId, actor);
+      const users = await client.query(`SELECT u.id,u.name,u.email FROM ${schema}.users u WHERE u.id=$1 AND ${eligibleApprover(schema)}`, [target]);
+      const recipient = users.rows[0];
+      if (!recipient) throw new NotFoundError('Eligible approver', target);
+      const delegated = await client.query(`UPDATE ${schema}.request_approvals SET status='delegated',delegated_to=$1,
+        delegated_at=now(),comments=$2,approver_id=$4 WHERE id=$3 RETURNING *`, [target, comments, approvalId, actor]);
+      await client.query(`INSERT INTO ${schema}.request_approvals(request_id,approver_id,step_number,due_date,status)
+        SELECT request_id,$1,step_number,due_date,'pending' FROM ${schema}.request_approvals WHERE id=$2`, [target, approvalId]);
+      await client.query(`INSERT INTO ${schema}.request_status_history(request_id,from_status,to_status,changed_by,reason)
+        VALUES($1,'pending_approval','pending_approval',$2,$3)`, [requestId, actor, 'Approval delegated to ' + recipient.name]);
+      await client.query('COMMIT');
+      return { ...delegated.rows[0], delegated_to_name: recipient.name, delegated_to_email: recipient.email };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally { client.release(); }
   }
 
   // History

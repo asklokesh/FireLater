@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { problemService } from '../services/problems.js';
-import { requirePermission } from '../middleware/auth.js';
+import { requirePermission, userHasPermission } from '../middleware/auth.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
 import { validate } from '../middleware/validation.js';
 import {
@@ -67,8 +67,8 @@ export default async function problemRoutes(app: FastifyInstance) {
       problemType: validatedQuery.problem_type,
     };
 
-    const { problems, total } = await problemService.list(tenantSlug, pagination, filters);
-    reply.send(createPaginatedResponse(problems, total, pagination));
+    const { problems, total, summary } = await problemService.list(tenantSlug, pagination, filters);
+    reply.send({ ...createPaginatedResponse(problems, total, pagination), summary });
   });
 
   // Get problem by ID
@@ -154,7 +154,8 @@ export default async function problemRoutes(app: FastifyInstance) {
     const { tenantSlug } = request.user;
     const { id } = request.params as ProblemIdParamInput;
 
-    const comments = await problemService.getComments(tenantSlug, id);
+    const includeInternal = await userHasPermission(request, 'problems:update');
+    const comments = await problemService.getComments(tenantSlug, id, includeInternal);
     reply.send(comments);
   });
 

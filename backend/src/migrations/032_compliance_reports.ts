@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration032ComplianceReports(pool: Pool): Promise<void> {
+export async function migration032ComplianceReports(pool: MigrationDatabase): Promise<void> {
   // Apply to all existing tenant schemas plus the template schema
   const schemasResult = await pool.query<{ nspname: string }>(
     `SELECT nspname FROM pg_namespace WHERE nspname LIKE 'tenant_%'`

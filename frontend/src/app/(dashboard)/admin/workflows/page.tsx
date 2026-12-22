@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { usePermission } from '@/stores/auth';
+import { getErrorMessage } from '@/lib/errorMessages';
+import { WorkflowRuleEditor } from './rule-editor';
 import {
   Plus,
   Workflow as WorkflowIcon,
@@ -17,7 +20,6 @@ import {
   CheckCircle,
   XCircle,
   AlertCircle,
-  ArrowRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,10 +29,7 @@ import {
   useDeleteWorkflowRule,
   useToggleWorkflowRule,
   useWorkflowLogs,
-  useWorkflowFields,
   WorkflowRule,
-  WorkflowCondition,
-  WorkflowAction,
   WorkflowEntityType,
   WorkflowTriggerType,
   WorkflowConditionOperator,
@@ -84,15 +83,17 @@ const actionTypeLabels: Record<WorkflowActionType, string> = {
 export default function WorkflowManagementPage() {
   const [activeTab, setActiveTab] = useState<'rules' | 'logs'>('rules');
   const [entityTypeFilter, setEntityTypeFilter] = useState<WorkflowEntityType | 'all'>('all');
+  const canWrite = usePermission('workflows:write');
+  const [actionError, setActionError] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingRule, setEditingRule] = useState<WorkflowRule | null>(null);
   const [expandedRule, setExpandedRule] = useState<string | null>(null);
 
   // Queries
-  const { data: rulesData, isLoading: loadingRules } = useWorkflowRules(
+  const { data: rulesData, isLoading: loadingRules, error: ruleError } = useWorkflowRules(
     entityTypeFilter === 'all' ? undefined : { entityType: entityTypeFilter }
   );
-  const { data: logsData, isLoading: loadingLogs } = useWorkflowLogs({ limit: 50 });
+  const { data: logsData, isLoading: loadingLogs, error: logError } = useWorkflowLogs({ limit: 50 });
 
   // Mutations
   const createRule = useCreateWorkflowRule();
@@ -115,18 +116,20 @@ export default function WorkflowManagementPage() {
 
   const handleDeleteRule = async (id: string) => {
     if (!confirm('Are you sure you want to delete this workflow rule?')) return;
+    setActionError('');
     try {
       await deleteRule.mutateAsync(id);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to delete rule');
+      setActionError(getErrorMessage(error));
     }
   };
 
   const handleToggleRule = async (id: string) => {
+    setActionError('');
     try {
       await toggleRule.mutateAsync(id);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to toggle rule');
+      setActionError(getErrorMessage(error));
     }
   };
 
@@ -150,11 +153,15 @@ export default function WorkflowManagementPage() {
             Create and manage automation rules for issues, problems, changes, and requests
           </p>
         </div>
-        <Button onClick={() => setShowCreateModal(true)}>
+        {canWrite && <Button onClick={() => setShowCreateModal(true)}>
           <Plus className="h-4 w-4 mr-2" />
           Create Rule
-        </Button>
+        </Button>}
       </div>
+
+      {(actionError || (activeTab === 'rules' ? ruleError : logError)) && <p role="alert" className="text-sm text-error">
+        {actionError || getErrorMessage(activeTab === 'rules' ? ruleError : logError)}
+      </p>}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -270,16 +277,17 @@ export default function WorkflowManagementPage() {
                 <p className="text-muted mb-4">
                   Create your first automation rule to streamline your processes
                 </p>
-                <Button onClick={() => setShowCreateModal(true)}>
+                {canWrite && <Button onClick={() => setShowCreateModal(true)}>
                   <Plus className="h-4 w-4 mr-2" />
                   Create Rule
-                </Button>
+                </Button>}
               </div>
             ) : (
               rules.map((rule) => (
                 <RuleCard
                   key={rule.id}
                   rule={rule}
+                  canWrite={canWrite}
                   isExpanded={expandedRule === rule.id}
                   onToggleExpand={() => setExpandedRule(expandedRule === rule.id ? null : rule.id)}
                   onEdit={() => setEditingRule(rule)}
@@ -298,7 +306,7 @@ export default function WorkflowManagementPage() {
 
       {/* Create/Edit Rule Modal */}
       {(showCreateModal || editingRule) && (
-        <RuleModal
+        <WorkflowRuleEditor
           rule={editingRule}
           onClose={() => {
             setShowCreateModal(false);
@@ -306,7 +314,16 @@ export default function WorkflowManagementPage() {
           }}
           onSave={async (data) => {
             if (editingRule) {
-              await updateRule.mutateAsync({ id: editingRule.id, data });
+              const changed = {
+                ...(data.name !== editingRule.name && {name: data.name}),
+                ...(data.description !== (editingRule.description ?? '') && {description: data.description}),
+                ...(data.isActive !== editingRule.is_active && {isActive: data.isActive}),
+                ...(data.executionOrder !== editingRule.execution_order && {executionOrder: data.executionOrder}),
+                ...(data.stopOnMatch !== !!editingRule.stop_on_match && {stopOnMatch: data.stopOnMatch}),
+                ...(JSON.stringify(data.conditions) !== JSON.stringify(editingRule.conditions) && {conditions: data.conditions}),
+                ...(JSON.stringify(data.actions) !== JSON.stringify(editingRule.actions) && {actions: data.actions}),
+              };
+              if (Object.keys(changed).length) await updateRule.mutateAsync({ id: editingRule.id, data: changed });
             } else {
               await createRule.mutateAsync(data);
             }
@@ -323,6 +340,7 @@ export default function WorkflowManagementPage() {
 // Rule Card Component
 function RuleCard({
   rule,
+  canWrite,
   isExpanded,
   onToggleExpand,
   onEdit,
@@ -330,6 +348,7 @@ function RuleCard({
   onToggleActive,
 }: {
   rule: WorkflowRule;
+  canWrite: boolean;
   isExpanded: boolean;
   onToggleExpand: () => void;
   onEdit: () => void;
@@ -373,13 +392,14 @@ function RuleCard({
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            <Button
+            {canWrite && <Button
               variant="ghost"
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onToggleActive();
               }}
+              aria-label={(rule.is_active ? 'Deactivate ' : 'Activate ') + rule.name}
               title={rule.is_active ? 'Deactivate' : 'Activate'}
             >
               {rule.is_active ? (
@@ -387,32 +407,37 @@ function RuleCard({
               ) : (
                 <Play className="h-4 w-4 text-success" />
               )}
-            </Button>
-            <Button
+            </Button>}
+            {canWrite && <Button
               variant="ghost"
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onEdit();
               }}
+              aria-label={'Edit ' + rule.name}
             >
               <Edit2 className="h-4 w-4" />
-            </Button>
-            <Button
+            </Button>}
+            {canWrite && <Button
               variant="ghost"
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete();
               }}
+              aria-label={'Delete ' + rule.name}
             >
               <Trash2 className="h-4 w-4 text-error" />
-            </Button>
+            </Button>}
+            <button type="button" aria-label={'Details for ' + rule.name} aria-expanded={isExpanded} className="p-2"
+              onClick={event => {event.stopPropagation(); onToggleExpand();}}>
             {isExpanded ? (
               <ChevronUp className="h-5 w-5 text-muted" />
             ) : (
               <ChevronDown className="h-5 w-5 text-muted" />
             )}
+            </button>
           </div>
         </div>
       </div>
@@ -463,7 +488,7 @@ function RuleCard({
               </h4>
               {rule.actions && rule.actions.length > 0 ? (
                 <div className="space-y-2">
-                  {rule.actions
+                  {[...rule.actions]
                     .sort((a, b) => a.order - b.order)
                     .map((action, idx) => (
                       <div key={idx} className="bg-info-subtle rounded-lg p-3 text-sm">
@@ -501,352 +526,6 @@ function RuleCard({
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-// Rule Modal Component
-function RuleModal({
-  rule,
-  onClose,
-  onSave,
-  isLoading,
-}: {
-  rule: WorkflowRule | null;
-  onClose: () => void;
-  onSave: (data: {
-    name: string;
-    description?: string;
-    entityType: WorkflowEntityType;
-    triggerType: WorkflowTriggerType;
-    isActive?: boolean;
-    conditions: Omit<WorkflowCondition, 'id'>[];
-    actions: Omit<WorkflowAction, 'id'>[];
-    executionOrder?: number;
-    stopOnMatch?: boolean;
-  }) => Promise<void>;
-  isLoading: boolean;
-}) {
-  const [name, setName] = useState(rule?.name || '');
-  const [description, setDescription] = useState(rule?.description || '');
-  const [entityType, setEntityType] = useState<WorkflowEntityType>(rule?.entity_type || 'issue');
-  const [triggerType, setTriggerType] = useState<WorkflowTriggerType>(
-    rule?.trigger_type || 'on_create'
-  );
-  const [conditions, setConditions] = useState<Omit<WorkflowCondition, 'id'>[]>(
-    rule?.conditions || []
-  );
-  const [actions, setActions] = useState<Omit<WorkflowAction, 'id'>[]>(rule?.actions || []);
-  const [stopOnMatch, setStopOnMatch] = useState(rule?.stop_on_match || false);
-
-  // Fetch fields for the selected entity type
-  const { data: fieldsData } = useWorkflowFields(entityType);
-  const fields = (fieldsData as { data?: { field: string; label: string }[] })?.data || [];
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (actions.length === 0) {
-      alert('Please add at least one action');
-      return;
-    }
-    await onSave({
-      name,
-      description: description || undefined,
-      entityType,
-      triggerType,
-      conditions,
-      actions,
-      stopOnMatch,
-    });
-  };
-
-  const addCondition = () => {
-    setConditions([
-      ...conditions,
-      { field: 'status', operator: 'equals', value: '', logical_operator: 'AND' },
-    ]);
-  };
-
-  const removeCondition = (index: number) => {
-    setConditions(conditions.filter((_, i) => i !== index));
-  };
-
-  const updateCondition = (index: number, updates: Partial<WorkflowCondition>) => {
-    setConditions(conditions.map((c, i) => (i === index ? { ...c, ...updates } : c)));
-  };
-
-  const addAction = () => {
-    setActions([...actions, { action_type: 'change_status', parameters: {}, order: actions.length }]);
-  };
-
-  const removeAction = (index: number) => {
-    setActions(
-      actions
-        .filter((_, i) => i !== index)
-        .map((a, i) => ({ ...a, order: i }))
-    );
-  };
-
-  const updateAction = (index: number, updates: Partial<WorkflowAction>) => {
-    setActions(actions.map((a, i) => (i === index ? { ...a, ...updates } : a)));
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
-      <div className="bg-surface rounded-lg shadow-xl max-w-3xl w-full mx-4 my-8">
-        <div className="px-6 py-4 border-b border-border">
-          <h2 className="text-lg font-semibold text-foreground">
-            {rule ? 'Edit Workflow Rule' : 'Create Workflow Rule'}
-          </h2>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
-            {/* Basic Info */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Rule Name *</label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                  placeholder="e.g., Auto-assign critical issues"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Description</label>
-                <input
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                  placeholder="Brief description..."
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Entity Type *</label>
-                <select
-                  value={entityType}
-                  onChange={(e) => setEntityType(e.target.value as WorkflowEntityType)}
-                  className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                  disabled={!!rule}
-                >
-                  <option value="issue">Issues</option>
-                  <option value="problem">Problems</option>
-                  <option value="change">Changes</option>
-                  <option value="request">Requests</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Trigger *</label>
-                <select
-                  value={triggerType}
-                  onChange={(e) => setTriggerType(e.target.value as WorkflowTriggerType)}
-                  className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                  disabled={!!rule}
-                >
-                  <option value="on_create">On Create</option>
-                  <option value="on_update">On Update</option>
-                  <option value="on_status_change">On Status Change</option>
-                  <option value="on_assignment">On Assignment</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Conditions */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-sm font-medium text-secondary">
-                  Conditions (IF)
-                </label>
-                <Button type="button" size="sm" variant="outline" onClick={addCondition}>
-                  <Plus className="h-3 w-3 mr-1" />
-                  Add Condition
-                </Button>
-              </div>
-              {conditions.length === 0 ? (
-                <p className="text-sm text-muted bg-surface-hover p-3 rounded-lg">
-                  No conditions - rule will match all {entityTypeLabels[entityType].toLowerCase()}
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {conditions.map((condition, idx) => (
-                    <div key={idx} className="flex items-center gap-2 bg-surface-hover p-3 rounded-lg">
-                      {idx > 0 && (
-                        <select
-                          value={condition.logical_operator || 'AND'}
-                          onChange={(e) =>
-                            updateCondition(idx, {
-                              logical_operator: e.target.value as 'AND' | 'OR',
-                            })
-                          }
-                          className="px-2 py-1 border border-border-strong rounded text-xs"
-                        >
-                          <option value="AND">AND</option>
-                          <option value="OR">OR</option>
-                        </select>
-                      )}
-                      <select
-                        value={condition.field}
-                        onChange={(e) => updateCondition(idx, { field: e.target.value })}
-                        className="px-2 py-1 border border-border-strong rounded text-sm flex-1"
-                      >
-                        {fields.map((f) => (
-                          <option key={f.field} value={f.field}>
-                            {f.label}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        value={condition.operator}
-                        onChange={(e) =>
-                          updateCondition(idx, {
-                            operator: e.target.value as WorkflowConditionOperator,
-                          })
-                        }
-                        className="px-2 py-1 border border-border-strong rounded text-sm"
-                      >
-                        <option value="equals">equals</option>
-                        <option value="not_equals">not equals</option>
-                        <option value="contains">contains</option>
-                        <option value="is_empty">is empty</option>
-                        <option value="is_not_empty">is not empty</option>
-                      </select>
-                      {!['is_empty', 'is_not_empty'].includes(condition.operator) && (
-                        <input
-                          type="text"
-                          value={String(condition.value || '')}
-                          onChange={(e) => updateCondition(idx, { value: e.target.value })}
-                          className="px-2 py-1 border border-border-strong rounded text-sm flex-1"
-                          placeholder="Value"
-                        />
-                      )}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeCondition(idx)}
-                      >
-                        <Trash2 className="h-4 w-4 text-error" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Actions */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-sm font-medium text-secondary">Actions (THEN) *</label>
-                <Button type="button" size="sm" variant="outline" onClick={addAction}>
-                  <Plus className="h-3 w-3 mr-1" />
-                  Add Action
-                </Button>
-              </div>
-              {actions.length === 0 ? (
-                <p className="text-sm text-muted bg-surface-hover p-3 rounded-lg">
-                  No actions configured. Add at least one action.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {actions.map((action, idx) => (
-                    <div key={idx} className="flex items-center gap-2 bg-info-subtle p-3 rounded-lg">
-                      <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-purple-200 text-info text-xs font-medium">
-                        {idx + 1}
-                      </span>
-                      <select
-                        value={action.action_type}
-                        onChange={(e) =>
-                          updateAction(idx, {
-                            action_type: e.target.value as WorkflowActionType,
-                            parameters: {},
-                          })
-                        }
-                        className="px-2 py-1 border border-border-strong rounded text-sm"
-                      >
-                        <option value="change_status">Change Status</option>
-                        <option value="change_priority">Change Priority</option>
-                        <option value="assign_to_user">Assign to User</option>
-                        <option value="assign_to_group">Assign to Group</option>
-                        <option value="add_comment">Add Comment</option>
-                        <option value="send_notification">Send Notification</option>
-                        <option value="set_field">Set Field</option>
-                      </select>
-                      <ArrowRight className="h-4 w-4 text-muted" />
-                      <input
-                        type="text"
-                        value={String(action.parameters?.value || action.parameters?.status || '')}
-                        onChange={(e) =>
-                          updateAction(idx, {
-                            parameters: {
-                              ...action.parameters,
-                              [action.action_type === 'change_status'
-                                ? 'status'
-                                : action.action_type === 'change_priority'
-                                ? 'priority'
-                                : action.action_type === 'add_comment'
-                                ? 'content'
-                                : 'value']: e.target.value,
-                            },
-                          })
-                        }
-                        className="px-2 py-1 border border-border-strong rounded text-sm flex-1"
-                        placeholder={
-                          action.action_type === 'change_status'
-                            ? 'Status value'
-                            : action.action_type === 'change_priority'
-                            ? 'Priority value'
-                            : action.action_type === 'add_comment'
-                            ? 'Comment text'
-                            : 'Value'
-                        }
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeAction(idx)}
-                      >
-                        <Trash2 className="h-4 w-4 text-error" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Options */}
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                id="stopOnMatch"
-                checked={stopOnMatch}
-                onChange={(e) => setStopOnMatch(e.target.checked)}
-                className="h-4 w-4 text-primary border-border-strong rounded focus:ring-primary"
-              />
-              <label htmlFor="stopOnMatch" className="ml-2 text-sm text-secondary">
-                Stop processing subsequent rules when this rule matches
-              </label>
-            </div>
-          </div>
-
-          <div className="px-6 py-4 border-t border-border flex justify-end gap-3">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isLoading || !name || actions.length === 0}>
-              {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {rule ? 'Update Rule' : 'Create Rule'}
-            </Button>
-          </div>
-        </form>
-      </div>
     </div>
   );
 }
@@ -925,10 +604,10 @@ function ExecutionLogsPanel({
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 {log.error ? (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-error-subtle text-error">
+                  <div><span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-error-subtle text-error">
                     <XCircle className="h-3 w-3 mr-1" />
                     Failed
-                  </span>
+                  </span><p className="mt-1 max-w-sm whitespace-normal text-xs text-error">{log.error}</p></div>
                 ) : log.conditions_matched ? (
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success-subtle text-success">
                     <CheckCircle className="h-3 w-3 mr-1" />

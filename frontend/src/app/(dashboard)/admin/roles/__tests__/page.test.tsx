@@ -401,7 +401,7 @@ describe('RolesPage', () => {
       const moreButtons = document.querySelectorAll('button');
       const moreButton = Array.from(moreButtons).find(btn => {
         const svg = btn.querySelector('svg');
-        return svg && btn.className.includes('text-gray-400');
+        return svg && btn.className.includes('text-muted');
       });
 
       if (moreButton) {
@@ -429,7 +429,7 @@ describe('RolesPage', () => {
       const moreButtons = document.querySelectorAll('button');
       const moreButton = Array.from(moreButtons).find(btn => {
         const svg = btn.querySelector('svg');
-        return svg && btn.className.includes('text-gray-400');
+        return svg && btn.className.includes('text-muted');
       });
 
       if (moreButton) {
@@ -545,7 +545,7 @@ describe('RolesPage', () => {
       const closeButtons = document.querySelectorAll('button');
       const xButton = Array.from(closeButtons).find(btn => {
         const svg = btn.querySelector('svg');
-        return svg && btn.className.includes('text-gray-400');
+        return svg && btn.className.includes('text-muted');
       });
 
       if (xButton) {
@@ -575,7 +575,7 @@ describe('RolesPage', () => {
 
       fireEvent.click(viewButton);
 
-      expect(viewButton.closest('label')).toHaveClass('bg-blue-100');
+      expect(viewButton.closest('label')).toHaveClass('bg-primary-subtle');
     });
 
     it('allows selecting all permissions for a resource', async () => {
@@ -741,7 +741,7 @@ describe('RolesPage', () => {
       const moreButtons = document.querySelectorAll('button');
       const moreButton = Array.from(moreButtons).find(btn => {
         const svg = btn.querySelector('svg');
-        return svg && btn.className.includes('text-gray-400');
+        return svg && btn.className.includes('text-muted');
       });
 
       if (moreButton) {
@@ -775,7 +775,7 @@ describe('RolesPage', () => {
       const moreButtons = document.querySelectorAll('button');
       const moreButton = Array.from(moreButtons).find(btn => {
         const svg = btn.querySelector('svg');
-        return svg && btn.className.includes('text-gray-400');
+        return svg && btn.className.includes('text-muted');
       });
 
       if (moreButton) {
@@ -823,7 +823,7 @@ describe('RolesPage', () => {
       const moreButtons = document.querySelectorAll('button');
       const moreButton = Array.from(moreButtons).find(btn => {
         const svg = btn.querySelector('svg');
-        return svg && btn.className.includes('text-gray-400');
+        return svg && btn.className.includes('text-muted');
       });
 
       if (moreButton) {
@@ -857,7 +857,7 @@ describe('RolesPage', () => {
       const moreButtons = document.querySelectorAll('button');
       const moreButton = Array.from(moreButtons).find(btn => {
         const svg = btn.querySelector('svg');
-        return svg && btn.className.includes('text-gray-400');
+        return svg && btn.className.includes('text-muted');
       });
 
       if (moreButton) {
@@ -902,7 +902,7 @@ describe('RolesPage', () => {
       const moreButtons = document.querySelectorAll('button');
       const moreButton = Array.from(moreButtons).find(btn => {
         const svg = btn.querySelector('svg');
-        return svg && btn.className.includes('text-gray-400');
+        return svg && btn.className.includes('text-muted');
       });
 
       if (moreButton) {
@@ -962,7 +962,7 @@ describe('RolesPage', () => {
       const moreButtons = document.querySelectorAll('button');
       const moreButton = Array.from(moreButtons).find(btn => {
         const svg = btn.querySelector('svg');
-        return svg && btn.className.includes('text-gray-400');
+        return svg && btn.className.includes('text-muted');
       });
 
       if (moreButton) {
@@ -1011,7 +1011,7 @@ describe('RolesPage', () => {
       const moreButtons = document.querySelectorAll('button');
       const moreButton = Array.from(moreButtons).find(btn => {
         const svg = btn.querySelector('svg');
-        return svg && btn.className.includes('text-gray-400');
+        return svg && btn.className.includes('text-muted');
       });
 
       if (moreButton) {

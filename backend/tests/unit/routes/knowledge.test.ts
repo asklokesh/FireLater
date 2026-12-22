@@ -7,6 +7,7 @@ vi.mock('../../../src/services/knowledge.js', () => ({
     listArticles: vi.fn().mockResolvedValue({ articles: [], total: 0 }),
     searchArticles: vi.fn().mockResolvedValue({ articles: [], total: 0 }),
     getArticleById: vi.fn().mockResolvedValue(null),
+    getBySlug: vi.fn(),
     createArticle: vi.fn().mockResolvedValue({}),
     updateArticle: vi.fn().mockResolvedValue({}),
     deleteArticle: vi.fn().mockResolvedValue(undefined),
@@ -17,6 +18,8 @@ vi.mock('../../../src/services/knowledge.js', () => ({
 
 // Mock middleware
 vi.mock('../../../src/middleware/auth.js', () => ({
+  userHasPermission: vi.fn(),
+  loadPermissions: vi.fn(),
   requirePermission: vi.fn().mockReturnValue(vi.fn().mockImplementation((_req, _reply, done) => done())),
 }));
 
@@ -42,11 +45,11 @@ describe('Knowledge Routes', () => {
       type: z.enum(['how_to', 'faq', 'troubleshooting', 'policy', 'best_practice']).optional(),
       status: z.enum(['draft', 'published', 'archived']).optional(),
       visibility: z.enum(['internal', 'public', 'restricted']).optional(),
-      categoryId: z.string().uuid().optional(),
+      categoryId: z.guid().optional(),
       tags: z.array(z.string()).optional(),
       keywords: z.array(z.string()).optional(),
-      relatedProblemId: z.string().uuid().optional(),
-      relatedIssueId: z.string().uuid().optional(),
+      relatedProblemId: z.guid().optional(),
+      relatedIssueId: z.guid().optional(),
     });
 
     it('should require title and content', () => {
@@ -194,8 +197,8 @@ describe('Knowledge Routes', () => {
       type: z.enum(['how_to', 'faq', 'troubleshooting', 'policy', 'best_practice']).optional(),
       status: z.enum(['draft', 'published', 'archived']).optional(),
       visibility: z.enum(['internal', 'public', 'restricted']).optional(),
-      categoryId: z.string().uuid().optional(),
-      reviewerId: z.string().uuid().optional(),
+      categoryId: z.guid().optional(),
+      reviewerId: z.guid().optional(),
       tags: z.array(z.string()).optional(),
       keywords: z.array(z.string()).optional(),
     });
@@ -368,5 +371,60 @@ describe('Knowledge Routes', () => {
       await knowledgeService.listCategories('test-tenant');
       expect(knowledgeService.listCategories).toHaveBeenCalledWith('test-tenant');
     });
+  });
+});
+
+describe('Knowledge publication and related-record permissions', () => {
+  const articleId = '00000000-0000-4000-8000-000000000001';
+  const issueId = '00000000-0000-4000-8000-000000000002';
+
+  async function serverWithPermissions(permissions: string[]) {
+    const { default: Fastify } = await import('fastify');
+    const { default: routes } = await import('../../../src/routes/knowledge.js');
+    const auth = await import('../../../src/middleware/auth.js');
+    vi.mocked(auth.loadPermissions).mockResolvedValue(permissions);
+    vi.mocked(auth.userHasPermission).mockImplementation(async (_, permission) => permissions.includes(permission));
+    const app = Fastify();
+    app.addHook('onRequest', async request => {
+      request.user = { userId: 'writer', tenantSlug: 'workspace', roles: ['writer'] } as typeof request.user;
+    });
+    await app.register(routes, { prefix: '/v1/kb' });
+    return app;
+  }
+
+  it('filters linked records per requester without changing the shared article', async () => {
+    const { knowledgeService } = await import('../../../src/services/knowledge.js');
+    const cached = { id: articleId, related_issue_id: issueId, related_issues: [{ id: issueId, title: 'Restricted issue' }] };
+    vi.mocked(knowledgeService.getArticleById).mockResolvedValue(cached as never);
+    vi.mocked(knowledgeService.getBySlug).mockResolvedValue(cached as never);
+    const writer = await serverWithPermissions(['kb:read']);
+    try {
+      for (const url of ['/v1/kb/' + articleId, '/v1/kb/slug/an-article']) {
+        const response = await writer.inject({ method: 'GET', url });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toMatchObject({ related_issues: [], related_issue_id: null });
+      }
+      expect(cached.related_issues[0].title).toBe('Restricted issue');
+    } finally { await writer.close(); }
+
+    const operator = await serverWithPermissions(['kb:read', 'issues:read']);
+    try {
+      const response = await operator.inject({ method: 'GET', url: '/v1/kb/' + articleId });
+      expect(response.json()).toMatchObject(cached);
+    } finally { await operator.close(); }
+  });
+
+  it('applies publication and target permissions on generic write endpoints', async () => {
+    const { knowledgeService } = await import('../../../src/services/knowledge.js');
+    const writer = await serverWithPermissions(['kb:create', 'kb:update']);
+    try {
+      const create = await writer.inject({ method: 'POST', url: '/v1/kb',
+        payload: { title: 'A draft with a link', content: 'Visible content', relatedIssueId: issueId } });
+      expect(create.statusCode).toBe(403);
+      const update = await writer.inject({ method: 'PUT', url: '/v1/kb/' + articleId, payload: { status: 'published' } });
+      expect(update.statusCode).toBe(403);
+      expect(knowledgeService.createArticle).not.toHaveBeenCalled();
+      expect(knowledgeService.updateArticle).not.toHaveBeenCalled();
+    } finally { await writer.close(); }
   });
 });

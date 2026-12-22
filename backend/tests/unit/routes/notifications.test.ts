@@ -41,7 +41,7 @@ describe('Notifications Routes', () => {
   describe('Update Preference Schema', () => {
     const updatePreferenceSchema = z.object({
       eventType: z.string(),
-      channelId: z.string().uuid(),
+      channelId: z.guid(),
       enabled: z.boolean(),
     });
 
@@ -90,8 +90,8 @@ describe('Notifications Routes', () => {
     const createChannelSchema = z.object({
       name: z.string().min(1).max(255),
       type: z.enum(['email', 'in_app', 'slack', 'webhook']),
-      integrationId: z.string().uuid().optional(),
-      config: z.record(z.unknown()).optional(),
+      integrationId: z.guid().optional(),
+      config: z.record(z.string(), z.unknown()).optional(),
       isDefault: z.boolean().optional(),
     });
 
@@ -171,7 +171,7 @@ describe('Notifications Routes', () => {
   describe('Update Channel Schema', () => {
     const updateChannelSchema = z.object({
       name: z.string().min(1).max(255).optional(),
-      config: z.record(z.unknown()).optional(),
+      config: z.record(z.string(), z.unknown()).optional(),
       isDefault: z.boolean().optional(),
       isActive: z.boolean().optional(),
     });
@@ -243,7 +243,7 @@ describe('Notifications Routes', () => {
 
   describe('Notification ID Parameter Schema', () => {
     const notificationIdParamSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {

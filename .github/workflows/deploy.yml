@@ -1,10 +1,8 @@
-name: Deploy
+name: Publish main images
 
 on:
   push:
     branches: [main]
-    tags:
-      - 'v*'
 
 env:
   REGISTRY: ghcr.io
@@ -12,7 +10,11 @@ env:
   FRONTEND_IMAGE: ghcr.io/${{ github.repository }}/frontend
 
 jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
   build-and-push:
+    needs: verify
     name: Build and Push Images
     runs-on: ubuntu-latest
     permissions:
@@ -79,43 +81,4 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
-            NEXT_PUBLIC_API_URL=${{ vars.API_URL || 'http://localhost:3001/api' }}
-
-  # Optional: Deploy to staging environment
-  deploy-staging:
-    name: Deploy to Staging
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-    environment: staging
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Deploy to staging
-        run: |
-          echo "Deploying to staging environment..."
-          # Add your deployment commands here
-          # Examples:
-          # - SSH to server and run docker-compose pull && docker-compose up -d
-          # - kubectl apply -f k8s/staging/
-          # - Use a deployment tool like ArgoCD, Flux, etc.
-
-  # Optional: Deploy to production (requires tag)
-  deploy-production:
-    name: Deploy to Production
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
-    environment: production
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Deploy to production
-        run: |
-          echo "Deploying to production environment..."
-          echo "Tag: ${{ github.ref_name }}"
-          # Add your production deployment commands here
+            NEXT_PUBLIC_API_URL=${{ vars.API_URL || '/' }}

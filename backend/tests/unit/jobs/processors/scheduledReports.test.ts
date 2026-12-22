@@ -29,6 +29,8 @@ vi.mock('../../../../src/utils/logger.js', () => ({
   },
 }));
 
+vi.mock('../../../../src/jobs/processors/reportDelivery.js', () => ({ deliverReport: vi.fn() }));
+
 // Mock reporting service
 vi.mock('../../../../src/services/reporting.js', () => ({
   reportExecutionService: {
@@ -52,12 +54,12 @@ vi.mock('../../../../src/services/reporting.js', () => ({
 
 // Mock BullMQ Worker to prevent actual Redis connection
 vi.mock('bullmq', () => ({
-  Worker: vi.fn().mockImplementation(() => ({
+  Worker: vi.fn().mockImplementation(function () { return {
     on: vi.fn(),
     close: vi.fn(),
     isRunning: vi.fn().mockReturnValue(true),
     name: 'scheduled-reports',
-  })),
+  }; }),
   Job: vi.fn(),
 }));
 

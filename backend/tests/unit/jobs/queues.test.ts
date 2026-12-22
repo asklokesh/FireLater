@@ -69,8 +69,8 @@ vi.mock('bullmq', () => {
   };
 
   return {
-    Queue: vi.fn().mockImplementation((name: string) => createMockQueue(name)),
-    QueueEvents: vi.fn().mockImplementation((name: string) => createMockQueueEvents(name)),
+    Queue: vi.fn().mockImplementation(function (name: string) { return createMockQueue(name); }),
+    QueueEvents: vi.fn().mockImplementation(function (name: string) { return createMockQueueEvents(name); }),
   };
 });
 

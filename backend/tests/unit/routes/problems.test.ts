@@ -48,11 +48,11 @@ describe('Problems Routes', () => {
       priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
       impact: z.enum(['widespread', 'significant', 'moderate', 'minor']).optional(),
       urgency: z.enum(['immediate', 'high', 'medium', 'low']).optional(),
-      categoryId: z.string().uuid().optional(),
+      categoryId: z.guid().optional(),
       problemType: z.enum(['reactive', 'proactive']).optional(),
-      applicationId: z.string().uuid().optional(),
-      assignedTo: z.string().uuid().optional(),
-      assignedGroup: z.string().uuid().optional(),
+      applicationId: z.guid().optional(),
+      assignedTo: z.guid().optional(),
+      assignedGroup: z.guid().optional(),
       tags: z.array(z.string()).optional(),
     });
 
@@ -137,10 +137,10 @@ describe('Problems Routes', () => {
       priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
       impact: z.enum(['widespread', 'significant', 'moderate', 'minor']).optional(),
       urgency: z.enum(['immediate', 'high', 'medium', 'low']).optional(),
-      categoryId: z.string().uuid().optional(),
-      assignedTo: z.string().uuid().nullable().optional(),
-      assignedGroup: z.string().uuid().nullable().optional(),
-      applicationId: z.string().uuid().nullable().optional(),
+      categoryId: z.guid().optional(),
+      assignedTo: z.guid().nullable().optional(),
+      assignedGroup: z.guid().nullable().optional(),
+      applicationId: z.guid().nullable().optional(),
       rootCause: z.string().max(10000).optional(),
       workaround: z.string().max(10000).optional(),
       resolution: z.string().max(10000).optional(),
@@ -266,7 +266,7 @@ describe('Problems Routes', () => {
 
   describe('Assign Schema', () => {
     const assignSchema = z.object({
-      assigneeId: z.string().uuid(),
+      assigneeId: z.guid(),
     });
 
     it('should require valid UUID assigneeId', () => {
@@ -391,7 +391,7 @@ describe('Problems Routes', () => {
 
   describe('Link Issue Schema', () => {
     const linkIssueSchema = z.object({
-      issueId: z.string().uuid(),
+      issueId: z.guid(),
       relationshipType: z.enum(['caused_by', 'related_to', 'duplicate_of']).optional(),
       notes: z.string().max(1000).optional(),
     });
@@ -438,7 +438,7 @@ describe('Problems Routes', () => {
 
   describe('Problem ID Parameter Schema', () => {
     const problemIdParamSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {
@@ -456,8 +456,8 @@ describe('Problems Routes', () => {
 
   describe('Problem Issue Parameter Schema', () => {
     const problemIssueParamSchema = z.object({
-      id: z.string().uuid(),
-      issueId: z.string().uuid(),
+      id: z.guid(),
+      issueId: z.guid(),
     });
 
     it('should require both id and issueId', () => {
@@ -482,10 +482,10 @@ describe('Problems Routes', () => {
       per_page: z.coerce.number().int().min(1).max(100).optional(),
       status: z.enum(['new', 'assigned', 'investigating', 'root_cause_identified', 'known_error', 'resolved', 'closed']).optional(),
       priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
-      assigned_to: z.string().uuid().optional(),
-      assigned_group: z.string().uuid().optional(),
-      application_id: z.string().uuid().optional(),
-      reporter_id: z.string().uuid().optional(),
+      assigned_to: z.guid().optional(),
+      assigned_group: z.guid().optional(),
+      application_id: z.guid().optional(),
+      reporter_id: z.guid().optional(),
       search: z.string().max(200).optional(),
       q: z.string().max(200).optional(),
       is_known_error: z.enum(['true', 'false']).optional(),

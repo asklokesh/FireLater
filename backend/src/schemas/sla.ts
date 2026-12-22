@@ -53,8 +53,8 @@ export const slaHolidaySchema = z.object({
 export const updateSlaHolidaySchema = slaHolidaySchema.partial();
 
 export const slaHolidayParamsSchema = z.object({
-  id: z.string().uuid(),
-  holidayId: z.string().uuid(),
+  id: z.guid(),
+  holidayId: z.guid(),
 });
 
 export const slaPolicySchema = z.object({
@@ -62,7 +62,7 @@ export const slaPolicySchema = z.object({
   description: z.string().max(500).optional(),
   entityType: z.enum(['issue', 'problem', 'change']),
   isDefault: z.boolean().optional(),
-  calendarId: z.string().uuid().nullable().optional(),
+  calendarId: z.guid().nullable().optional(),
   pauseStatuses: pauseStatusesSchema.optional(),
   warningPercentages: warningPercentagesSchema.optional(),
   targets: z.array(z.object({
@@ -79,7 +79,7 @@ export const updateSlaPolicySchema = z.object({
   description: z.string().max(500).optional(),
   isDefault: z.boolean().optional(),
   isActive: z.boolean().optional(),
-  calendarId: z.string().uuid().nullable().optional(),
+  calendarId: z.guid().nullable().optional(),
   pauseStatuses: pauseStatusesSchema.optional(),
   warningPercentages: warningPercentagesSchema.optional(),
 });

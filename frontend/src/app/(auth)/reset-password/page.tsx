@@ -1,9 +1,10 @@
 'use client';
 
 import { Suspense } from 'react';
-import { useState, FormEvent, useEffect } from 'react';
+import { useState, FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { AuthShell } from '@/components/auth/AuthShell';
 import { AlertCircle, CheckCircle, ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,15 +19,10 @@ function ResetPasswordContent() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [tenant, setTenant] = useState('');
-  const [token, setToken] = useState('');
-
-  useEffect(() => {
-    const tenantParam = searchParams.get('tenant');
-    const tokenParam = searchParams.get('token');
-    if (tenantParam) setTenant(tenantParam);
-    if (tokenParam) setToken(tokenParam);
-  }, [searchParams]);
+  const [enteredTenant, setTenant] = useState('');
+  const [enteredToken, setToken] = useState('');
+  const tenant = searchParams.get('tenant') || enteredTenant;
+  const token = searchParams.get('token') || enteredToken;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -71,12 +67,12 @@ function ResetPasswordContent() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
-        <div className="w-full max-w-md text-center bg-surface rounded-2xl border border-border shadow-sm p-8">
+      <AuthShell>
+        <div className="text-center">
           <div className="flex justify-center mb-4">
             <CheckCircle className="h-16 w-16 text-success" />
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Password Reset Successful</h2>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Password Reset Successful</h1>
           <p className="text-secondary mb-6">
             Your password has been reset successfully. You can now login with your new password.
           </p>
@@ -86,23 +82,17 @@ function ResetPasswordContent() {
             </Button>
           </Link>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md bg-surface rounded-2xl border border-border shadow-sm p-8">
+    <AuthShell>
+      <div>
         <div>
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <div className="h-8 w-8 rounded-lg bg-primary" />
-            <span className="text-xl font-semibold tracking-tight text-foreground">
-              FireLater
-            </span>
-          </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground mt-6 mb-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mt-6 mb-1">
             Set new password
-          </h2>
+          </h1>
           <p className="text-sm text-secondary mb-6">
             Enter your new password below.
           </p>
@@ -202,7 +192,7 @@ function ResetPasswordContent() {
           </div>
         </form>
       </div>
-    </div>
+    </AuthShell>
   );
 }
 

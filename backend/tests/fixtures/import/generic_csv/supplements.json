@@ -1,0 +1,29 @@
+{
+  "history": [
+    {
+      "recordId": "GEN-7",
+      "id": "orig1",
+      "kind": "field",
+      "field": "priority",
+      "fromValue": "P3",
+      "toValue": "P1",
+      "author": "legacy.person",
+      "occurredAt": "2025-05-18T07:04:12Z",
+      "internal": false
+    }
+  ],
+  "attachments": [
+    {
+      "recordId": "GEN-7",
+      "id": "file1",
+      "file": "proof.gz",
+      "filename": "proof.gz",
+      "mimeType": "application/gzip",
+      "author": "legacy.person",
+      "occurredAt": "2025-05-18T07:04:12Z",
+      "internal": false,
+      "size": 294,
+      "sha256": "c5521b0e5440f82e39baf3b7e8f3f033f24e3f8dfef540ee87fca6f64bc022aa"
+    }
+  ]
+}

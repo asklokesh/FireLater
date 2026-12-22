@@ -1,5 +1,7 @@
 'use client';
 
+import { richTextPreview } from '@/lib/rich-text';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -16,8 +18,17 @@ import {
   Building2,
   Users,
 } from 'lucide-react';
+import { HealthDistributionChart } from '@/components/charts/health-distribution-chart';
+import { usePermission } from '@/stores/auth';
 import { Button } from '@/components/ui/button';
-import { useApplications, Application } from '@/hooks/useApi';
+import { useApplications, useHealthDistribution, Application } from '@/hooks/useApi';
+
+function FleetHealth() {
+  const health = useHealthDistribution();
+  if (health.isLoading) return <p role="status" className="p-4">Loading health scores…</p>;
+  if (health.isError) return <p role="alert" className="p-4">Could not load health scores. <button onClick={() => health.refetch()}>Retry</button></p>;
+  return <HealthDistributionChart data={health.data?.distribution ?? []} title="Health score distribution" />;
+}
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
   active: { bg: 'bg-success-subtle', text: 'text-success', label: 'Active' },
@@ -47,7 +58,7 @@ const lifecycleLabels: Record<string, string> = {
 };
 
 const getHealthScoreColor = (score: number | undefined) => {
-  if (!score) return 'text-muted';
+  if (score == null) return 'text-muted';
   if (score >= 90) return 'text-success';
   if (score >= 70) return 'text-warning';
   if (score >= 50) return 'text-warning';
@@ -55,7 +66,7 @@ const getHealthScoreColor = (score: number | undefined) => {
 };
 
 const getHealthScoreIcon = (score: number | undefined) => {
-  if (!score) return <Activity className="h-5 w-5 text-muted" />;
+  if (score == null) return <Activity className="h-5 w-5 text-muted" />;
   if (score >= 90) return <CheckCircle className="h-5 w-5 w-2.5 h-2.5 rounded-full bg-success" />;
   if (score >= 70) return <Activity className="h-5 w-5 w-2.5 h-2.5 rounded-full bg-warning" />;
   return <AlertTriangle className="h-5 w-5 w-2.5 h-2.5 rounded-full bg-error" />;
@@ -69,17 +80,22 @@ export default function ApplicationsPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, error } = useApplications({ page, limit: 20 });
+  const [showHealth, setShowHealth] = useState(false);
+  const canReadHealth = usePermission('dashboards:read');
+  const { data, isLoading, error } = useApplications({
+    page, per_page: 20, search: searchQuery || undefined, status: statusFilter === 'all' ? undefined : statusFilter,
+    tier: tierFilter === 'all' ? undefined : tierFilter, lifecycle_stage: lifecycleFilter === 'all' ? undefined : lifecycleFilter,
+  });
 
   const applications = data?.data ?? [];
   const pagination = data?.pagination ?? { page: 1, limit: 20, total: 0, totalPages: 1 };
 
-  // Client-side filtering for search only (status/tier should use API params in production)
+  // Keep the displayed rows consistent while a new filtered page is loading.
   const filteredApplications = applications.filter((app: Application) => {
     const matchesSearch = searchQuery === '' ||
       app.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       app.app_id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      app.description?.toLowerCase().includes(searchQuery.toLowerCase());
+      richTextPreview(app.description).toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === 'all' || app.status === statusFilter;
     const matchesTier = tierFilter === 'all' || app.tier === tierFilter;
     const matchesLifecycle = lifecycleFilter === 'all' || app.lifecycle_stage === lifecycleFilter;
@@ -114,6 +130,10 @@ export default function ApplicationsPage() {
         </Link>
       </div>
 
+      {canReadHealth && <details className="rounded-lg border border-border bg-surface p-4" onToggle={event=>setShowHealth(event.currentTarget.open)}>
+        <summary className="cursor-pointer font-medium">Fleet health distribution</summary>
+        {showHealth && <FleetHealth/>}
+      </details>}
       {/* Search and Filters */}
       <div className="bg-surface rounded-lg shadow-sm p-4">
         <div className="flex flex-col sm:flex-row gap-4">
@@ -123,7 +143,7 @@ export default function ApplicationsPage() {
               type="text"
               placeholder="Search by name, ID or description..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {setPage(1); setSearchQuery(e.target.value);}}
               className="w-full pl-10 pr-4 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
@@ -144,7 +164,7 @@ export default function ApplicationsPage() {
               <label className="block text-sm font-medium text-secondary mb-1">Status</label>
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => {setPage(1); setStatusFilter(e.target.value);}}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="all">All Statuses</option>
@@ -157,7 +177,7 @@ export default function ApplicationsPage() {
               <label className="block text-sm font-medium text-secondary mb-1">Tier</label>
               <select
                 value={tierFilter}
-                onChange={(e) => setTierFilter(e.target.value)}
+                onChange={(e) => {setPage(1); setTierFilter(e.target.value);}}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="all">All Tiers</option>
@@ -171,7 +191,7 @@ export default function ApplicationsPage() {
               <label className="block text-sm font-medium text-secondary mb-1">Lifecycle Stage</label>
               <select
                 value={lifecycleFilter}
-                onChange={(e) => setLifecycleFilter(e.target.value)}
+                onChange={(e) => {setPage(1); setLifecycleFilter(e.target.value);}}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="all">All Stages</option>
@@ -225,7 +245,7 @@ export default function ApplicationsPage() {
                       </button>
                     </div>
 
-                    <p className="mt-3 text-sm text-secondary line-clamp-2">{app.description || 'No description'}</p>
+                    <p className="mt-3 text-sm text-secondary line-clamp-2">{richTextPreview(app.description) || 'No description'}</p>
 
                     <div className="mt-4 flex items-center justify-between">
                       <div className="flex items-center space-x-2">

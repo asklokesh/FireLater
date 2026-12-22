@@ -52,13 +52,13 @@ describe('Issues Routes', () => {
       severity: z.enum(['S1', 'S2', 'S3', 'S4']).optional(),
       impact: z.enum(['widespread', 'significant', 'moderate', 'minor']).optional(),
       urgency: z.enum(['immediate', 'high', 'medium', 'low']).optional(),
-      categoryId: z.string().uuid().optional(),
+      categoryId: z.guid().optional(),
       issueType: z.enum(['issue', 'problem', 'question']).optional(),
       source: z.enum(['portal', 'email', 'phone', 'monitoring', 'api']).optional(),
-      applicationId: z.string().uuid().optional(),
-      environmentId: z.string().uuid().optional(),
-      assignedTo: z.string().uuid().optional(),
-      assignedGroup: z.string().uuid().optional(),
+      applicationId: z.guid().optional(),
+      environmentId: z.guid().optional(),
+      assignedTo: z.guid().optional(),
+      assignedGroup: z.guid().optional(),
     });
 
     it('should accept valid issue data', () => {
@@ -191,11 +191,11 @@ describe('Issues Routes', () => {
       severity: z.enum(['S1', 'S2', 'S3', 'S4']).optional(),
       impact: z.enum(['widespread', 'significant', 'moderate', 'minor']).optional(),
       urgency: z.enum(['immediate', 'high', 'medium', 'low']).optional(),
-      categoryId: z.string().uuid().optional(),
-      assignedTo: z.string().uuid().optional(),
-      assignedGroup: z.string().uuid().optional(),
-      applicationId: z.string().uuid().optional(),
-      environmentId: z.string().uuid().optional(),
+      categoryId: z.guid().optional(),
+      assignedTo: z.guid().optional(),
+      assignedGroup: z.guid().optional(),
+      applicationId: z.guid().optional(),
+      environmentId: z.guid().optional(),
     });
 
     it('should accept empty update', () => {
@@ -220,8 +220,8 @@ describe('Issues Routes', () => {
 
   describe('Assign Schema', () => {
     const assignSchema = z.object({
-      assignedTo: z.string().uuid().optional(),
-      assignedGroup: z.string().uuid().optional(),
+      assignedTo: z.guid().optional(),
+      assignedGroup: z.guid().optional(),
     });
 
     it('should accept assignedTo UUID', () => {
@@ -448,7 +448,7 @@ describe('Issues Routes', () => {
 
   describe('Issue ID Parameter Schema', () => {
     const issueIdParamSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {
@@ -479,10 +479,10 @@ describe('Issues Routes', () => {
       per_page: z.coerce.number().int().min(1).max(100).optional(),
       status: z.enum(['new', 'assigned', 'in_progress', 'pending', 'resolved', 'closed']).optional(),
       priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
-      assigned_to: z.string().uuid().optional(),
-      assigned_group: z.string().uuid().optional(),
-      application_id: z.string().uuid().optional(),
-      reporter_id: z.string().uuid().optional(),
+      assigned_to: z.guid().optional(),
+      assigned_group: z.guid().optional(),
+      application_id: z.guid().optional(),
+      reporter_id: z.guid().optional(),
       search: z.string().max(200).optional(),
       q: z.string().max(200).optional(),
       sla_breached: z.enum(['true', 'false']).optional(),

@@ -43,6 +43,7 @@ export default async function applicationRoutes(app: FastifyInstance) {
 
     const filters = {
       tier: validatedQuery.tier,
+      lifecycleStage: validatedQuery.lifecycle_stage,
       status: validatedQuery.status,
       search: validatedQuery.search || validatedQuery.q,
       ownerId: validatedQuery.owner_id,

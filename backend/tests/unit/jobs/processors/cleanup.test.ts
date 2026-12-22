@@ -57,7 +57,7 @@ vi.mock('../../../../src/jobs/queues.js', () => ({
 
 // Mock BullMQ Worker to prevent actual Redis connection and capture processor
 vi.mock('bullmq', () => ({
-  Worker: vi.fn().mockImplementation((_name: string, processor: (job: unknown) => Promise<unknown>) => {
+  Worker: vi.fn().mockImplementation(function (_name: string, processor: (job: unknown) => Promise<unknown>) {
     // Capture the processor function
     setCapturedProcessor(processor);
     return {

@@ -166,7 +166,7 @@ describe('Workflow Routes', () => {
         'link_to_problem',
         'create_task',
       ]),
-      parameters: z.record(z.unknown()),
+      parameters: z.record(z.string(), z.unknown()),
       order: z.number().int().min(0),
     });
 
@@ -248,7 +248,7 @@ describe('Workflow Routes', () => {
         'send_notification', 'send_email', 'escalate',
         'link_to_problem', 'create_task',
       ]),
-      parameters: z.record(z.unknown()),
+      parameters: z.record(z.string(), z.unknown()),
       order: z.number().int().min(0),
     });
 
@@ -418,7 +418,7 @@ describe('Workflow Routes', () => {
       })).optional(),
       actions: z.array(z.object({
         action_type: z.string(),
-        parameters: z.record(z.unknown()),
+        parameters: z.record(z.string(), z.unknown()),
         order: z.number().int().min(0),
       })).optional(),
       executionOrder: z.number().int().min(0).optional(),

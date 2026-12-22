@@ -49,7 +49,7 @@ describe('Roles Routes', () => {
       name: z.string().min(2).max(100).regex(/^[a-z_]+$/),
       displayName: z.string().min(2).max(255),
       description: z.string().max(1000).optional(),
-      permissionIds: z.array(z.string().uuid()).optional(),
+      permissionIds: z.array(z.guid()).optional(),
     });
 
     it('should require name and displayName', () => {
@@ -182,7 +182,7 @@ describe('Roles Routes', () => {
     const updateRoleSchema = z.object({
       displayName: z.string().min(2).max(255).optional(),
       description: z.string().max(1000).optional(),
-      permissionIds: z.array(z.string().uuid()).optional(),
+      permissionIds: z.array(z.guid()).optional(),
     });
 
     it('should accept partial update', () => {
@@ -214,7 +214,7 @@ describe('Roles Routes', () => {
 
   describe('Role ID Parameter Schema', () => {
     const roleIdParamSchema = z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
     });
 
     it('should accept valid UUID', () => {

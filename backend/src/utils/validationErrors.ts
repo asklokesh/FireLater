@@ -19,10 +19,13 @@ export interface ValidationErrorResponse {
 
 function describe(issue: ZodIssue): string {
   switch (issue.code) {
-    case 'invalid_type':
-      return issue.received === 'undefined' ? 'Required' : `Expected ${issue.expected}, received ${issue.received}`;
-    case 'invalid_enum_value':
-      return `Must be one of: ${issue.options.join(', ')}`;
+    case 'invalid_type': {
+      const received = issue.message.match(/received ([a-z]+)$/)?.[1];
+      if (received === 'undefined') return 'Required';
+      return received ? `Expected ${issue.expected}, received ${received}` : issue.message;
+    }
+    case 'invalid_value':
+      return `Must be one of: ${issue.values.map(String).join(', ')}`;
     case 'unrecognized_keys':
       return `Unrecognized field(s): ${issue.keys.join(', ')}`;
     default:
@@ -35,8 +38,8 @@ export function formatZodIssues(location: ValidationLocation, error: ZodError): 
     location,
     field: issue.path.length ? issue.path.join('.') : '(root)',
     message: describe(issue),
-    code: issue.code,
-    path: issue.path,
+    code: issue.code === 'invalid_value' ? 'invalid_enum_value' : issue.code === 'invalid_format' ? 'invalid_string' : issue.code,
+    path: issue.path.map(key => typeof key === 'symbol' ? String(key) : key),
   }));
 }
 

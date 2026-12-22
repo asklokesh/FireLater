@@ -37,10 +37,10 @@ const mockS3Client = {
   send: (...args: unknown[]) => mockSend(...args),
 };
 vi.mock('@aws-sdk/client-s3', () => ({
-  S3Client: vi.fn().mockImplementation(() => mockS3Client),
-  PutObjectCommand: vi.fn().mockImplementation((params) => ({ ...params, _type: 'PutObjectCommand' })),
-  GetObjectCommand: vi.fn().mockImplementation((params) => ({ ...params, _type: 'GetObjectCommand' })),
-  DeleteObjectCommand: vi.fn().mockImplementation((params) => ({ ...params, _type: 'DeleteObjectCommand' })),
+  S3Client: vi.fn().mockImplementation(function () { return mockS3Client; }),
+  PutObjectCommand: vi.fn().mockImplementation(function (params) { return { ...params, _type: 'PutObjectCommand' }; }),
+  GetObjectCommand: vi.fn().mockImplementation(function (params) { return { ...params, _type: 'GetObjectCommand' }; }),
+  DeleteObjectCommand: vi.fn().mockImplementation(function (params) { return { ...params, _type: 'DeleteObjectCommand' }; }),
 }));
 
 vi.mock('@aws-sdk/s3-request-presigner', () => ({

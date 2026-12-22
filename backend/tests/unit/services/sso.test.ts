@@ -1,4 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+process.env.ENCRYPTION_KEY ||= randomBytes(32).toString('hex');
 
 // Mock dependencies
 vi.mock('../../../src/config/database.js', () => ({
@@ -514,7 +517,7 @@ describe('SSOService', () => {
       expect(result?.id).toBe('provider-1');
       expect(result?.isDefault).toBe(true);
       expect(pool.query).toHaveBeenCalledWith(
-        expect.stringContaining('enabled = true AND is_default = true'),
+        expect.stringContaining('enabled = true ORDER BY is_default DESC'),
       );
     });
 
@@ -665,7 +668,7 @@ describe('SSOService', () => {
           expect.any(String),   // configuration JSON
           expect.any(String),   // attribute_mappings JSON
           true,                 // jit_provisioning (default)
-          true,                 // auto_create_users (default)
+          false,                // auto_create_users (default)
           'requester',          // default_role (default)
           true,                 // require_verified_email (default)
           'user-1',             // created_by
@@ -853,13 +856,10 @@ describe('SSOService', () => {
         { configuration: { clientId: 'new-client', clientSecret: 'new-secret' } }
       );
 
-      expect(pool.query).toHaveBeenCalledWith(
-        expect.stringContaining('configuration = $1'),
-        expect.arrayContaining([
-          JSON.stringify({ clientId: 'new-client', clientSecret: 'new-secret' }),
-          'provider-1',
-        ])
-      );
+      const stored = JSON.parse(vi.mocked(pool.query).mock.calls[0][1][0]);
+      expect(stored.clientId).toBe('new-client');
+      expect(stored.clientSecret.sealed).toMatch(/^[a-f0-9]+:[a-f0-9]+:[a-f0-9]+$/);
+      expect(JSON.stringify(stored)).not.toContain('new-secret');
     });
 
     it('should update attribute mappings', async () => {

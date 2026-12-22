@@ -35,7 +35,7 @@ vi.mock('../../../src/services/integrations.js', () => ({
 
 // Mock middleware
 vi.mock('../../../src/middleware/auth.js', () => ({
-  authenticate: vi.fn().mockImplementation((_req, _reply, done) => done()),
+  requirePermission: vi.fn(() => async (_req, reply) => reply.code(403).send({ message: 'Permission denied' })),
 }));
 
 describe('Integrations Routes', () => {
@@ -176,11 +176,11 @@ describe('Integrations Routes', () => {
       url: z.string().url().max(2048),
       secret: z.string().max(255).optional(),
       events: z.array(z.string()).min(1),
-      filters: z.record(z.any()).optional(),
+      filters: z.record(z.string(), z.any()).optional(),
       retryCount: z.number().int().min(0).max(10).optional(),
       retryDelay: z.number().int().min(1).max(3600).optional(),
       timeout: z.number().int().min(1).max(120).optional(),
-      customHeaders: z.record(z.string()).optional(),
+      customHeaders: z.record(z.string(), z.string()).optional(),
     });
 
     it('should require name, url, and events', () => {
@@ -290,12 +290,12 @@ describe('Integrations Routes', () => {
       name: z.string().min(1).max(100),
       type: z.string().min(1).max(50),
       description: z.string().max(500).optional(),
-      config: z.record(z.any()).optional(),
-      credentials: z.record(z.any()).optional(),
+      config: z.record(z.string(), z.any()).optional(),
+      credentials: z.record(z.string(), z.any()).optional(),
       syncEnabled: z.boolean().optional(),
       syncInterval: z.number().int().min(1).max(1440).optional(),
       syncDirection: z.enum(['inbound', 'outbound', 'both']).optional(),
-      fieldMappings: z.record(z.any()).optional(),
+      fieldMappings: z.record(z.string(), z.any()).optional(),
     });
 
     it('should require name and type', () => {
@@ -387,44 +387,21 @@ describe('Integrations Routes', () => {
   });
 
   describe('Authentication', () => {
-    it('should use authenticate for GET /api-keys', () => {
-      const middleware = 'authenticate';
-      expect(middleware).toBe('authenticate');
-    });
-
-    it('should use authenticate for POST /api-keys', () => {
-      const middleware = 'authenticate';
-      expect(middleware).toBe('authenticate');
-    });
-
-    it('should use authenticate for GET /webhooks', () => {
-      const middleware = 'authenticate';
-      expect(middleware).toBe('authenticate');
-    });
-
-    it('should use authenticate for POST /webhooks', () => {
-      const middleware = 'authenticate';
-      expect(middleware).toBe('authenticate');
-    });
-
-    it('should use authenticate for GET /', () => {
-      const middleware = 'authenticate';
-      expect(middleware).toBe('authenticate');
-    });
-
-    it('should use authenticate for POST /', () => {
-      const middleware = 'authenticate';
-      expect(middleware).toBe('authenticate');
-    });
-
-    it('should not require auth for GET /webhooks/events', () => {
-      const requiresAuth = false;
-      expect(requiresAuth).toBe(false);
-    });
-
-    it('should not require auth for GET /types', () => {
-      const requiresAuth = false;
-      expect(requiresAuth).toBe(false);
+    it('attaches resource-specific permission guards to management routes', async () => {
+      const { default: routes } = await import('../../../src/routes/integrations.js');
+      const { requirePermission } = await import('../../../src/middleware/auth.js');
+      const { default: Fastify } = await import('fastify');
+      const app = Fastify();
+      await app.register(routes, { prefix: '/v1/integrations' });
+      await app.ready();
+      for (const resource of ['api_keys','webhooks','integrations']) {
+        for (const action of ['read','create','update','delete']) {
+          expect(requirePermission).toHaveBeenCalledWith(`${resource}:${action}`);
+        }
+      }
+      const res = await app.inject({ method: 'GET', url: '/v1/integrations/api-keys' });
+      expect(res.statusCode).toBe(403);
+      await app.close();
     });
   });
 

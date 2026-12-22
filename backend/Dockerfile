@@ -1,5 +1,5 @@
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -17,12 +17,13 @@ COPY src ./src
 RUN npm run build
 
 # Production stage
-FROM node:20-alpine AS production
+FROM node:24-alpine AS production
 
 WORKDIR /app
 
-# Install wget for health checks
-RUN apk add --no-cache wget
+# Render paged report HTML with system fonts under Docker's default permissions.
+RUN apk add --no-cache wget weasyprint font-noto font-noto-cjk
+ENV REPORT_PDF_RENDERER=weasyprint
 
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs && \
@@ -32,13 +33,13 @@ RUN addgroup -g 1001 -S nodejs && \
 COPY package*.json ./
 
 # Install production dependencies only
-RUN npm ci --only=production && npm cache clean --force
+RUN npm ci --omit=dev && npm cache clean --force
 
 # Copy built files from builder
 COPY --from=builder /app/dist ./dist
 
-# Set ownership
-RUN chown -R firelater:nodejs /app
+# Local attachment fallback is the only application directory written at runtime.
+RUN mkdir -p uploads && chown firelater:nodejs uploads
 
 # Switch to non-root user
 USER firelater

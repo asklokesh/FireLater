@@ -24,7 +24,7 @@ describe('Migration Routes', () => {
 
   describe('Job ID Parameter', () => {
     const jobIdParamSchema = z.object({
-      jobId: z.string().uuid(),
+      jobId: z.guid(),
     });
 
     it('should require valid UUID for jobId', () => {

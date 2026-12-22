@@ -73,6 +73,7 @@ vi.mock('../../../src/jobs/queues.js', () => ({
 
 // Mock middleware
 vi.mock('../../../src/middleware/auth.js', () => ({
+  requireDeploymentOperator: async () => {},
   requirePermission: vi.fn().mockReturnValue(vi.fn().mockImplementation((_req, _reply, done) => done())),
 }));
 

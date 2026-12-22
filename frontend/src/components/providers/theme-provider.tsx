@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode, useMemo, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useCallback, ReactNode, useSyncExternalStore } from 'react';
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -21,7 +21,7 @@ interface ThemeProviderProps {
 
 // Subscribe to system theme changes
 const subscribeToSystemTheme = (callback: () => void) => {
-  if (typeof window === 'undefined') return () => {};
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {};
   const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
   mediaQuery.addEventListener('change', callback);
   return () => mediaQuery.removeEventListener('change', callback);
@@ -29,89 +29,56 @@ const subscribeToSystemTheme = (callback: () => void) => {
 
 // Get current system theme
 const getSystemThemeSnapshot = (): 'light' | 'dark' => {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined' || !window.matchMedia) return 'light';
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 };
 
 const getSystemThemeServerSnapshot = (): 'light' | 'dark' => 'light';
 
-// Hydration check
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
+const preferenceChange = 'firelater:theme-change';
+const volatilePreference = new Map<string, Theme>();
 
-// Apply theme to document - only for side effects
-const applyTheme = (resolvedThemeValue: 'light' | 'dark') => {
-  if (typeof document === 'undefined') return;
-  const root = document.documentElement;
-
-  if (resolvedThemeValue === 'dark') {
-    root.classList.add('dark');
-  } else {
-    root.classList.remove('dark');
-  }
-
-  root.style.colorScheme = resolvedThemeValue;
-};
+function subscribePreference(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener(preferenceChange, callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener(preferenceChange, callback);
+  };
+}
 
 export function ThemeProvider({
   children,
   defaultTheme = 'system',
   storageKey = 'firelater-theme',
 }: ThemeProviderProps) {
-  const mounted = useSyncExternalStore(emptySubscribe, getClientSnapshot, getServerSnapshot);
-
-  // Track system theme reactively
-  const systemTheme = useSyncExternalStore(
-    subscribeToSystemTheme,
-    getSystemThemeSnapshot,
-    getSystemThemeServerSnapshot
-  );
-
-  // Initialize from localStorage synchronously during first render
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return defaultTheme;
-    const stored = localStorage.getItem(storageKey) as Theme | null;
-    return stored || defaultTheme;
-  });
-
-  // Compute resolved theme directly - no state needed
-  const resolvedTheme = useMemo((): 'light' | 'dark' => {
-    if (theme === 'system') {
-      return systemTheme;
+  const readPreference = useCallback((): Theme => {
+    let stored: string | null | undefined = volatilePreference.get(storageKey);
+    if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
+    try {
+      stored = window.localStorage.getItem(storageKey);
+    } catch {
+      return defaultTheme;
     }
-    return theme;
-  }, [theme, systemTheme]);
-
-  // Apply theme to DOM - this is a legitimate side effect
+    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : defaultTheme;
+  }, [defaultTheme, storageKey]);
+  const theme = useSyncExternalStore(subscribePreference, readPreference, () => defaultTheme);
+  const systemTheme = useSyncExternalStore(subscribeToSystemTheme, getSystemThemeSnapshot, getSystemThemeServerSnapshot);
+  const resolvedTheme = theme === 'system' ? systemTheme : theme;
   useEffect(() => {
-    if (!mounted) return;
-    applyTheme(resolvedTheme);
-  }, [resolvedTheme, mounted]);
-
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(storageKey, newTheme);
+    document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
+    document.documentElement.style.colorScheme = resolvedTheme;
+  }, [resolvedTheme]);
+  function setTheme(value: Theme) {
+    try {
+      window.localStorage.setItem(storageKey, value);
+      volatilePreference.delete(storageKey);
+    } catch {
+      volatilePreference.set(storageKey, value);
     }
-  };
-
-  const toggleTheme = () => {
-    if (theme === 'system') {
-      setTheme(resolvedTheme === 'light' ? 'dark' : 'light');
-    } else {
-      setTheme(theme === 'light' ? 'dark' : 'light');
-    }
-  };
-
-  // Prevent flash of wrong theme
-  if (!mounted) {
-    return (
-      <div style={{ visibility: 'hidden' }}>
-        {children}
-      </div>
-    );
+    window.dispatchEvent(new Event(preferenceChange));
   }
+  const toggleTheme = () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
 
   return (
     <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
@@ -195,10 +162,11 @@ export function ThemeSelector({ className = '' }: ThemeSelectorProps) {
 
   return (
     <select
+      aria-label="Color scheme"
       value={theme}
       onChange={(e) => setTheme(e.target.value as Theme)}
-      className={`px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-md text-sm
-        bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+      className={`px-3 py-2 border border-border rounded-md text-sm
+        bg-surface text-foreground
         focus:outline-none focus:ring-2 focus:ring-blue-500 ${className}`}
     >
       {themes.map(({ value, label }) => (
@@ -208,4 +176,17 @@ export function ThemeSelector({ className = '' }: ThemeSelectorProps) {
       ))}
     </select>
   );
+}
+
+
+// Standalone auth and layout components may be rendered outside the application shell.
+export function AppearanceControl({ className = '' }: { className?: string }) {
+  const context = useContext(ThemeContext);
+  if (!context) return null;
+  return <label className={`appearance-control ${className}`} title="Color scheme">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
+    </svg>
+    <ThemeSelector />
+  </label>;
 }

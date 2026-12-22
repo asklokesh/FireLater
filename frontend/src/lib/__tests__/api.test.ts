@@ -387,7 +387,7 @@ describe('Issues API', () => {
 
       await issuesApi.list();
 
-      expect(api.get).toHaveBeenCalledWith('/v1/issues', { params: undefined });
+      expect(api.get).toHaveBeenCalledWith('/v1/issues', { params: {} });
     });
 
     it('should pass query params to issues list', async () => {
@@ -396,10 +396,10 @@ describe('Issues API', () => {
         data: { data: [], pagination: {} },
       });
 
-      await issuesApi.list({ page: 2, limit: 10, state: 'open' });
+      await issuesApi.list({ page: 2, limit: 10, status: 'new' });
 
       expect(api.get).toHaveBeenCalledWith('/v1/issues', {
-        params: { page: 2, limit: 10, state: 'open' },
+        params: { page: 2, per_page: 10, status: 'new' },
       });
     });
   });
@@ -631,10 +631,10 @@ describe('Problems API', () => {
         data: { data: [], pagination: {} },
       });
 
-      await problemsApi.list({ status: 'investigating', priority: 'high' });
+      await problemsApi.list({ status: 'investigating', priority: 'high', page: 2, limit: 20, problemType: 'reactive' });
 
       expect(api.get).toHaveBeenCalledWith('/v1/problems', {
-        params: { status: 'investigating', priority: 'high' },
+        params: { status: 'investigating', priority: 'high', page: 2, per_page: 20, problem_type: 'reactive' },
       });
     });
   });
@@ -833,10 +833,10 @@ describe('Changes API', () => {
         data: { data: [], pagination: {} },
       });
 
-      await changesApi.list({ status: 'review', riskLevel: 'high' });
+      await changesApi.list({ page: 2, limit: 20, search: 'Network', status: 'review', riskLevel: 'high' });
 
       expect(api.get).toHaveBeenCalledWith('/v1/changes', {
-        params: { status: 'review', riskLevel: 'high' },
+        params: { page: 2, per_page: 20, search: 'Network', status: 'review', risk_level: 'high' },
       });
     });
   });
@@ -2690,7 +2690,7 @@ describe('Asset API', () => {
       await assetApi.list({ assetType: 'hardware', status: 'active' });
 
       expect(api.get).toHaveBeenCalledWith('/v1/assets', {
-        params: { assetType: 'hardware', status: 'active' },
+        params: expect.objectContaining({ asset_type: 'hardware', status: 'active' }),
       });
     });
 

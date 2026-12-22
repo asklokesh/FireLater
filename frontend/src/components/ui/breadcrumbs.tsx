@@ -52,6 +52,7 @@ export function Breadcrumbs({ items, showHome = true, className = '' }: Breadcru
           <li className="flex items-center">
             <Link
               href="/dashboard"
+              aria-label="Dashboard"
               className="text-muted hover:text-secondary transition-colors duration-150 flex items-center"
             >
               <Home className="h-3.5 w-3.5" />
@@ -63,9 +64,9 @@ export function Breadcrumbs({ items, showHome = true, className = '' }: Breadcru
 
           return (
             <li key={index} className="flex items-center gap-1">
-              <ChevronRight className="h-3.5 w-3.5 text-muted" />
+              {(showHome || index > 0) && <ChevronRight aria-hidden className="h-3.5 w-3.5 text-muted" />}
               {isLast || !item.href ? (
-                <span className="text-foreground font-medium">{item.label}</span>
+                <span aria-current={isLast ? "page" : undefined} className="text-foreground font-medium">{item.label}</span>
               ) : (
                 <Link
                   href={item.href}

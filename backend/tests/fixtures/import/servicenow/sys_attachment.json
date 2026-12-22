@@ -1,0 +1,13 @@
+{
+  "result": [
+    {
+      "sys_id": "binary1",
+      "table_sys_id": "sourcechange009",
+      "file_name": "evidence.gz",
+      "size_bytes": "294",
+      "content_type": "application/gzip",
+      "sys_created_by": "legacy.operator",
+      "sys_created_on": "2025-05-18T07:04:12Z"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
+import type { MigrationDatabase } from './database.js';
 import { logger } from '../utils/logger.js';
 
-export async function migration016Assets(pool: Pool): Promise<void> {
+export async function migration016Assets(pool: MigrationDatabase): Promise<void> {
   await pool.query(`
     -- ============================================
     -- ASSET MANAGEMENT / CMDB MODULE

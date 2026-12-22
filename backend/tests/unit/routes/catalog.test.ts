@@ -43,9 +43,9 @@ describe('Catalog Routes', () => {
       name: z.string().min(2).max(255),
       description: z.string().max(1000).optional(),
       icon: z.string().max(100).optional(),
-      parentId: z.string().uuid().optional(),
+      parentId: z.guid().optional(),
       sortOrder: z.number().int().optional(),
-      metadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+      metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
     });
 
     it('should require name of at least 2 characters', () => {
@@ -130,10 +130,10 @@ describe('Catalog Routes', () => {
       name: z.string().min(2).max(255).optional(),
       description: z.string().max(1000).optional(),
       icon: z.string().max(100).optional(),
-      parentId: z.string().uuid().optional().nullable(),
+      parentId: z.guid().optional().nullable(),
       sortOrder: z.number().int().optional(),
       isActive: z.boolean().optional(),
-      metadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+      metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
     });
 
     it('should accept partial update', () => {
@@ -317,13 +317,13 @@ describe('Catalog Routes', () => {
       name: z.string().min(2).max(255),
       shortDescription: z.string().max(500).optional(),
       description: z.string().max(5000).optional(),
-      categoryId: z.string().uuid().optional(),
+      categoryId: z.guid().optional(),
       icon: z.string().max(100).optional(),
       imageUrl: z.string().url().max(2048).optional(),
       formSchema: formSchemaSchema,
-      fulfillmentGroupId: z.string().uuid().optional(),
+      fulfillmentGroupId: z.guid().optional(),
       approvalRequired: z.boolean().optional(),
-      approvalGroupId: z.string().uuid().optional(),
+      approvalGroupId: z.guid().optional(),
       expectedCompletionDays: z.number().int().min(1).max(365).optional(),
       costCenter: z.string().max(100).optional(),
       price: z.number().min(0).max(999999999).optional(),
@@ -515,7 +515,7 @@ describe('Catalog Routes', () => {
     const listItemsQuerySchema = z.object({
       page: z.coerce.number().int().positive().optional(),
       per_page: z.coerce.number().int().min(1).max(100).optional(),
-      category_id: z.string().uuid().optional(),
+      category_id: z.guid().optional(),
       search: z.string().max(200).optional(),
       q: z.string().max(200).optional(),
       is_active: z.enum(['true', 'false']).optional(),

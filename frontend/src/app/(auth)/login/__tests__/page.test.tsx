@@ -243,19 +243,18 @@ describe('LoginPage', () => {
 
     it('shows error alert with icon', () => {
       mockAuthStore.error = 'Network error';
-      const { container } = render(<LoginPage />);
+      render(<LoginPage />);
 
       expect(screen.getByText('Network error')).toBeInTheDocument();
-      // Check for alert container styling
-      const alert = container.querySelector('.bg-red-100');
+      const alert = screen.getByRole('alert');
       expect(alert).toBeInTheDocument();
     });
 
     it('does not display error when error is null', () => {
       mockAuthStore.error = null;
-      const { container } = render(<LoginPage />);
+      render(<LoginPage />);
 
-      const alert = container.querySelector('.bg-red-100');
+      const alert = screen.queryByRole('alert');
       expect(alert).not.toBeInTheDocument();
     });
   });
@@ -304,16 +303,9 @@ describe('LoginPage', () => {
   });
 
   describe('Styling', () => {
-    it('has centered layout', () => {
-      const { container } = render(<LoginPage />);
-      const mainDiv = container.querySelector('.min-h-screen.flex.items-center.justify-center');
-      expect(mainDiv).toBeInTheDocument();
-    });
-
-    it('has gray background', () => {
-      const { container } = render(<LoginPage />);
-      const mainDiv = container.querySelector('.bg-gray-50');
-      expect(mainDiv).toBeInTheDocument();
+    it('offers a dedicated sign-in landmark', () => {
+      render(<LoginPage />);
+      expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Sign in' }));
     });
 
     it('submit button spans full width', () => {

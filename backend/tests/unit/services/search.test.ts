@@ -247,7 +247,7 @@ describe('SearchService.search', () => {
     };
     vi.mocked(cacheService.getOrSet).mockResolvedValueOnce(cached);
     mockQuery.mockResolvedValue({ rows: [] });
-    const res = await searchService.search(tenant, allCaller, { q: '  VPN  Reset ' });
+    const res = await searchService.search(tenant, allCaller, { q: '  VPN  Reset ', entityTypes: ['issue'] });
     expect(res.total).toBe(4);
     expect(mockClientQuery).not.toHaveBeenCalled();
     const insert = mockQuery.mock.calls.find((c) => (c[0] as string).includes('INSERT INTO tenant_test.search_history'))!;

@@ -15,11 +15,12 @@ import {
   Bar,
 } from 'recharts';
 
-interface TrendDataPoint {
-  date: string;
-  opened: number;
-  resolved: number;
-  total: number;
+type TrendDataPoint =
+  | { date: string; opened: number; resolved: number; total: number }
+  | { date: string; created: number; resolved: number };
+
+function opened(point: TrendDataPoint) {
+  return 'created' in point ? point.created : point.opened;
 }
 
 interface IssueTrendsChartProps {
@@ -46,8 +47,8 @@ export function IssueTrendsChart({
     const recent = data.slice(-7);
     const previous = data.slice(-14, -7);
 
-    const recentOpened = recent.reduce((sum, d) => sum + d.opened, 0);
-    const previousOpened = previous.reduce((sum, d) => sum + d.opened, 0);
+    const recentOpened = recent.reduce((sum, d) => sum + opened(d), 0);
+    const previousOpened = previous.reduce((sum, d) => sum + opened(d), 0);
 
     const recentResolved = recent.reduce((sum, d) => sum + d.resolved, 0);
     const previousResolved = previous.reduce((sum, d) => sum + d.resolved, 0);
@@ -72,7 +73,7 @@ export function IssueTrendsChart({
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   };
 
   const getTrendIcon = (change: number) => {
@@ -85,6 +86,7 @@ export function IssueTrendsChart({
   const chartData = useMemo(() => {
     return data.slice(-14).map((point) => ({
       ...point,
+      opened: opened(point),
       date: formatDate(point.date),
     }));
   }, [data]);
@@ -152,30 +154,30 @@ export function IssueTrendsChart({
               <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorOpened" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#c96442" stopOpacity={0.15} />
-                    <stop offset="95%" stopColor="#c96442" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.15} />
+                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorResolved" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3f7d52" stopOpacity={0.15} />
-                    <stop offset="95%" stopColor="#3f7d52" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--color-success)" stopOpacity={0.15} />
+                    <stop offset="95%" stopColor="var(--color-success)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e8e6dd" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 12, fill: '#8a857c' }}
+                  tick={{ fontSize: 12, fill: 'var(--color-muted)' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#e8e6dd' }}
+                  axisLine={{ stroke: 'var(--color-border)' }}
                 />
                 <YAxis
-                  tick={{ fontSize: 12, fill: '#8a857c' }}
+                  tick={{ fontSize: 12, fill: 'var(--color-muted)' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#e8e6dd' }}
+                  axisLine={{ stroke: 'var(--color-border)' }}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e8e6dd',
+                    backgroundColor: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)',
                     borderRadius: '10px',
                     fontSize: '12px',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
@@ -186,7 +188,7 @@ export function IssueTrendsChart({
                   type="monotone"
                   dataKey="opened"
                   name="Opened"
-                  stroke="#c96442"
+                  stroke="var(--color-primary)"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#colorOpened)"
@@ -195,7 +197,7 @@ export function IssueTrendsChart({
                   type="monotone"
                   dataKey="resolved"
                   name="Resolved"
-                  stroke="#3f7d52"
+                  stroke="var(--color-success)"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#colorResolved)"
@@ -203,30 +205,30 @@ export function IssueTrendsChart({
               </AreaChart>
             ) : (
               <BarChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e8e6dd" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 12, fill: '#8a857c' }}
+                  tick={{ fontSize: 12, fill: 'var(--color-muted)' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#e8e6dd' }}
+                  axisLine={{ stroke: 'var(--color-border)' }}
                 />
                 <YAxis
-                  tick={{ fontSize: 12, fill: '#8a857c' }}
+                  tick={{ fontSize: 12, fill: 'var(--color-muted)' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#e8e6dd' }}
+                  axisLine={{ stroke: 'var(--color-border)' }}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e8e6dd',
+                    backgroundColor: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)',
                     borderRadius: '10px',
                     fontSize: '12px',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
                   }}
                 />
                 {showLegend && <Legend />}
-                <Bar dataKey="opened" name="Opened" fill="#c96442" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="resolved" name="Resolved" fill="#3f7d52" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="opened" name="Opened" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="resolved" name="Resolved" fill="var(--color-success)" radius={[4, 4, 0, 0]} />
               </BarChart>
             )}
           </ResponsiveContainer>
@@ -248,8 +250,10 @@ export function IssueTrendsSparkline({ data, type, className = '' }: IssueTrends
 
   const sparklineData = data.slice(-7).map((d, index) => ({
     index,
-    value: d[type],
+    value: type === 'opened' ? opened(d) : type === 'resolved' ? d.resolved : 'total' in d ? d.total : null,
   }));
+
+  if (sparklineData.every(point => point.value === null)) return null;
 
   const color = type === 'opened' ? '#f87171' : type === 'resolved' ? '#4ade80' : '#60a5fa';
 

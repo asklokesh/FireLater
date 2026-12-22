@@ -1,4 +1,5 @@
-import { FastifyInstance } from 'fastify';
+import { reportExportService, type ExportFormat } from '../services/report-export.js';
+import { FastifyInstance, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   reportTemplateService,
@@ -7,6 +8,7 @@ import {
   savedReportService,
   dashboardWidgetService,
 } from '../services/reporting.js';
+import { dashboardViews, dashboardViewInput, dashboardViewUpdate } from '../services/dashboard-views.js';
 import { dashboardService } from '../services/dashboard.js';
 import { requirePermission } from '../middleware/auth.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
@@ -34,6 +36,8 @@ import {
 // Export schemas for testing
 export { createTemplateSchema, createScheduleSchema, createWidgetSchema };
 
+const viewer = (request: FastifyRequest) => request.user.roles?.includes('admin') ? undefined : request.user.userId;
+
 export default async function reportingRoutes(app: FastifyInstance) {
   // ============================================
   // REPORT TEMPLATES
@@ -48,6 +52,7 @@ export default async function reportingRoutes(app: FastifyInstance) {
     const pagination = parsePagination(query);
 
     const { templates, total } = await reportTemplateService.list(tenantSlug, pagination, {
+      viewer: viewer(request),
       reportType: query.report_type,
       isPublic: query.is_public === 'true' ? true : query.is_public === 'false' ? false : undefined,
     });
@@ -60,7 +65,7 @@ export default async function reportingRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as IdParamInput;
-    const template = await reportTemplateService.findById(tenantSlug, id);
+    const template = await reportTemplateService.findById(tenantSlug, id, viewer(request));
 
     if (!template) {
       return reply.status(404).send({
@@ -116,7 +121,7 @@ export default async function reportingRoutes(app: FastifyInstance) {
     const query = request.query as Record<string, string>;
     const pagination = parsePagination(query);
 
-    const { schedules, total } = await scheduledReportService.list(tenantSlug, pagination);
+    const { schedules, total } = await scheduledReportService.list(tenantSlug, pagination, viewer(request));
     reply.send(createPaginatedResponse(schedules, total, pagination));
   });
 
@@ -126,7 +131,7 @@ export default async function reportingRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as IdParamInput;
-    const schedule = await scheduledReportService.findById(tenantSlug, id);
+    const schedule = await scheduledReportService.findById(tenantSlug, id, viewer(request));
 
     if (!schedule) {
       return reply.status(404).send({
@@ -137,6 +142,18 @@ export default async function reportingRoutes(app: FastifyInstance) {
     }
 
     reply.send({ schedule });
+  });
+
+  app.post<{ Params: IdParamInput }>('/schedules/:id/dispatch-due', {
+    preHandler: [requirePermission('reports:manage'), validate({ params: idParamSchema })],
+  }, async (request, reply) => {
+    const { tenantSlug } = request.user;
+    const schedule = await scheduledReportService.findById(tenantSlug, request.params.id, viewer(request));
+    if (!schedule) return reply.code(404).send({ message: 'Schedule not found.' });
+    if (!schedule.is_active || !schedule.next_run_at || new Date(schedule.next_run_at).getTime() > Date.now()) return { queued: false };
+    const { enqueueScheduledReport } = await import('../jobs/processors/scheduledReports.js');
+    await enqueueScheduledReport(tenantSlug, { id: schedule.id, next_run_at: schedule.next_run_at });
+    return { queued: true };
   });
 
   // Create scheduled report
@@ -183,6 +200,7 @@ export default async function reportingRoutes(app: FastifyInstance) {
     const pagination = parsePagination(query);
 
     const { executions, total } = await reportExecutionService.list(tenantSlug, pagination, {
+      viewer: viewer(request),
       templateId: query.template_id,
       status: query.status,
     });
@@ -195,7 +213,7 @@ export default async function reportingRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const { tenantSlug } = request.user;
     const { id } = request.params as IdParamInput;
-    const execution = await reportExecutionService.findById(tenantSlug, id);
+    const execution = await reportExecutionService.findById(tenantSlug, id, viewer(request));
 
     if (!execution) {
       return reply.status(404).send({
@@ -208,9 +226,30 @@ export default async function reportingRoutes(app: FastifyInstance) {
     reply.send({ execution });
   });
 
+  app.post<{Params:{id:string};Body:{parameters?: Record<string,unknown>}}>('/templates/:id/preview', {
+    preHandler: [requirePermission('reports:read'), validate({
+      params: z.object({id:z.union([z.guid(), z.literal('custom')])}),
+      body: z.object({parameters:z.record(z.string(),z.unknown()).optional()}).default({}),
+    })],
+  }, async request => reportExecutionService.preview(request.user.tenantSlug,request.user.userId,request.params.id,request.body.parameters??{},viewer(request)));
+
+  app.get<{Params:{id:string}}>('/executions/:id/download', {
+    preHandler: [requirePermission('reports:export'), validate({ params: idParamSchema })],
+  }, async (request, reply) => {
+    const row = await reportExecutionService.findById(request.user.tenantSlug,request.params.id,viewer(request));
+    if (!row?.result_data) return reply.code(404).send({message:'Report output not found'});
+    const format = (row.output_format === 'excel' ? 'xlsx' : row.output_format) as ExportFormat;
+    const result = await reportExportService.export({title:'Service operations report',generatedAt:new Date(row.created_at),data:row.result_data.rows},format);
+    return reply.type(result.mimeType).header('Content-Disposition',`attachment; filename="report-${row.id}${result.extension}"`).send(result.content);
+  });
+
   // Execute report
   app.post('/execute', {
-    preHandler: [requirePermission('reports:read')],
+    preHandler: [requirePermission('reports:read'), validate({body:z.object({
+      templateId:z.guid(),outputFormat:z.enum(['pdf','csv','json','xlsx','excel']).optional(),
+      dateRangeStart:z.string().datetime().optional(),dateRangeEnd:z.string().datetime().optional(),
+      filters:z.record(z.string(),z.unknown()).optional(),
+    })})],
   }, async (request, reply) => {
     const { tenantSlug, userId } = request.user;
     const body = request.body as {
@@ -222,6 +261,7 @@ export default async function reportingRoutes(app: FastifyInstance) {
     };
 
     const result = await reportExecutionService.execute(tenantSlug, userId, body.templateId, {
+      viewer: viewer(request),
       outputFormat: body.outputFormat,
       dateRangeStart: body.dateRangeStart ? new Date(body.dateRangeStart) : undefined,
       dateRangeEnd: body.dateRangeEnd ? new Date(body.dateRangeEnd) : undefined,
@@ -279,6 +319,31 @@ export default async function reportingRoutes(app: FastifyInstance) {
   // DASHBOARD WIDGETS
   // ============================================
 
+  app.get('/views', { preHandler: requirePermission('dashboards:read') }, async request => ({
+    views: await dashboardViews.list(request.user.tenantSlug, request.user.userId),
+  }));
+  app.get<{ Params: IdParamInput }>('/views/:id', {
+    preHandler: [requirePermission('dashboards:read'), validate({ params: idParamSchema })],
+  }, async request => ({ view: await dashboardViews.get(request.user.tenantSlug, request.user.userId, request.params.id) }));
+
+  app.post<{ Body: z.infer<typeof dashboardViewInput> }>('/views', {
+    preHandler: [requirePermission('dashboards:manage'), validate({ body: dashboardViewInput })],
+  }, async (request, reply) => {
+    const view = await dashboardViews.create(request.user.tenantSlug, request.user.userId, request.body);
+    return reply.code(201).send({ view });
+  });
+  app.put<{ Params: IdParamInput; Body: z.infer<typeof dashboardViewUpdate> }>('/views/:id', {
+    preHandler: [requirePermission('dashboards:manage'), validate({ params: idParamSchema, body: dashboardViewUpdate })],
+  }, async request => ({
+    view: await dashboardViews.update(request.user.tenantSlug, request.user.userId, request.params.id, request.body),
+  }));
+  app.delete<{ Params: IdParamInput }>('/views/:id', {
+    preHandler: [requirePermission('dashboards:manage'), validate({ params: idParamSchema })],
+  }, async (request, reply) => {
+    await dashboardViews.remove(request.user.tenantSlug, request.user.userId, request.params.id);
+    return reply.code(204).send();
+  });
+
   // List dashboard widgets
   app.get('/widgets', {
     preHandler: [requirePermission('dashboards:read')],
@@ -334,6 +399,7 @@ export default async function reportingRoutes(app: FastifyInstance) {
 
   // Get issue trends
   app.get<{ Querystring: { days?: string } }>('/dashboard/issues/trends', {
+    schema: { querystring: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 366 } } } },
     preHandler: [requirePermission('dashboards:read')],
   }, async (request, reply) => {
     const { tenantSlug } = request.user;

@@ -1,5 +1,11 @@
 'use client';
 
+import { isAxiosError } from 'axios';
+import { mergeDraftFields } from '@/lib/edit-draft';
+import { richTextForEdit } from '@/lib/rich-text';
+
+import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -29,19 +35,52 @@ interface GroupData {
 interface ApplicationData {
   id: string;
   name: string;
-  short_name: string;
-  description: string | null;
-  owner_id: string | null;
-  owner_name: string | null;
-  support_group_id: string | null;
-  support_group_name: string | null;
-  environment: string;
-  criticality: string;
-  url: string | null;
-  documentation_url: string | null;
-  version: string | null;
-  status: string;
+  app_id: string;
+  revision: string;
+  metadata?: Record<string, unknown>;
+  short_name?: string;
+  description?: string | null;
+  owner_user_id?: string;
+  owner_id?: string;
+  support_group_id?: string;
+  lifecycle_stage?: string;
+  environment?: string;
+  criticality?: string;
+  tier?: string;
+  url?: string;
+  documentation_url?: string;
+  version?: string;
+  status?: string;
 }
+
+function applicationFields(data?: ApplicationData) {
+  const meta = (key: string) => typeof data?.metadata?.[key] === 'string' ? data.metadata[key] : '';
+  return {
+    name: data?.name || '',
+    shortName: meta('short_name') || data?.short_name || data?.app_id || '',
+    description: richTextForEdit(data?.description),
+    ownerId: data?.owner_user_id || data?.owner_id || '',
+    supportGroupId: data?.support_group_id || '',
+    environment: data?.lifecycle_stage || data?.environment || 'production',
+    criticality: data?.criticality || 'business_operational',
+    tier: data?.tier || 'P3',
+    url: meta('url') || data?.url || '',
+    documentationUrl: meta('documentation_url') || data?.documentation_url || '',
+    version: meta('version') || data?.version || '',
+    status: data?.status || 'active',
+  };
+}
+
+type ApplicationField = keyof ReturnType<typeof applicationFields>;
+const labels: Record<ApplicationField, string> = {
+  name: 'application name', shortName: 'short name', description: 'description', ownerId: 'owner',
+  supportGroupId: 'support group', environment: 'environment', criticality: 'criticality', tier: 'service tier',
+  url: 'application URL', documentationUrl: 'documentation URL', version: 'version', status: 'status',
+};
+
+const metadataKeys: Partial<Record<ApplicationField, string>> = {
+  shortName: 'short_name', url: 'url', documentationUrl: 'documentation_url', version: 'version',
+};
 
 export default function EditApplicationPage() {
   const params = useParams();
@@ -57,63 +96,45 @@ export default function EditApplicationPage() {
   const [error, setError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-  const [formData, setFormData] = useState({
-    name: '',
-    shortName: '',
-    description: '',
-    ownerId: '',
-    supportGroupId: '',
-    environment: 'production',
-    criticality: 'medium',
-    url: '',
-    documentationUrl: '',
-    version: '',
-    status: 'operational',
-  });
+  const [formData, setFormData] = useState(applicationFields);
+  const [conflicts, setConflicts] = useState<ApplicationField[]>([]);
 
-  const loadApplication = useCallback(async () => {
-    try {
-      setIsLoading(true);
+  const loadApplication = useCallback((signal?: AbortSignal) => {
+    return applicationsApi.get(appId).then((data) => {
+      if (signal?.aborted) return;
       setError(null);
-      const data = await applicationsApi.get(appId);
       setApplication(data);
-      setFormData({
-        name: data.name || '',
-        shortName: data.short_name || '',
-        description: data.description || '',
-        ownerId: data.owner_id || '',
-        supportGroupId: data.support_group_id || '',
-        environment: data.environment || 'production',
-        criticality: data.criticality || 'medium',
-        url: data.url || '',
-        documentationUrl: data.documentation_url || '',
-        version: data.version || '',
-        status: data.status || 'operational',
-      });
-    } catch (err) {
+      setFormData(applicationFields(data));
+      setConflicts([]);
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load application:', err);
       setError('Failed to load application');
-    } finally {
+    }).finally(() => {
+      if (signal?.aborted) return;
       setIsLoading(false);
-    }
+    });
   }, [appId]);
 
-  const loadReferenceData = useCallback(async () => {
-    try {
-      const [usersRes, groupsRes] = await Promise.all([
+  const loadReferenceData = useCallback((signal?: AbortSignal) => {
+    return Promise.all([
         usersApi.list({ limit: 100 }),
         groupsApi.list({ limit: 100 }),
-      ]);
+      ]).then(([usersRes, groupsRes]) => {
+      if (signal?.aborted) return;
       setUsers(usersRes.data || []);
       setGroups(groupsRes.data || []);
-    } catch (err) {
+    }).catch((err) => {
+      if (signal?.aborted) return;
       console.error('Failed to load reference data:', err);
-    }
+    });
   }, []);
 
   useEffect(() => {
-    loadApplication();
-    loadReferenceData();
+    const controller = new AbortController();
+    loadApplication(controller.signal);
+    loadReferenceData(controller.signal);
+    return () => controller.abort();
   }, [loadApplication, loadReferenceData]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -132,15 +153,42 @@ export default function EditApplicationPage() {
 
     try {
       setIsSubmitting(true);
-      await applicationsApi.update(appId, {
-        name: formData.name,
-        description: formData.description || undefined,
-        ownerUserId: formData.ownerId || undefined,
-        supportGroupId: formData.supportGroupId || undefined,
-        criticality: formData.criticality as 'mission_critical' | 'business_critical' | 'business_operational' | 'administrative' | undefined,
-        status: formData.status as 'active' | 'inactive' | 'deprecated',
-      });
-      router.push(`/applications/${appId}`);
+      if (!application || conflicts.length) return;
+      let record = application;
+      let draft = formData;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const baseline = applicationFields(record);
+        const dirty = (Object.keys(draft) as ApplicationField[]).filter(key => draft[key] !== baseline[key]);
+        const metadataPatch: Record<string, unknown> = {};
+        const scalars: Record<string, string | null> = {};
+        for (const key of dirty) {
+          const meta = metadataKeys[key];
+          if (meta) metadataPatch[meta] = draft[key] || null;
+          else if (key === 'ownerId') scalars.ownerUserId = draft[key] || null;
+          else if (key === 'supportGroupId') scalars[key] = draft[key] || null;
+          else scalars[key === 'environment' ? 'lifecycleStage' : key] = draft[key];
+        }
+        try {
+          if (dirty.length) await applicationsApi.update(appId, {
+            ...scalars,
+            ...(Object.keys(metadataPatch).length ? { metadataPatch } : {}),
+            expectedRevision: record.revision,
+          });
+          router.push(`/applications/${appId}`);
+          return;
+        } catch (err) {
+          if (!isAxiosError(err) || err.response?.status !== 409) throw err;
+          const latest: ApplicationData = await applicationsApi.get(appId);
+          const merged = mergeDraftFields(baseline, draft, applicationFields(latest));
+          record = latest;
+          draft = merged.values;
+          setApplication(latest);
+          setFormData(draft);
+          setConflicts(merged.conflicts);
+          if (merged.conflicts.length) return;
+        }
+      }
+      setError('This application changed again. Your draft is available to save.');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to update application';
       setError(message);
@@ -195,7 +243,7 @@ export default function EditApplicationPage() {
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Edit Application</h1>
+            <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={application.name} />Edit Application</h1>
             <p className="mt-1 text-sm text-muted">
               Update {application.name} settings
             </p>
@@ -220,6 +268,21 @@ export default function EditApplicationPage() {
           </div>
         )}
 
+        {conflicts.length > 0 && <section aria-label="Conflicting changes" className="rounded-xl border border-border bg-surface p-4">
+          <h2 className="font-semibold">Choose which changes to save</h2>
+          {conflicts.map(key => <div key={key} className="mt-3">
+            <p>Your {labels[key]}: {formData[key] || 'None'}</p>
+            <p>Latest {labels[key]}: {applicationFields(application)[key] || 'None'}</p>
+            <div className="mt-2 flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setConflicts(fields => fields.filter(field => field !== key))}>Keep my {labels[key]}</Button>
+              <Button type="button" variant="outline" onClick={() => {
+                setFormData(current => ({ ...current, [key]: applicationFields(application)[key] }));
+                setConflicts(fields => fields.filter(field => field !== key));
+              }}>Use latest {labels[key]}</Button>
+            </div>
+          </div>)}
+        </section>}
+
         {/* Basic Information */}
         <div className="bg-surface rounded-xl shadow-sm">
           <div className="px-6 py-4 border-b border-border">
@@ -232,14 +295,16 @@ export default function EditApplicationPage() {
                 value={formData.name}
                 onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
                 placeholder="Customer Portal"
+                minLength={2}
+                maxLength={255}
                 required
               />
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">
+                <label htmlFor="application-shortName" className="block text-sm font-medium text-secondary mb-1">
                   Short Name
                   <span className="text-error ml-1">*</span>
                 </label>
-                <input
+                <input id="application-shortName"
                   type="text"
                   value={formData.shortName}
                   onChange={(e) => setFormData((p) => ({ ...p, shortName: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '') }))}
@@ -253,8 +318,8 @@ export default function EditApplicationPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Description</label>
-              <textarea
+              <label htmlFor="application-description" className="block text-sm font-medium text-secondary mb-1">Description</label>
+              <textarea id="application-description"
                 value={formData.description}
                 onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
                 rows={3}
@@ -264,8 +329,8 @@ export default function EditApplicationPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Version</label>
-              <input
+              <label htmlFor="application-version" className="block text-sm font-medium text-secondary mb-1">Version</label>
+              <input id="application-version"
                 type="text"
                 value={formData.version}
                 onChange={(e) => setFormData((p) => ({ ...p, version: e.target.value }))}
@@ -284,8 +349,8 @@ export default function EditApplicationPage() {
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Environment</label>
-                <select
+                <label htmlFor="application-environment" className="block text-sm font-medium text-secondary mb-1">Environment</label>
+                <select id="application-environment"
                   value={formData.environment}
                   onChange={(e) => setFormData((p) => ({ ...p, environment: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -293,37 +358,41 @@ export default function EditApplicationPage() {
                   <option value="production">Production</option>
                   <option value="staging">Staging</option>
                   <option value="development">Development</option>
-                  <option value="testing">Testing</option>
+                  <option value="sunset">Sunset</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Criticality</label>
-                <select
+                <label htmlFor="application-criticality" className="block text-sm font-medium text-secondary mb-1">Criticality</label>
+                <select id="application-criticality"
                   value={formData.criticality}
                   onChange={(e) => setFormData((p) => ({ ...p, criticality: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="critical">Critical - Business critical, no downtime allowed</option>
-                  <option value="high">High - Important for daily operations</option>
-                  <option value="medium">Medium - Standard business application</option>
-                  <option value="low">Low - Non-essential, limited impact if unavailable</option>
+                  <option value="mission_critical">Critical - Business critical, no downtime allowed</option>
+                  <option value="business_critical">High - Important for daily operations</option>
+                  <option value="business_operational">Medium - Standard business application</option>
+                  <option value="administrative">Low - Non-essential, limited impact if unavailable</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Status</label>
-              <select
+              <label className="mb-3 block text-sm font-medium text-secondary">Service tier
+                <select value={formData.tier} onChange={e => setFormData(p => ({ ...p, tier: e.target.value as typeof p.tier }))}
+                  className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm">
+                  {['P1', 'P2', 'P3', 'P4'].map(tier => <option value={tier} key={tier}>{tier}</option>)}
+                </select>
+              </label>
+              <label htmlFor="application-status" className="block text-sm font-medium text-secondary mb-1">Status</label>
+              <select id="application-status"
                 value={formData.status}
                 onChange={(e) => setFormData((p) => ({ ...p, status: e.target.value }))}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="operational">Operational</option>
-                <option value="degraded">Degraded</option>
-                <option value="partial_outage">Partial Outage</option>
-                <option value="major_outage">Major Outage</option>
-                <option value="maintenance">Maintenance</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="deprecated">Deprecated</option>
               </select>
             </div>
           </div>
@@ -337,8 +406,8 @@ export default function EditApplicationPage() {
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Application Owner</label>
-                <select
+                <label htmlFor="application-ownerId" className="block text-sm font-medium text-secondary mb-1">Application Owner</label>
+                <select id="application-ownerId"
                   value={formData.ownerId}
                   onChange={(e) => setFormData((p) => ({ ...p, ownerId: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -353,8 +422,8 @@ export default function EditApplicationPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Support Group</label>
-                <select
+                <label htmlFor="application-supportGroupId" className="block text-sm font-medium text-secondary mb-1">Support Group</label>
+                <select id="application-supportGroupId"
                   value={formData.supportGroupId}
                   onChange={(e) => setFormData((p) => ({ ...p, supportGroupId: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -410,7 +479,7 @@ export default function EditApplicationPage() {
               Cancel
             </Button>
           </Link>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || conflicts.length > 0}>
             {isSubmitting ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             ) : (

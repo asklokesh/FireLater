@@ -27,7 +27,9 @@ interface CloudAccount {
   resource_count?: number;
   monthly_cost?: number;
   cost_trend?: number;
+  last_sync_at?: string;
   last_synced_at?: string;
+  has_credentials?: boolean;
 }
 
 interface CloudResource {
@@ -251,24 +253,13 @@ export default function CloudPage() {
                       </span>
                     </div>
                   </div>
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                      account.status === 'connected' || account.status === 'active'
-                        ? 'bg-success-subtle text-success'
-                        : 'bg-error-subtle text-error'
-                    }`}
-                  >
-                    {account.status === 'connected' || account.status === 'active' ? (
-                      <>
-                        <CheckCircle className="h-3 w-3 mr-1" />
-                        Connected
-                      </>
-                    ) : (
-                      <>
-                        <AlertTriangle className="h-3 w-3 mr-1" />
-                        Error
-                      </>
-                    )}
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+                    account.status === 'error' ? 'bg-error-subtle text-error'
+                    : account.has_credentials === false ? 'bg-surface-hover text-secondary' : 'bg-success-subtle text-success'
+                  }`}>
+                    {account.status === 'error' ? <><AlertTriangle size={12} />Error</>
+                      : account.has_credentials === false ? 'Awaiting credentials'
+                      : <><CheckCircle size={12} />{account.status.charAt(0).toUpperCase() + account.status.slice(1)}</>}
                   </span>
                 </div>
 
@@ -301,9 +292,9 @@ export default function CloudPage() {
                   </div>
                 </div>
 
-                {account.last_synced_at && (
+                {(account.last_sync_at || account.last_synced_at) && (
                   <p className="mt-4 text-xs text-muted">
-                    Last synced: {formatDate(account.last_synced_at)}
+                    Last synced: {formatDate((account.last_sync_at || account.last_synced_at)!)}
                   </p>
                 )}
               </Link>

@@ -36,19 +36,19 @@ describe('Input Component', () => {
     it('applies error border class when error exists', () => {
       render(<Input error="Error" />);
       const input = screen.getByRole('textbox');
-      expect(input).toHaveClass('border-red-500');
+      expect(input).toHaveClass('border-error');
     });
 
     it('does not show error message when error is undefined', () => {
       render(<Input />);
       const container = screen.getByRole('textbox').closest('div');
-      expect(container?.querySelector('.text-red-600')).not.toBeInTheDocument();
+      expect(container?.querySelector('[role="alert"]')).not.toBeInTheDocument();
     });
 
     it('applies normal border when no error', () => {
       render(<Input />);
       const input = screen.getByRole('textbox');
-      expect(input).toHaveClass('border-gray-300');
+      expect(input).toHaveClass('border-border-strong');
     });
   });
 
@@ -62,7 +62,7 @@ describe('Input Component', () => {
     it('applies disabled background class', () => {
       render(<Input disabled />);
       const input = screen.getByRole('textbox');
-      expect(input).toHaveClass('disabled:bg-gray-100');
+      expect(input).toHaveClass('disabled:bg-surface-hover');
     });
 
     it('does not accept user input when disabled', async () => {
@@ -203,10 +203,12 @@ describe('Input Component', () => {
       expect(input).toHaveAttribute('id', 'accessible');
     });
 
-    it('error message has correct text color for screen readers', () => {
+    it('announces the error and associates it with the invalid input', () => {
       render(<Input error="Error message" />);
-      const error = screen.getByText('Error message');
-      expect(error).toHaveClass('text-red-600');
+      const input = screen.getByRole('textbox');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleDescription('Error message');
+      expect(screen.getByRole('alert')).toHaveClass('text-error');
     });
 
     it('is keyboard navigable', async () => {

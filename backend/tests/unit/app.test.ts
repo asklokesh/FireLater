@@ -93,7 +93,7 @@ async function buildTestAppWithRoutes(routes: { path: string; handler: () => Pro
         statusCode: 400,
         error: 'Bad Request',
         message: 'Validation failed',
-        details: error.errors,
+        details: error.issues,
       });
       return;
     }
@@ -192,7 +192,6 @@ describe('App', () => {
             {
               code: 'invalid_type',
               expected: 'string',
-              received: 'number',
               path: ['name'],
               message: 'Expected string, received number',
             },
