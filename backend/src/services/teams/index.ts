@@ -2,6 +2,7 @@ import { notificationBaseUrl } from '../notification-url.js';
 import { requestPublicWebhook } from '../../utils/public-webhook.js';
 import { config } from '../../config/index.js';
 import { logger } from '../../utils/logger.js';
+import { normalizeEventType } from '../ticket-templates.js';
 import { pool } from '../../config/database.js';
 import { tenantService } from '../tenant.js';
 
@@ -105,7 +106,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  issue_assigned: (data) => ({
+  'issue.assigned': (data) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -610,7 +611,7 @@ function buildTeamsMessage(type: string, data: Record<string, unknown>): Adaptiv
   const baseUrl = notificationBaseUrl(config.isDev ? 'http://localhost:3000' : 'https://app.firelater.io');
   const templateData = { ...data, baseUrl };
 
-  const templateFn = teamsTemplates[type] || teamsTemplates.default;
+  const templateFn = teamsTemplates[normalizeEventType(type)] || teamsTemplates.default;
   return templateFn(templateData);
 }
 

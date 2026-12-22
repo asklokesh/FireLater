@@ -11,9 +11,18 @@ import {
   type ListIssuesQuery, type LinkProblemInput,
 } from '../schemas/issues.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
+import { registerWatchRoutes } from './ticket-watch.js';
 
 
 export default async function issueRoutes(app: FastifyInstance) {
+  registerWatchRoutes(app, {
+    ticketType: 'issue',
+    permission: 'issues:read',
+    resourceName: 'Issue',
+    paramsSchema: issueIdParamSchema,
+    findById: (tenantSlug, id) => issueService.findById(tenantSlug, id),
+  });
+
   // List issues
   app.get('/', {
     config: { replayOnTransientError: true },

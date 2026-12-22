@@ -6,6 +6,7 @@ import { captureJobFailure } from '../../lib/jobErrors.js';
 import { tenantService } from '../../services/tenant.js';
 import { emailService } from '../../services/email/index.js';
 import { slackService } from '../../services/slack/index.js';
+import { normalizeEventType } from '../../services/ticket-templates.js';
 
 // Redis connection for worker
 
@@ -88,7 +89,7 @@ function getNotificationTemplate(type: string, data: Record<string, unknown>): N
       slackText: `:clock1: *SLA Warning*: Issue \`${data.issueNumber}\` (${data.priority}) has ${data.timeRemaining} minutes until SLA breach.`,
     }),
 
-    issue_assigned: () => ({
+    'issue.assigned': () => ({
       subject: `Issue Assigned - ${data.issueNumber}`,
       html: `
         <h2>Issue Assigned to You</h2>
@@ -193,7 +194,7 @@ function getNotificationTemplate(type: string, data: Record<string, unknown>): N
     }),
   };
 
-  const templateFn = templates[type] || templates.default;
+  const templateFn = templates[normalizeEventType(type)] || templates.default;
   return templateFn();
 }
 
@@ -253,7 +254,8 @@ async function createInAppNotification(
 // ============================================
 
 async function processNotification(job: Job<NotificationJobData>): Promise<unknown> {
-  const { tenantSlug, type, recipientIds, recipientEmails, channel = 'all', data = {} } = job.data;
+  const { tenantSlug, recipientIds, recipientEmails, channel = 'all', data = {} } = job.data;
+  const type = normalizeEventType(job.data.type);
   const schema = tenantService.getSchemaName(tenantSlug);
 
   logger.info({ jobId: job.id, type, channel, attemptNumber: job.attemptsMade }, 'Processing notification');

@@ -1038,6 +1038,24 @@ export const requestsApi = {
   },
 };
 
+// Ticket watchers
+export interface WatchState {
+  watching: boolean;
+  watcherCount: number;
+}
+
+export const watchApi = {
+  get: async (resource: 'issues' | 'requests', id: string): Promise<WatchState> => {
+    const response = await api.get(`/v1/${resource}/${id}/watch`);
+    return response.data;
+  },
+
+  set: async (resource: 'issues' | 'requests', id: string, watching: boolean): Promise<WatchState> => {
+    const response = await api.post(`/v1/${resource}/${id}/${watching ? 'watch' : 'unwatch'}`);
+    return response.data;
+  },
+};
+
 // Notifications API
 export const notificationsApi = {
   list: async (params?: { page?: number; limit?: number; unreadOnly?: boolean }) => {

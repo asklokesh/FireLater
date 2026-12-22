@@ -3,6 +3,7 @@ import { invalidateOperationalData } from './operations-cache.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { NotFoundError, BadRequestError, ConflictError } from '../utils/errors.js';
+import { emitTicketEvents, assignmentChange, statusChange } from './ticket-events.js';
 import { publishEntityChange } from '../lib/websocket/realtime-bridge.js';
 import { logger } from '../utils/logger.js';
 import type { PaginationParams, IssuePriority, IssueStatus, IssueSeverity, IssueImpact, IssueUrgency, IssueType, IssueSource } from '../types/index.js';
@@ -297,6 +298,10 @@ export class IssueService {
     }
 
     logger.info({ issueId: issue.id, issueNumber: issue.issue_number }, 'Issue created');
+    emitTicketEvents(tenantSlug, reporterId, [{
+      ticketType: 'issue', ticketId: issue.id, event: 'created',
+      assigneeId: params.assignedTo, groupId: params.assignedGroup,
+    }]);
     publishEntityChange(tenantSlug, 'issue', issue.id, 'created', { actorId: reporterId });
     await invalidateOperationalData(tenantSlug, 'issues');
     if (params.applicationId && isPageablePriority(params.priority)) {
@@ -414,6 +419,13 @@ export class IssueService {
     const previous = mayPage ? updateResult?.rows?.[0] : undefined;
     const priorityRaised = previous !== undefined && previous.previous_priority !== params.priority;
 
+    if (params.assignedTo !== undefined || params.assignedGroup !== undefined) {
+      const before = { assignee: existing.assigned_to, group: existing.assigned_group };
+      emitTicketEvents(tenantSlug, updatedBy, [assignmentChange('issue', existing.id, before, {
+        assignee: params.assignedTo === undefined ? before.assignee : params.assignedTo,
+        group: params.assignedGroup === undefined ? before.group : params.assignedGroup,
+      })]);
+    }
     logger.info({ issueId: existing.id }, 'Issue updated');
     publishEntityChange(tenantSlug, 'issue', existing.id, 'updated', { actorId: updatedBy, data: { changes: changed } });
 
@@ -435,6 +447,9 @@ export class IssueService {
     await this.persistTransition(tenantSlug, existing, status, assignedBy, {
       assignment: { user, group, previousUser: existing.assigned_to, previousGroup: existing.assigned_group },
     });
+    emitTicketEvents(tenantSlug, assignedBy, [assignmentChange(
+      'issue', existing.id, { assignee: existing.assigned_to, group: existing.assigned_group }, { assignee: user, group },
+    )]);
     return this.afterTransition(tenantSlug, existing, status, assignedBy);
   }
 
@@ -460,6 +475,7 @@ export class IssueService {
   }
 
   private async afterTransition(tenantSlug: string, existing: Issue, status: IssueStatus, actor: string | null) {
+    emitTicketEvents(tenantSlug, actor, [statusChange('issue', existing.id, existing.status, status)]);
     if (status !== existing.status && isClosedIssueStatus(status)) {
       await oncallAlertService.handleIssuesClosed(tenantSlug, [existing.id], actor ?? undefined);
     } else if (status !== existing.status && isClosedIssueStatus(existing.status) && isPageablePriority(existing.priority) && existing.application_id) {
@@ -545,6 +561,9 @@ export class IssueService {
 
     logger.info({ issueId: issue.id, commentId: result.rows[0].id }, 'Comment added');
 
+    emitTicketEvents(tenantSlug, userId, [
+      { ticketType: 'issue', ticketId: issue.id, event: 'commented', commentId: result.rows[0].id },
+    ]);
     return result.rows[0];
   }
 

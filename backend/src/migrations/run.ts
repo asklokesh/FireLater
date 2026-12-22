@@ -51,6 +51,8 @@ import type { MigrationDatabase } from './database.js';
 
 import { migration057IssueSourceRef } from './057_issue_source_ref.js';
 
+import { migration058TicketNotifications } from './058_ticket_notifications.js';
+
 interface Migration {
   name: string;
   up: (client: MigrationDatabase) => Promise<void>;
@@ -125,6 +127,7 @@ const migrations: Migration[] = [
   { name: '055_import_record_items', up: migration055ImportRecordItems },
   { name: '056_workflow_events', up: migration056WorkflowEvents },
   { name: '057_issue_source_ref', up: migration057IssueSourceRef },
+  { name: '058_ticket_notifications', up: migration058TicketNotifications },
 ];
 
 async function runMigrations() {

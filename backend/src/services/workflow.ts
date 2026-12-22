@@ -5,6 +5,7 @@ import { BadRequestError, NotFoundError } from '../utils/errors.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { logger } from '../utils/logger.js';
+import { emitTicketEvents, assignmentChange, type TicketChange } from './ticket-events.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
@@ -538,6 +539,8 @@ export async function executeWorkflowAction(
   entity: Record<string, unknown>
 ): Promise<{ success: boolean; error?: string }> {
   const schema = tenantService.getSchemaName(tenantSlug);
+  // Issue changes notify from the issue service; request writes made here notify below.
+  const notify = (change: TicketChange | null) => emitTicketEvents(tenantSlug, null, [change]);
 
   try {
     switch (action.action_type) {
@@ -579,6 +582,9 @@ export async function executeWorkflowAction(
           SET ${column} = $1, updated_at = NOW()
           WHERE id = $2
         `, [userId, entityId]);
+        if (entityType === 'request') {
+          notify(assignmentChange('request', entityId, { assignee: entity.assigned_to }, { assignee: userId }));
+        }
         break;
       }
 
@@ -594,6 +600,11 @@ export async function executeWorkflowAction(
           SET ${entityType === 'request' ? 'fulfillment_group_id' : 'assigned_group'} = $1, updated_at = NOW()
           WHERE id = $2
         `, [groupId, entityId]);
+        if (entityType === 'request') {
+          notify(assignmentChange('request', entityId,
+            { assignee: entity.assigned_to, group: entity.fulfillment_group_id },
+            { assignee: entity.assigned_to, group: groupId }));
+        }
         break;
       }
 
@@ -624,8 +635,12 @@ export async function executeWorkflowAction(
         const inserted = await pool.query(`
           INSERT INTO ${schema}.${commentTable} (${foreignKey}, content, is_internal)
           SELECT id, $2, $3 FROM ${schema}.${getEntityTable(entityType)} WHERE id = $1
+          RETURNING id
         `, [entityId, sanitizedContent, isInternal ?? false]);
         if (inserted.rowCount === 0) throw new NotFoundError(entityType, entityId);
+        if (entityType === 'issue' || entityType === 'request') {
+          notify({ ticketType: entityType, ticketId: entityId, event: 'commented', commentId: inserted.rows?.[0]?.id });
+        }
         break;
       }
 

@@ -11,6 +11,7 @@ import { testConnection, closeDatabase } from './config/database.js';
 import { testRedisConnection, closeRedis, redis } from './config/redis.js';
 import { logger } from './utils/logger.js';
 import errorHandlerPlugin from './plugins/errorHandler.js';
+import { skipRateLimitDuringOutage } from './middleware/rateLimitOutage.js';
 import { initErrorTracking } from './lib/errorTracking.js';
 import { registerDefaultRecoveryHandlers } from './lib/errorRecovery.js';
 
@@ -65,6 +66,8 @@ import { initializeJobs, shutdownJobs } from './jobs/index.js';
 import { startSlaMonitorJob, stopSlaMonitorJob } from './jobs/slaMonitorJob.js';
 import { startBulkWorker, stopBulkWorker } from './jobs/processors/bulkOperations.js';
 import { closeBulkQueue } from './jobs/bulkQueue.js';
+import { startTicketNotificationWorker, stopTicketNotificationWorker } from './jobs/processors/ticketNotifications.js';
+import { closeTicketNotificationQueue } from './jobs/ticketNotificationQueue.js';
 import bulkRoutes from './routes/bulk.js';
 import directoryRoutes from './routes/directory.js';
 import scimRoutes from './routes/scim.js';
@@ -182,6 +185,7 @@ async function registerPlugins() {
     },
     timeWindow: '1 minute',
     redis,
+    allowList: (request) => skipRateLimitDuringOutage(request, redis.status),
   });
 
   // Register multipart only for file upload routes
@@ -517,6 +521,7 @@ async function start() {
     logger.info('Initializing background jobs...');
     await initializeJobs();
     startBulkWorker();
+    startTicketNotificationWorker();
     // Not awaited: startup must not wait for the schedule to reach Redis.
     void startSlaMonitorJob().catch((err) => logger.error({ err }, 'Failed to schedule the SLA monitor'));
     logger.info('Background jobs initialized');
@@ -542,6 +547,8 @@ async function shutdown() {
   await shutdownJobs();
   await stopBulkWorker();
   await closeBulkQueue();
+  await stopTicketNotificationWorker();
+  await closeTicketNotificationQueue();
   await realtimeBridge.stop();
   await app.close();
   await closeDatabase();

@@ -31,6 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { WatchButton } from '@/components/WatchButton';
 import { Input } from '@/components/ui/input';
 import { requestsApi, usersApi } from '@/lib/api';
 
@@ -470,6 +471,7 @@ export default function RequestDetailPage() {
           </div>
         </div>
         <div className="flex items-center space-x-2">
+          <WatchButton resource="requests" id={requestId} />
           {isEditing ? (
             <>
               <Button variant="outline" onClick={() => editRequest(false)} disabled={isSubmitting}>

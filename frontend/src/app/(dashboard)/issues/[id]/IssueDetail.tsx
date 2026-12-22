@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { RecordAttachments } from '@/components/RecordAttachments';
 import { Button } from '@/components/ui/button';
+import { WatchButton } from '@/components/WatchButton';
 import { Input } from '@/components/ui/input';
 import {
   useIssue,
@@ -402,6 +403,8 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
           </div>
         </div>
         <div className="flex items-center space-x-2">
+          {/* The API takes the UUID, also when the page was opened by issue number. */}
+          {issue.id && <WatchButton resource="issues" id={issue.id} />}
           {isEditing ? (
             <>
               <Button variant="outline" onClick={handleCancelEdit} disabled={savingEdit}>

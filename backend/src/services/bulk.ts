@@ -12,6 +12,7 @@ import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.j
 import { logger } from '../utils/logger.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
 import { syncSlaInTransaction } from './sla-clock.js';
+import { emitTicketEvents, assignmentChange, statusChange, type TicketChange } from './ticket-events.js';
 
 // ============================================
 // LIMITS
@@ -306,6 +307,37 @@ export interface BulkEffects {
   raisedIssueIds: string[];
   /** Issues whose priority change moves their SLA clock. */
   slaIssueIds: string[];
+  /** Assignment and status changes to notify, as one summary per recipient. */
+  ticketChanges?: TicketChange[];
+}
+
+/** Entities that send ticket notifications, with their group column. */
+const NOTIFIED_ENTITIES: Partial<Record<BulkEntity, { type: 'issue' | 'request'; group: string }>> = {
+  issues: { type: 'issue', group: 'assigned_group' },
+  requests: { type: 'request', group: 'fulfillment_group_id' },
+};
+
+function collectAssignments(
+  entity: BulkEntity,
+  ids: string[],
+  rows: Map<string, Record<string, unknown>>,
+  assignments: Assignment[],
+  effects?: BulkEffects
+): void {
+  const notified = NOTIFIED_ENTITIES[entity];
+  if (!notified || !effects?.ticketChanges) return;
+  const user = assignments.find((a) => a.column === 'assigned_to');
+  const group = assignments.find((a) => a.column === notified.group);
+  if (!user && !group) return;
+  for (const id of ids) {
+    const row = rows.get(id)!;
+    const before = { assignee: row.assigned_to, group: row[notified.group] };
+    const change = assignmentChange(notified.type, id, before, {
+      assignee: user ? user.value : before.assignee,
+      group: group ? group.value : before.group,
+    });
+    if (change) effects.ticketChanges.push(change);
+  }
 }
 
 function chunk<T>(items: T[], size: number): T[][] {
@@ -433,6 +465,8 @@ async function applyAssignments(
     `UPDATE ${schema}.${def.table} SET ${sets.join(', ')} WHERE id = ANY($1::uuid[])`,
     params
   );
+
+  collectAssignments(entity, ids, rows, assignments, effects);
 
   if (promotesNew && (entity === 'issues' || entity === 'problems')) {
     const promoted = ids.filter(id => rows.get(id)!.status === 'new');
@@ -655,6 +689,13 @@ async function applyStatus(
       audit.push({ entityId: id, oldValues: { status: row.status }, newValues: { status: actualStatus } });
     }
   }
+  const notified = NOTIFIED_ENTITIES[entity];
+  if (notified) {
+    for (const row of audit) {
+      const change = statusChange(notified.type, row.entityId, row.oldValues?.status, row.newValues?.status);
+      if (change) effects?.ticketChanges?.push(change);
+    }
+  }
   await writeAudit(client, schema, actor, entity, 'update', audit, metadata);
   return audit.length;
 }
@@ -696,7 +737,7 @@ export async function executeBulk(
   operationId?: string
 ): Promise<BulkResult> {
   const client = await pool.connect();
-  const effects: BulkEffects = { raisedIssueIds: [], slaIssueIds: [] };
+  const effects: BulkEffects = { raisedIssueIds: [], slaIssueIds: [], ticketChanges: [] };
   let result: BulkResult;
   try {
     await client.query('BEGIN');
@@ -717,6 +758,7 @@ export async function executeBulk(
     client.release();
   }
   logger.info({ ...result, tenantSlug: actor.tenantSlug, userId: actor.userId }, 'Bulk operation committed');
+  emitTicketEvents(actor.tenantSlug, actor.userId, effects.ticketChanges ?? [], { bulk: true });
   if (entity === 'issues') {
     await syncOncallAlerts(actor, operation, payload, effects);
   }

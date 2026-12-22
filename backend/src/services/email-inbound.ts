@@ -5,6 +5,8 @@ import { cacheService } from '../utils/cache.js';
 import { tenantService } from './tenant.js';
 import { oncallAlertService, isPageablePriority } from './oncall-alerts.js';
 import { buildIssueSlaClock } from './sla-clock.js';
+import { emitTicketEvents } from './ticket-events.js';
+import { INTERNAL_SUBJECT_MARKER } from './ticket-templates.js';
 
 // ============================================
 // EMAIL-TO-TICKET SERVICE
@@ -404,11 +406,47 @@ async function addCommentToIssue(
   // Sanitize email content to prevent XSS attacks
   const sanitizedContent = sanitizeHTML(content);
 
-  await pool.query(
+  const result = await pool.query(
     `INSERT INTO ${schema}.issue_comments (issue_id, user_id, content, is_internal, source)
-     VALUES ($1, $2, $3, $4, 'email')`,
+     VALUES ($1, $2, $3, $4, 'email')
+     RETURNING id`,
     [issueId, userId || null, sanitizedContent, isInternal]
   );
+
+  cacheService.invalidateTenant(tenantSlug, 'issues').catch((err: Error) => {
+    logger.warn({ err, tenantSlug, issueId }, 'Failed to invalidate cache after email comment');
+  });
+  emitTicketEvents(tenantSlug, userId || null, [
+    { ticketType: 'issue', ticketId: issueId, event: 'commented', commentId: result?.rows?.[0]?.id },
+  ]);
+}
+
+/** A reply to a request notification becomes a comment on that request. */
+async function addEmailCommentToRequest(
+  tenantSlug: string,
+  requestNumber: string,
+  content: string,
+  userId: string | null,
+  isInternal: boolean
+): Promise<boolean> {
+  const schema = tenantService.getSchemaName(tenantSlug);
+  const found = await pool.query(
+    `SELECT id FROM ${schema}.service_requests WHERE request_number = $1`,
+    [requestNumber]
+  );
+  const requestId: string | undefined = found?.rows?.[0]?.id;
+  if (!requestId) return false;
+
+  const result = await pool.query(
+    `INSERT INTO ${schema}.request_comments (request_id, user_id, content, is_internal)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id`,
+    [requestId, userId, sanitizeHTML(content), isInternal]
+  );
+  emitTicketEvents(tenantSlug, userId, [
+    { ticketType: 'request', ticketId: requestId, event: 'commented', commentId: result.rows[0].id },
+  ]);
+  return true;
 }
 
 async function getNextIssueNumber(tenantSlug: string): Promise<string> {
@@ -432,7 +470,7 @@ async function createIssueFromEmail(
   tenantSlug: string,
   email: ParsedEmail,
   config: EmailConfig
-): Promise<{ id: string; issueNumber: string }> {
+): Promise<{ id: string; issueNumber: string; reporterId: string | null }> {
   const schema = tenantService.getSchemaName(tenantSlug);
 
   // Find reporter
@@ -463,7 +501,7 @@ async function createIssueFromEmail(
 
   await applySlaClock(schema, result.rows[0].id, config.default_priority || 'medium');
 
-  return result.rows[0];
+  return { ...result.rows[0], reporterId };
 }
 
 /** Email issues get the same due dates as issues raised in the portal. */
@@ -575,6 +613,16 @@ function shouldFilterEmail(email: InboundEmail, config: EmailConfig): { filter: 
 }
 
 // Main function to process inbound email
+/** The config for any address in a To value such as `Help <help@x.com>, a@y.com`. */
+async function findRecipientConfig(tenantSlug: string, to: string): Promise<EmailConfig | null> {
+  const addresses = to.match(/[^\s<>",;]+@[^\s<>",;]+/g) ?? [to];
+  for (const address of addresses) {
+    const config = await getEmailConfig(tenantSlug, address);
+    if (config) return config;
+  }
+  return null;
+}
+
 async function processInboundEmail(
   tenantSlug: string,
   email: InboundEmail,
@@ -588,7 +636,7 @@ async function processInboundEmail(
 }> {
   try {
     // Get email configuration
-    const config = await getEmailConfig(tenantSlug, toAddress);
+    const config = await findRecipientConfig(tenantSlug, toAddress);
     if (!config) {
       return {
         success: false,
@@ -627,6 +675,11 @@ async function processInboundEmail(
       senderName,
     };
 
+    // A reply to an internal note stays internal.
+    const isInternalReply = (email.subject || '')
+      .toLowerCase()
+      .includes(`] ${INTERNAL_SUBJECT_MARKER.toLowerCase()}`);
+
     // If this is a reply to an existing issue
     if (parsedEmail.issueNumber) {
       const issue = await findIssueByNumber(tenantSlug, parsedEmail.issueNumber);
@@ -636,7 +689,7 @@ async function processInboundEmail(
           ? `**From:** ${senderName} <${senderEmail}>\n\n${parsedEmail.body}`
           : `**From:** ${senderEmail}\n\n${parsedEmail.body}`;
 
-        await addCommentToIssue(tenantSlug, issue.id, commentContent, userId || undefined);
+        await addCommentToIssue(tenantSlug, issue.id, commentContent, userId || undefined, isInternalReply);
 
         await logInboundEmail(tenantSlug, email, config.id, {
           success: true,
@@ -657,6 +710,19 @@ async function processInboundEmail(
       }
     }
 
+    if (parsedEmail.issueNumber?.startsWith('REQ-')) {
+      const userId = await findOrCreateUserByEmail(tenantSlug, senderEmail, senderName);
+      const content = `**From:** ${senderName ? `${senderName} <${senderEmail}>` : senderEmail}\n\n${parsedEmail.body}`;
+      if (await addEmailCommentToRequest(tenantSlug, parsedEmail.issueNumber, content, userId, isInternalReply)) {
+        await logInboundEmail(tenantSlug, email, config.id, { success: true, action: 'added_comment' });
+        return {
+          success: true,
+          action: 'added_comment',
+          message: `Comment added to request ${parsedEmail.issueNumber}`,
+        };
+      }
+    }
+
     // Create new issue
     const newIssue = await createIssueFromEmail(tenantSlug, parsedEmail, config);
 
@@ -668,6 +734,9 @@ async function processInboundEmail(
     });
 
     logger.info({ tenantSlug, issueNumber: newIssue.issueNumber }, 'Created issue from email');
+    emitTicketEvents(tenantSlug, newIssue.reporterId, [{
+      ticketType: 'issue', ticketId: newIssue.id, event: 'created', groupId: config.default_assigned_group,
+    }]);
 
     if (config.default_application_id && isPageablePriority(config.default_priority)) {
       await oncallAlertService.handleIssuesRaised(tenantSlug, [newIssue.id]);

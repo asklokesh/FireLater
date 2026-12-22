@@ -8,6 +8,7 @@ import type { PaginationParams } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
+import { emitTicketEvents, assignmentChange, statusChange } from './ticket-events.js';
 
 type RequestStatus = 'submitted' | 'pending_approval' | 'approved' | 'rejected' | 'in_progress' | 'completed' | 'cancelled';
 
@@ -298,6 +299,12 @@ export class RequestService {
       await client.query('COMMIT');
 
       logger.info({ requestId: request.id, requestNumber }, 'Service request created');
+      emitTicketEvents(tenantSlug, requesterId, [
+        { ticketType: 'request', ticketId: request.id, event: 'created', groupId: catalogItem.fulfillment_group_id },
+        catalogItem.approval_required && catalogItem.approval_group_id
+          ? { ticketType: 'request', ticketId: request.id, event: 'approval_pending', approverGroupId: catalogItem.approval_group_id }
+          : null,
+      ]);
 
       await invalidateOperationalData(tenantSlug, 'requests');
 
@@ -379,6 +386,9 @@ export class RequestService {
     );
 
     logger.info({ requestId: existing.id, assignedTo }, 'Service request assigned');
+    emitTicketEvents(tenantSlug, _assignedBy, [assignmentChange(
+      'request', existing.id, { assignee: existing.assigned_to }, { assignee: assignedTo },
+    )]);
     await invalidateOperationalData(tenantSlug, 'requests');
     return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
   }
@@ -394,6 +404,7 @@ export class RequestService {
   private async decideApproval(tenantSlug: string, requestId: string, approvalId: string, decision: 'approved'|'rejected', comments: string, actor: string): Promise<ServiceRequest> {
     const schema = tenantService.getSchemaName(tenantSlug);
     const client = await pool.connect();
+    let decidedStatus: RequestStatus = decision;
     try {
       await client.query('BEGIN');
       await lockPendingApproval(client, schema, requestId, approvalId, actor);
@@ -406,6 +417,7 @@ export class RequestService {
       } else {
         await client.query(`UPDATE ${schema}.request_approvals SET status='cancelled' WHERE request_id=$1 AND status='pending'`, [requestId]);
       }
+      decidedStatus = next;
       await client.query(`UPDATE ${schema}.service_requests SET status=$1,updated_at=now() WHERE id=$2`, [next, requestId]);
       if (next !== 'pending_approval') {
         await client.query(`INSERT INTO ${schema}.request_status_history(request_id,from_status,to_status,changed_by,reason)
@@ -416,6 +428,7 @@ export class RequestService {
       await client.query('ROLLBACK');
       throw error;
     } finally { client.release(); }
+    emitTicketEvents(tenantSlug, actor, [statusChange('request', requestId, 'pending_approval', decidedStatus)]);
     await invalidateOperationalData(tenantSlug, 'requests');
     return this.findById(tenantSlug, requestId) as Promise<ServiceRequest>;
   }
@@ -436,9 +449,10 @@ export class RequestService {
     tenant: string, id: string, next: 'in_progress' | 'completed' | 'cancelled', actor: string, reason?: string,
   ): Promise<ServiceRequest> {
     const client = await pool.connect();
+    let moved: { id: string; from: RequestStatus };
     try {
       await client.query('BEGIN');
-      await this.transitionInTransaction(client, tenant, id, next, actor, reason);
+      moved = await this.transitionInTransaction(client, tenant, id, next, actor, reason);
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');
@@ -446,6 +460,7 @@ export class RequestService {
     } finally {
       client.release();
     }
+    emitTicketEvents(tenant, actor, [statusChange('request', moved.id, moved.from, next)]);
     await invalidateOperationalData(tenant, 'requests');
     return this.findById(tenant, id) as Promise<ServiceRequest>;
   }
@@ -453,7 +468,7 @@ export class RequestService {
   async transitionInTransaction(
     client: Pick<PoolClient, 'query'>, tenant: string, id: string, next: 'in_progress' | 'completed' | 'cancelled',
     actor: string, reason?: string,
-  ): Promise<void> {
+  ): Promise<{ id: string; from: RequestStatus }> {
     const schema = tenantService.getSchemaName(tenant);
     const key = id.startsWith('REQ-') ? 'request_number' : 'id';
     const { rows: [record] } = await client.query<{ id: string; status: RequestStatus }>(
@@ -482,6 +497,7 @@ export class RequestService {
       `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by, reason)
        VALUES ($1, $2, $3, $4, $5)`, [record.id, record.status, next, actor, reason ?? null],
     );
+    return { id: record.id, from: record.status };
   }
 
   // Approvals
@@ -574,6 +590,9 @@ export class RequestService {
     );
 
     logger.info({ requestId: request.id }, 'Comment added to request');
+    emitTicketEvents(tenantSlug, userId, [
+      { ticketType: 'request', ticketId: request.id, event: 'commented', commentId: (result.rows[0] as { id: string }).id },
+    ]);
     return result.rows[0];
   }
 
@@ -603,6 +622,9 @@ export class RequestService {
       await client.query(`INSERT INTO ${schema}.request_status_history(request_id,from_status,to_status,changed_by,reason)
         VALUES($1,'pending_approval','pending_approval',$2,$3)`, [requestId, actor, 'Approval delegated to ' + recipient.name]);
       await client.query('COMMIT');
+      emitTicketEvents(tenant, actor, [
+        { ticketType: 'request', ticketId: requestId, event: 'approval_pending', approverId: target },
+      ]);
       return { ...delegated.rows[0], delegated_to_name: recipient.name, delegated_to_email: recipient.email };
     } catch (error) {
       await client.query('ROLLBACK');
