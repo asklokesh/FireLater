@@ -72,6 +72,9 @@ export interface OncallAlertSummary extends OncallAlert {
   application_name: string | null;
   policy_name: string | null;
   acknowledged_by_name: string | null;
+  /** Whole seconds (truncated) from triggered_at to acknowledged_at; null until acknowledged. */
+  seconds_to_acknowledge: number | null;
+  /** Same value as seconds_to_acknowledge, kept for existing clients. */
   time_to_acknowledge_seconds: number | null;
   /** Step the responder was paged at; the current step if they were not paged. */
   acknowledged_step: number | null;
@@ -761,7 +764,8 @@ class OncallAlertService {
     return `
       SELECT a.*, i.issue_number, i.title AS issue_title, i.priority AS issue_priority,
              app.name AS application_name, p.name AS policy_name, u.name AS acknowledged_by_name,
-             EXTRACT(EPOCH FROM (a.acknowledged_at - a.triggered_at))::int AS time_to_acknowledge_seconds,
+             FLOOR(EXTRACT(EPOCH FROM (a.acknowledged_at - a.triggered_at)))::int AS seconds_to_acknowledge,
+             FLOOR(EXTRACT(EPOCH FROM (a.acknowledged_at - a.triggered_at)))::int AS time_to_acknowledge_seconds,
              (SELECT e.step_number FROM ${schema}.oncall_alert_events e
                WHERE e.alert_id = a.id AND e.event_type = 'acknowledged' LIMIT 1) AS acknowledged_step
       FROM ${schema}.oncall_alerts a
