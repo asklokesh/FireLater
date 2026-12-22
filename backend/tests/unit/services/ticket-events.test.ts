@@ -45,6 +45,7 @@ describe('ticket events', () => {
     add.mockRejectedValue(new Error('connect ECONNREFUSED'));
     query.mockReset().mockResolvedValue({
       rows: [{ id: 'i1', status: 'new', assigned_to: null, title: 't' }],
+      rowCount: 1,
     });
 
     await expect(issueService.assign('acme', 'i1', 'u2', null, 'u1')).resolves.toMatchObject({ id: 'i1' });

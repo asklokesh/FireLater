@@ -44,7 +44,7 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - uses: gradle/actions/setup-gradle@v6
       - name: Install the project Android SDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
       - name: Test and build universal APK
         working-directory: mobile/android
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
