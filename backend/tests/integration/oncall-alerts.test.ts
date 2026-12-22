@@ -441,6 +441,27 @@ describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () =>
     expect(await jobFor(alert.id)).toBeUndefined();
   });
 
+  it('does not queue a resolved alert again for a notification left pending', async () => {
+    const { issue, alert } = await triggered();
+    await m.issueService.close('acme', issue.id, users.admin);
+    expect((await alertRow(alert.id)).status).toBe('resolved');
+
+    // What a step that committed while the alert was being resolved leaves behind.
+    const stray = (await m.pool.query(
+      `INSERT INTO ${S}.oncall_alert_events (alert_id, event_type, step_number, cycle, user_id, channel, delivery_status)
+       VALUES ($1, 'notified', 2, 0, $2, 'email', 'pending') RETURNING id`,
+      [alert.id, users.member]
+    )).rows[0].id;
+    m.sendgrid.send.mockClear();
+
+    await m.job.reconcileOncallAlerts();
+
+    const row = (await eventsFor(alert.id)).find((e) => e.id === stray);
+    expect(row.delivery_status).toBe('cancelled');
+    expect(await jobFor(alert.id)).toBeUndefined();
+    expect(emailsSent()).toEqual([]);
+  });
+
   it('keeps a pending escalation across a restart and fires it once', async () => {
     const { alert } = await triggered();
     const lost = (await triggered()).alert;

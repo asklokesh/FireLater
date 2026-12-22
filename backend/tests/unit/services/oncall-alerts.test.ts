@@ -272,6 +272,28 @@ describe('step progression', () => {
     expect(deliverPage).not.toHaveBeenCalled();
     expect(cancelEscalation).toHaveBeenCalledWith('alert-1');
   });
+
+  it('cancels the notifications a step queued while the issue was being closed', async () => {
+    // advanceIfDue commits its pending notifications while resolveForClosedIssues waits for the alert row lock.
+    db.issueStatus = 'closed';
+    db.events = [{
+      id: 'ev-late', alert_id: 'alert-1', event_type: 'notified', step_number: 1, cycle: 0,
+      user_id: 'oncall-1', channel: 'email', delivery_status: 'pending', details: {},
+    }];
+
+    await oncallAlertService.resolveForClosedIssues('acme', ['issue-1']);
+
+    expect(db.alert.status).toBe('resolved');
+    expect(db.events[0].delivery_status).toBe('cancelled');
+    // The resolving statement reads its snapshot before it waits for the lock, so it cannot see those
+    // rows: they have to be cancelled by a statement that runs after it.
+    const resolvedAt = db.statements.findIndex((s) => s.includes('WITH closed AS'));
+    const cancelledAt = db.statements.findIndex((s) => s.includes("SET delivery_status = 'cancelled'"));
+    expect(resolvedAt).toBeGreaterThanOrEqual(0);
+    expect(db.statements[resolvedAt]).not.toContain("delivery_status = 'cancelled'");
+    expect(cancelledAt).toBeGreaterThan(resolvedAt);
+    expect(cancelEscalation).toHaveBeenCalledWith('alert-1');
+  });
 });
 
 describe('repeat and exhaustion', () => {

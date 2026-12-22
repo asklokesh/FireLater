@@ -747,7 +747,8 @@ export class EscalationPolicyService {
       [
         policyId,
         stepNumber,
-        params.delayMinutes || 5,
+        // An explicit 0 means "escalate at once"; only a missing value defaults to 5.
+        params.delayMinutes ?? 5,
         params.notifyType,
         params.scheduleId || null,
         params.userId || null,
