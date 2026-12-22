@@ -53,6 +53,8 @@ import { migration057IssueSourceRef } from './057_issue_source_ref.js';
 
 import { migration058TicketNotifications } from './058_ticket_notifications.js';
 
+import { migration059RefreshTokenRotation } from './059_refresh_token_rotation.js';
+
 interface Migration {
   name: string;
   up: (client: MigrationDatabase) => Promise<void>;
@@ -128,6 +130,7 @@ const migrations: Migration[] = [
   { name: '056_workflow_events', up: migration056WorkflowEvents },
   { name: '057_issue_source_ref', up: migration057IssueSourceRef },
   { name: '058_ticket_notifications', up: migration058TicketNotifications },
+  { name: '059_refresh_token_rotation', up: migration059RefreshTokenRotation },
 ];
 
 async function runMigrations() {

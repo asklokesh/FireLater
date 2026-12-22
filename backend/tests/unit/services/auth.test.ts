@@ -9,10 +9,21 @@ import crypto from 'crypto';
 
 // Mock dependencies
 const mockQuery = vi.fn();
+// Transactions (BEGIN/COMMIT/ROLLBACK) are not part of the queued query sequences.
+const txControl = /^\s*(BEGIN|COMMIT|ROLLBACK)/i;
+const mockClientQuery = (sql: string, ...rest: unknown[]) =>
+  txControl.test(sql) ? Promise.resolve({ rows: [] }) : mockQuery(sql, ...rest);
 vi.mock('../../../src/config/database.js', () => ({
   pool: {
     query: (...args: unknown[]) => mockQuery(...args),
+    connect: () => Promise.resolve({ query: mockClientQuery, release: vi.fn() }),
   },
+}));
+
+// Auth events are audited through the audit service; keep it away from the pool mock.
+const mockAuditLogSafe = vi.fn().mockResolvedValue('audit-1');
+vi.mock('../../../src/services/audit.js', () => ({
+  auditService: { logSafe: (...args: unknown[]) => mockAuditLogSafe(...args) },
 }));
 
 // Mock redis - we'll set values in beforeEach
@@ -200,8 +211,10 @@ describe('AuthService', () => {
         }],
       });
       mockQuery.mockResolvedValueOnce({ rows: [] }); // Update last_login
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'session-1' }] }); // Insert session
       mockQuery.mockResolvedValueOnce({ rows: [] }); // Insert refresh token
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // Delete expired tokens
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Purge expired tokens
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Purge expired sessions
 
       const result = await authService.login(loginParams, mockSignToken);
 
@@ -227,8 +240,10 @@ describe('AuthService', () => {
         }],
       });
       mockQuery.mockResolvedValueOnce({ rows: [] }); // Update - resets attempts
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'session-1' }] }); // Insert session
       mockQuery.mockResolvedValueOnce({ rows: [] }); // Insert refresh token
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // Delete expired tokens
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Purge expired tokens
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Purge expired sessions
 
       await authService.login(loginParams, mockSignToken);
 
@@ -263,55 +278,89 @@ describe('AuthService', () => {
         .rejects.toThrow('Invalid or expired refresh token');
     });
 
+    const liveToken = (overrides: Record<string, unknown> = {}) => ({
+      id: 'rt-1',
+      user_id: 'user-1',
+      session_id: 'session-1',
+      generation: 2,
+      expires_at: new Date(Date.now() + 3600_000),
+      revoked_at: null,
+      rotated_at: null,
+      ...overrides,
+    });
+    const liveSession = (overrides: Record<string, unknown> = {}) => ({
+      id: 'session-1',
+      user_id: 'user-1',
+      token_version: 0,
+      device_fingerprint: null,
+      ip_address: '10.0.0.1',
+      user_agent: 'jest',
+      expires_at: new Date(Date.now() + 3600_000),
+      revoked_at: null,
+      ...overrides,
+    });
+    const userRow = (overrides: Record<string, unknown> = {}) => ({
+      id: 'user-1',
+      email: 'user@example.com',
+      status: 'active',
+      refresh_token_version: 0,
+      roles: ['admin'],
+      ...overrides,
+    });
+
     it('should throw UnauthorizedError when user is not active', async () => {
-      mockQuery.mockResolvedValueOnce({
-        rows: [{
-          user_id: 'user-1',
-          email: 'user@example.com',
-          status: 'inactive',
-          roles: ['user'],
-        }],
-      });
+      mockQuery.mockResolvedValueOnce({ rows: [liveToken()] });
+      mockQuery.mockResolvedValueOnce({ rows: [liveSession()] });
+      mockQuery.mockResolvedValueOnce({ rows: [userRow({ status: 'inactive' })] });
 
       await expect(authService.refresh(refreshParams.token, refreshParams.tenantSlug, mockSignToken))
         .rejects.toThrow('Account is not active');
     });
 
     it('should revoke old token and return new tokens', async () => {
-      mockQuery.mockResolvedValueOnce({
-        rows: [{
-          user_id: 'user-1',
-          email: 'user@example.com',
-          status: 'active',
-          roles: ['admin', null],
-        }],
-      });
-      mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ user_id: 'user-1' }] }); // Atomic rotation
+      mockQuery.mockResolvedValueOnce({ rows: [liveToken()] }); // find token
+      mockQuery.mockResolvedValueOnce({ rows: [liveSession()] }); // find session
+      mockQuery.mockResolvedValueOnce({ rows: [userRow()] }); // load user
+      mockQuery.mockResolvedValueOnce({ rows: [liveToken()] }); // consume old token
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // touch session
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // insert new token
 
       const result = await authService.refresh(refreshParams.token, refreshParams.tenantSlug, mockSignToken);
 
       expect(result.accessToken).toBe('mock-jwt-token');
       expect(result.refreshToken).toBeDefined();
-      expect(mockQuery).toHaveBeenCalledTimes(2);
+      expect(mockQuery).toHaveBeenCalledTimes(6);
+      expect(mockQuery.mock.calls[3][0]).toContain('rotated_at = NOW()');
+      expect(mockQuery.mock.calls[3][0]).toContain('revoked_at = NOW()');
+      // The access token carries the session and the refresh token version
+      expect(mockSignToken).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'user-1', sid: 'session-1', rtv: 0, roles: ['admin'] })
+      );
     });
   });
 
   describe('logout', () => {
-    it('should revoke the refresh token', async () => {
+    it('should revoke the refresh token and its session', async () => {
       vi.mocked(tenantService.getSchemaName).mockReturnValue('tenant_test_tenant');
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ user_id: 'user-1', session_id: 'session-1' }] }); // find token
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'session-1' }] }); // revoke session
+      mockQuery.mockResolvedValueOnce({ rows: [{ token_hash: 'h1' }] }); // revoke session tokens
 
       await authService.logout('refresh-token', 'test-tenant');
 
-      expect(mockQuery).toHaveBeenCalledTimes(1);
-      expect(mockQuery.mock.calls[0][0]).toContain('UPDATE');
-      expect(mockQuery.mock.calls[0][0]).toContain('revoked_at');
+      expect(mockQuery).toHaveBeenCalledTimes(3);
+      expect(mockQuery.mock.calls[1][0]).toContain('UPDATE');
+      expect(mockQuery.mock.calls[1][0]).toContain('revoked_at');
+      expect(mockQuery.mock.calls[2][0]).toContain('refresh_tokens');
+      expect(mockQuery.mock.calls[2][0]).toContain('revoked_at');
     });
   });
 
   describe('revokeAllUserTokens', () => {
     it('should revoke all tokens for a user', async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ refresh_token_version: 1 }] }); // bump version
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // sessions
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // tokens
 
       await authService.revokeAllUserTokens('user-1', 'tenant_test_tenant');
 
@@ -319,6 +368,7 @@ describe('AuthService', () => {
         expect.stringContaining('UPDATE'),
         ['user-1']
       );
+      expect(mockQuery.mock.calls[0][0]).toContain('refresh_token_version = refresh_token_version + 1');
     });
   });
 
@@ -352,11 +402,13 @@ describe('AuthService', () => {
       const passwordHash = await bcrypt.hash('old-password', 10);
       mockQuery.mockResolvedValueOnce({ rows: [{ password_hash: passwordHash }] });
       mockQuery.mockResolvedValueOnce({ rows: [] }); // Update password
+      mockQuery.mockResolvedValueOnce({ rows: [{ refresh_token_version: 1 }] }); // Bump version
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Revoke sessions
       mockQuery.mockResolvedValueOnce({ rows: [] }); // Revoke tokens
 
       await authService.changePassword(userId, 'old-password', 'new-password', schema);
 
-      expect(mockQuery).toHaveBeenCalledTimes(3);
+      expect(mockQuery).toHaveBeenCalledTimes(5);
     });
   });
 
@@ -488,11 +540,13 @@ describe('AuthService', () => {
         JSON.stringify({ userId: 'user-1', email: 'user@example.com' })
       );
       mockQuery.mockResolvedValueOnce({ rows: [] }); // Update password
+      mockQuery.mockResolvedValueOnce({ rows: [{ refresh_token_version: 1 }] }); // Bump version
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Revoke sessions
       mockQuery.mockResolvedValueOnce({ rows: [] }); // Revoke tokens
 
       await authService.resetPassword(tenantSlug, token, newPassword);
 
-      expect(mockQuery).toHaveBeenCalledTimes(2);
+      expect(mockQuery).toHaveBeenCalledTimes(4);
       expect(redis.del).toHaveBeenCalled();
     });
   });
@@ -686,8 +740,10 @@ describe('AuthService Edge Cases', () => {
         }],
       });
       mockQuery.mockResolvedValueOnce({ rows: [] }); // Update
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'session-1' }] }); // Insert session
       mockQuery.mockResolvedValueOnce({ rows: [] }); // Insert token
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // Delete expired
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Purge expired tokens
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Purge expired sessions
 
       const mockSign = vi.fn().mockReturnValue('jwt-token');
       const result = await authService.login(
@@ -716,9 +772,11 @@ describe('AuthService Edge Cases', () => {
           roles: [null, 'admin', null, 'user'], // Multiple nulls
         }],
       });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Update last_login
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'session-1' }] }); // Insert session
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Insert refresh token
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Purge expired tokens
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // Purge expired sessions
 
       const mockSign = vi.fn().mockReturnValue('jwt-token');
       const result = await authService.login(

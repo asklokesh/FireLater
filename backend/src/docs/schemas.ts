@@ -352,7 +352,7 @@ export const auditSchemas = {
       id: { $ref: '#/components/schemas/UUID' },
       user_id: { $ref: '#/components/schemas/UUID', nullable: true },
       user_email: { type: 'string', nullable: true },
-      action: { type: 'string', enum: ['create', 'update', 'delete', 'view', 'export', 'login', 'logout', 'login_failed', 'approve', 'reject', 'assign', 'escalate'] },
+      action: { type: 'string', enum: ['create', 'update', 'delete', 'view', 'export', 'login', 'logout', 'login_failed', 'approve', 'reject', 'assign', 'escalate', 'token_issued', 'token_refreshed', 'token_refresh_failed', 'token_revoked', 'token_reuse_detected', 'device_mismatch'] },
       entity_type: { type: 'string' },
       entity_id: { $ref: '#/components/schemas/UUID', nullable: true },
       old_values: { type: 'object', nullable: true },

@@ -3,6 +3,7 @@ import { assertDirectorySession } from '../services/directory/session.js';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'crypto';
 import type { JwtPayload } from '../types/index.js';
+import { tokenRevocation } from '../services/token-revocation.js';
 import { parseClientMessage, type ServerMessage } from '../lib/websocket/realtime-protocol.js';
 import { SubscriptionHub } from '../lib/websocket/realtime-hub.js';
 import { PresenceTracker } from '../lib/websocket/realtime-presence.js';
@@ -47,6 +48,15 @@ export default async function wsRoutes(app: FastifyInstance) {
       socket.close(4401, 'Unauthorized');
       return;
     }
+
+    // The handler stays synchronous so no client message is missed; a revoked
+    // session is detected a moment later and the socket is closed.
+    void tokenRevocation.isAccessTokenRevoked(user).then((revoked) => {
+      if (revoked) {
+        send({ type: 'error', message: 'Unauthorized' });
+        socket.close(4401, 'Unauthorized');
+      }
+    });
 
     const connectionId = randomUUID();
     const { tenantSlug, userId } = user;

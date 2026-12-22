@@ -52,6 +52,10 @@ export interface JwtPayload {
   tenantSlug: string;
   email: string;
   roles: string[];
+  /** Session (refresh token family) the access token belongs to */
+  sid?: string;
+  /** users.refresh_token_version when the token was issued */
+  rtv?: number;
 }
 
 declare module '@fastify/jwt' {

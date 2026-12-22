@@ -4,6 +4,7 @@ import { config } from '../config/index.js';
 import { UnauthorizedError, ForbiddenError } from '../utils/errors.js';
 import { authService } from '../services/auth.js';
 import { tenantService } from '../services/tenant.js';
+import { tokenRevocation } from '../services/token-revocation.js';
 
 export async function authenticate(
   request: FastifyRequest,
@@ -14,6 +15,11 @@ export async function authenticate(
     await assertDirectorySession(request.user);
   } catch {
     throw new UnauthorizedError('Invalid or expired token');
+  }
+
+  // Valid signature, but the session or the user's token version may have been revoked since.
+  if (await tokenRevocation.isAccessTokenRevoked(request.user)) {
+    throw new UnauthorizedError('Token has been revoked');
   }
 }
 
@@ -96,6 +102,9 @@ export async function optionalAuth(
 ): Promise<void> {
   try {
     await request.jwtVerify();
+    if (await tokenRevocation.isAccessTokenRevoked(request.user)) {
+      (request as { user?: unknown }).user = undefined;
+    }
   } catch {
     return;
   }
