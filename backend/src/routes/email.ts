@@ -1,6 +1,8 @@
 import { FastifyInstance } from 'fastify';
+import multipart from '@fastify/multipart';
 import crypto from 'crypto';
 import { emailInboundService, InboundEmail } from '../services/email-inbound.js';
+import { requirePermission } from '../middleware/auth.js';
 import { logger } from '../utils/logger.js';
 import { validate } from '../middleware/validation.js';
 import {
@@ -76,7 +78,29 @@ function verifySendGridSecret(
   return providedSecret === webhookSecret;
 }
 
+/** The permission (migration 017) a config, log or test request needs. */
+function configPermission(method: string, route: string): string {
+  if (route.endsWith('/logs')) return 'email_logs:read';
+  if (route.endsWith('/test')) return 'email_configs:update';
+  const actions: Record<string, string> = { POST: 'create', PATCH: 'update', DELETE: 'delete' };
+  return `email_configs:${actions[method] ?? 'read'}`;
+}
+
 export default async function emailRoutes(fastify: FastifyInstance) {
+  // SendGrid Inbound Parse posts multipart/form-data and Mailgun posts either
+  // that or urlencoded; without these parsers both get 415. Scoped to these routes.
+  // Attachments are not stored, so large ones are truncated rather than refused.
+  await fastify.register(multipart, {
+    attachFieldsToBody: 'keyValues',
+    throwFileSizeLimit: false,
+    limits: { fieldSize: 5 * 1024 * 1024, fileSize: 1024 * 1024, files: 20, fields: 100 },
+  });
+  fastify.addContentTypeParser(
+    'application/x-www-form-urlencoded',
+    { parseAs: 'string', bodyLimit: 5 * 1024 * 1024 },
+    (_request, body, done) => done(null, Object.fromEntries(new URLSearchParams(body as string)))
+  );
+
   // ============================================
   // WEBHOOK ENDPOINTS (Public - no auth required)
   // ============================================
@@ -202,19 +226,19 @@ export default async function emailRoutes(fastify: FastifyInstance) {
   // CONFIGURATION ENDPOINTS (Authenticated)
   // ============================================
 
-  // Require authentication for config management
+  // Require authentication and the matching permission for config management
   fastify.addHook('onRequest', async (request, reply) => {
-    const path = request.url;
+    // The matched route, not the raw URL: a query string must not skip the check.
+    const route = request.routeOptions.url ?? '';
 
     // Skip auth for webhook endpoints
-    if (path.includes('/webhook/')) {
+    if (route.includes('/webhook/')) {
       return;
     }
 
-    const tenant = request.tenant!
-    if (!tenant) {
-      return reply.code(401).send({ error: 'Unauthorized' });
-    }
+    await requirePermission(configPermission(request.method, route))(request, reply);
+    const { tenantId, tenantSlug } = request.user;
+    request.tenant = { id: tenantId, name: tenantSlug, slug: tenantSlug };
   });
 
   // List email configurations

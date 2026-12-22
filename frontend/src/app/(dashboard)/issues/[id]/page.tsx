@@ -24,6 +24,7 @@ import {
   BookOpen,
   Plus,
 } from 'lucide-react';
+import { WatchButton } from '@/components/WatchButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -345,6 +346,8 @@ export default function IssueDetailPage() {
           </div>
         </div>
         <div className="flex items-center space-x-2">
+          {/* The API takes the UUID, also when the page was opened by issue number. */}
+          {issue.id && <WatchButton resource="issues" id={issue.id} />}
           {isEditing ? (
             <>
               <Button variant="outline" onClick={handleCancelEdit}>

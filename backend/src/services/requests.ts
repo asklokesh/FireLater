@@ -7,6 +7,7 @@ import { getOffset } from '../utils/pagination.js';
 import { dashboardService } from './dashboard.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
+import { emitTicketEvents, assignmentChange, statusChange } from './ticket-events.js';
 
 type RequestStatus = 'submitted' | 'pending_approval' | 'approved' | 'rejected' | 'in_progress' | 'completed' | 'cancelled';
 
@@ -270,6 +271,15 @@ export class RequestService {
       await client.query('COMMIT');
 
       logger.info({ requestId: request.id, requestNumber }, 'Service request created');
+      emitTicketEvents(tenantSlug, requesterId, [
+        { ticketType: 'request', ticketId: request.id, event: 'created', groupId: catalogItem.fulfillment_group_id },
+        catalogItem.approval_required && catalogItem.approval_group_id
+          ? {
+              ticketType: 'request', ticketId: request.id, event: 'approval_pending',
+              approverGroupId: catalogItem.approval_group_id,
+            }
+          : null,
+      ]);
 
       // Invalidate caches (non-blocking)
       await cacheService.invalidateTenant(tenantSlug, 'requests');
@@ -342,7 +352,7 @@ export class RequestService {
     return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
   }
 
-  async assign(tenantSlug: string, requestId: string, assignedTo: string, _assignedBy: string): Promise<ServiceRequest> {
+  async assign(tenantSlug: string, requestId: string, assignedTo: string, assignedBy: string): Promise<ServiceRequest> {
     const schema = tenantService.getSchemaName(tenantSlug);
 
     const existing = await this.findById(tenantSlug, requestId);
@@ -350,12 +360,22 @@ export class RequestService {
       throw new NotFoundError('Service request', requestId);
     }
 
-    await pool.query(
-      `UPDATE ${schema}.service_requests SET assigned_to = $1, updated_at = NOW() WHERE id = $2`,
+    const assignResult = await pool.query(
+      `UPDATE ${schema}.service_requests SET assigned_to = $1, updated_at = NOW()
+       FROM (SELECT id, assigned_to FROM ${schema}.service_requests WHERE id = $2 FOR UPDATE) AS previous
+       WHERE service_requests.id = previous.id
+       RETURNING previous.assigned_to AS previous_assigned_to`,
       [assignedTo, existing.id]
     );
 
     logger.info({ requestId: existing.id, assignedTo }, 'Service request assigned');
+    const before = assignResult?.rows?.[0];
+    emitTicketEvents(tenantSlug, assignedBy, [assignmentChange(
+      'request',
+      existing.id,
+      { assignee: before ? before.previous_assigned_to : existing.assigned_to },
+      { assignee: assignedTo }
+    )]);
     await cacheService.invalidateTenant(tenantSlug, 'requests');
     return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
   }
@@ -435,6 +455,7 @@ export class RequestService {
       await client.query('COMMIT');
 
       logger.info({ requestId: existing.id, newStatus }, 'Service request approved');
+      emitTicketEvents(tenantSlug, approvedBy, [statusChange('request', existing.id, existing.status, newStatus)]);
       await cacheService.invalidateTenant(tenantSlug, 'requests');
       return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
     } catch (error) {
@@ -506,6 +527,7 @@ export class RequestService {
       await client.query('COMMIT');
 
       logger.info({ requestId: existing.id }, 'Service request rejected');
+      emitTicketEvents(tenantSlug, rejectedBy, [statusChange('request', existing.id, existing.status, 'rejected')]);
       await cacheService.invalidateTenant(tenantSlug, 'requests');
       return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
     } catch (error) {
@@ -570,6 +592,7 @@ export class RequestService {
     );
 
     logger.info({ requestId: existing.id }, 'Service request completed');
+    emitTicketEvents(tenantSlug, completedBy, [statusChange('request', existing.id, existing.status, 'completed')]);
     await cacheService.invalidateTenant(tenantSlug, 'requests');
     return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
   }
@@ -600,6 +623,7 @@ export class RequestService {
     );
 
     logger.info({ requestId: existing.id }, 'Service request cancelled');
+    emitTicketEvents(tenantSlug, cancelledBy, [statusChange('request', existing.id, existing.status, 'cancelled')]);
     await cacheService.invalidateTenant(tenantSlug, 'requests');
     return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
   }
@@ -693,6 +717,9 @@ export class RequestService {
     );
 
     logger.info({ requestId: request.id }, 'Comment added to request');
+    emitTicketEvents(tenantSlug, userId, [
+      { ticketType: 'request', ticketId: request.id, event: 'commented', commentId: result.rows[0]?.id },
+    ]);
     return result.rows[0];
   }
 
@@ -753,6 +780,9 @@ export class RequestService {
        FROM ${schema}.request_approvals WHERE id = $2`,
       [delegateToUserId, approvalId]
     );
+    emitTicketEvents(tenantSlug, userId, [
+      { ticketType: 'request', ticketId: request.id, event: 'approval_pending', approverId: delegateToUserId },
+    ]);
 
     // Log activity
     await pool.query(

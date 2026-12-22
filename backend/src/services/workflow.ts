@@ -5,6 +5,7 @@ import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
 import { trySyncSlaClock } from './sla-clock.js';
+import { emitTicketEvents, assignmentChange, statusChange, type TicketChange } from './ticket-events.js';
 
 // ============================================
 // TYPES
@@ -533,6 +534,10 @@ export async function executeWorkflowAction(
 ): Promise<{ success: boolean; error?: string }> {
   const schema = tenantService.getSchemaName(tenantSlug);
 
+  // Notifications cover issues and requests; workflows act as the system (no actor).
+  const ticketType = entityType === 'issue' || entityType === 'request' ? entityType : null;
+  const notify = (change: TicketChange | null) => emitTicketEvents(tenantSlug, null, [change]);
+
   try {
     switch (action.action_type) {
       case 'set_field': {
@@ -544,6 +549,16 @@ export async function executeWorkflowAction(
           WHERE id = $2
         `, [value, entityId]);
         await syncOncallAlerts(tenantSlug, entityType, entityId, field, value, entity);
+        if (ticketType && field === 'status') {
+          notify(statusChange(ticketType, entityId, entity.status, value));
+        }
+        if (ticketType && (field === 'assigned_to' || field === 'assigned_group')) {
+          const before = { assignee: entity.assigned_to, group: entity.assigned_group };
+          notify(assignmentChange(ticketType, entityId, before, {
+            ...before,
+            [field === 'assigned_to' ? 'assignee' : 'group']: value,
+          }));
+        }
         break;
       }
 
@@ -556,6 +571,9 @@ export async function executeWorkflowAction(
           WHERE id = $2
         `, [userId, entityId]);
         if (entityType === 'issue') await trySyncSlaClock(tenantSlug, [entityId]);
+        if (ticketType) {
+          notify(assignmentChange(ticketType, entityId, { assignee: entity.assigned_to }, { assignee: userId }));
+        }
         break;
       }
 
@@ -567,6 +585,14 @@ export async function executeWorkflowAction(
           SET assigned_group = $1, updated_at = NOW()
           WHERE id = $2
         `, [groupId, entityId]);
+        if (ticketType) {
+          notify(assignmentChange(
+            ticketType,
+            entityId,
+            { assignee: entity.assigned_to, group: entity.assigned_group },
+            { assignee: entity.assigned_to, group: groupId }
+          ));
+        }
         break;
       }
 
@@ -579,6 +605,7 @@ export async function executeWorkflowAction(
           WHERE id = $2
         `, [status, entityId]);
         await syncOncallAlerts(tenantSlug, entityType, entityId, 'status', status, entity);
+        if (ticketType) notify(statusChange(ticketType, entityId, entity.status, status));
         break;
       }
 
@@ -600,10 +627,14 @@ export async function executeWorkflowAction(
         const foreignKey = getForeignKeyColumn(entityType);
         // Sanitize comment content to prevent XSS attacks
         const sanitizedContent = sanitizeMarkdown(content);
-        await pool.query(`
+        const inserted = await pool.query(`
           INSERT INTO ${schema}.${commentTable} (${foreignKey}, content, is_internal, is_system)
           VALUES ($1, $2, $3, true)
+          RETURNING id
         `, [entityId, sanitizedContent, isInternal ?? false]);
+        if (ticketType) {
+          notify({ ticketType, ticketId: entityId, event: 'commented', commentId: inserted?.rows?.[0]?.id });
+        }
         break;
       }
 

@@ -110,7 +110,12 @@ export default async function notificationRoutes(app: FastifyInstance) {
     const { tenantSlug, userId } = request.user;
 
     const preferences = await notificationService.getUserPreferences(tenantSlug, userId);
-    reply.send({ data: preferences });
+    const channels = await notificationService.listChannels(tenantSlug);
+    reply.send({
+      data: preferences,
+      // What a preference can refer to. Channel config holds secrets and stays out.
+      channels: (channels ?? []).map(({ id, name, type, is_default }) => ({ id, name, type, is_default })),
+    });
   });
 
   // Update user's notification preference

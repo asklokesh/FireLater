@@ -4,6 +4,7 @@ import { config } from '../../config/index.js';
 import { logger } from '../../utils/logger.js';
 import { pool } from '../../config/database.js';
 import { tenantService } from '../tenant.js';
+import { normalizeEventType } from '../ticket-templates.js';
 
 // Initialize SendGrid if API key is provided
 if (config.email.sendgridApiKey) {
@@ -121,7 +122,7 @@ const inlineTemplates: Record<string, { subject: string; body: string; text: str
     text: 'SLA Breach Alert: Issue {{issueNumber}} ({{priority}}) has breached its {{breachType}} SLA. Please take immediate action.',
   },
 
-  issue_assigned: {
+  'issue.assigned': {
     subject: 'Issue Assigned - {{issueNumber}}',
     body: `
       <div class="alert-info">
@@ -320,7 +321,7 @@ const inlineTemplates: Record<string, { subject: string; body: string; text: str
 };
 
 function compileTemplate(type: string, data: Record<string, unknown>): EmailTemplate {
-  const template = inlineTemplates[type] || {
+  const template = inlineTemplates[normalizeEventType(type)] || {
     subject: data.subject as string || 'FireLater Notification',
     body: `<p>${data.message || 'You have a new notification.'}</p>`,
     text: (data.message as string) || 'You have a new notification.',

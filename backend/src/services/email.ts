@@ -295,6 +295,7 @@ export interface EmailOptions {
     content: string | Buffer;
     contentType?: string;
   }>;
+  headers?: Record<string, string>;
 }
 
 class EmailService {
@@ -334,6 +335,7 @@ class EmailService {
         html: options.html,
         text: options.text,
         replyTo: options.replyTo,
+        ...(options.headers ? { headers: options.headers } : {}),
         attachments: options.attachments?.map(a => ({
           filename: a.filename,
           content: typeof a.content === 'string' ? a.content : a.content.toString('base64'),
@@ -553,13 +555,15 @@ class EmailService {
     to: string,
     subject: string,
     htmlBody: string,
-    textBody?: string
+    textBody?: string,
+    options: { replyTo?: string; headers?: Record<string, string> } = {}
   ): Promise<boolean> {
     return this.send({
       to,
       subject,
       html: htmlBody,
       text: textBody,
+      ...options,
     });
   }
 }

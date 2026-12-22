@@ -10,6 +10,7 @@ import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
 import { buildIssueSlaClock, describeIssueSla, trySyncSlaClock } from './sla-clock.js';
+import { emitTicketEvents, assignmentChange, statusChange } from './ticket-events.js';
 
 interface CreateIssueParams {
   title: string;
@@ -293,6 +294,10 @@ export class IssueService {
       await client.query('COMMIT');
 
       logger.info({ issueId: issue.id, issueNumber }, 'Issue created');
+      emitTicketEvents(tenantSlug, reporterId, [{
+        ticketType: 'issue', ticketId: issue.id, event: 'created',
+        assigneeId: params.assignedTo, groupId: params.assignedGroup,
+      }]);
       publishEntityChange(tenantSlug, 'issue', issue.id, 'created', { actorId: reporterId });
 
       // Invalidate caches (non-blocking)
@@ -387,12 +392,16 @@ export class IssueService {
     // Paging depends on the priority actually changing. The cached issue can be
     // stale (bulk and workflow writes), so the update returns the stored value.
     const mayPage = isPageablePriority(params.priority);
+    const mayAssign = params.assignedTo !== undefined || params.assignedGroup !== undefined;
     const updateResult = await pool.query(
-      mayPage
+      mayPage || mayAssign
         ? `UPDATE ${schema}.issues SET ${updates.join(', ')}
-           FROM (SELECT id, priority FROM ${schema}.issues WHERE id = $${paramIndex} FOR UPDATE) AS previous
+           FROM (SELECT id, priority, assigned_to, assigned_group FROM ${schema}.issues
+                 WHERE id = $${paramIndex} FOR UPDATE) AS previous
            WHERE issues.id = previous.id
-           RETURNING previous.priority AS previous_priority`
+           RETURNING previous.priority AS previous_priority,
+                     previous.assigned_to AS previous_assigned_to,
+                     previous.assigned_group AS previous_assigned_group`
         : `UPDATE ${schema}.issues SET ${updates.join(', ')} WHERE id = $${paramIndex}`,
       values
     );
@@ -403,6 +412,18 @@ export class IssueService {
 
     const previous = mayPage ? updateResult?.rows?.[0] : undefined;
     const priorityRaised = previous !== undefined && previous.previous_priority !== params.priority;
+    if (mayAssign) {
+      // The previous assignment comes from the row itself: the cached issue can be stale.
+      const row = updateResult?.rows?.[0];
+      const before = {
+        assignee: row ? row.previous_assigned_to : existing.assigned_to,
+        group: row ? row.previous_assigned_group : existing.assigned_group,
+      };
+      emitTicketEvents(tenantSlug, updatedBy, [assignmentChange('issue', existing.id, before, {
+        assignee: params.assignedTo === undefined ? before.assignee : params.assignedTo,
+        group: params.assignedGroup === undefined ? before.group : params.assignedGroup,
+      })]);
+    }
 
     // Log audit
     await pool.query(
@@ -442,9 +463,12 @@ export class IssueService {
 
     const newStatus = existing.status === 'new' ? 'assigned' : existing.status;
 
-    await pool.query(
+    // The previous assignment comes from the row itself: the cached issue can be stale.
+    const assignResult = await pool.query(
       `UPDATE ${schema}.issues SET assigned_to = $1, assigned_group = $2, status = $3, updated_at = NOW()
-       WHERE id = $4`,
+       FROM (SELECT id, assigned_to, assigned_group FROM ${schema}.issues WHERE id = $4 FOR UPDATE) AS previous
+       WHERE issues.id = previous.id
+       RETURNING previous.assigned_to AS previous_assigned_to, previous.assigned_group AS previous_assigned_group`,
       [assignedTo, assignedGroup, newStatus, existing.id]
     );
 
@@ -471,6 +495,16 @@ export class IssueService {
     }
 
     logger.info({ issueId: existing.id, assignedTo, assignedGroup }, 'Issue assigned');
+    const before = assignResult?.rows?.[0];
+    emitTicketEvents(tenantSlug, assignedBy, [assignmentChange(
+      'issue',
+      existing.id,
+      {
+        assignee: before ? before.previous_assigned_to : existing.assigned_to,
+        group: before ? before.previous_assigned_group : existing.assigned_group,
+      },
+      { assignee: assignedTo, group: assignedGroup }
+    )]);
 
     // Invalidate cache (non-blocking)
     cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
@@ -509,6 +543,7 @@ export class IssueService {
     );
 
     logger.info({ issueId: existing.id, from: existing.status, to: newStatus }, 'Issue status changed');
+    emitTicketEvents(tenantSlug, changedBy, [statusChange('issue', existing.id, existing.status, newStatus)]);
 
     // Invalidate cache (non-blocking)
     cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
@@ -558,6 +593,7 @@ export class IssueService {
     );
 
     logger.info({ issueId: existing.id, resolutionCode }, 'Issue resolved');
+    emitTicketEvents(tenantSlug, resolvedBy, [statusChange('issue', existing.id, existing.status, 'resolved')]);
 
     // Invalidate cache (non-blocking)
     cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
@@ -593,6 +629,7 @@ export class IssueService {
     );
 
     logger.info({ issueId: existing.id }, 'Issue closed');
+    emitTicketEvents(tenantSlug, closedBy, [statusChange('issue', existing.id, existing.status, 'closed')]);
 
     // Invalidate cache (non-blocking)
     cacheService.invalidateTenant(tenantSlug, 'issues').catch((err) => {
@@ -680,6 +717,9 @@ export class IssueService {
     );
 
     logger.info({ issueId: issue.id, commentId: result.rows[0].id }, 'Comment added');
+    emitTicketEvents(tenantSlug, userId, [
+      { ticketType: 'issue', ticketId: issue.id, event: 'commented', commentId: result.rows[0].id },
+    ]);
 
     // Invalidate comments cache (non-blocking)
     cacheService.invalidate(`cache:${tenantSlug}:issues:comments:${issue.id}`).catch((err: Error) => {

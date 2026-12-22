@@ -1,5 +1,6 @@
 import { config } from '../../config/index.js';
 import { logger } from '../../utils/logger.js';
+import { normalizeEventType } from '../ticket-templates.js';
 import { pool } from '../../config/database.js';
 import { tenantService } from '../tenant.js';
 
@@ -60,7 +61,7 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#dc2626', blocks: [] }],
   }),
 
-  issue_assigned: (data) => ({
+  'issue.assigned': (data) => ({
     text: `Issue ${data.issueNumber} has been assigned`,
     blocks: [
       {
@@ -512,7 +513,7 @@ function buildSlackMessage(type: string, data: Record<string, unknown>): SlackMe
   const baseUrl = config.isDev ? 'http://localhost:3000' : 'https://app.firelater.io';
   const templateData = { ...data, baseUrl };
 
-  const templateFn = slackTemplates[type] || slackTemplates.default;
+  const templateFn = slackTemplates[normalizeEventType(type)] || slackTemplates.default;
   return templateFn(templateData);
 }
 

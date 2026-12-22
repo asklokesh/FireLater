@@ -21,9 +21,11 @@ import {
   Save,
   X,
 } from 'lucide-react';
+import { WatchButton } from '@/components/WatchButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { requestsApi, usersApi } from '@/lib/api';
+import { requestFromApi, commentFromApi } from './fromApi';
 
 interface RequestData {
   id: string;
@@ -156,7 +158,7 @@ export default function RequestDetailPage() {
       setIsLoading(true);
       setError(null);
       const data = await requestsApi.get(requestId);
-      setRequest(data);
+      setRequest(requestFromApi(data));
     } catch (err) {
       console.error('Failed to load request:', err);
       setError('Failed to load request details');
@@ -177,7 +179,7 @@ export default function RequestDetailPage() {
   const loadComments = useCallback(async () => {
     try {
       const response = await requestsApi.getComments(requestId);
-      setComments(response.data || []);
+      setComments((response.data || []).map((c: Record<string, unknown>) => commentFromApi<CommentData>(c)));
     } catch (err) {
       console.error('Failed to load comments:', err);
     }
@@ -462,6 +464,7 @@ export default function RequestDetailPage() {
           </div>
         </div>
         <div className="flex items-center space-x-2">
+          <WatchButton resource="requests" id={requestId} />
           {isEditing ? (
             <>
               <Button variant="outline" onClick={handleCancelEdit} disabled={isSubmitting}>

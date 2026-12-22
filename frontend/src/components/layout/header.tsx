@@ -1,19 +1,18 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Bell, Search, Plus, ChevronDown } from 'lucide-react';
+import { Search, Plus, ChevronDown } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { NotificationBell } from './NotificationBell';
 
 export function Header() {
   const { user } = useAuthStore();
   const router = useRouter();
   const [searchText, setSearchText] = useState('');
-  const [showNotifications, setShowNotifications] = useState(false);
   const [showCreateMenu, setShowCreateMenu] = useState(false);
   const createRef = useRef<HTMLDivElement>(null);
-  const notifRef = useRef<HTMLDivElement>(null);
 
   const initials = user?.name
     ? user.name
@@ -29,9 +28,6 @@ export function Header() {
     function handleClick(e: MouseEvent) {
       if (createRef.current && !createRef.current.contains(e.target as Node)) {
         setShowCreateMenu(false);
-      }
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setShowNotifications(false);
       }
     }
     document.addEventListener('mousedown', handleClick);
@@ -105,37 +101,7 @@ export function Header() {
           )}
         </div>
 
-        {/* Notifications */}
-        <div ref={notifRef} className="relative">
-          <button
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="relative p-2 rounded-lg text-muted hover:text-secondary hover:bg-surface-hover transition-colors duration-150"
-          >
-            <Bell className="h-5 w-5" />
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-error rounded-full ring-2 ring-header" />
-          </button>
-          {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 bg-surface rounded-xl shadow-lg border border-border z-50 overflow-hidden">
-              <div className="px-4 py-3 border-b border-border">
-                <h3 className="text-sm font-semibold text-foreground">Notifications</h3>
-              </div>
-              <div className="max-h-80 overflow-y-auto">
-                <div className="px-4 py-6 text-sm text-muted text-center">
-                  No new notifications
-                </div>
-              </div>
-              <div className="border-t border-border">
-                <Link
-                  href="/notifications"
-                  className="block px-4 py-2.5 text-sm text-center text-primary hover:bg-primary-subtle transition-colors duration-150"
-                  onClick={() => setShowNotifications(false)}
-                >
-                  View all notifications
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
+        <NotificationBell />
 
         {/* User avatar */}
         <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">

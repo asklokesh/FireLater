@@ -3,6 +3,7 @@ import { requestService } from '../services/requests.js';
 import { requirePermission } from '../middleware/auth.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
 import { validate } from '../middleware/validation.js';
+import { registerWatchRoutes } from './ticket-watch.js';
 import {
   addCommentSchema,
   approvalActionSchema,
@@ -39,6 +40,14 @@ import {
 // Query parameter validation schema
 
 export default async function requestRoutes(app: FastifyInstance) {
+  registerWatchRoutes(app, {
+    ticketType: 'request',
+    permission: 'requests:read',
+    resourceName: 'Service request',
+    paramsSchema: requestIdParamSchema,
+    findById: (tenantSlug, id) => requestService.findById(tenantSlug, id),
+  });
+
   // List requests
   app.get('/', {
     preHandler: [requirePermission('requests:read'), validate({ query: listRequestsQuerySchema })],
