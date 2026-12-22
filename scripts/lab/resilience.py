@@ -653,6 +653,9 @@ def main():
                     "migrate",
                     "api-b",
                     "cache-replica",
+                    "sentinel-a",
+                    "sentinel-b",
+                    "sentinel-c",
                     check=False,
                 ).stdout.decode(errors="replace")
                 for key in lab.secrets:

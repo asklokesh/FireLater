@@ -234,7 +234,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: resilience-evidence
-          path: .firelater/*resilience*.json
+          path: |
+            .firelater/*resilience*.json
+            .firelater/*-diagnostics.log
           include-hidden-files: true
           if-no-files-found: error
 

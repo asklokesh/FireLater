@@ -24,6 +24,8 @@ describe.skipIf(!url)('CAB invitations and delivery', () => {
       adminEmail: 'chair@example.test',
       adminPassword: randomUUID() + 'Aa1!',
     });
+    // Start without the default channels so only the CAB test channel delivers.
+    await pool.query(`DELETE FROM ${schema}.notification_channels WHERE name IN ('In-app','Email')`);
     owner = (await pool.query(`SELECT id FROM ${schema}.users WHERE email='chair@example.test'`)).rows[0].id;
     const members = await pool.query(
       `INSERT INTO ${schema}.users(name,email,status) VALUES ('First','first@example.test','active'),('Second','second@example.test','active') RETURNING id`,
