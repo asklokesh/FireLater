@@ -49,6 +49,8 @@ import { migration044ReportSnapshots } from './044_report_snapshots.js';
 import { migration043TenantRelations } from './043_tenant_relations.js';
 import type { MigrationDatabase } from './database.js';
 
+import { migration057IssueSourceRef } from './057_issue_source_ref.js';
+
 interface Migration {
   name: string;
   up: (client: MigrationDatabase) => Promise<void>;
@@ -122,6 +124,7 @@ const migrations: Migration[] = [
   { name: '054_entra_directory', up: migration054EntraDirectory },
   { name: '055_import_record_items', up: migration055ImportRecordItems },
   { name: '056_workflow_events', up: migration056WorkflowEvents },
+  { name: '057_issue_source_ref', up: migration057IssueSourceRef },
 ];
 
 async function runMigrations() {

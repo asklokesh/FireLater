@@ -136,10 +136,10 @@ function parseEmailBody(textBody?: string, htmlBody?: string): string {
 // Parse email address to extract name and email
 function parseEmailAddress(from: string): { email: string; name?: string } {
   // Format: "John Doe <john@example.com>" or just "john@example.com"
-  const match = from.match(/^(?:"?([^"<]+)"?\s*)?<?([^>]+@[^>]+)>?$/);
+  const match = from.match(/^\s*(?:"?([^"<]*?)"?\s*)?<([^>]+@[^>]+)>\s*$/);
   if (match) {
     return {
-      name: match[1]?.trim(),
+      name: match[1]?.trim() || undefined,
       email: match[2].toLowerCase().trim(),
     };
   }
@@ -447,7 +447,7 @@ async function createIssueFromEmail(
       status, reporter_id, application_id, assigned_group,
       source, source_ref
     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'email', $9)
-    RETURNING id, issue_number`,
+    RETURNING id, issue_number AS "issueNumber"`,
     [
       issueNumber,
       email.subject || 'No Subject',
