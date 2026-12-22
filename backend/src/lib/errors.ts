@@ -288,11 +288,28 @@ export function isRetryableError(error: unknown): boolean {
   return false;
 }
 
+/** Longest message (in characters) getSafeErrorMessage hands back. */
+export const SAFE_ERROR_MESSAGE_MAX_LENGTH = 200;
+
+/**
+ * Cut a message down to what is safe to show: its first line only, and at most
+ * SAFE_ERROR_MESSAGE_MAX_LENGTH characters of that line (no ellipsis). A surrogate
+ * pair is never split, so the result is never longer than the limit.
+ */
+export function limitSafeMessage(message: string): string {
+  const firstLine = message.split(/\r\n|[\r\n\u2028\u2029]/, 1)[0];
+  if (firstLine.length <= SAFE_ERROR_MESSAGE_MAX_LENGTH) return firstLine;
+  let end = SAFE_ERROR_MESSAGE_MAX_LENGTH;
+  const last = firstLine.charCodeAt(end - 1);
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1; // lone high surrogate: drop it
+  return firstLine.slice(0, end);
+}
+
 export const getSafeErrorMessage = (error: unknown): string => {
   if (error instanceof Error) {
-    // For validation or user-facing errors, return the message
+    // For validation or user-facing errors, return the message (first line, length-capped)
     if (error.name === 'ValidationError' || error.name === 'AuthenticationError') {
-      return error.message;
+      return limitSafeMessage(error.message);
     }
     // For other errors, return a generic message to avoid leaking internals
     return 'An unexpected error occurred';

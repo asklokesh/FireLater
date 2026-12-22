@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ZodError } from 'zod';
 import {
   paginationSchema,
   parsePagination,
@@ -113,6 +114,36 @@ describe('Pagination Utilities', () => {
 
     it('should throw on invalid input', () => {
       expect(() => parsePagination({ page: -1 })).toThrow();
+    });
+
+    it('should reject a fractional page with a validation error', () => {
+      expect(() => parsePagination({ page: 1.5 })).toThrow(ZodError);
+      expect(() => parsePagination({ page: '2.5' })).toThrow(ZodError);
+      expect(() => parsePagination({ page: 1.0000001 })).toThrow(ZodError);
+    });
+
+    it('should reject a fractional per_page with a validation error', () => {
+      expect(() => parsePagination({ per_page: 10.5 })).toThrow(ZodError);
+      expect(() => parsePagination({ per_page: '25.25' })).toThrow(ZodError);
+    });
+
+    it('should name the offending field in the validation error', () => {
+      try {
+        parsePagination({ page: 1.5, per_page: 10.5 });
+        expect.unreachable('parsePagination should have thrown');
+      } catch (error) {
+        expect(error).toBeInstanceOf(ZodError);
+        const paths = (error as ZodError).issues.map((issue) => issue.path[0]);
+        expect(paths).toContain('page');
+        expect(paths).toContain('per_page');
+      }
+    });
+
+    it('should keep accepting whole numbers', () => {
+      expect(parsePagination({ page: 3, per_page: 40 })).toMatchObject({ page: 3, perPage: 40 });
+      expect(parsePagination({ page: '7', per_page: '100' })).toMatchObject({ page: 7, perPage: 100 });
+      // a whole number written with a decimal point is still a whole number
+      expect(parsePagination({ page: '2.0', per_page: 5.0 })).toMatchObject({ page: 2, perPage: 5 });
     });
   });
 

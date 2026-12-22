@@ -229,6 +229,47 @@ describe('getSafeErrorMessage', () => {
     expect(message).toBe('Invalid token');
   });
 
+  it('should return only the first line of a passed-through message', () => {
+    const error = new Error('Invalid token\n    at verify (/srv/app/auth.ts:42:11)\n    at run');
+    error.name = 'AuthenticationError';
+
+    expect(getSafeErrorMessage(error)).toBe('Invalid token');
+  });
+
+  it('should cut a passed-through message to 200 characters without an ellipsis', () => {
+    const error = new Error('v'.repeat(500));
+    error.name = 'ValidationError';
+
+    const message = getSafeErrorMessage(error);
+
+    expect(message).toHaveLength(200);
+    expect(message).toBe('v'.repeat(200));
+  });
+
+  it('should apply both limits to a long multi-line message', () => {
+    const error = new Error(`${'w'.repeat(250)}\nsecond line`);
+    error.name = 'AuthenticationError';
+
+    expect(getSafeErrorMessage(error)).toBe('w'.repeat(200));
+  });
+
+  it('should leave a message of exactly 200 characters whole', () => {
+    const error = new Error('u'.repeat(200));
+    error.name = 'ValidationError';
+
+    expect(getSafeErrorMessage(error)).toBe('u'.repeat(200));
+  });
+
+  it('should never split a surrogate pair at the cut', () => {
+    const error = new Error(`${'a'.repeat(199)}😀`);
+    error.name = 'ValidationError';
+
+    const message = getSafeErrorMessage(error);
+
+    expect(message.length).toBeLessThanOrEqual(200);
+    expect(message).toBe('a'.repeat(199));
+  });
+
   it('should not leak stack traces', () => {
     const error = new TypeError('Cannot read property of undefined');
 
