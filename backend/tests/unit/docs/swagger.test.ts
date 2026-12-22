@@ -89,7 +89,7 @@ describe('Swagger Configuration', () => {
 
       const body = JSON.parse(response.body);
       expect(body.info.title).toBe('FireLater API');
-      expect(body.info.version).toBe('1.2.0');
+      expect(body.info.version).toBe('2.0.0');
       expect(body.info.description).toContain('Workspace assistant');
     });
 

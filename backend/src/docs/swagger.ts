@@ -47,7 +47,7 @@ Authenticated traffic is limited per account. Anonymous requests are limited by 
 
 List endpoints support pagination with \`page\` and \`limit\` query parameters.
         `,
-        version: '1.2.0',
+        version: '2.0.0',
       },
       servers: [{ url: '/', description: 'Current API host' }],
       tags: [

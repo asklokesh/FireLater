@@ -129,6 +129,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Advanced analytics and AI-powered insights
 - API rate limiting dashboard
 
+## [2.0.0] - 2026-12-22
+
+### Added
+- Modernized web workspace, workspace assistant, enterprise sign-in (SSO, SCIM, Entra directory) and data import from other service desks
+- Android and iOS apps
+- Ticket notifications and watchers
+- Refresh token rotation, session management and revocation
+- On-call alert paging improvements and time to acknowledge
+
+### Fixed
+- Inbound email could not create issues
+- Redis password handling for background queues
+- Fractional pagination values and long validation messages
+
+### Upgrade notes
+- Run the database migrations before starting the new backend (new migrations 042 to 059)
+- Node.js 24 is used by CI and release builds
+
 ## [1.2.0] - 2026-01-07
 
 ### Added
