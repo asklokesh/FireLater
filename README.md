@@ -85,6 +85,8 @@ npm install
 npm run dev
 ```
 
+Run the backend unit tests with `npm test` from the `backend/` folder.
+
 4. **Setup Frontend**
 ```bash
 cd frontend
