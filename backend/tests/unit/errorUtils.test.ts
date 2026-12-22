@@ -42,6 +42,35 @@ describe('Error Utilities', () => {
       });
     });
 
+    describe('Message limits', () => {
+      it('should return a short Invalid message unchanged', () => {
+        expect(getSafeErrorMessage(new Error('Invalid email'))).toBe('Invalid email');
+      });
+
+      it('should cut a long message at 200 characters', () => {
+        const message = getSafeErrorMessage(new Error('Invalid ' + 'x'.repeat(500)));
+
+        expect(message).toHaveLength(200);
+        expect(message).toBe(('Invalid ' + 'x'.repeat(500)).slice(0, 200));
+      });
+
+      it('should limit a message to its first line', () => {
+        const message = getSafeErrorMessage(new Error('Invalid input\nSELECT * FROM users'));
+
+        expect(message).toBe('Invalid input');
+      });
+
+      it('should limit a message to its first line with CRLF line endings', () => {
+        const message = getSafeErrorMessage(new Error('Invalid input\r\nSELECT * FROM users'));
+
+        expect(message).toBe('Invalid input');
+      });
+
+      it('should return the default message for a message without Invalid or required', () => {
+        expect(getSafeErrorMessage(new Error('database exploded'))).toBe('An error occurred');
+      });
+    });
+
     describe('Generic Errors', () => {
       it('should return default message for generic errors', () => {
         const error = new Error('Database connection failed');
