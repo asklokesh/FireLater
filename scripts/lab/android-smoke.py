@@ -31,7 +31,7 @@ def screen():
 
 
 def tap(label, kind=None):
-    timeout = time.monotonic() + 20
+    timeout = time.monotonic() + 60  # cold starts on hosted emulators are slow
     while time.monotonic() < timeout:
         nodes = screen()
         hits = [

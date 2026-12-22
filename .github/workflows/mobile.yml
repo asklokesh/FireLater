@@ -129,8 +129,8 @@ jobs:
           simulator="$RUNNER_TEMP/verify-simulator/FireLater.app"
           test "$(plutil -extract CFBundleShortVersionString raw "$device/Info.plist")" = "$(cat VERSION)"
           test "$(plutil -extract CFBundleShortVersionString raw "$simulator/Info.plist")" = "$(cat VERSION)"
-          lipo -verify_arch arm64 "$device/FireLater"
-          lipo -verify_arch "$(uname -m)" "$simulator/FireLater"
+          lipo "$device/FireLater" -verify_arch arm64
+          lipo "$simulator/FireLater" -verify_arch "$(uname -m)"
           codesign --verify --strict "$simulator"
       - uses: actions/upload-artifact@v7
         with:
