@@ -237,6 +237,23 @@ describe('Pagination Utilities', () => {
     });
   });
 
+  describe('whole-number page and per_page', () => {
+    it('should reject a fractional page', () => {
+      expect(() => parsePagination({ page: '1.5' })).toThrow(ZodError);
+    });
+
+    it('should reject a fractional per_page', () => {
+      expect(() => parsePagination({ per_page: '2.5' })).toThrow(ZodError);
+    });
+
+    it('should accept whole-number strings', () => {
+      const result = parsePagination({ page: '2', per_page: '10' });
+
+      expect(result.page).toBe(2);
+      expect(result.perPage).toBe(10);
+    });
+  });
+
   describe('Edge Cases', () => {
     it('should handle very large page numbers', () => {
       const params = { page: 1000000, perPage: 25, order: 'desc' as const };
