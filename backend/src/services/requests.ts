@@ -9,6 +9,7 @@ import { getOffset } from '../utils/pagination.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { emitTicketEvents, assignmentChange, statusChange } from './ticket-events.js';
+import { ownedTicketSql } from './ticket-access.js';
 
 type RequestStatus = 'submitted' | 'pending_approval' | 'approved' | 'rejected' | 'in_progress' | 'completed' | 'cancelled';
 
@@ -97,6 +98,8 @@ export class RequestService {
     assignedTo?: string;
     catalogItemId?: string;
     search?: string;
+    /** Requester or requested-for person. */
+    ownerId?: string;
   }): Promise<{ requests: ServiceRequest[]; total: number }> {
     const cacheKey = `${tenantSlug}:requests:list:${JSON.stringify({ params, filters })}`;
 
@@ -117,6 +120,10 @@ export class RequestService {
         if (filters?.priority) {
           whereClause += ` AND r.priority = $${paramIndex++}`;
           values.push(filters.priority);
+        }
+        if (filters?.ownerId) {
+          whereClause += ` AND ${ownedTicketSql('request', 'r', `$${paramIndex++}`)}`;
+          values.push(filters.ownerId);
         }
         if (filters?.requesterId) {
           whereClause += ` AND r.requester_id = $${paramIndex++}`;
@@ -443,6 +450,72 @@ export class RequestService {
 
   async cancel(tenantSlug: string, requestId: string, reason: string, cancelledBy: string) {
     return this.transitionFulfillment(tenantSlug, requestId, 'cancelled', cancelledBy, reason);
+  }
+
+  /**
+   * Reopening is the requester's action, outside the fulfillment transitions staff use.
+   * Delivered work goes back to in progress; a cancelled request starts over, approval included.
+   */
+  async reopen(tenantSlug: string, requestId: string, actor: string): Promise<ServiceRequest> {
+    const schema = tenantService.getSchemaName(tenantSlug);
+    const client = await pool.connect();
+    let from: RequestStatus;
+    let next: RequestStatus;
+    let approverGroup: string | null = null;
+    try {
+      await client.query('BEGIN');
+      const { rows: [record] } = await client.query<{ status: RequestStatus; catalog_item_id: string | null }>(
+        `SELECT status, catalog_item_id FROM ${schema}.service_requests WHERE id = $1 FOR UPDATE`, [requestId],
+      );
+      if (!record) throw new NotFoundError('Service request', requestId);
+      from = record.status;
+      if (from === 'completed') {
+        next = 'in_progress';
+      } else if (from === 'cancelled') {
+        const { rows: [item] } = await client.query<{ approval_required: boolean; approval_group_id: string | null }>(
+          `SELECT approval_required, approval_group_id FROM ${schema}.catalog_items WHERE id = $1 AND is_active = true`,
+          [record.catalog_item_id],
+        );
+        if (!item || (item.approval_required && !item.approval_group_id)) {
+          throw new BadRequestError('This service is no longer offered. Submit a new request instead.');
+        }
+        approverGroup = item.approval_required ? item.approval_group_id : null;
+        next = approverGroup ? 'pending_approval' : 'submitted';
+      } else {
+        throw new BadRequestError('Only a completed or cancelled request can be reopened.');
+      }
+
+      await client.query(
+        `UPDATE ${schema}.service_requests SET status = $1, completed_at = NULL, completed_by = NULL,
+           cancelled_at = NULL, cancelled_by = NULL, cancellation_reason = NULL, updated_at = NOW() WHERE id = $2`,
+        [next, requestId],
+      );
+      if (approverGroup) {
+        await client.query(
+          `INSERT INTO ${schema}.request_approvals (request_id, step_number, approver_group_id, status)
+           VALUES ($1, 1, $2, 'pending')`,
+          [requestId, approverGroup],
+        );
+      }
+      await client.query(
+        `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by, reason)
+         VALUES ($1, $2, $3, $4, 'Reopened')`, [requestId, from, next, actor],
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+    emitTicketEvents(tenantSlug, actor, [
+      statusChange('request', requestId, from, next),
+      approverGroup
+        ? { ticketType: 'request', ticketId: requestId, event: 'approval_pending', approverGroupId: approverGroup }
+        : null,
+    ]);
+    await invalidateOperationalData(tenantSlug, 'requests');
+    return this.findById(tenantSlug, requestId) as Promise<ServiceRequest>;
   }
 
   private async transitionFulfillment(

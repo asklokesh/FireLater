@@ -1,6 +1,8 @@
 import { FastifyInstance } from 'fastify';
 import { regulatorySlaService } from '../services/regulatory-sla.js';
-import { requirePermission } from '../middleware/auth.js';
+import { authenticate, requirePermission } from '../middleware/auth.js';
+import { isPortalUser } from '../services/ticket-access.js';
+import { ForbiddenError } from '../utils/errors.js';
 import { validate } from '../middleware/validation.js';
 import {
   classifyIncidentSchema,
@@ -29,6 +31,12 @@ import {
 // ============================================
 
 export default async function regulatorySlaRoutes(app: FastifyInstance) {
+  // Regulatory clocks are service desk records, whatever ticket they are attached to.
+  app.addHook('preHandler', async (request, reply) => {
+    await authenticate(request, reply);
+    if (isPortalUser(request.user)) throw new ForbiddenError('Regulatory reporting is for service desk staff.');
+  });
+
   /**
    * POST /regulatory-sla/incidents/:incidentId/classify
    * Classify an incident as reportable and start regulatory clocks.

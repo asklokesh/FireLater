@@ -6,6 +6,7 @@ import { tenantService } from '../services/tenant.js';
 import { validate } from '../middleware/validation.js';
 import { entityParams, uploadUrlSchema, confirmUploadSchema } from '../schemas/attachments.js';
 import { storageService, EntityType } from '../services/storage.js';
+import { assertAttachmentTargetAccess, isPortalUser } from '../services/ticket-access.js';
 
 // ============================================
 // ATTACHMENTS ROUTES
@@ -16,23 +17,50 @@ function visibilityFlag(metadata: Record<string, unknown> | undefined, flag: 'in
   const origin = metadata?.legacyImport;
   return !!origin && typeof origin === 'object' && (origin as Record<string,unknown>)[flag] === true;
 }
-function attachmentAccess(action: 'read' | 'update') {
+/** Adding a file to a ticket is a reply, so the comment permission covers it. */
+async function mayWrite(request: FastifyRequest, type: EntityType) {
+  const module = moduleFor[type];
+  if (await userHasPermission(request, module + ':update')) return true;
+  return (module === 'issues' || module === 'requests') && userHasPermission(request, module + ':comment');
+}
+function attachmentAccess(action: 'read' | 'write' | 'delete') {
   return async (request: FastifyRequest, reply: FastifyReply) => {
     await authenticate(request, reply);
     const params = request.params as { id?: string; entityType?: EntityType };
-    let type = params.entityType || (request.body as { entityType?: EntityType } | undefined)?.entityType;
+    const body = request.body as { entityType?: EntityType; entityId?: string } | undefined;
+    let type = params.entityType || body?.entityType;
+    let target = (params as { entityId?: string }).entityId || body?.entityId;
+    let uploadedBy: string | undefined;
     if (params.id) {
       const file = await storageService.getById(request.user.tenantSlug, params.id);
       if (!file) throw new NotFoundError('Attachment', params.id);
       type = file.entity_type as EntityType;
+      target = file.entity_id;
+      uploadedBy = file.uploaded_by;
+      if (isPortalUser(request.user)) {
+        // Another person's attachment reads as missing, under the id that was asked for.
+        await assertAttachmentTargetAccess(request.user, type, target).catch((error) => {
+          throw error instanceof NotFoundError ? new NotFoundError('Attachment', params.id) : error;
+        });
+      }
       if ((visibilityFlag(file.metadata,'restricted') && !request.user.roles.includes('admin')) ||
-          (visibilityFlag(file.metadata,'internal') && !(await userHasPermission(request, moduleFor[type] + ':update')))) {
+          (visibilityFlag(file.metadata,'internal') && (isPortalUser(request.user) || !(await userHasPermission(request, moduleFor[type] + ':update'))))) {
         throw new NotFoundError('Attachment', params.id);
       }
     }
-    if (!type || !Object.hasOwn(moduleFor, type) || !(await userHasPermission(request, moduleFor[type] + ':' + action))) {
+    if (!type || !Object.hasOwn(moduleFor, type)) {
       throw new ForbiddenError('Attachment access is restricted for this record.');
     }
+    if (!params.id) await assertAttachmentTargetAccess(request.user, type, String(target));
+    let allowed: boolean;
+    if (action === 'read') {
+      allowed = await userHasPermission(request, moduleFor[type] + ':read');
+    } else {
+      // Someone who may only reply can take back their own upload, never another person's.
+      allowed = (await mayWrite(request, type)) && (action === 'write' || uploadedBy === request.user.userId ||
+        (await userHasPermission(request, moduleFor[type] + ':update')));
+    }
+    if (!allowed) throw new ForbiddenError('Attachment access is restricted for this record.');
   };
 }
 
@@ -55,7 +83,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/upload-url',
     {
-      preHandler: [validate({ body: uploadUrlSchema }), attachmentAccess('update')],
+      preHandler: [validate({ body: uploadUrlSchema }), attachmentAccess('write')],
     },
     async (request, _reply) => {
       const { tenantSlug } = request.user;
@@ -89,7 +117,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/confirm-upload',
     {
-      preHandler: [validate({ body: confirmUploadSchema }), attachmentAccess('update')],
+      preHandler: [validate({ body: confirmUploadSchema }), attachmentAccess('write')],
     },
     async (request, _reply) => {
       const { tenantSlug, userId } = request.user;
@@ -118,7 +146,8 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
           filename.includes('.') ? filename.substring(filename.lastIndexOf('.')) : '',
           storageKey,
           checksum || null,
-          JSON.stringify(metadata || {}),
+          // Provenance fields are for imports and staff, not for someone who may only reply.
+          JSON.stringify(isPortalUser(request.user) ? {} : metadata || {}),
           userId,
           bucket,
         ]
@@ -135,7 +164,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/:entityType/:entityId',
     {
-      preHandler: [validate({ params: entityParams }), attachmentAccess('update')],
+      preHandler: [validate({ params: entityParams }), attachmentAccess('write')],
     },
     async (request, reply) => {
       const { tenantSlug, userId } = request.user;
@@ -179,7 +208,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
       const attachments = await storageService.listByEntity(tenantSlug, entityType, entityId);
 
       const visible = request.user.roles.includes('admin') ? attachments : attachments.filter(file=>!visibilityFlag(file.metadata,'restricted'));
-      if (visible.some(file=>visibilityFlag(file.metadata,'internal')) && !(await userHasPermission(request,moduleFor[entityType]+':update'))) {
+      if (visible.some(file=>visibilityFlag(file.metadata,'internal')) && (isPortalUser(request.user) || !(await userHasPermission(request,moduleFor[entityType]+':update')))) {
         return { attachments: visible.filter(file=>!visibilityFlag(file.metadata,'internal')) };
       }
       return { attachments: visible };
@@ -275,7 +304,7 @@ const attachmentsRoutes: FastifyPluginAsync = async (app) => {
   }>(
     '/file/:id',
     {
-      preHandler: [attachmentAccess('update')],
+      preHandler: [attachmentAccess('delete')],
     },
     async (request, _reply) => {
       const { tenantSlug, userId } = request.user;

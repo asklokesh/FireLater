@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import { visibleArticleSql, type ArticleAccess } from '../lib/knowledge-access.js';
+import { ownedTicketSql } from './ticket-access.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { cacheService } from '../utils/cache.js';
@@ -69,6 +70,8 @@ export interface SearchCaller {
   /** Entity types this caller is permitted to read */
   allowedTypes: SearchEntityType[];
   knowledge?: ArticleAccess;
+  /** A portal user: issues are limited to the ones they reported. */
+  ownTicketsOnly?: boolean;
 }
 
 export interface SearchResultItem {
@@ -187,6 +190,13 @@ function orderByClause(sort: SearchSort, hasText: boolean): string {
   return 'rank DESC, updated_at DESC NULLS LAST, id';
 }
 
+/** Which rows of one entity the caller may see at all. */
+function visibleRows(entity: SearchEntityDef, alias: 'a' | 't', caller: SearchCaller, params: SqlParams): string {
+  if (entity.type === 'knowledge') return visibleArticleSql(alias, caller.knowledge, value => params.add(value));
+  if (entity.type === 'issue' && caller.ownTicketsOnly) return ownedTicketSql('issue', alias, `${params.add(caller.userId)}::uuid`);
+  return 'TRUE';
+}
+
 function buildBranch(
   schema: string,
   entity: SearchEntityDef,
@@ -216,7 +226,7 @@ function buildBranch(
   const filterSql = buildFilterSql(tree, entity, alias, params, { userId: caller.userId });
   const col = (name: string | null, cast: string) => (name ? `${alias}.${name}::${cast}` : `NULL::${cast}`);
 
-  const visible = entity.type === 'knowledge' ? visibleArticleSql(alias, caller.knowledge, value => params.add(value)) : 'TRUE';
+  const visible = visibleRows(entity, alias, caller, params);
   let sql = `SELECT '${entity.type}'::text AS entity_type,
       ${alias}.id,
       ${numberCol}::text AS number,
@@ -307,6 +317,7 @@ export class SearchService {
     } else {
       const cacheKey = cacheKeyFor(tenantSlug, {
         u: caller.userId,
+        own: caller.ownTicketsOnly === true,
         types,
         text: parsed.text,
         numbers: parsed.numbers,
@@ -560,7 +571,7 @@ export class SearchService {
       const branches = caller.allowedTypes.map((type) => {
         const entity = SEARCH_ENTITIES[type];
         const vector = entity.vector('t');
-        const visible = type === 'knowledge' ? visibleArticleSql('t', caller.knowledge, value => params.add(value)) : 'TRUE';
+        const visible = visibleRows(entity, 't', caller, params);
         const query = `to_tsquery('${SEARCH_LANGUAGE}', ${qParam})`;
         return `(SELECT '${type}'::text AS entity_type, t.id, t.${entity.numberColumn}::text AS number, t.${entity.titleColumn}::text AS title,
                   ts_rank_cd(${RANK_WEIGHTS}, ${vector}, ${query}) AS rank, t.updated_at

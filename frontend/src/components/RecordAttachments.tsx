@@ -15,7 +15,9 @@ interface Attachment {
 }
 const modules = {issue:'issues',request:'requests',change:'changes'} as const;
 export function RecordAttachments({entityType, id}: {entityType:keyof typeof modules;id:string}) {
-  const canUpload = usePermission(modules[entityType] + ':update');
+  const canUpdate = usePermission(modules[entityType] + ':update');
+  const canReply = usePermission(modules[entityType] + ':comment');
+  const canUpload = canUpdate || canReply;
   const path = '/v1/attachments/' + entityType + '/' + id;
   const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);

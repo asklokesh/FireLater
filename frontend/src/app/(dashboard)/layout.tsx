@@ -1,17 +1,15 @@
 'use client';
 
-import { useEffect, useSyncExternalStore } from 'react';
-import { useRouter } from 'next/navigation';
-import { rememberCabInvitation } from '@/lib/cab-invitation-return';
+import { useEffect } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import WorkspaceAssistant from '@/components/assistant/workspace-assistant';
 import { Sidebar } from '@/components/layout/sidebar';
 import { WorkspaceBreadcrumbProvider } from '@/components/layout/workspace-breadcrumbs';
 import { Header } from '@/components/layout/header';
-import { useAuthStore } from '@/stores/auth';
+import { useRequireSession } from '@/hooks/useRequireSession';
+import { isPortalUser } from '@/lib/portal';
 
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 export default function DashboardLayout({
   children,
@@ -19,23 +17,17 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const { isAuthenticated, isLoading, checkAuth, _hasHydrated } = useAuthStore();
-  const isClient = useSyncExternalStore(emptySubscribe, getClientSnapshot, getServerSnapshot);
+  const pathname = usePathname();
+  const { ready, isAuthenticated, user } = useRequireSession();
+  const portalOnly = isPortalUser(user);
+  // A CAB invitation is addressed to one person, so it opens for anyone, without the workspace around it.
+  const invitation = !!pathname?.startsWith('/my-work/cab/');
 
   useEffect(() => {
-    if (_hasHydrated) {
-      checkAuth();
-    }
-  }, [checkAuth, _hasHydrated]);
+    if (ready && portalOnly && !invitation) router.replace('/portal');
+  }, [ready, portalOnly, invitation, router]);
 
-  useEffect(() => {
-    if (_hasHydrated && !isLoading && !isAuthenticated) {
-      rememberCabInvitation(window.location.pathname);
-      router.replace('/login');
-    }
-  }, [isAuthenticated, isLoading, router, _hasHydrated]);
-
-  if (!isClient || !_hasHydrated || isLoading) {
+  if (!ready) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
@@ -46,8 +38,17 @@ export default function DashboardLayout({
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || (portalOnly && !invitation)) {
     return null;
+  }
+
+  if (portalOnly) {
+    return (
+      <main className="mx-auto max-w-3xl space-y-4 p-4">
+        <Link href="/portal" className="text-sm text-primary underline">Back to the help centre</Link>
+        {children}
+      </main>
+    );
   }
 
   return (

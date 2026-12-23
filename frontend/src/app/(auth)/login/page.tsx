@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { destinationAfterSignIn } from '@/lib/cab-invitation-return';
+import { homeFor } from '@/lib/portal';
 import { AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { EnterpriseSignIn } from '@/components/auth/EnterpriseSignIn';
 import { AuthShell } from '@/components/auth/AuthShell';
@@ -52,8 +53,9 @@ export default function LoginPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     clearError();
+    let user;
     try {
-      await login(tenant.trim(), email.trim(), password);
+      user = await login(tenant.trim(), email.trim(), password);
     } catch {
       return;
     }
@@ -64,7 +66,7 @@ export default function LoginPage() {
     } catch {
       /* A storage restriction must not prevent sign-in. */
     }
-    router.push(destinationAfterSignIn());
+    router.push(destinationAfterSignIn(homeFor(user)));
   }
 
   return (

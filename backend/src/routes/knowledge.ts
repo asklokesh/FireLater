@@ -1,4 +1,5 @@
 import { FastifyInstance, type FastifyRequest } from 'fastify';
+import { findOwnedTicket, isPortalUser } from '../services/ticket-access.js';
 import { knowledgeService } from '../services/knowledge.js';
 import { ForbiddenError } from '../utils/errors.js';
 import { loadPermissions, requirePermission, userHasPermission } from '../middleware/auth.js';
@@ -32,6 +33,16 @@ type ArticleRecord = Record<string, unknown>;
 async function readableArticle(request: FastifyRequest, article: ArticleRecord) {
   if (request.user.roles.includes('admin')) return article;
   const view = { ...article };
+  if (isPortalUser(request.user)) {
+    const owned = async (id: unknown) => typeof id === 'string' &&
+      !!await findOwnedTicket(request.user.tenantSlug, 'issue', id, request.user.userId);
+    if (view.related_issue_id && !await owned(view.related_issue_id)) view.related_issue_id = null;
+    if (Array.isArray(view.related_issues)) {
+      const records = view.related_issues as Array<{ id: string }>;
+      const keep = await Promise.all(records.map((record) => owned(record.id)));
+      view.related_issues = records.filter((_, index) => keep[index]);
+    }
+  }
   for (const kind of ['issue', 'problem']) {
     const records = view['related_' + kind + 's'];
     if ((view['related_' + kind + '_id'] || (Array.isArray(records) && records.length)) &&

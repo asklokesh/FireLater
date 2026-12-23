@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { articleAccess } from '../lib/knowledge-access.js';
 import { searchService, type SearchCaller } from '../services/search.js';
 import { loadPermissions, requirePermission } from '../middleware/auth.js';
+import { isPortalUser } from '../services/ticket-access.js';
 import { BadRequestError } from '../utils/errors.js';
 import {
   SEARCH_ENTITIES,
@@ -67,7 +68,12 @@ async function resolveSearchCaller(request: FastifyRequest): Promise<SearchCalle
   const { userId, tenantSlug, roles } = request.user;
   const isAdmin = roles.includes('admin');
   const permissions = isAdmin ? [] : await loadPermissions(userId, tenantSlug);
-  return { userId, allowedTypes: allowedEntityTypes(permissions, isAdmin), knowledge: articleAccess(request.user, permissions) };
+  return {
+    userId,
+    allowedTypes: allowedEntityTypes(permissions, isAdmin),
+    knowledge: articleAccess(request.user, permissions),
+    ...(isPortalUser(request.user) && { ownTicketsOnly: true }),
+  };
 }
 
 export default async function searchRoutes(app: FastifyInstance) {

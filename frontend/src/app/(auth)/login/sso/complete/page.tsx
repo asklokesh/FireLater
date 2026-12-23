@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { destinationAfterSignIn } from '@/lib/cab-invitation-return';
+import { homeFor } from '@/lib/portal';
+import { useAuthStore } from '@/stores/auth';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { finishEnterpriseSignIn } from '@/lib/sso';
 
@@ -16,7 +18,7 @@ function Complete() {
     let active = true;
     finishEnterpriseSignIn()
       .then(() => {
-        if (active) router.replace(destinationAfterSignIn());
+        if (active) router.replace(destinationAfterSignIn(homeFor(useAuthStore.getState().user)));
       })
       .catch(() => {
         if (active) setError(true);

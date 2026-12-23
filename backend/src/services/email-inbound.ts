@@ -1,4 +1,5 @@
 import { pool } from '../config/database.js';
+import { findOwnedTicket, isPortalUser, type TicketKind } from './ticket-access.js';
 import { logger } from '../utils/logger.js';
 import { sanitizeHTML } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
@@ -383,6 +384,23 @@ async function findOrCreateUserByEmail(
   return null;
 }
 
+/** A portal user replying to a ticket that is not theirs. Staff and unknown senders are unchanged. */
+async function isStranger(tenantSlug: string, kind: TicketKind, ticketId: string, userId: string): Promise<boolean> {
+  const schema = tenantService.getSchemaName(tenantSlug);
+  const result = await pool.query(
+    `SELECT r.name FROM ${schema}.user_roles ur JOIN ${schema}.roles r ON r.id = ur.role_id WHERE ur.user_id = $1`,
+    [userId]
+  );
+  if (!isPortalUser({ roles: (result?.rows ?? []).map((row: { name: string }) => row.name) })) return false;
+  return !await findOwnedTicket(tenantSlug, kind, ticketId, userId);
+}
+
+async function rejectStrangerReply(tenantSlug: string, email: InboundEmail, configId: string) {
+  const message = 'The sender has no access to this ticket';
+  await logInboundEmail(tenantSlug, email, configId, { success: false, action: 'rejected', errorMessage: message });
+  return { success: false, action: 'rejected' as const, message };
+}
+
 async function findIssueByNumber(tenantSlug: string, issueNumber: string): Promise<{ id: string } | null> {
   const schema = tenantService.getSchemaName(tenantSlug);
 
@@ -685,6 +703,9 @@ async function processInboundEmail(
       const issue = await findIssueByNumber(tenantSlug, parsedEmail.issueNumber);
       if (issue) {
         const userId = await findOrCreateUserByEmail(tenantSlug, senderEmail, senderName);
+        if (userId && await isStranger(tenantSlug, 'issue', issue.id, userId)) {
+          return rejectStrangerReply(tenantSlug, email, config.id);
+        }
         const commentContent = senderName
           ? `**From:** ${senderName} <${senderEmail}>\n\n${parsedEmail.body}`
           : `**From:** ${senderEmail}\n\n${parsedEmail.body}`;
@@ -713,6 +734,13 @@ async function processInboundEmail(
     if (parsedEmail.issueNumber?.startsWith('REQ-')) {
       const userId = await findOrCreateUserByEmail(tenantSlug, senderEmail, senderName);
       const content = `**From:** ${senderName ? `${senderName} <${senderEmail}>` : senderEmail}\n\n${parsedEmail.body}`;
+      const target = await pool.query(
+        `SELECT id FROM ${tenantService.getSchemaName(tenantSlug)}.service_requests WHERE request_number = $1`,
+        [parsedEmail.issueNumber]
+      );
+      if (userId && target.rows[0] && await isStranger(tenantSlug, 'request', target.rows[0].id, userId)) {
+        return rejectStrangerReply(tenantSlug, email, config.id);
+      }
       if (await addEmailCommentToRequest(tenantSlug, parsedEmail.issueNumber, content, userId, isInternalReply)) {
         await logInboundEmail(tenantSlug, email, config.id, { success: true, action: 'added_comment' });
         return {
