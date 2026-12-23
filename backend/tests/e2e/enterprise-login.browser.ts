@@ -124,9 +124,12 @@ test('configure an issuer and sign into a fresh browser with a signed corporate 
     await staff.getByRole('link', { name: 'Continue with Company SSO' }).click();
     const session = await (await exchange).json();
     expect(session.user).toMatchObject({ email: 'staff@example.test', roles: ['requester'] });
-    await expect(staff).toHaveURL(/\/dashboard$/);
-    await expect(staff.getByRole('heading', { name: 'My work' })).toBeVisible();
-    await expect(staff.getByRole('button', { name: 'Open workspace assistant' })).toBeVisible();
+    // A new SSO account has only the requester role, so it opens the portal, without workspace tools.
+    await expect(staff).toHaveURL(/\/portal$/);
+    await expect(staff.getByRole('heading', { name: 'How can we help?' })).toBeVisible();
+    await expect(staff.getByRole('navigation', { name: 'Portal' })).toBeVisible();
+    await expect(staff.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
+    await expect(staff.getByRole('button', { name: 'Open workspace assistant' })).toHaveCount(0);
     const cookies = await visitor.cookies();
     expect(cookies.find((c) => c.name === 'refreshToken')?.httpOnly).toBe(true);
 

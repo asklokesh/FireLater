@@ -52,6 +52,7 @@ interface Recipient {
   slack_user_id: string | null;
   permissions: string[];
   is_admin: boolean;
+  is_portal: boolean;
 }
 
 interface ChannelRow {
@@ -183,7 +184,10 @@ async function loadUsers(schema: string, ids: string[]): Promise<Map<string, Rec
                   WHERE ur.user_id = u.id)::text[] AS permissions,
             EXISTS(SELECT 1 FROM ${schema}.user_roles ur
                    JOIN ${schema}.roles r ON r.id = ur.role_id
-                   WHERE ur.user_id = u.id AND r.name = 'admin') AS is_admin
+                   WHERE ur.user_id = u.id AND r.name = 'admin') AS is_admin,
+            COALESCE((SELECT bool_and(r.name = 'requester') FROM ${schema}.user_roles ur
+                      JOIN ${schema}.roles r ON r.id = ur.role_id
+                      WHERE ur.user_id = u.id), false) AS is_portal
      FROM ${schema}.users u
      WHERE u.id = ANY($1::uuid[]) AND u.status = 'active'`,
     [ids]
@@ -274,6 +278,9 @@ async function resolveRecipients(
       if (!user || told.has(user.id)) continue;
       if (user.id === job.actorId && !candidate.confirmation) continue;
       if (!user.is_admin && !user.permissions.includes(`${resource}:read`)) continue;
+      // A requester-only account hears about its own tickets; an approver is also told what waits for them.
+      if (user.is_portal && candidate.eventType !== 'approval.pending'
+        && user.id !== ticket.requester_id && user.id !== ticket.requested_for_id) continue;
       if (candidate.staffOnly && !user.is_admin && !user.permissions.includes(`${resource}:update`)) continue;
       told.add(user.id);
 
