@@ -2208,7 +2208,7 @@ describe('On-Call API', () => {
 
       await oncallApi.listSwaps({ status: 'pending' });
 
-      expect(api.get).toHaveBeenCalledWith('/v1/oncall/swaps', {
+      expect(api.get).toHaveBeenCalledWith('/v1/oncall/shift-swaps', {
         params: { status: 'pending' },
       });
     });
@@ -2225,7 +2225,7 @@ describe('On-Call API', () => {
         originalEnd: '2024-01-16T08:00:00Z',
       });
 
-      expect(api.post).toHaveBeenCalledWith('/v1/oncall/swaps', expect.objectContaining({
+      expect(api.post).toHaveBeenCalledWith('/v1/oncall/shift-swaps', expect.objectContaining({
         scheduleId: 'schedule-1',
       }));
     });
@@ -2238,7 +2238,7 @@ describe('On-Call API', () => {
 
       await oncallApi.acceptSwap('swap-1', { message: 'Happy to help!' });
 
-      expect(api.post).toHaveBeenCalledWith('/v1/oncall/swaps/swap-1/accept', { message: 'Happy to help!' });
+      expect(api.post).toHaveBeenCalledWith('/v1/oncall/shift-swaps/swap-1/accept', { message: 'Happy to help!' });
     });
 
     it('should reject swap', async () => {
@@ -2249,7 +2249,7 @@ describe('On-Call API', () => {
 
       await oncallApi.rejectSwap('swap-1', { message: 'Not available' });
 
-      expect(api.post).toHaveBeenCalledWith('/v1/oncall/swaps/swap-1/reject', { message: 'Not available' });
+      expect(api.post).toHaveBeenCalledWith('/v1/oncall/shift-swaps/swap-1/reject', { message: 'Not available' });
     });
   });
 });

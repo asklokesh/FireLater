@@ -42,24 +42,24 @@ class DashboardService {
       // Open issues count
       pool.query(`
         SELECT
-          COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days') as total,
-          COUNT(*) FILTER (WHERE status NOT IN ('resolved', 'closed')) as open,
-          COUNT(*) FILTER (WHERE priority = 'critical' AND status NOT IN ('resolved', 'closed')) as critical_open
+          COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days')::int as total,
+          COUNT(*) FILTER (WHERE status NOT IN ('resolved', 'closed'))::int as open,
+          COUNT(*) FILTER (WHERE priority = 'critical' AND status NOT IN ('resolved', 'closed'))::int as critical_open
         FROM ${schema}.issues
       `),
       // Changes this month
       pool.query(`
         SELECT
-          COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days') as total,
-          COUNT(*) FILTER (WHERE status = 'scheduled') as scheduled,
-          COUNT(*) FILTER (WHERE status = 'implementing') as in_progress
+          COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days')::int as total,
+          COUNT(*) FILTER (WHERE status = 'scheduled')::int as scheduled,
+          COUNT(*) FILTER (WHERE status = 'implementing')::int as in_progress
         FROM ${schema}.change_requests
       `),
       // Pending requests
       pool.query(`
         SELECT
-          COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days') as total,
-          COUNT(*) FILTER (WHERE status NOT IN ('completed', 'cancelled', 'rejected')) as pending
+          COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days')::int as total,
+          COUNT(*) FILTER (WHERE status NOT IN ('completed', 'cancelled', 'rejected'))::int as pending
         FROM ${schema}.service_requests
       `),
       // Health score summary
@@ -71,12 +71,12 @@ class DashboardService {
         )
         SELECT
           ROUND(AVG(overall_score), 1) as avg_score,
-          COUNT(*) FILTER (WHERE overall_score < 50) as critical
+          COUNT(*) FILTER (WHERE overall_score < 50)::int as critical
         FROM latest_scores
       `),
       // Application count
       pool.query(`
-        SELECT COUNT(*) as total FROM ${schema}.applications WHERE status = 'active'
+        SELECT COUNT(*)::int as total FROM ${schema}.applications WHERE status = 'active'
       `),
     ]);
 
@@ -147,7 +147,7 @@ class DashboardService {
     const result = await pool.query(`
       SELECT
         priority,
-        COUNT(*) as count
+        COUNT(*)::int as count
       FROM ${schema}.issues
       WHERE status NOT IN ('resolved', 'closed')
       GROUP BY priority
@@ -182,7 +182,7 @@ class DashboardService {
     const result = await pool.query(`
       SELECT
         status,
-        COUNT(*) as count
+        COUNT(*)::int as count
       FROM ${schema}.issues
       WHERE created_at >= NOW() - INTERVAL '30 days'
       GROUP BY status
@@ -211,9 +211,9 @@ class DashboardService {
     const result = await pool.query(`
       SELECT
         DATE(created_at) as date,
-        COUNT(*) as total,
-        COUNT(*) FILTER (WHERE outcome IN ('success','successful')) as success,
-        COUNT(*) FILTER (WHERE outcome IN ('failed', 'rolled_back')) as failed,
+        COUNT(*)::int as total,
+        COUNT(*) FILTER (WHERE outcome IN ('success','successful'))::int as success,
+        COUNT(*) FILTER (WHERE outcome IN ('failed', 'rolled_back'))::int as failed,
         ROUND(
           COUNT(*) FILTER (WHERE outcome IN ('success','successful'))::numeric /
           NULLIF(COUNT(*) FILTER (WHERE status IN ('completed', 'failed'))::numeric, 0) * 100,
@@ -253,10 +253,10 @@ class DashboardService {
         ORDER BY h.application_id, h.calculated_at DESC
       )
       SELECT
-        COUNT(*) FILTER (WHERE overall_score >= 90) as excellent,
-        COUNT(*) FILTER (WHERE overall_score >= 75 AND overall_score < 90) as good,
-        COUNT(*) FILTER (WHERE overall_score >= 50 AND overall_score < 75) as warning,
-        COUNT(*) FILTER (WHERE overall_score < 50) as critical
+        COUNT(*) FILTER (WHERE overall_score >= 90)::int as excellent,
+        COUNT(*) FILTER (WHERE overall_score >= 75 AND overall_score < 90)::int as good,
+        COUNT(*) FILTER (WHERE overall_score >= 50 AND overall_score < 75)::int as warning,
+        COUNT(*) FILTER (WHERE overall_score < 50)::int as critical
       FROM latest_scores
     `);
 
@@ -288,7 +288,7 @@ class DashboardService {
       )
       SELECT
         tier,
-        COUNT(*) as count,
+        COUNT(*)::int as count,
         ROUND(AVG(overall_score), 1) as avg_score,
         MIN(overall_score) as min_score,
         MAX(overall_score) as max_score
@@ -365,7 +365,7 @@ class DashboardService {
     const result = await pool.query(`
       SELECT
         ci.name as item_name,
-        COUNT(*) as count,
+        COUNT(*)::int as count,
         COUNT(*) FILTER (WHERE sr.status = 'completed') as completed,
         ROUND(
           COUNT(*) FILTER (WHERE sr.status = 'completed')::numeric /
@@ -507,7 +507,7 @@ class DashboardService {
     const result = await pool.query(`
       SELECT
         priority,
-        COUNT(*) as total,
+        COUNT(*)::int as total,
         COUNT(*) FILTER (WHERE sla_breached = false OR sla_breached IS NULL) as within_sla,
         COUNT(*) FILTER (WHERE sla_breached = true) as breached,
         ROUND(
@@ -580,8 +580,8 @@ class DashboardService {
     const [issues, changes, requests, health] = await Promise.all([
       pool.query(`
         SELECT
-          COUNT(*) FILTER (WHERE status NOT IN ('resolved', 'closed')) as open,
-          COUNT(*) FILTER (WHERE priority = 'critical' AND status NOT IN ('resolved', 'closed')) as critical
+          COUNT(*) FILTER (WHERE status NOT IN ('resolved', 'closed'))::int as open,
+          COUNT(*) FILTER (WHERE priority = 'critical' AND status NOT IN ('resolved', 'closed'))::int as critical
         FROM ${schema}.issues
       `),
       pool.query(`
@@ -591,7 +591,7 @@ class DashboardService {
       `),
       pool.query(`
         SELECT
-          COUNT(*) FILTER (WHERE status IN ('submitted', 'pending_approval', 'in_progress')) as pending
+          COUNT(*) FILTER (WHERE status IN ('submitted', 'pending_approval', 'in_progress'))::int as pending
         FROM ${schema}.service_requests
       `),
       pool.query(`

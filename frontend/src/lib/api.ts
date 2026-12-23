@@ -1792,22 +1792,22 @@ export const oncallApi = {
     schedule_id?: string;
     requester_id?: string;
   }) => {
-    const response = await api.get('/v1/oncall/swaps', { params });
+    const response = await api.get('/v1/oncall/shift-swaps', { params });
     return response.data;
   },
 
   getMySwapRequests: async (params?: { page?: number; limit?: number }) => {
-    const response = await api.get('/v1/oncall/swaps/my-requests', { params });
+    const response = await api.get('/v1/oncall/shift-swaps/my-requests', { params });
     return response.data;
   },
 
   getAvailableSwaps: async (params?: { page?: number; limit?: number }) => {
-    const response = await api.get('/v1/oncall/swaps/available', { params });
+    const response = await api.get('/v1/oncall/shift-swaps/available', { params });
     return response.data;
   },
 
   getSwap: async (id: string) => {
-    const response = await api.get(`/v1/oncall/swaps/${id}`);
+    const response = await api.get(`/v1/oncall/shift-swaps/${id}`);
     return response.data;
   },
 
@@ -1819,7 +1819,7 @@ export const oncallApi = {
     reason?: string;
     expiresAt?: string;
   }) => {
-    const response = await api.post('/v1/oncall/swaps', data);
+    const response = await api.post('/v1/oncall/shift-swaps', data);
     return response.data;
   },
 
@@ -1828,26 +1828,26 @@ export const oncallApi = {
     reason?: string;
     expiresAt?: string;
   }) => {
-    const response = await api.put(`/v1/oncall/swaps/${id}`, data);
+    const response = await api.put(`/v1/oncall/shift-swaps/${id}`, data);
     return response.data;
   },
 
   cancelSwapRequest: async (id: string) => {
-    await api.delete(`/v1/oncall/swaps/${id}`);
+    await api.post(`/v1/oncall/shift-swaps/${id}/cancel`);
   },
 
   acceptSwap: async (id: string, data?: { message?: string }) => {
-    const response = await api.post(`/v1/oncall/swaps/${id}/accept`, data);
+    const response = await api.post(`/v1/oncall/shift-swaps/${id}/accept`, data);
     return response.data;
   },
 
   rejectSwap: async (id: string, data?: { message?: string }) => {
-    const response = await api.post(`/v1/oncall/swaps/${id}/reject`, data);
+    const response = await api.post(`/v1/oncall/shift-swaps/${id}/reject`, data);
     return response.data;
   },
 
   adminApproveSwap: async (id: string, data?: { message?: string }) => {
-    const response = await api.post(`/v1/oncall/swaps/${id}/admin-approve`, data);
+    const response = await api.post(`/v1/oncall/shift-swaps/${id}/admin-approve`, data);
     return response.data;
   },
 };
