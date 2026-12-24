@@ -60,7 +60,8 @@
     "change": "שינוי",
     "issue": "תקלה",
     "createdValueCreatedAndResolvedValue2": "{created} {value} נוצרו ו-{resolved} {value2} בתקופה זו",
-    "noActivity": "אין פעילות {kind, select, change {שינויים} other {תקלות}} בתקופה זו."
+    "noActivity": "אין פעילות {kind, select, change {שינויים} other {תקלות}} בתקופה זו.",
+    "seriesCreated": "נוצרו"
   },
   "list": {
     "retry": "ניסיון חוזר",

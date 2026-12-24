@@ -19,5 +19,14 @@
     "loadingTable": "Tabelle wird geladen",
     "loadingCards": "Karten werden geladen",
     "loadingEllipsis": "Wird geladen..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "Etwas ist schiefgelaufen",
+    "anUnexpectedErrorOccurred": "Ein unerwarteter Fehler ist aufgetreten",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+    "tryAgain": "Erneut versuchen",
+    "goHome": "Zur Startseite",
+    "errorCode": "Fehlercode: {code}",
+    "reference": "(Referenz {requestId})"
   }
 }

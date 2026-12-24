@@ -19,5 +19,14 @@
     "loadingTable": "Caricamento tabella",
     "loadingCards": "Caricamento schede",
     "loadingEllipsis": "Caricamento..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "Qualcosa è andato storto",
+    "anUnexpectedErrorOccurred": "Si è verificato un errore imprevisto",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "Si è verificato un errore imprevisto. Riprova.",
+    "tryAgain": "Riprova",
+    "goHome": "Torna alla home",
+    "errorCode": "Codice errore: {code}",
+    "reference": "(riferimento {requestId})"
   }
 }

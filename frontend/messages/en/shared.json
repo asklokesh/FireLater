@@ -69,5 +69,9 @@
     "internal": " · Internal",
     "unknownAuthor": "Unknown author",
     "empty": "Empty"
+  },
+  "export": {
+    "generated": "Generated: {date}",
+    "totalRecords": "Total Records: {count}"
   }
 }

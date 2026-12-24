@@ -60,7 +60,8 @@
     "change": "mudança",
     "issue": "incidente",
     "createdValueCreatedAndResolvedValue2": "{created} {value} criados e {resolved} {value2} neste período",
-    "noActivity": "Nenhuma atividade de {kind, select, change {mudanças} other {incidentes}} neste período."
+    "noActivity": "Nenhuma atividade de {kind, select, change {mudanças} other {incidentes}} neste período.",
+    "seriesCreated": "Criados"
   },
   "list": {
     "retry": "Tentar novamente",

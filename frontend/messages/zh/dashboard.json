@@ -60,7 +60,8 @@
     "change": "变更",
     "issue": "事件",
     "createdValueCreatedAndResolvedValue2": "本期创建 {created} {value}，{resolved} {value2}",
-    "noActivity": "本期没有{kind, select, change {变更} other {事件}}活动。"
+    "noActivity": "本期没有{kind, select, change {变更} other {事件}}活动。",
+    "seriesCreated": "已创建"
   },
   "list": {
     "retry": "重试",

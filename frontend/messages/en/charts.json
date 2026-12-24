@@ -4,7 +4,9 @@
     "opened7d": "Opened (7d)",
     "resolved7d": "Resolved (7d)",
     "netChange": "Net Change",
-    "issueTrends": "Issue Trends"
+    "issueTrends": "Issue Trends",
+    "seriesOpened": "Opened",
+    "seriesResolved": "Resolved"
   },
   "healthDistributionChart": {
     "critical025": "Critical (0-25)",

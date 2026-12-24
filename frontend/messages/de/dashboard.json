@@ -60,7 +60,8 @@
     "change": "Änderung",
     "issue": "Vorfall",
     "createdValueCreatedAndResolvedValue2": "{created} {value} erstellt und {resolved} {value2} in diesem Zeitraum",
-    "noActivity": "Keine {kind, select, change {Änderungsaktivität} other {Vorfallaktivität}} in diesem Zeitraum."
+    "noActivity": "Keine {kind, select, change {Änderungsaktivität} other {Vorfallaktivität}} in diesem Zeitraum.",
+    "seriesCreated": "Erstellt"
   },
   "list": {
     "retry": "Erneut versuchen",

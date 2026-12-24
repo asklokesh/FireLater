@@ -1,5 +1,6 @@
 'use client';
 
+import { activeTranslator } from '@/i18n/active';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Translator } from '@/i18n/types';
 
@@ -42,7 +43,7 @@ function branchName(schema: Schema, index: number) {
     schema.title ||
     (discriminator
       ? String(discriminator.const).toUpperCase()
-      : caption(schema.type?.toString() ?? 'Option ' + (index + 1)))
+      : caption(schema.type?.toString() ?? activeTranslator('assistant.privateActions')('option', { number: index + 1 })))
   );
 }
 
@@ -444,7 +445,7 @@ export function PrivateActionPanel({ identity, isAdmin, initialOperation, initia
         signal,
       });
       if (!data.action || data.action.operation !== selected || !isPrivateAction(data.action))
-        throw new Error('Action unavailable.');
+        throw new Error(activeTranslator('assistant.privateActions')('actionUnavailable'));
       return data.action;
     },
     enabled: !!selected && !!allowed,

@@ -97,7 +97,8 @@
     "recordTypesSearched": "Record types searched",
     "noData": "No data.",
     "mostUsedSavedSearches": "Most used saved searches",
-    "noSavedSearchesHaveBeenUsed": "No saved searches have been used yet."
+    "noSavedSearchesHaveBeenUsed": "No saved searches have been used yet.",
+    "seriesSearches": "Searches"
   },
   "labels": {
     "entityIssue": "Issues",

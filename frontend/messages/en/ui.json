@@ -32,5 +32,14 @@
     "loadingTable": "Loading table",
     "loadingCards": "Loading cards",
     "loadingEllipsis": "Loading..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "Something went wrong",
+    "anUnexpectedErrorOccurred": "An unexpected error occurred",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "An unexpected error occurred. Please try again.",
+    "tryAgain": "Try Again",
+    "goHome": "Go Home",
+    "errorCode": "Error code: {code}",
+    "reference": "(reference {requestId})"
   }
 }

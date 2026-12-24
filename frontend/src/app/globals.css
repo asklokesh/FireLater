@@ -80,3 +80,6 @@ button:not(:disabled), summary, select { cursor: pointer; }
 
 /* Right-to-left languages: layout uses logical properties; arrows that mean "back" or "next" mirror. */
 [dir='rtl'] :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-left, .lucide-chevron-right, .lucide-log-out) { scale: -1 1; }
+
+/* Letter spacing pulls apart the joined letters of Arabic script. */
+:lang(ar), :lang(ar) * { letter-spacing: normal !important; }

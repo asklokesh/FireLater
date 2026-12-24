@@ -19,5 +19,14 @@
     "loadingTable": "جارٍ تحميل الجدول",
     "loadingCards": "جارٍ تحميل البطاقات",
     "loadingEllipsis": "جارٍ التحميل..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "حدث خطأ ما",
+    "anUnexpectedErrorOccurred": "حدث خطأ غير متوقع",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+    "tryAgain": "إعادة المحاولة",
+    "goHome": "الصفحة الرئيسية",
+    "errorCode": "رمز الخطأ: {code}",
+    "reference": "(المرجع {requestId})"
   }
 }

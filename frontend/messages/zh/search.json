@@ -26,5 +26,8 @@
     "singleIssue": "事件",
     "singleProblem": "问题",
     "singleChange": "变更"
+  },
+  "analytics": {
+    "seriesSearches": "搜索次数"
   }
 }

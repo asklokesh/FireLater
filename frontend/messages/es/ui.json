@@ -19,5 +19,14 @@
     "loadingTable": "Cargando tabla",
     "loadingCards": "Cargando tarjetas",
     "loadingEllipsis": "Cargando..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "Algo ha salido mal",
+    "anUnexpectedErrorOccurred": "Se ha producido un error inesperado",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "Se ha producido un error inesperado. Inténtelo de nuevo.",
+    "tryAgain": "Reintentar",
+    "goHome": "Ir al inicio",
+    "errorCode": "Código de error: {code}",
+    "reference": "(referencia {requestId})"
   }
 }

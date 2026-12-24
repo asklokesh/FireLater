@@ -2,5 +2,9 @@
   "problemWorklog": {
     "retry": "Tentar novamente",
     "workType": "Tipo de item"
+  },
+  "export": {
+    "generated": "Gerado em: {date}",
+    "totalRecords": "Total de registros: {count}"
   }
 }

@@ -192,7 +192,7 @@ export function IssueTrendsChart({
                 <Area
                   type="monotone"
                   dataKey="opened"
-                  name="Opened"
+                  name={t('seriesOpened')}
                   stroke="var(--color-primary)"
                   strokeWidth={2}
                   fillOpacity={1}
@@ -201,7 +201,7 @@ export function IssueTrendsChart({
                 <Area
                   type="monotone"
                   dataKey="resolved"
-                  name="Resolved"
+                  name={t('seriesResolved')}
                   stroke="var(--color-success)"
                   strokeWidth={2}
                   fillOpacity={1}
@@ -232,8 +232,8 @@ export function IssueTrendsChart({
                   }}
                 />
                 {showLegend && <Legend />}
-                <Bar dataKey="opened" name="Opened" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="resolved" name="Resolved" fill="var(--color-success)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="opened" name={t('seriesOpened')} fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="resolved" name={t('seriesResolved')} fill="var(--color-success)" radius={[4, 4, 0, 0]} />
               </BarChart>
             )}
           </ResponsiveContainer>

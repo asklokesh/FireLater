@@ -60,7 +60,8 @@
     "change": "変更",
     "issue": "インシデント",
     "createdValueCreatedAndResolvedValue2": "この期間に {created} {value}を作成、{resolved} {value2}",
-    "noActivity": "この期間の{kind, select, change {変更} other {インシデント}}の動きはありません。"
+    "noActivity": "この期間の{kind, select, change {変更} other {インシデント}}の動きはありません。",
+    "seriesCreated": "作成"
   },
   "list": {
     "retry": "再試行",

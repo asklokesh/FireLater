@@ -121,7 +121,7 @@ export function IssueVolume({ data, changes = false }: { data: TrendPoint[]; cha
             <Area
               type="monotone"
               dataKey="created"
-              name="Created"
+              name={t('seriesCreated')}
               stroke="var(--chart-created)"
               strokeWidth={2.6}
               fill={`url(#${fillId})`}

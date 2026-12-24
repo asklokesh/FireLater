@@ -1,5 +1,9 @@
 {
   "healthDistributionChart": {
     "critical": "קריטית"
+  },
+  "issueTrendsChart": {
+    "seriesOpened": "נפתחו",
+    "seriesResolved": "נפתרו"
   }
 }

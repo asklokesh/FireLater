@@ -1,3 +1,4 @@
+import { activeTranslator } from '@/i18n/active';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 
@@ -98,12 +99,12 @@ export function schemaKind(s: Schema): string {
 }
 
 function safeObject(value: unknown, tenantSlug: string, topLevelWorkspace: boolean, depth = 0): void {
-  if (depth > 24) throw new Error('Reduce the nesting in the JSON value.');
+  if (depth > 24) throw new Error(activeTranslator('assistant.privateActions')('reduceTheNestingInTheJsonValue'));
   if (!value || typeof value !== 'object') return;
   for (const [key, item] of Object.entries(value)) {
-    if (specialKey.test(key)) throw new Error('Unsupported field name.');
+    if (specialKey.test(key)) throw new Error(activeTranslator('assistant.privateActions')('unsupportedFieldName'));
     if (topLevelWorkspace && depth === 0 && tenantField.test(key) && item !== tenantSlug)
-      throw new Error('This action is limited to your current workspace.');
+      throw new Error(activeTranslator('assistant.privateActions')('thisActionIsLimitedToYourCurrent'));
     safeObject(item, tenantSlug, topLevelWorkspace, depth + 1);
   }
 }
@@ -122,7 +123,7 @@ export function fieldValue(
   if ('const' in s) return s.const;
   if (key.split('.').length === 2 && tenantField.test(name)) {
     if (!needed) return undefined;
-    if (/id$/i.test(name)) throw new Error('Use the workspace page for actions requiring a tenant ID.');
+    if (/id$/i.test(name)) throw new Error(activeTranslator('assistant.privateActions')('useTheWorkspacePageForActionsRequiring'));
     return tenantSlug;
   }
   const kind = schemaKind(s);
@@ -142,17 +143,17 @@ export function fieldValue(
   const raw = fields[key] || '';
   if (!raw) {
     if (!needed) return undefined;
-    throw new Error('Enter ' + label + '.');
+    throw new Error(activeTranslator('assistant.privateActions')('enter', { name: label }));
   }
   let value: unknown = raw;
   if (kind === 'object' || kind === 'array') {
     try {
       value = JSON.parse(raw);
     } catch {
-      throw new Error('Enter valid JSON for ' + label + '.');
+      throw new Error(activeTranslator('assistant.privateActions')('enterValidJsonFor', { name: label }));
     }
     if (!value || typeof value !== 'object' || (kind === 'array') !== Array.isArray(value))
-      throw new Error('Enter a JSON ' + kind + ' for ' + label + '.');
+      throw new Error(activeTranslator('assistant.privateActions')('enterAJsonFor', { kind, name: label }));
     safeObject(value, tenantSlug, !key.includes('.'));
   } else if (kind === 'any') {
     // Zod permits an arbitrary JSON value here. Plain text remains a string.
@@ -171,9 +172,9 @@ export function fieldValue(
       (s.minimum !== undefined && Number(value) < s.minimum) ||
       (s.maximum !== undefined && Number(value) > s.maximum)
     )
-      throw new Error('Check the number for ' + label + '.');
+      throw new Error(activeTranslator('assistant.privateActions')('checkTheNumberFor', { name: label }));
   } else if (kind === 'boolean') {
-    if (!['true', 'false'].includes(raw)) throw new Error('Choose a value for ' + label + '.');
+    if (!['true', 'false'].includes(raw)) throw new Error(activeTranslator('assistant.privateActions')('chooseAValueFor', { name: label }));
     value = raw === 'true';
   } else if (
     (s.maxLength !== undefined && raw.length > s.maxLength) ||
@@ -181,10 +182,10 @@ export function fieldValue(
     (s.format === 'uuid' && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(raw)) ||
     (s.pattern && !new RegExp(s.pattern).test(raw))
   ) {
-    throw new Error('Check the value for ' + label + '.');
+    throw new Error(activeTranslator('assistant.privateActions')('checkTheValueFor', { name: label }));
   }
   if (s.enum && !s.enum.some((option) => String(option) === String(value)))
-    throw new Error('Choose a listed value for ' + label + '.');
+    throw new Error(activeTranslator('assistant.privateActions')('chooseAListedValueFor', { name: label }));
   return value;
 }
 
@@ -221,18 +222,18 @@ export function preparePrivate(
   file?: File,
 ): LocalInput {
   if (!isPrivateAction(action) || !catalog.some((row) => row.operation === action.operation && isPrivateAction(row)))
-    throw new Error('This action is unavailable.');
+    throw new Error(activeTranslator('assistant.privateActions')('thisActionIsUnavailable'));
   const schema = sections(action);
   const params = fieldValue(schema.params, fields, 'params', !!schema.params.required?.length, tenantSlug) as
     Record<string, string> | undefined;
   const url = action.template.replace(/:(\w+)/g, (_, key: string) => {
     const value = params?.[key];
     if (!value || !/^[A-Za-z0-9_-][A-Za-z0-9._-]{0,254}$/.test(value) || value.includes('..'))
-      throw new Error('Enter a valid ' + caption(key) + '.');
+      throw new Error(activeTranslator('assistant.privateActions')('enterAValid', { name: caption(key) }));
     return encodeURIComponent(value);
   });
   if (catalog.some((row) => row.method === action.method && row.operation !== action.operation && row.template === url))
-    throw new Error('Choose the matching registered action.');
+    throw new Error(activeTranslator('assistant.privateActions')('chooseTheMatchingRegisteredAction'));
   const query = schema.query
     ? (fieldValue(schema.query, fields, 'query', !!schema.query.required?.length, tenantSlug) as Record<
         string,
@@ -245,7 +246,7 @@ export function preparePrivate(
       !['boolean', 'number', 'string'].includes(typeof value) ||
       sensitive.test(key)
     )
-      throw new Error('This query field is unavailable in a private form.');
+      throw new Error(activeTranslator('assistant.privateActions')('thisQueryFieldIsUnavailableInA'));
   }
   const hasBody = action.encoding !== 'none' && schema.body;
   const body = hasBody
@@ -258,9 +259,9 @@ export function preparePrivate(
       ) as Record<string, unknown>)
     : undefined;
   if (action.encoding === 'multipart') {
-    if (action.file?.field !== 'file' || !file) throw new Error('Choose a file.');
+    if (action.file?.field !== 'file' || !file) throw new Error(activeTranslator('assistant.privateActions')('chooseAFile'));
     if (file.size > (action.file.maxBytes ?? (action.area === 'migration' ? 2 : 50) * 1024 * 1024))
-      throw new Error('This file exceeds the upload limit.');
+      throw new Error(activeTranslator('assistant.privateActions')('thisFileExceedsTheUploadLimit'));
   }
   return { url, query, body, file };
 }
@@ -273,7 +274,7 @@ export async function runPrivate(
   identity: string,
 ) {
   const user = useAuthStore.getState().user;
-  if (!user || user.tenantSlug + '/' + user.id !== identity) throw new Error('Your workspace session changed.');
+  if (!user || user.tenantSlug + '/' + user.id !== identity) throw new Error(activeTranslator('assistant.privateActions')('yourWorkspaceSessionChanged'));
   const input = preparePrivate(action, catalog, fields, user.tenantSlug, file);
   let data: FormData | Record<string, unknown> | undefined = input.body;
   if (action.encoding === 'multipart') {
@@ -304,7 +305,7 @@ export async function runPrivate(
     });
     const current = useAuthStore.getState().user;
     if (!current || current.tenantSlug + '/' + current.id !== identity)
-      throw new Error('Your workspace session changed.');
+      throw new Error(activeTranslator('assistant.privateActions')('yourWorkspaceSessionChanged'));
     return response;
   } finally {
     unsubscribe();

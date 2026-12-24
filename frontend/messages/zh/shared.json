@@ -2,5 +2,9 @@
   "problemWorklog": {
     "retry": "重试",
     "workType": "工作类型"
+  },
+  "export": {
+    "generated": "生成时间：{date}",
+    "totalRecords": "记录总数：{count}"
   }
 }

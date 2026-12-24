@@ -60,7 +60,8 @@
     "change": "تغيير",
     "issue": "حادث",
     "createdValueCreatedAndResolvedValue2": "أُنشئ {created} {value} و{resolved} {value2} في هذه الفترة",
-    "noActivity": "لا يوجد نشاط {kind, select, change {تغييرات} other {حوادث}} في هذه الفترة."
+    "noActivity": "لا يوجد نشاط {kind, select, change {تغييرات} other {حوادث}} في هذه الفترة.",
+    "seriesCreated": "المنشأة"
   },
   "list": {
     "retry": "إعادة المحاولة",

@@ -26,5 +26,8 @@
     "singleIssue": "インシデント",
     "singleProblem": "問題",
     "singleChange": "変更"
+  },
+  "analytics": {
+    "seriesSearches": "検索数"
   }
 }

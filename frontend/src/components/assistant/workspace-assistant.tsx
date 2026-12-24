@@ -1,5 +1,6 @@
 'use client';
 
+import { activeTranslator } from '@/i18n/active';
 import { useTranslations } from 'next-intl';
 
 import { useEffect, useId, useRef, useState } from 'react';
@@ -96,7 +97,7 @@ function AssistantPanel({ identity, isAdmin }: { identity: string; isAdmin: bool
       const result = applyPageAction(action, pathname);
       thread.localReply('Confirm page action', result);
     } catch (error) {
-      thread.localReply('Confirm page action', error instanceof Error ? error.message : 'This page action is unavailable.');
+      thread.localReply('Confirm page action', error instanceof Error ? error.message : activeTranslator('assistant.pageControls')('thisPageActionIsUnavailable'));
       requestAnimationFrame(() => setOpen(true));
     }
   }
@@ -126,7 +127,7 @@ function AssistantPanel({ identity, isAdmin }: { identity: string; isAdmin: bool
     }
     const link = localNavigation(text, isAdmin);
     if (link) {
-      thread.localReply(text, 'Opened ' + link.label + '.', link);
+      thread.localReply(text, activeTranslator('assistant.pageControls')('opened', { name: link.label }), link);
       setDraft('');
       openLink(link.href);
       return;

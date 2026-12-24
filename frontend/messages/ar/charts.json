@@ -1,5 +1,9 @@
 {
   "healthDistributionChart": {
     "critical": "حرج"
+  },
+  "issueTrendsChart": {
+    "seriesOpened": "المفتوحة",
+    "seriesResolved": "المحلولة"
   }
 }

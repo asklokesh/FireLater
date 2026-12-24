@@ -1,5 +1,9 @@
 {
   "healthDistributionChart": {
     "critical": "緊急"
+  },
+  "issueTrendsChart": {
+    "seriesOpened": "起票",
+    "seriesResolved": "解決"
   }
 }

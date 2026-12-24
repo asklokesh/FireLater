@@ -2,5 +2,9 @@
   "problemWorklog": {
     "retry": "ניסיון חוזר",
     "workType": "סוג עבודה"
+  },
+  "export": {
+    "generated": "הופק: {date}",
+    "totalRecords": "סה״כ רשומות: {count}"
   }
 }

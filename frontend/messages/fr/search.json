@@ -26,5 +26,8 @@
     "singleIssue": "Incident",
     "singleProblem": "Problème",
     "singleChange": "Changement"
+  },
+  "analytics": {
+    "seriesSearches": "Recherches"
   }
 }

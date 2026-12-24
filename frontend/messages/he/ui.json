@@ -19,5 +19,14 @@
     "loadingTable": "הטבלה בטעינה",
     "loadingCards": "הכרטיסים בטעינה",
     "loadingEllipsis": "בטעינה..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "משהו השתבש",
+    "anUnexpectedErrorOccurred": "אירעה שגיאה לא צפויה",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "אירעה שגיאה לא צפויה. נסו שוב.",
+    "tryAgain": "ניסיון חוזר",
+    "goHome": "לדף הבית",
+    "errorCode": "קוד שגיאה: {code}",
+    "reference": "(אסמכתה {requestId})"
   }
 }

@@ -19,5 +19,14 @@
     "loadingTable": "表を読み込み中",
     "loadingCards": "カードを読み込み中",
     "loadingEllipsis": "読み込み中..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "問題が発生しました",
+    "anUnexpectedErrorOccurred": "予期しないエラーが発生しました",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "予期しないエラーが発生しました。もう一度お試しください。",
+    "tryAgain": "再試行",
+    "goHome": "ホームへ",
+    "errorCode": "エラーコード: {code}",
+    "reference": "（参照番号 {requestId}）"
   }
 }

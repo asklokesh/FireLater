@@ -1,3 +1,4 @@
+import { activeTranslator } from '@/i18n/active';
 import type { WorkspaceLink } from './assistant-api';
 
 const destinations: Array<[string, string, ...string[]]> = [
@@ -39,22 +40,30 @@ export function allowedDestination(href: string, isAdmin: boolean): boolean {
     || /^\/(?:issues|applications)\/[a-z0-9_-]+\/edit$/i.test(path);
 }
 
+/** The English names are also the words commands are matched against; this is what gets shown. */
+function shown(title: string): string {
+  const key = title.split(/[^A-Za-z0-9]+/).filter(Boolean)
+    .map((word, index) => (index ? word[0].toUpperCase() + word.slice(1).toLowerCase() : word.toLowerCase())).join('');
+  const t = activeTranslator('assistant.pages');
+  return t.has(key) ? t(key) : title;
+}
+
 export function pageTitle(pathname: string): string {
   const exact = destinations.find(([path]) => path === pathname);
-  if (exact) return exact[1];
-  return destinations.find(([path]) => pathname.startsWith(path + '/'))?.[1] || 'Workspace';
+  if (exact) return shown(exact[1]);
+  return shown(destinations.find(([path]) => pathname.startsWith(path + '/'))?.[1] || 'Workspace');
 }
 
 export function localNavigation(input: string, isAdmin: boolean): WorkspaceLink | undefined {
   const text = input.trim();
   const search = text.match(/^search(?: the workspace)? for\s+(.+)$/i);
-  if (search) return { label: 'Search workspace', href: '/search?q=' + encodeURIComponent(search[1]) };
+  if (search) return { label: shown('Search workspace'), href: '/search?q=' + encodeURIComponent(search[1]) };
   const command = text.match(/^(?:open|go to|navigate to|take me to|show me)\s+(?:the\s+)?(.+?)[.!]?$/i);
   if (!command) return;
   const target = command[1].toLowerCase();
   const destination = destinations.find(([path, ...names]) =>
     allowedDestination(path, isAdmin) && (path === target || names.some((name) => name.toLowerCase() === target))
   );
-  if (destination) return { href: destination[0], label: destination[1] };
+  if (destination) return { href: destination[0], label: shown(destination[1]) };
   if (allowedDestination(command[1], isAdmin)) return { href: command[1], label: pageTitle(command[1]) };
 }

@@ -1,5 +1,9 @@
 {
   "healthDistributionChart": {
     "critical": "Critica"
+  },
+  "issueTrendsChart": {
+    "seriesOpened": "Aperti",
+    "seriesResolved": "Risolti"
   }
 }

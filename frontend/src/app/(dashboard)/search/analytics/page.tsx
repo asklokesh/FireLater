@@ -140,7 +140,7 @@ export default function SearchAnalyticsPage() {
                     <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--color-muted)' }} tickLine={false} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--color-muted)' }} tickLine={false} axisLine={false} width={36} />
                     <Tooltip contentStyle={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-foreground)', borderColor: 'var(--color-border)' }} />
-                    <Bar dataKey="count" name="Searches" fill="var(--chart-created)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="count" name={tr('seriesSearches')} fill="var(--chart-created)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

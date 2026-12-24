@@ -26,5 +26,8 @@
     "singleIssue": "תקלה",
     "singleProblem": "בעיה",
     "singleChange": "שינוי"
+  },
+  "analytics": {
+    "seriesSearches": "חיפושים"
   }
 }

@@ -2,5 +2,9 @@
   "problemWorklog": {
     "retry": "再試行",
     "workType": "作業の種類"
+  },
+  "export": {
+    "generated": "作成日時: {date}",
+    "totalRecords": "総件数: {count}"
   }
 }

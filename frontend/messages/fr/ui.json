@@ -19,5 +19,14 @@
     "loadingTable": "Chargement du tableau",
     "loadingCards": "Chargement des cartes",
     "loadingEllipsis": "Chargement..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "Un problème est survenu",
+    "anUnexpectedErrorOccurred": "Une erreur inattendue s’est produite",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "Une erreur inattendue s’est produite. Veuillez réessayer.",
+    "tryAgain": "Réessayer",
+    "goHome": "Retour à l’accueil",
+    "errorCode": "Code d’erreur : {code}",
+    "reference": "(référence {requestId})"
   }
 }
