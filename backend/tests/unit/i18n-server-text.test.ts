@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { strFromU8, unzipSync } from 'fflate';
 
 const mockWebhook = vi.hoisted(() => vi.fn());
 const mockQuery = vi.hoisted(() => vi.fn());
@@ -122,6 +123,15 @@ describe('report files and stored notices', () => {
     expect(html('he')).toContain('<td>open</td>');
     expect(html('en')).toContain('<th>Status</th>');
     expect(html('en')).toContain('Generated: 2026-01-02 03:04:05 UTC');
+  });
+
+  it('translates spreadsheet headings named after fields, and keeps English as it was', async () => {
+    const sheet = async (language: 'en' | 'fr') => {
+      const { content } = await reportExportService.export(report, 'xlsx', language);
+      return Object.values(unzipSync(content as Buffer)).map((part) => strFromU8(part)).join('');
+    };
+    expect(await sheet('fr')).toContain('Statut');
+    expect(await sheet('en')).toContain('>status<');
   });
 
   it('leaves CSV as data', async () => {

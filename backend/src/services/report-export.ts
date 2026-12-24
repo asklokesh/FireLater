@@ -112,8 +112,13 @@ class ReportExportService {
     const rows: Row[] = [[{ value: report.title, fontWeight: 'bold', fontSize: 16, columnSpan: 6 }]];
     if (report.subtitle) rows.push([{ value: report.subtitle, fontStyle: 'italic', fontSize: 12, columnSpan: 6 }]);
     rows.push([{ value: say`Generated: ${report.generatedAt.toISOString()}`, fontSize: 10, textColor: '#666666' }], []);
+    // A column named after a field ("status") keeps that name unless there is a translation for it.
+    const heading = (header: string) => {
+      const label = say(this.formatKey(header));
+      return label === this.formatKey(header) ? say(header) : label;
+    };
     const widths = headers.map(header => Math.min(header.length, 50) + 2);
-    if (headers.length) rows.push(headers.map(header => ({ value: say(header), fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: '#164E56' })));
+    if (headers.length) rows.push(headers.map(header => ({ value: heading(header), fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: '#164E56' })));
     for (const record of records) {
       const values = headers.map((header, i) => {
         const value = cell(record[header]);
