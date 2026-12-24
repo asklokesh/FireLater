@@ -72,6 +72,12 @@ vi.mock('../../../src/jobs/queues.js', () => ({
   closeAllQueues: vi.fn().mockResolvedValue(undefined),
 }));
 
+// Mock the workflow worker, which would otherwise connect to Redis
+vi.mock('../../../src/jobs/workflow.js', () => ({
+  startWorkflowAutomation: vi.fn(),
+  stopWorkflowAutomation: vi.fn().mockResolvedValue(undefined),
+}));
+
 // Mock on-call escalation worker
 vi.mock('../../../src/jobs/oncall-escalation.js', () => ({
   startOncallEscalation: vi.fn(),

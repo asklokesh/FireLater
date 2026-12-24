@@ -28,7 +28,7 @@ import {
   EmailLog,
   EmailProvider,
 } from '@/hooks/useApi';
-import { useApplications, useGroups } from '@/hooks/useApi';
+import { useApplications, useGroups, useIssueCategories } from '@/hooks/useApi';
 
 type TabType = 'configs' | 'logs' | 'setup';
 
@@ -639,6 +639,7 @@ function ConfigModal({
   const updateConfig = useUpdateEmailConfig();
   const { data: appsData } = useApplications();
   const { data: groupsData } = useGroups();
+  const { data: categories = [] } = useIssueCategories();
 
   const applications = appsData?.data || [];
   const groups = groupsData?.data || [];
@@ -650,6 +651,7 @@ function ConfigModal({
     defaultPriority: config?.default_priority || 'medium' as 'low' | 'medium' | 'high' | 'critical',
     defaultApplicationId: config?.default_application_id || '',
     defaultAssignedGroup: config?.default_assigned_group || '',
+    defaultCategoryId: config?.default_category_id || '',
     autoReplyEnabled: config?.auto_reply_enabled || false,
     autoReplyTemplate: config?.auto_reply_template || '',
     spamFilterEnabled: config?.spam_filter_enabled ?? true,
@@ -669,6 +671,8 @@ function ConfigModal({
       defaultPriority: formData.defaultPriority,
       defaultApplicationId: formData.defaultApplicationId || undefined,
       defaultAssignedGroup: formData.defaultAssignedGroup || undefined,
+      // Choosing "None" on a saved inbox clears the category it had.
+      defaultCategoryId: formData.defaultCategoryId || (config?.default_category_id ? null : undefined),
       autoReplyEnabled: formData.autoReplyEnabled,
       autoReplyTemplate: formData.autoReplyTemplate || undefined,
       spamFilterEnabled: formData.spamFilterEnabled,
@@ -679,7 +683,7 @@ function ConfigModal({
     if (config) {
       await updateConfig.mutateAsync({ id: config.id, data });
     } else {
-      await createConfig.mutateAsync(data);
+      await createConfig.mutateAsync({ ...data, defaultCategoryId: data.defaultCategoryId ?? undefined });
     }
 
     onClose();
@@ -824,6 +828,27 @@ function ConfigModal({
                     ))}
                   </select>
                 </div>
+
+                {categories.length > 0 && (
+                  <div>
+                    <label htmlFor="default-category" className="block text-sm font-medium text-secondary">
+                      Default Category
+                    </label>
+                    <select
+                      id="default-category"
+                      value={formData.defaultCategoryId}
+                      onChange={(e) => setFormData({ ...formData, defaultCategoryId: e.target.value })}
+                      className="mt-1 block w-full rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 sm:text-sm"
+                    >
+                      <option value="">None</option>
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-secondary">

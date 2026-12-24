@@ -72,6 +72,7 @@ describe('NewIssuePage', () => {
     vi.spyOn(useApiHooks, 'useApplications').mockImplementation(mockUseApplications);
     vi.spyOn(useApiHooks, 'useUsers').mockImplementation(mockUseUsers);
     vi.spyOn(useApiHooks, 'useGroups').mockImplementation(mockUseGroups);
+    vi.spyOn(useApiHooks, 'useIssueCategories').mockReturnValue({ data: [] } as never);
   });
 
   describe('Basic Rendering', () => {

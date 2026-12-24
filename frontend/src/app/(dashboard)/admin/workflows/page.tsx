@@ -70,6 +70,7 @@ const actionTypeLabels: Record<WorkflowActionType, string> = {
   set_field: 'Set Field',
   assign_to_user: 'Assign to User',
   assign_to_group: 'Assign to Group',
+  assign_within_group: 'Assign Within Group',
   change_status: 'Change Status',
   change_priority: 'Change Priority',
   add_comment: 'Add Comment',
@@ -93,6 +94,8 @@ export default function WorkflowManagementPage() {
   const { data: rulesData, isLoading: loadingRules, error: ruleError } = useWorkflowRules(
     entityTypeFilter === 'all' ? undefined : { entityType: entityTypeFilter }
   );
+  const { data: allRulesData } = useWorkflowRules();
+  const paused = ((allRulesData as { data?: WorkflowRule[] })?.data || []).filter((r) => r.paused_for_review);
   const { data: logsData, isLoading: loadingLogs, error: logError } = useWorkflowLogs({ limit: 50 });
 
   // Mutations
@@ -112,6 +115,7 @@ export default function WorkflowManagementPage() {
     execution_time_ms: number;
     error?: string;
     executed_at: string;
+    actions_executed?: Array<{ note?: string }>;
   }> })?.data || [];
 
   const handleDeleteRule = async (id: string) => {
@@ -158,6 +162,19 @@ export default function WorkflowManagementPage() {
           Create Rule
         </Button>}
       </div>
+
+      {paused.length > 0 && (
+        <div role="status" className="rounded-lg border border-warning bg-surface p-4 text-sm text-foreground">
+          <p className="font-medium">
+            {paused.length === 1 ? '1 workflow rule was' : paused.length + ' workflow rules were'} paused by an upgrade
+          </p>
+          <p className="mt-1 text-secondary">
+            Rules now run on live records and can change them. Review each paused rule, then turn on the ones that
+            should run.
+          </p>
+          <p className="mt-1 text-muted">{paused.map((r) => r.name).join(', ')}</p>
+        </div>
+      )}
 
       {(actionError || (activeTab === 'rules' ? ruleError : logError)) && <p role="alert" className="text-sm text-error">
         {actionError || getErrorMessage(activeTab === 'rules' ? ruleError : logError)}
@@ -320,6 +337,7 @@ export default function WorkflowManagementPage() {
                 ...(data.isActive !== editingRule.is_active && {isActive: data.isActive}),
                 ...(data.executionOrder !== editingRule.execution_order && {executionOrder: data.executionOrder}),
                 ...(data.stopOnMatch !== !!editingRule.stop_on_match && {stopOnMatch: data.stopOnMatch}),
+                ...(data.runOnRuleChanges !== !!editingRule.run_on_rule_changes && {runOnRuleChanges: data.runOnRuleChanges}),
                 ...(JSON.stringify(data.conditions) !== JSON.stringify(editingRule.conditions) && {conditions: data.conditions}),
                 ...(JSON.stringify(data.actions) !== JSON.stringify(editingRule.actions) && {actions: data.actions}),
               };
@@ -381,7 +399,7 @@ function RuleCard({
                 </span>
                 {!rule.is_active && (
                   <span className="px-2 py-0.5 text-xs font-medium bg-surface-hover text-secondary rounded">
-                    Inactive
+                    {rule.paused_for_review ? 'Paused for review' : 'Inactive'}
                   </span>
                 )}
               </div>
@@ -545,6 +563,7 @@ function ExecutionLogsPanel({
     execution_time_ms: number;
     error?: string;
     executed_at: string;
+    actions_executed?: Array<{ note?: string }>;
   }>;
   isLoading: boolean;
 }) {
@@ -598,6 +617,9 @@ function ExecutionLogsPanel({
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 <span className="text-sm font-medium text-foreground">{log.rule_name}</span>
+                {log.actions_executed?.filter((a) => a.note).map((a, i) => (
+                  <p key={i} className="mt-1 max-w-sm whitespace-normal text-xs text-muted">{a.note}</p>
+                ))}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                 {entityTypeLabels[log.entity_type]} #{log.entity_id.slice(0, 8)}

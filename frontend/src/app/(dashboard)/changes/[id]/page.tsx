@@ -9,6 +9,7 @@ import { richTextForEdit } from '@/lib/rich-text';
 
 import { RecordAttachments } from '@/components/RecordAttachments';
 import { ImportedHistory } from '@/components/ImportedHistory';
+import { AutomationHistory } from '@/components/AutomationHistory';
 import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
 
 import { useState } from 'react';
@@ -604,6 +605,7 @@ export default function ChangeDetailPage() {
 
           <RecordAttachments entityType="change" id={change.id} />
           <ImportedHistory recordType="changes" id={change.id} />
+          <AutomationHistory recordType="changes" id={change.id} />
           {/* Activity / Comments */}
           {!isEditing && (
             <div className="bg-surface rounded-xl shadow-sm p-6">

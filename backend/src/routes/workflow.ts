@@ -117,8 +117,6 @@ export default async function workflowRoutes(fastify: FastifyInstance) {
         if (body.actions || body.conditions || body.isActive === true) {
           const current = await workflowService.getWorkflowRule(tenantSlug, id);
           if (!current) return reply.code(404).send({ error: 'Workflow rule not found' });
-          if (body.isActive === true && current.trigger_type === 'scheduled')
-            return reply.code(400).send({ error: 'Choose an event trigger to activate this rule.' });
           validateWorkflowDefinition(
             current.entity_type,
             body.conditions ?? current.conditions,
@@ -187,8 +185,6 @@ export default async function workflowRoutes(fastify: FastifyInstance) {
       }
 
       if (!rule.is_active) {
-        if (rule.trigger_type === 'scheduled')
-          return reply.code(400).send({ error: 'Choose an event trigger to activate this rule.' });
         try {
           validateWorkflowDefinition(
             rule.entity_type,

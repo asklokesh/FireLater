@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useCreateIssue, useApplications, useUsers, useGroups } from '@/hooks/useApi';
+import { useCreateIssue, useApplications, useUsers, useGroups, useIssueCategories } from '@/hooks/useApi';
 
 export default function NewIssuePage() {
   const router = useRouter();
@@ -18,6 +18,7 @@ export default function NewIssuePage() {
   const { data: applicationsData } = useApplications();
   const { data: usersData } = useUsers();
   const { data: groupsData } = useGroups();
+  const { data: categories = [] } = useIssueCategories();
 
   const applications = applicationsData?.data || [];
   const users = usersData?.data || [];
@@ -30,6 +31,7 @@ export default function NewIssuePage() {
     urgency: 'medium' as 'immediate' | 'high' | 'medium' | 'low',
     impact: 'moderate' as 'widespread' | 'significant' | 'moderate' | 'minor',
     applicationId: applicationId || '',
+    categoryId: '',
     assignedGroup: '',
     assignedTo: '',
   });
@@ -71,6 +73,7 @@ export default function NewIssuePage() {
         urgency: formData.urgency,
         impact: formData.impact,
         applicationId: formData.applicationId || undefined,
+        categoryId: formData.categoryId || undefined,
         assignedTo: formData.assignedTo || undefined,
         assignedGroup: formData.assignedGroup || undefined,
       });
@@ -175,6 +178,27 @@ export default function NewIssuePage() {
               ))}
             </select>
           </div>
+
+          {categories.length > 0 && (
+            <div>
+              <label htmlFor="categoryId" className="block text-sm font-medium text-foreground mb-1">
+                Category
+              </label>
+              <select
+                id="categoryId"
+                value={formData.categoryId}
+                onChange={handleChange('categoryId')}
+                className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                <option value="">Select a category (optional)</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="bg-surface border border-border rounded-xl p-6 space-y-6">

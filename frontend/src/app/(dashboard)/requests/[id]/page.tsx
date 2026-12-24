@@ -100,8 +100,9 @@ interface HistoryData {
   id: string;
   from_status: string | null;
   to_status: string;
-  changed_by_name: string;
+  changed_by_name: string | null;
   notes: string | null;
+  reason?: string | null;
   created_at: string;
 }
 
@@ -771,8 +772,10 @@ export default function RequestDetailPage() {
                                   </span>
                                 </div>
                                 <div className="flex-1 min-w-0">
+                                  {/* An entry without a status move records other changes, such as a rule's. */}
+                                  {item.from_status === item.to_status ? null : (
                                   <div className="text-sm text-muted">
-                                    <span className="font-medium text-foreground">{item.changed_by_name}</span>
+                                    <span className="font-medium text-foreground">{item.changed_by_name ?? 'System'}</span>
                                     {' changed status '}
                                     {item.from_status && (
                                       <>
@@ -784,6 +787,10 @@ export default function RequestDetailPage() {
                                     to{' '}
                                     <span className="font-medium">{item.to_status.replace('_', ' ')}</span>
                                   </div>
+                                  )}
+                                  {item.reason && (
+                                    <RichText className="mt-1 text-sm text-secondary" value={item.reason} />
+                                  )}
                                   {item.notes && (
                                     <RichText className="mt-1 text-sm text-secondary" value={item.notes} />
                                   )}

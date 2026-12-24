@@ -406,6 +406,7 @@ export function useCreateIssue() {
       impact?: 'widespread' | 'significant' | 'moderate' | 'minor';
       urgency?: 'immediate' | 'high' | 'medium' | 'low';
       applicationId?: string;
+      categoryId?: string;
       assignedTo?: string;
       assignedGroup?: string;
     }) => issuesApi.create(data),
@@ -448,6 +449,10 @@ export function useAddIssueComment() {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.issues.detail(id), 'comments'] });
     },
   });
+}
+
+export function useIssueCategories() {
+  return useQuery({ queryKey: [...queryKeys.issues.all, 'categories'], queryFn: () => issuesApi.categories() });
 }
 
 export function useIssueHistory(id: string) {
@@ -2524,6 +2529,7 @@ export type WorkflowConditionOperator =
   | 'not_in_list';
 export type WorkflowActionType =
   | 'set_field'
+  | 'assign_within_group'
   | 'assign_to_user'
   | 'assign_to_group'
   | 'change_status'
@@ -2561,6 +2567,8 @@ export interface WorkflowRule {
   actions: WorkflowAction[];
   execution_order: number;
   stop_on_match?: boolean;
+  run_on_rule_changes?: boolean;
+  paused_for_review?: boolean;
   created_by?: string;
   created_by_name?: string;
   created_at: string;
@@ -2575,7 +2583,7 @@ export interface WorkflowExecutionLog {
   entity_id: string;
   trigger_type: WorkflowTriggerType;
   conditions_matched: boolean;
-  actions_executed: WorkflowAction[];
+  actions_executed: Array<WorkflowAction & { note?: string }>;
   execution_time_ms: number;
   error?: string;
   executed_at: string;
@@ -2642,6 +2650,7 @@ export function useCreateWorkflowRule() {
       actions: Omit<WorkflowAction, 'id'>[];
       executionOrder?: number;
       stopOnMatch?: boolean;
+      runOnRuleChanges?: boolean;
     }) => workflowApi.createRule(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: workflowQueryKeys.rules.all });
@@ -2662,6 +2671,7 @@ export function useUpdateWorkflowRule() {
         actions?: Omit<WorkflowAction, 'id'>[];
         executionOrder?: number;
         stopOnMatch?: boolean;
+        runOnRuleChanges?: boolean;
       };
     }) => workflowApi.updateRule(id, data),
     onSuccess: (_, { id }) => {
@@ -3038,6 +3048,7 @@ export interface EmailConfig {
   default_application_name?: string;
   default_assigned_group?: string;
   default_assigned_group_name?: string;
+  default_category_id?: string;
   auto_reply_enabled: boolean;
   auto_reply_template?: string;
   spam_filter_enabled: boolean;
@@ -3119,6 +3130,7 @@ export function useCreateEmailConfig() {
       defaultPriority?: 'low' | 'medium' | 'high' | 'critical';
       defaultApplicationId?: string;
       defaultAssignedGroup?: string;
+      defaultCategoryId?: string;
       autoReplyEnabled?: boolean;
       autoReplyTemplate?: string;
       spamFilterEnabled?: boolean;
@@ -3142,6 +3154,7 @@ export function useUpdateEmailConfig() {
         defaultPriority?: 'low' | 'medium' | 'high' | 'critical';
         defaultApplicationId?: string | null;
         defaultAssignedGroup?: string | null;
+        defaultCategoryId?: string | null;
         autoReplyEnabled?: boolean;
         autoReplyTemplate?: string | null;
         spamFilterEnabled?: boolean;

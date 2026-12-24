@@ -32,11 +32,15 @@ const events = {
   on_update: 'On Update',
   on_status_change: 'On Status Change',
   on_assignment: 'On Assignment',
+  scheduled: 'Scheduled (checked every minute)',
 };
+/** Triggers that a change made by another rule can set off. */
+const reactive = ['on_update', 'on_status_change', 'on_assignment'];
 const supportedActions = new Set([
   'set_field',
   'assign_to_user',
   'assign_to_group',
+  'assign_within_group',
   'change_status',
   'change_priority',
   'add_comment',
@@ -76,6 +80,7 @@ export interface RuleData {
   isActive: boolean;
   executionOrder: number;
   stopOnMatch: boolean;
+  runOnRuleChanges: boolean;
   conditions: WorkflowCondition[];
   actions: WorkflowAction[];
 }
@@ -103,6 +108,7 @@ export function WorkflowRuleEditor({
   const [active, setActive] = useState(rule?.is_active ?? true);
   const [executionOrder, setOrder] = useState(String(rule?.execution_order ?? 100));
   const [stopOnMatch, setStop] = useState(rule?.stop_on_match ?? false);
+  const [runOnRuleChanges, setChained] = useState(rule?.run_on_rule_changes ?? false);
   const [conditions, setConditions] = useState<WorkflowCondition[]>(rule?.conditions ?? []);
   const [actions, setActions] = useState<DraftAction[]>(() =>
     [...(rule?.actions ?? [])].sort((a, b) => a.order - b.order),
@@ -158,6 +164,7 @@ export function WorkflowRuleEditor({
         isActive: active,
         executionOrder: Number(executionOrder),
         stopOnMatch,
+        runOnRuleChanges: reactive.includes(trigger) && runOnRuleChanges,
         conditions: conditions.map((condition) => ({
           ...condition,
           value: Array.isArray(condition.value)
@@ -250,6 +257,12 @@ export function WorkflowRuleEditor({
           {!(trigger in events) && (
             <p role="alert" className="text-sm text-error">
               Create a rule with a record event to replace this legacy trigger.
+            </p>
+          )}
+          {trigger === 'scheduled' && (
+            <p className="text-sm text-muted">
+              Runs on open records that match. Each record is handled once, and again only after it has stopped
+              matching or the rule has been edited.
             </p>
           )}
           {(fieldQuery.isError || actionQuery.isError) && (
@@ -530,6 +543,12 @@ export function WorkflowRuleEditor({
               <input type="checkbox" checked={stopOnMatch} onChange={(e) => setStop(e.target.checked)} /> Stop
               processing subsequent rules when this rule matches
             </label>
+            {reactive.includes(trigger) && (
+              <label className={labelClass}>
+                <input type="checkbox" checked={runOnRuleChanges} onChange={(e) => setChained(e.target.checked)} /> Also
+                run on changes made by other rules (stops after 3 in a row)
+              </label>
+            )}
           </div>
           {error && (
             <p role="alert" className="text-sm text-error">

@@ -195,6 +195,34 @@ export function ActionParameters({
         )
       );
     }
+    case 'assign_within_group':
+      return (
+        <>
+          <DirectoryPicker kind="group" label="Group" value={text('groupId')} onChange={(v) => set('groupId', v)} />
+          <label className={labelClass}>
+            Share by
+            <select
+              aria-label="Share by"
+              required
+              className={control}
+              value={text('strategy')}
+              onChange={(event) => set('strategy', event.target.value)}
+            >
+              <option value="">Choose a method</option>
+              <option value="round_robin">Round robin</option>
+              <option value="least_open">Fewest open tickets</option>
+            </select>
+          </label>
+          <label className={labelClass}>
+            <input
+              type="checkbox"
+              checked={p.onCallOnly === true}
+              onChange={(event) => set('onCallOnly', event.target.checked)}
+            />{' '}
+            Only members who are on call now
+          </label>
+        </>
+      );
     case 'assign_to_user':
     case 'assign_to_group': {
       const user = action.action_type === 'assign_to_user';
@@ -380,6 +408,8 @@ export function completeAction(action: DraftAction, fields: FieldMeta[], entity:
       const field = editableField(fields, p.field);
       return validValue(field, p.value) && (field?.field !== 'status' || reason(p.value));
     }
+    case 'assign_within_group':
+      return uuid.test(String(p.groupId)) && (p.strategy === 'round_robin' || p.strategy === 'least_open');
     case 'assign_to_user':
       return uuid.test(String(p.userId));
     case 'assign_to_group':

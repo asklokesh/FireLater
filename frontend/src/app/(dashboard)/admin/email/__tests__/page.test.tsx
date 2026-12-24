@@ -21,6 +21,7 @@ vi.mock('@/hooks/useApi', () => ({
   useDeleteEmailConfig: () => mockUseDeleteEmailConfig(),
   useApplications: () => mockUseApplications(),
   useGroups: () => mockUseGroups(),
+  useIssueCategories: () => ({ data: [] }),
 }));
 
 const mockEmailConfigs = {

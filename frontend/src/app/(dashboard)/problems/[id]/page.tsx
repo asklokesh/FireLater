@@ -923,12 +923,14 @@ export default function ProblemDetailPage() {
                             <Clock className="h-4 w-4 text-muted mt-1" />
                           </div>
                           <div className="flex-1">
+                            {entry.from_status !== entry.to_status && (
                             <p className="text-sm text-foreground">
                               Status changed from{' '}
                               <span className="font-medium">{statusLabels[entry.from_status] || entry.from_status}</span>
                               {' '}to{' '}
                               <span className="font-medium">{statusLabels[entry.to_status] || entry.to_status}</span>
                             </p>
+                            )}
                             {entry.reason && (
                               <p className="text-xs text-secondary mt-1">Reason: {richTextPreview(entry.reason)}</p>
                             )}

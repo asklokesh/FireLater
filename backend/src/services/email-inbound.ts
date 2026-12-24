@@ -45,6 +45,7 @@ export interface EmailConfig {
   default_priority: 'low' | 'medium' | 'high' | 'critical';
   default_application_id?: string;
   default_assigned_group?: string;
+  default_category_id?: string;
   auto_reply_enabled: boolean;
   auto_reply_template?: string;
   spam_filter_enabled: boolean;
@@ -218,6 +219,7 @@ async function createEmailConfig(
     defaultPriority?: 'low' | 'medium' | 'high' | 'critical';
     defaultApplicationId?: string;
     defaultAssignedGroup?: string;
+    defaultCategoryId?: string;
     autoReplyEnabled?: boolean;
     autoReplyTemplate?: string;
     spamFilterEnabled?: boolean;
@@ -232,8 +234,8 @@ async function createEmailConfig(
       name, email_address, provider, is_active,
       default_priority, default_application_id, default_assigned_group,
       auto_reply_enabled, auto_reply_template,
-      spam_filter_enabled, allowed_domains, blocked_domains
-    ) VALUES ($1, $2, $3, true, $4, $5, $6, $7, $8, $9, $10, $11)
+      spam_filter_enabled, allowed_domains, blocked_domains, default_category_id
+    ) VALUES ($1, $2, $3, true, $4, $5, $6, $7, $8, $9, $10, $11, $12)
     RETURNING *`,
     [
       data.name,
@@ -247,6 +249,7 @@ async function createEmailConfig(
       data.spamFilterEnabled ?? true,
       data.allowedDomains ? JSON.stringify(data.allowedDomains) : null,
       data.blockedDomains ? JSON.stringify(data.blockedDomains) : null,
+      data.defaultCategoryId || null,
     ]
   );
 
@@ -267,6 +270,7 @@ async function updateEmailConfig(
     defaultPriority?: 'low' | 'medium' | 'high' | 'critical';
     defaultApplicationId?: string | null;
     defaultAssignedGroup?: string | null;
+    defaultCategoryId?: string | null;
     autoReplyEnabled?: boolean;
     autoReplyTemplate?: string | null;
     spamFilterEnabled?: boolean;
@@ -299,6 +303,10 @@ async function updateEmailConfig(
   if (data.defaultAssignedGroup !== undefined) {
     updates.push(`default_assigned_group = $${paramIndex++}`);
     values.push(data.defaultAssignedGroup);
+  }
+  if (data.defaultCategoryId !== undefined) {
+    updates.push(`default_category_id = $${paramIndex++}`);
+    values.push(data.defaultCategoryId);
   }
   if (data.autoReplyEnabled !== undefined) {
     updates.push(`auto_reply_enabled = $${paramIndex++}`);
@@ -483,8 +491,9 @@ async function createIssueFromEmail(
     `INSERT INTO ${schema}.issues (
       issue_number, title, description, priority,
       status, reporter_id, application_id, assigned_group,
-      source, source_ref
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'email', $9)
+      source, source_ref, category_id
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'email', $9,
+      (SELECT id FROM ${schema}.issue_categories WHERE id = $10))
     RETURNING id, issue_number AS "issueNumber"`,
     [
       issueNumber,
@@ -496,6 +505,7 @@ async function createIssueFromEmail(
       config.default_application_id || null,
       config.default_assigned_group || null,
       email.senderEmail,
+      config.default_category_id || null,
     ]
   );
 

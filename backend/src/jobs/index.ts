@@ -47,6 +47,7 @@ import { cleanupWorker } from './processors/cleanup.js';
 import { closeAllQueues } from './queues.js';
 import { startScheduler, stopScheduler } from './scheduler.js';
 import { startOncallEscalation, stopOncallEscalation } from './oncall-escalation.js';
+import { startWorkflowAutomation, stopWorkflowAutomation } from './workflow.js';
 
 const workers = [
   scheduledReportsWorker,
@@ -72,6 +73,9 @@ export async function initializeJobs(): Promise<void> {
   // On-call paging: escalation worker and recovery of pending alerts
   startOncallEscalation();
 
+  // Workflow rules: event jobs and the repeatable scheduled-rule job
+  startWorkflowAutomation();
+
   logger.info('Background jobs initialized');
 }
 
@@ -84,6 +88,7 @@ export async function shutdownJobs(): Promise<void> {
   // Close all workers
   await Promise.all(workers.map((w) => w.close()));
   await stopOncallEscalation();
+  await stopWorkflowAutomation();
 
   // Close all queues
   await closeAllQueues();

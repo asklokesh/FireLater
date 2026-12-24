@@ -25,6 +25,7 @@ export const workflowActionSchema = z.object({
     'set_field',
     'assign_to_user',
     'assign_to_group',
+    'assign_within_group',
     'change_status',
     'change_priority',
     'add_comment',
@@ -42,12 +43,13 @@ export const createWorkflowRuleSchema = z.object({
   name: z.string().min(1).max(100),
   description: z.string().max(500).optional(),
   entityType: z.enum(['issue', 'problem', 'change', 'request']),
-  triggerType: z.enum(['on_create', 'on_update', 'on_status_change', 'on_assignment']),
+  triggerType: z.enum(['on_create', 'on_update', 'on_status_change', 'on_assignment', 'scheduled']),
   isActive: z.boolean().optional(),
   conditions: z.array(workflowConditionSchema),
   actions: z.array(workflowActionSchema),
   executionOrder: z.number().int().min(0).optional(),
   stopOnMatch: z.boolean().optional(),
+  runOnRuleChanges: z.boolean().optional(),
 });
 
 export const updateWorkflowRuleSchema = z.object({
@@ -58,6 +60,7 @@ export const updateWorkflowRuleSchema = z.object({
   actions: z.array(workflowActionSchema).optional(),
   executionOrder: z.number().int().min(0).optional(),
   stopOnMatch: z.boolean().optional(),
+  runOnRuleChanges: z.boolean().optional(),
 });
 
 

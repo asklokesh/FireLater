@@ -283,6 +283,7 @@ export const issuesApi = {
     severity?: 'S1' | 'S2' | 'S3' | 'S4';
     impact?: 'widespread' | 'significant' | 'moderate' | 'minor';
     urgency?: 'immediate' | 'high' | 'medium' | 'low';
+    categoryId?: string;
     applicationId?: string;
     assignedTo?: string;
     assignedGroup?: string;
@@ -313,6 +314,9 @@ export const issuesApi = {
   history: async (id: string): Promise<Array<{
     id: string; changed_by_name: string | null; reason: string | null; from_status: string | null; to_status: string; created_at: string;
   }>> => (await api.get(`/v1/issues/${id}/history`)).data.data,
+
+  categories: async (): Promise<Array<{ id: string; name: string }>> =>
+    (await api.get('/v1/issues/categories')).data.data,
 
   addComment: async (id: string, content: string, isInternal: boolean = false) => {
     const response = await api.post(`/v1/issues/${id}/comments`, { content, isInternal });
@@ -2556,6 +2560,7 @@ export const emailApi = {
     defaultPriority?: 'low' | 'medium' | 'high' | 'critical';
     defaultApplicationId?: string;
     defaultAssignedGroup?: string;
+    defaultCategoryId?: string;
     autoReplyEnabled?: boolean;
     autoReplyTemplate?: string;
     spamFilterEnabled?: boolean;
@@ -2572,6 +2577,7 @@ export const emailApi = {
     defaultPriority?: 'low' | 'medium' | 'high' | 'critical';
     defaultApplicationId?: string | null;
     defaultAssignedGroup?: string | null;
+    defaultCategoryId?: string | null;
     autoReplyEnabled?: boolean;
     autoReplyTemplate?: string | null;
     spamFilterEnabled?: boolean;

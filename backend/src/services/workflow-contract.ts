@@ -105,12 +105,26 @@ const notification = z
   .object({ message: z.string().trim().min(1).max(5000), recipientIds: z.array(z.guid()).min(1).max(100) })
   .strict();
 const escalation = z.object({ escalationLevel: z.number().int().min(1).max(2147483647).optional() }).strict();
+const balance = z
+  .object({
+    groupId: z.guid(),
+    strategy: z.enum(['round_robin', 'least_open']),
+    onCallOnly: z.boolean().optional(),
+  })
+  .strict();
 const modelId = '00000000-0000-4000-8000-000000000001';
 export type ActionPlan =
   | { kind: 'bulk'; operation: BulkOperation; payload: BulkPayload; permissions: string[] }
   | { kind: 'comment'; content: string; internal: boolean; permissions: string[] }
   | { kind: 'notify'; message: string; recipients: string[]; permissions: string[] }
-  | { kind: 'escalate'; level?: number; permissions: string[] };
+  | { kind: 'escalate'; level?: number; permissions: string[] }
+  | {
+      kind: 'balance';
+      groupId: string;
+      strategy: 'round_robin' | 'least_open';
+      onCallOnly: boolean;
+      permissions: string[];
+    };
 
 export function planWorkflowAction(
   type: WorkflowEntityType,
@@ -141,7 +155,18 @@ export function planWorkflowAction(
     case 'change_status':
       return changeStatus(args.status);
     case 'change_priority':
+      if (!def.fields.priority) throw new BadRequestError(`A ${type} has no priority to change.`);
       return bulk('update', { changes: { priority: args.priority } });
+    case 'assign_within_group': {
+      const { groupId, strategy, onCallOnly } = balance.parse(args);
+      return {
+        kind: 'balance',
+        groupId,
+        strategy,
+        onCallOnly: onCallOnly ?? false,
+        permissions: [...permissions, entity + ':' + def.assignAction],
+      };
+    }
     case 'assign_to_user':
       return bulk('assign', { assignedTo: z.guid().parse(args.userId) });
     case 'assign_to_group':
@@ -189,7 +214,7 @@ export function planWorkflowAction(
       };
     }
     default:
-      throw new BadRequestError('Unsupported workflow action.');
+      throw new BadRequestError(`Unsupported workflow action: ${action.action_type} is not available for ${type} records.`);
   }
 }
 
@@ -224,12 +249,13 @@ export function workflowActionTypes(
     ['change_status', 'Change Status', 'Use a permitted lifecycle transition.'],
     ['assign_to_user', 'Assign to User', 'Assign an active workspace user.'],
     ['assign_to_group', 'Assign to Group', 'Assign a workspace group.'],
+    ['assign_within_group', 'Assign Within Group', 'Share records among available group members.'],
     ['add_comment', 'Add Comment', 'Add a record comment.'],
     ['send_notification', 'Send Notification', 'Notify selected workspace users in-app.'],
   ];
   if (type !== 'change') actions.push(['change_priority', 'Change Priority', 'Update the record priority.']);
   if (type === 'issue')
-    actions.push(['escalate', 'Escalate', 'Raise the incident through its on-call policy.']);
+    actions.push(['escalate', 'Escalate', 'Raise the priority and escalate through the on-call policy.']);
   const record = workflowEntities[type],
     assignment = ENTITY_DEFS[record].assignAction;
   if (!permits(record + ':read')) return [];
@@ -237,7 +263,7 @@ export function workflowActionTypes(
     .filter(([kind]) => {
       if (kind === 'set_field') return workflowFields(type, permits).some((field) => field.writable);
       if (kind === 'send_notification') return permits('workflows:write');
-      return permits(record + ':' + (kind.startsWith('assign_to_') ? assignment : 'update'));
+      return permits(record + ':' + (kind.startsWith('assign_') ? assignment : 'update'));
     })
     .map(([action_type, label, description]) => ({ action_type, label, description }));
 }

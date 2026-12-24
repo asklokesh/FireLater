@@ -21,6 +21,7 @@ export type WorkflowActionType =
   | 'set_field'
   | 'assign_to_user'
   | 'assign_to_group'
+  | 'assign_within_group'
   | 'change_status'
   | 'change_priority'
   | 'add_comment'
@@ -70,6 +71,10 @@ export interface WorkflowRule {
   actions: WorkflowAction[];
   execution_order: number;
   stop_on_match?: boolean;
+  /** Also run on changes made by other rules, up to the loop depth limit. */
+  run_on_rule_changes?: boolean;
+  /** Paused by an upgrade until an administrator turns it on or off. */
+  paused_for_review?: boolean;
   created_by?: string;
   created_by_name?: string;
   created_at: string;
@@ -86,6 +91,7 @@ export interface CreateWorkflowRuleData {
   actions: Omit<WorkflowAction, 'id'>[];
   executionOrder?: number;
   stopOnMatch?: boolean;
+  runOnRuleChanges?: boolean;
 }
 
 export interface UpdateWorkflowRuleData {
@@ -96,6 +102,7 @@ export interface UpdateWorkflowRuleData {
   actions?: Omit<WorkflowAction, 'id'>[];
   executionOrder?: number;
   stopOnMatch?: boolean;
+  runOnRuleChanges?: boolean;
 }
 
 // ============================================
@@ -134,6 +141,8 @@ export async function listWorkflowRules(
           wr.actions,
           wr.execution_order,
           wr.stop_on_match,
+          wr.run_on_rule_changes,
+          wr.paused_for_review,
           wr.created_by,
           u.name as created_by_name,
           wr.created_at,
@@ -191,6 +200,8 @@ export async function getWorkflowRule(
           wr.actions,
           wr.execution_order,
           wr.stop_on_match,
+          wr.run_on_rule_changes,
+          wr.paused_for_review,
           wr.created_by,
           u.name as created_by_name,
           wr.created_at,
@@ -216,9 +227,9 @@ export async function createWorkflowRule(
   const result = await pool.query(`
     INSERT INTO ${schema}.workflow_rules (
       name, description, entity_type, trigger_type, is_active,
-      conditions, actions, execution_order, stop_on_match, created_by
+      conditions, actions, execution_order, stop_on_match, created_by, run_on_rule_changes
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
     RETURNING *
   `, [
     data.name,
@@ -231,6 +242,7 @@ export async function createWorkflowRule(
     data.executionOrder ?? 100,
     data.stopOnMatch ?? false,
     createdBy,
+    data.runOnRuleChanges ?? false,
   ]);
 
   // Invalidate workflow cache
@@ -265,6 +277,8 @@ export async function updateWorkflowRule(
   if (data.isActive !== undefined) {
     params.push(data.isActive);
     updates.push(`is_active = $${params.length}`);
+    // Turning a rule on or off is the review an upgrade pause asks for.
+    updates.push('paused_for_review = false');
   }
 
   if (data.conditions !== undefined) {
@@ -285,6 +299,11 @@ export async function updateWorkflowRule(
   if (data.stopOnMatch !== undefined) {
     params.push(data.stopOnMatch);
     updates.push(`stop_on_match = $${params.length}`);
+  }
+
+  if (data.runOnRuleChanges !== undefined) {
+    params.push(data.runOnRuleChanges);
+    updates.push(`run_on_rule_changes = $${params.length}`);
   }
 
   if (updates.length === 0) {
