@@ -1109,6 +1109,15 @@
     "plannedStart": "Début prévu",
     "plannedEnd": "Fin prévue",
     "dueDate": "Échéance",
-    "environment": "Environnement"
+    "environment": "Environnement",
+    "openWorkspace": "Ouvrir l’espace de travail",
+    "openRecord": "Ouvrir l’enregistrement",
+    "openCabInvitation": "Ouvrir l’invitation CAB",
+    "completeFormPrivately": "Remplissez ce formulaire en privé dans votre navigateur.",
+    "openWorkspaceToContinue": "Ouvrez cet espace pour continuer.",
+    "reviewChangeBeforeApplying": "Vérifiez cette modification avant de l’appliquer.",
+    "workspaceAcceptedAction": "L’espace de travail a accepté l’action pour traitement.",
+    "workspaceAppliedChange": "La modification a été appliquée.",
+    "actionCanceled": "Action annulée."
   }
 }

@@ -1109,6 +1109,15 @@
     "plannedStart": "البدء المخطط",
     "plannedEnd": "الانتهاء المخطط",
     "dueDate": "تاريخ الاستحقاق",
-    "environment": "البيئة"
+    "environment": "البيئة",
+    "openWorkspace": "فتح مساحة العمل",
+    "openRecord": "فتح السجل",
+    "openCabInvitation": "فتح دعوة المجلس",
+    "completeFormPrivately": "أكمل هذا النموذج بخصوصية في متصفحك.",
+    "openWorkspaceToContinue": "افتح مساحة العمل هذه للمتابعة.",
+    "reviewChangeBeforeApplying": "راجع هذا التغيير قبل تطبيقه.",
+    "workspaceAcceptedAction": "قبلت مساحة العمل الإجراء لمعالجته.",
+    "workspaceAppliedChange": "تم تطبيق التغيير.",
+    "actionCanceled": "تم إلغاء الإجراء."
   }
 }

@@ -1109,6 +1109,15 @@
     "plannedStart": "计划开始",
     "plannedEnd": "计划结束",
     "dueDate": "截止日期",
-    "environment": "环境"
+    "environment": "环境",
+    "openWorkspace": "打开工作区",
+    "openRecord": "打开记录",
+    "openCabInvitation": "打开 CAB 邀请",
+    "completeFormPrivately": "请在浏览器中私下填写此表单。",
+    "openWorkspaceToContinue": "打开此工作区以继续。",
+    "reviewChangeBeforeApplying": "应用到工作区前请检查此更改。",
+    "workspaceAcceptedAction": "工作区已接受该操作并将处理。",
+    "workspaceAppliedChange": "更改已应用。",
+    "actionCanceled": "操作已取消。"
   }
 }

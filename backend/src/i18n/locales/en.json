@@ -1109,6 +1109,15 @@
     "plannedStart": "Planned Start",
     "plannedEnd": "Planned End",
     "dueDate": "Due Date",
-    "environment": "Environment"
+    "environment": "Environment",
+    "openWorkspace": "Open workspace",
+    "openRecord": "Open record",
+    "openCabInvitation": "Open CAB invitation",
+    "completeFormPrivately": "Complete this form privately in your browser.",
+    "openWorkspaceToContinue": "Open this workspace to continue.",
+    "reviewChangeBeforeApplying": "Review this change before applying it to the workspace.",
+    "workspaceAcceptedAction": "The workspace accepted this action for processing.",
+    "workspaceAppliedChange": "The workspace applied the change.",
+    "actionCanceled": "Action canceled."
   }
 }

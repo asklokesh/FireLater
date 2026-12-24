@@ -1109,6 +1109,15 @@
     "plannedStart": "Geplanter Beginn",
     "plannedEnd": "Geplantes Ende",
     "dueDate": "Fälligkeitsdatum",
-    "environment": "Umgebung"
+    "environment": "Umgebung",
+    "openWorkspace": "Arbeitsbereich öffnen",
+    "openRecord": "Datensatz öffnen",
+    "openCabInvitation": "CAB-Einladung öffnen",
+    "completeFormPrivately": "Füllen Sie dieses Formular vertraulich in Ihrem Browser aus.",
+    "openWorkspaceToContinue": "Öffnen Sie diesen Arbeitsbereich, um fortzufahren.",
+    "reviewChangeBeforeApplying": "Prüfen Sie diese Änderung, bevor Sie sie anwenden.",
+    "workspaceAcceptedAction": "Die Aktion wurde zur Verarbeitung angenommen.",
+    "workspaceAppliedChange": "Die Änderung wurde angewendet.",
+    "actionCanceled": "Aktion abgebrochen."
   }
 }

@@ -1109,6 +1109,15 @@
     "plannedStart": "開始予定",
     "plannedEnd": "終了予定",
     "dueDate": "期限",
-    "environment": "環境"
+    "environment": "環境",
+    "openWorkspace": "ワークスペースを開く",
+    "openRecord": "レコードを開く",
+    "openCabInvitation": "CAB の招待を開く",
+    "completeFormPrivately": "このフォームはブラウザーで非公開に入力してください。",
+    "openWorkspaceToContinue": "続行するにはこのワークスペースを開いてください。",
+    "reviewChangeBeforeApplying": "適用する前にこの変更を確認してください。",
+    "workspaceAcceptedAction": "操作は処理のために受け付けられました。",
+    "workspaceAppliedChange": "変更が適用されました。",
+    "actionCanceled": "操作をキャンセルしました。"
   }
 }

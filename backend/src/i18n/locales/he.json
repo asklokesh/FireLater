@@ -1109,6 +1109,15 @@
     "plannedStart": "התחלה מתוכננת",
     "plannedEnd": "סיום מתוכנן",
     "dueDate": "תאריך יעד",
-    "environment": "סביבה"
+    "environment": "סביבה",
+    "openWorkspace": "פתיחת סביבת העבודה",
+    "openRecord": "פתיחת הרשומה",
+    "openCabInvitation": "פתיחת הזמנת הוועדה",
+    "completeFormPrivately": "מלאו טופס זה באופן פרטי בדפדפן.",
+    "openWorkspaceToContinue": "פתחו את סביבת העבודה הזו כדי להמשיך.",
+    "reviewChangeBeforeApplying": "בדקו את השינוי לפני החלתו.",
+    "workspaceAcceptedAction": "הפעולה התקבלה לעיבוד.",
+    "workspaceAppliedChange": "השינוי הוחל.",
+    "actionCanceled": "הפעולה בוטלה."
   }
 }

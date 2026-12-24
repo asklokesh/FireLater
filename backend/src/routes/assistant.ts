@@ -1,3 +1,5 @@
+import { sayIn } from '../i18n/index.js';
+import { requestLanguage } from '../plugins/i18n.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { authenticate, isDeploymentOperator, loadPermissions } from '../middleware/auth.js';
@@ -25,6 +27,22 @@ async function sessionAccess(req: FastifyRequest) {
 
 declare module 'fastify' {
   interface FastifyRequest { privateWorkspaceAction?: string }
+}
+
+/**
+ * The assistant's own fixed wording (acknowledgements and link names) in the reader's language.
+ * Anything the model wrote is not in the catalog and passes through unchanged.
+ */
+function localizeReply<T extends { message?: string; links?: Array<{ label: string; href: string }> }>(
+  request: FastifyRequest,
+  reply: T,
+): T {
+  const say = sayIn(requestLanguage(request));
+  return {
+    ...reply,
+    ...(reply.message === undefined ? {} : { message: say(reply.message) }),
+    ...(reply.links ? { links: reply.links.map((link) => ({ ...link, label: say(link.label) })) } : {}),
+  };
 }
 
 export function registerAssistant(app: FastifyInstance, catalog: ActionCatalog) {
@@ -102,7 +120,7 @@ export function registerAssistant(app: FastifyInstance, catalog: ActionCatalog) 
     }, async req => {
       const { messages, pathname } = req.body as z.infer<typeof chatInput>;
       const model = startModel(await getCredential(req.user), cleanHistory(messages), pathname);
-      return runConversation(app, catalog, req, model, await sessionAccess(req));
+      return localizeReply(req, await runConversation(app, catalog, req, model, await sessionAccess(req)));
     });
     routes.post('/proposals/:id/confirm', { preHandler: validate({ params: proposalInput }) }, async (req, reply) => {
       const action = await consume(req.user, (req.params as z.infer<typeof proposalInput>).id);
@@ -113,11 +131,11 @@ export function registerAssistant(app: FastifyInstance, catalog: ActionCatalog) 
         const detail = data && typeof data === 'object' && 'message' in data && typeof data.message === 'string' ? data.message : 'The workspace rejected the change.';
         return reply.code(status >= 400 ? status : 400).send({ message: detail });
       }
-      return { message: status === 202 ? 'The workspace accepted this action for processing.' : 'The workspace applied the change.', links: workspaceLink(action.path, req.user.roles, data) };
+      return localizeReply(req, { message: status === 202 ? 'The workspace accepted this action for processing.' : 'The workspace applied the change.', links: workspaceLink(action.path, req.user.roles, data) });
     });
     routes.post('/proposals/:id/cancel', { preHandler: validate({ params: proposalInput }) }, async req => {
       await consume(req.user, (req.params as z.infer<typeof proposalInput>).id);
-      return { message: 'Action canceled.' };
+      return localizeReply(req, { message: 'Action canceled.' });
     });
   }, { prefix: '/v1/assistant' });
 }

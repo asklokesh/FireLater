@@ -1109,6 +1109,15 @@
     "plannedStart": "Início planejado",
     "plannedEnd": "Término planejado",
     "dueDate": "Data de vencimento",
-    "environment": "Ambiente"
+    "environment": "Ambiente",
+    "openWorkspace": "Abrir espaço de trabalho",
+    "openRecord": "Abrir registro",
+    "openCabInvitation": "Abrir convite do CAB",
+    "completeFormPrivately": "Preencha este formulário de forma privada no navegador.",
+    "openWorkspaceToContinue": "Abra este espaço para continuar.",
+    "reviewChangeBeforeApplying": "Revise esta alteração antes de aplicá-la.",
+    "workspaceAcceptedAction": "O espaço de trabalho aceitou a ação para processamento.",
+    "workspaceAppliedChange": "A alteração foi aplicada.",
+    "actionCanceled": "Ação cancelada."
   }
 }
