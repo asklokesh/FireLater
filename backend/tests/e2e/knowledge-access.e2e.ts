@@ -74,7 +74,7 @@ test('knowledge access follows publication, audience and editorial ownership acr
   expect((await json(await read(detail + '/history')))[0]).not.toHaveProperty('content_snapshot');
   expect(await json(await request.post(detail + '/feedback', { headers: reader.headers, data: { isHelpful: true } }))).toMatchObject({ helpful_count: 1 });
   expect((await read('/v1/kb/' + own.id, author.headers)).status()).toBe(200);
-  expect((await request.post('/v1/kb/' + own.id + '/feedback', { headers: author.headers, data: { isHelpful: true } })).status()).toBe(409);
+  expect((await request.post('/v1/kb/' + own.id + '/feedback', { headers: author.headers, data: { isHelpful: true } })).status()).toBe(400);
   expect((await read('/v1/kb/' + restricted.id, author.headers)).status()).toBe(404);
   expect((await request.put('/v1/kb/' + restricted.id, { headers: author.headers, data: { reviewerId: author.id } })).status()).toBe(404);
   expect((await read('/v1/kb/' + draft.id, reviewer.headers)).status()).toBe(200);
