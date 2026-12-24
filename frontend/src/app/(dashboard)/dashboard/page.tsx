@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { Fragment, Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -47,6 +49,7 @@ interface Metric {
 }
 
 export default function DashboardPage() {
+  const t = useTranslations('dashboard.list');
   const user = useAuthStore((state) => state.user);
   if (
     user &&
@@ -56,12 +59,15 @@ export default function DashboardPage() {
     return <MyWorkPage />;
   }
   return (
-    <Suspense fallback={<div aria-busy="true">Loading dashboard…</div>}>
+    
+    <Suspense fallback={<div aria-busy="true">{t('loadingDashboard')}</div>}>
       <DashboardContent />
     </Suspense>
   );
 }
 function DashboardContent() {
+  const locale = useLocale();
+  const t = useTranslations('dashboard.list');
   const params = useSearchParams();
   const id = params?.get('view') ?? '';
   const views = useDashboardViews();
@@ -104,7 +110,7 @@ function DashboardContent() {
   const health = data?.health?.avg_score;
   const metric: Metric[] = [
     {
-      label: 'Open issues',
+      label: t('openIssues'),
       value: Number(data?.issues?.open ?? 0),
       detail: `${critical} critical`,
       href: '/issues',
@@ -112,7 +118,7 @@ function DashboardContent() {
       tone: 'coral',
     },
     {
-      label: 'Active changes',
+      label: t('activeChanges'),
       value: scheduled + Number(data?.changes?.in_progress ?? 0),
       detail: `${scheduled} scheduled`,
       href: '/changes',
@@ -120,9 +126,9 @@ function DashboardContent() {
       tone: 'lavender',
     },
     {
-      label: 'Active requests',
+      label: t('activeRequests'),
       value: Number(data?.requests?.pending ?? 0),
-      detail: `${Number(data?.requests?.total ?? 0)} opened in 30 days`,
+      detail: t('valueOpenedIn30Days', { value: Number(data?.requests?.total ?? 0) }),
       href: '/requests',
       icon: Inbox,
       tone: 'blue',
@@ -130,34 +136,36 @@ function DashboardContent() {
   ];
   const content = {
     volume: (
+      
       <section className="overview-panel">
         <div className="overview-panel-head">
           <div>
-            <h2>{showChanges ? 'Change volume' : 'Issue volume'}</h2>
+            <h2>{showChanges ? t('changeVolume') : t('issueVolume')}</h2>
             <p>
               {showChanges
-                ? 'Created and successful changes by creation date'
-                : 'Created and resolved issues over time'}
+                ? t('createdAndSuccessfulChangesByCreation')
+                : t('createdAndResolvedIssuesOverTime')}
             </p>
           </div>
           <label className="overview-select">
             <CalendarDays size={13} />
             <select
-              aria-label={showChanges ? 'Change volume period' : 'Issue volume period'}
+              aria-label={showChanges ? t('changeVolumePeriod') : t('issueVolumePeriod')}
               value={days}
               onChange={(e) => setPeriod({ id, days: Number(e.target.value) })}
             >
-              <option value={7}>7 days</option>
-              <option value={14}>14 days</option>
-              <option value={30}>30 days</option>
+              <option value={7}>{t('n7Days')}</option>
+              <option value={14}>{t('n14Days')}</option>
+              <option value={30}>{t('n30Days')}</option>
             </select>
           </label>
         </div>
         {showChanges ? (
           <ChangeVolume days={days} live={live} />
         ) : trends.isLoading || trends.isError ? (
+          
           <p className="overview-empty">
-            {trends.isLoading ? 'Loading trends…' : 'Could not load issue volume.'}
+            {trends.isLoading ? t('loadingTrends') : t('couldNotLoadIssueVolume')}
           </p>
         ) : (
           <IssueVolume data={trends.data?.trends ?? []} />
@@ -165,19 +173,21 @@ function DashboardContent() {
       </section>
     ),
     priorities: (
+      
       <section className="overview-panel">
         <div className="overview-panel-head">
           <div>
-            <h2>Priority distribution</h2>
-            <p>Current open workload by severity</p>
+            <h2>{t('priorityDistribution')}</h2>
+            <p>{t('currentOpenWorkloadBySeverity')}</p>
           </div>
-          <Link className="overview-text-link" href="/issues" aria-label="View all issues">
+          <Link className="overview-text-link" href="/issues" aria-label={t('viewAllIssues')}>
             <ArrowUpRight size={16} />
           </Link>
         </div>
         {priorities.isLoading || priorities.isError ? (
+          
           <p className="overview-empty">
-            {priorities.isLoading ? 'Loading priorities…' : 'Could not load priority distribution.'}
+            {priorities.isLoading ? t('loadingPriorities') : t('couldNotLoadPriorityDistribution')}
           </p>
         ) : (
           <PriorityMix data={priorities.data?.data ?? []} />
@@ -202,35 +212,36 @@ function DashboardContent() {
     ),
   };
   return (
+    
     <div className="operations-overview">
       <div className="overview-heading">
         <div>
           <p className="overview-date">
             <CalendarDays size={13} />
-            {new Date().toLocaleDateString('en-US', {
+            {new Date().toLocaleDateString(locale, {
               weekday: 'long',
               month: 'long',
               day: 'numeric',
               year: 'numeric',
             })}
           </p>
-          <h1>{view?.name ?? 'Operations overview'}</h1>
-          <p className="overview-intro">Service health, work queues and upcoming changes.</p>
+          <h1>{view?.name ?? t('operationsOverview')}</h1>
+          <p className="overview-intro">{t('serviceHealthWorkQueuesAndUpcoming')}</p>
         </div>
         <div className="overview-actions">
           <DashboardViewControls views={views.data ?? []} view={view} select={selectView} />
           <div className="overview-live-controls">
             <button
               aria-pressed={live}
-              title={live ? 'Pause automatic refresh' : 'Resume automatic refresh'}
+              title={live ? t('pauseAutomaticRefresh') : t('resumeAutomaticRefresh')}
               onClick={() => setLive(!live)}
             >
-              {live ? <i /> : <Play size={11} />} {live ? 'Live' : 'Paused'}
+              {live ? <i /> : <Play size={11} />} {live ? t('live') : t('paused')}
               {live && <Pause size={10} />}
             </button>
             <button
-              aria-label="Refresh dashboard"
-              title="Refresh dashboard"
+              aria-label={t('refreshDashboard')}
+              title={t('refreshDashboard')}
               onClick={refresh}
               disabled={updating}
             >
@@ -242,24 +253,27 @@ function DashboardContent() {
             onClick={() => window.dispatchEvent(new Event('firelater:open-assistant'))}
           >
             <Sparkles size={14} />
-            Ask assistant
+            {t('askAssistant')}
           </button>
         </div>
       </div>
 
       {views.isError && (
+        
         <p role="alert" className="overview-error">
-          Saved views could not be loaded. <button onClick={() => views.refetch()}>Retry</button>
+          {t('savedViewsCouldNotBeLoaded')}{' '}<button onClick={() => views.refetch()}>{t('retry')}</button>
         </p>
       )}
       {id && views.isSuccess && !view && (
+        
         <p role="status" className="overview-error">
-          This view is unavailable. <button onClick={() => selectView('')}>Open operations overview</button>
+          {t('thisViewIsUnavailable')}{' '}<button onClick={() => selectView('')}>{t('openOperationsOverview')}</button>
         </p>
       )}
       {overview.isError && (
+        
         <div role="alert" className="overview-error">
-          Could not load the overview metrics. <button onClick={refresh}>Retry</button>
+          {t('couldNotLoadTheOverviewMetrics')}{' '}<button onClick={refresh}>{t('retry')}</button>
         </div>
       )}
       <div className="overview-metrics" aria-busy={overview.isLoading}>
@@ -271,21 +285,22 @@ function DashboardContent() {
           </div>
           <span className="health-label">
             <span className="health-led" />
-            Application health
+            {t('applicationHealth')}
           </span>
           <strong>
-            {health == null ? '—' : Number(health).toLocaleString()}
+            {health == null ? '—' : Number(health).toLocaleString(locale)}
             <small>{health != null && '%'}</small>
           </strong>
           <span className="health-caption">
             {overview.isLoading
-              ? 'Loading scores…'
+              ? t('loadingScores')
               : health == null
-                ? 'No health scores available'
-                : `Fleet average · ${Number(data?.applications?.total ?? 0)} active apps`}
+                ? t('noHealthScoresAvailable')
+                : t('fleetAverageValueActiveApps', { value: Number(data?.applications?.total ?? 0) })}
           </span>
         </Link>
         {metric.map(({ label, value, detail, href, icon: Icon, tone }) => (
+          
           <Link href={href} key={href} className="metric-tile">
             <div className="metric-top">
               <span className={`metric-icon metric-${tone}`}>
@@ -294,14 +309,15 @@ function DashboardContent() {
               <ArrowUpRight size={14} />
             </div>
             <span className="metric-label">{label}</span>
-            <strong>{data ? value.toLocaleString() : '—'}</strong>
-            <small>{data ? detail : overview.isLoading ? 'Loading…' : 'Unavailable'}</small>
+            <strong>{data ? value.toLocaleString(locale) : '—'}</strong>
+            <small>{data ? detail : overview.isLoading ? t('loading') : t('unavailable')}</small>
           </Link>
         ))}
       </div>
 
       <div className="overview-grid">
         {panels.map((panel) => (
+          
           <Fragment key={panel}>{content[panel]}</Fragment>
         ))}
       </div>

@@ -1,0 +1,61 @@
+{
+  "list": {
+    "retry": "ניסיון חוזר",
+    "active": "פעיל",
+    "inactive": "לא פעיל",
+    "deprecated": "הוצא משימוש",
+    "pleaseTryRefreshingThePage": "נסו לרענן את הדף",
+    "applications": "יישומים",
+    "filters": "מסננים",
+    "status": "סטטוס",
+    "allStatuses": "כל הסטטוסים",
+    "tier": "רמה",
+    "noDescription": "ללא תיאור",
+    "tryAdjustingYourSearchOrFilters": "נסו לשנות את החיפוש או המסננים",
+    "previous": "הקודם",
+    "next": "הבא"
+  },
+  "new": {
+    "description": "תיאור",
+    "version": "גרסה",
+    "classification": "סיווג",
+    "environment": "סביבה",
+    "criticality": "קריטיות",
+    "status": "סטטוס",
+    "active": "פעיל",
+    "inactive": "לא פעיל",
+    "deprecated": "הוצא משימוש",
+    "supportGroup": "קבוצת תמיכה",
+    "cancel": "ביטול"
+  },
+  "detail": {
+    "active": "פעיל",
+    "inactive": "לא פעיל",
+    "deprecated": "הוצא משימוש",
+    "edit": "עריכה",
+    "description": "תיאור",
+    "details": "פרטים",
+    "owner": "בעלים",
+    "supportGroup": "קבוצת תמיכה",
+    "lastUpdated": "עדכון אחרון",
+    "previous": "הקודם",
+    "next": "הבא"
+  },
+  "detailEdit": {
+    "delete": "מחיקה",
+    "chooseWhichChangesToSave": "בחרו אילו שינויים לשמור",
+    "none": "ללא",
+    "description": "תיאור",
+    "version": "גרסה",
+    "classification": "סיווג",
+    "environment": "סביבה",
+    "criticality": "קריטיות",
+    "status": "סטטוס",
+    "active": "פעיל",
+    "inactive": "לא פעיל",
+    "deprecated": "הוצא משימוש",
+    "supportGroup": "קבוצת תמיכה",
+    "cancel": "ביטול",
+    "saveChanges": "שמירת שינויים"
+  }
+}

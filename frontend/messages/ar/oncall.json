@@ -1,0 +1,31 @@
+{
+  "list": {
+    "pending": "قيد الانتظار",
+    "rejected": "مرفوض",
+    "cancelled": "ملغى",
+    "completed": "مكتمل",
+    "schedule": "الجدولة",
+    "reason": "السبب",
+    "cancel": "إلغاء",
+    "status": "الحالة",
+    "requestedBy": "مقدّم الطلب",
+    "reject": "رفض",
+    "close": "إغلاق",
+    "pleaseTryRefreshingThePage": "يُرجى تحديث الصفحة",
+    "noDescription": "لا يوجد وصف",
+    "unassigned": "غير مُعيَّن"
+  },
+  "schedulesNew": {
+    "description": "الوصف",
+    "cancel": "إلغاء"
+  },
+  "schedulesDetail": {
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "description": "الوصف",
+    "assignmentGroup": "مجموعة التعيين",
+    "user": "المستخدم"
+  }
+}

@@ -1,6 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+import { activeTranslator } from '@/i18n/active';
+
+import { useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -14,45 +18,51 @@ import { useAuthStore } from '@/stores/auth';
 import { FireLaterMark } from './brand';
 
 type NavItem = readonly [name: string, href: string, Icon: LucideIcon];
-const operations: NavItem[] = [
-  ['Overview', '/dashboard', LayoutDashboard], ['My work', '/my-work', ListChecks], ['Issues', '/issues', CircleAlert],
-  ['Problems', '/problems', AlertTriangle], ['Changes', '/changes', GitBranch],
-  ['Requests', '/requests', Inbox], ['On-call', '/oncall', Phone],
+const makeOperations = (t: Translator): NavItem[] => [
+  [t('overview'), '/dashboard', LayoutDashboard], [t('myWork'), '/my-work', ListChecks], [t('issues'), '/issues', CircleAlert],
+  [t('problems'), '/problems', AlertTriangle], [t('changes'), '/changes', GitBranch],
+  [t('requests'), '/requests', Inbox], [t('onCall'), '/oncall', Phone],
 ];
-const resources: NavItem[] = [
-  ['Service catalog', '/catalog', ShoppingBag], ['Applications', '/applications', AppWindow],
-  ['Assets', '/assets', HardDrive], ['Cloud', '/cloud', Cloud],
-  ['Knowledge base', '/knowledge-base', BookOpen], ['Reports', '/reports', ChartNoAxesCombined],
+const makeResources = (t: Translator): NavItem[] => [
+  [t('serviceCatalog'), '/catalog', ShoppingBag], [t('applications'), '/applications', AppWindow],
+  [t('assets'), '/assets', HardDrive], [t('cloud'), '/cloud', Cloud],
+  [t('knowledgeBase'), '/knowledge-base', BookOpen], [t('reports'), '/reports', ChartNoAxesCombined],
 ];
-const admin: NavItem[] = [
-  ['Users', '/admin/users', Users], ['Groups', '/admin/groups', Network],
-  ['Roles', '/admin/roles', ShieldCheck], ['SLA policies', '/admin/sla', CalendarClock],
-  ['Workflows', '/admin/workflows', Workflow], ['Email integration', '/admin/email', Mail],
-  ['Integrations', '/admin/integrations', Plug], ['Audit logs', '/admin/audit-logs', ScrollText],
-  ['SoD policies', '/admin/sod-policies', GitBranch], ['Data security', '/admin/data-security', Lock],
-  ['Maker-checker', '/admin/maker-checker', CheckSquare], ['Compliance reports', '/admin/compliance-reports', FileCheck2],
-  ['Recertification', '/admin/access-recertification', UserCheck], ['PAM grants', '/admin/pam', KeyRound],
-  ['Enterprise sign-in', '/admin/sso', KeyRound], ['Directory provisioning', '/admin/directory', Users], ['Import records', '/admin/import', Inbox], ['Vendor risk', '/admin/vendor-risk', Building2], ['Settings', '/admin/settings', Settings],
+const makeAdmin = (t: Translator): NavItem[] => [
+  [t('users'), '/admin/users', Users], [t('groups'), '/admin/groups', Network],
+  [t('roles'), '/admin/roles', ShieldCheck], [t('slaPolicies'), '/admin/sla', CalendarClock],
+  [t('workflows'), '/admin/workflows', Workflow], [t('emailIntegration'), '/admin/email', Mail],
+  [t('integrations'), '/admin/integrations', Plug], [t('auditLogs'), '/admin/audit-logs', ScrollText],
+  [t('sodPolicies'), '/admin/sod-policies', GitBranch], [t('dataSecurity'), '/admin/data-security', Lock],
+  [t('makerChecker'), '/admin/maker-checker', CheckSquare], [t('complianceReports'), '/admin/compliance-reports', FileCheck2],
+  [t('recertification'), '/admin/access-recertification', UserCheck], [t('pamGrants'), '/admin/pam', KeyRound],
+  [t('enterpriseSignIn'), '/admin/sso', KeyRound], [t('directoryProvisioning'), '/admin/directory', Users], [t('importRecords'), '/admin/import', Inbox], [t('vendorRisk'), '/admin/vendor-risk', Building2], [t('settings'), '/admin/settings', Settings],
 ];
-const secondary: NavItem[] = [
-  ['Search', '/search', Search], ['Change calendar', '/changes/calendar', CalendarClock],
-  ['Change advisory board', '/changes/cab', Boxes], ['Request approvals', '/requests/approvals', CheckSquare],
-  ['Search analytics', '/search/analytics', Activity],
+const makeSecondary = (t: Translator): NavItem[] => [
+  [t('search'), '/search', Search], [t('changeCalendar'), '/changes/calendar', CalendarClock],
+  [t('changeAdvisoryBoard'), '/changes/cab', Boxes], [t('requestApprovals'), '/requests/approvals', CheckSquare],
+  [t('searchAnalytics'), '/search/analytics', Activity],
 ];
 
-export function routeTitle(pathname: string) {
-  return [...secondary, ...admin, ...operations, ...resources]
-    .find(([, href]) => pathname === href || pathname.startsWith(href + '/'))?.[0] ?? 'Workspace';
+export function routeTitle(pathname: string, t: Translator = activeTranslator('layout.sidebar')) {
+  return [...makeSecondary(t), ...makeAdmin(t), ...makeOperations(t), ...makeResources(t)]
+    .find(([, href]) => pathname === href || pathname.startsWith(href + '/'))?.[0] ?? t('workspace');
 }
 
 function Navigation({ onClose }: { onClose?: () => void }) {
+  const t = useTranslations('layout.sidebar');
+  const operations = useMemo(() => makeOperations(t), [t]);
+  const resources = useMemo(() => makeResources(t), [t]);
+  const admin = useMemo(() => makeAdmin(t), [t]);
+  const secondary = useMemo(() => makeSecondary(t), [t]);
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
   const initials = user?.name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'U';
-  const workspace = user?.tenantSlug?.replace(/[-_]/g, ' ') || 'Service operations';
+  const workspace = user?.tenantSlug?.replace(/[-_]/g, ' ') || t('serviceOperations');
 
   function links(items: NavItem[]) {
     return items.map(([name, href, Icon]) => (
+      
       <Link key={href} href={href} prefetch={false} className="workspace-navlink" onClick={onClose}
         aria-current={pathname === href || pathname.startsWith(href + '/') ? 'page' : undefined}>
         <Icon aria-hidden="true" />{name}
@@ -61,27 +71,28 @@ function Navigation({ onClose }: { onClose?: () => void }) {
   }
 
   return (
-    <aside className="workspace-sidebar" aria-label="Workspace navigation">
+    
+    <aside className="workspace-sidebar" aria-label={t('workspaceNavigation')}>
       <div className="workspace-brand">
-        <Link href="/dashboard" onClick={onClose} className="flex items-center gap-2" aria-label="FireLater overview">
+        <Link href="/dashboard" onClick={onClose} className="flex items-center gap-2" aria-label={t('firelaterOverview')}>
           <FireLaterMark />FireLater
         </Link>
-        {onClose && <button onClick={onClose} className="workspace-close" aria-label="Close navigation"><X size={18} /></button>}
+        {onClose &&  <button onClick={onClose} className="workspace-close" aria-label={t('closeNavigation')}><X size={18} /></button>}
       </div>
       <div className="workspace-identity">
         <Building2 size={16} aria-hidden="true" />
-        <div className="min-w-0"><strong className="capitalize">{workspace}</strong><small>Operations workspace</small></div>
+        <div className="min-w-0"><strong className="capitalize">{workspace}</strong><small>{t('operationsWorkspace')}</small></div>
       </div>
-      <nav className="workspace-nav" aria-label="Main">
-        <p className="workspace-group">Operations</p>{links(operations)}
-        <p className="workspace-group">Resources</p>{links(resources)}
+      <nav className="workspace-nav" aria-label={t('main')}>
+        <p className="workspace-group">{t('operations')}</p>{links(operations)}
+        <p className="workspace-group">{t('resources')}</p>{links(resources)}
         <div className="mt-3 border-t border-[#304a59] pt-2">
           <details open={secondary.slice(1).some(([, href]) => pathname === href)}>
-            <summary><Blocks size={15} />More tools<ChevronDown size={14} className="ml-auto" /></summary>
+            <summary><Blocks size={15} />{t('moreTools')}<ChevronDown size={14} className="ms-auto" /></summary>
             {links(secondary)}
           </details>
-          {user?.roles?.includes('admin') && <details open={pathname.startsWith('/admin/')}>
-            <summary><SlidersHorizontal size={15} />Administration<ChevronDown size={14} className="ml-auto" /></summary>
+          {user?.roles?.includes('admin') &&  <details open={pathname.startsWith('/admin/')}>
+            <summary><SlidersHorizontal size={15} />{t('administration')}<ChevronDown size={14} className="ms-auto" /></summary>
             {links(admin)}
           </details>}
         </div>
@@ -89,13 +100,14 @@ function Navigation({ onClose }: { onClose?: () => void }) {
       <div className="workspace-account">
         <span className="workspace-avatar">{initials}</span>
         <div className="min-w-0"><strong>{user?.name}</strong><small>{user?.email}</small></div>
-        <button title="Sign out" aria-label="Sign out" className="workspace-signout" onClick={() => logout()}><LogOut size={15} /></button>
+        <button title={t('signOut')} aria-label={t('signOut')} className="workspace-signout" onClick={() => logout()}><LogOut size={15} /></button>
       </div>
     </aside>
   );
 }
 
 export function Sidebar({ className = '' }: { className?: string }) {
+  const t = useTranslations('layout.sidebar');
   const drawer = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 961px)');
@@ -104,10 +116,12 @@ export function Sidebar({ className = '' }: { className?: string }) {
     return () => desktop.removeEventListener('change', closeOnDesktop);
   }, []);
   return (
+    
     <>
-      <button className="workspace-mobile-toggle" aria-label="Open navigation" onClick={() => drawer.current?.showModal()}><Menu size={21} /></button>
-      <dialog ref={drawer} className="workspace-drawer" aria-label="Workspace menu"
-        onClick={(e) => { if (e.target === drawer.current && e.clientX > e.currentTarget.getBoundingClientRect().right) drawer.current.close(); }}>
+      <button className="workspace-mobile-toggle" aria-label={t('openNavigation')} onClick={() => drawer.current?.showModal()}><Menu size={21} /></button>
+      <dialog ref={drawer} className="workspace-drawer" aria-label={t('workspaceMenu')}
+        onClick={(e) => { const box = e.currentTarget.getBoundingClientRect();
+          if (e.target === drawer.current && (e.clientX > box.right || e.clientX < box.left)) drawer.current.close(); }}>
         <Navigation onClose={() => drawer.current?.close()} />
       </dialog>
       <div className={`workspace-desktop-sidebar ${className}`}><Navigation /></div>

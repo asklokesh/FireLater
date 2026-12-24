@@ -1,0 +1,30 @@
+{
+  "filterBuilder": {
+    "field": "שדה"
+  },
+  "searchBox": {
+    "search": "חיפוש"
+  },
+  "savedSearches": {
+    "loading": "בטעינה..."
+  },
+  "list": {
+    "search": "חיפוש",
+    "filters": "מסננים",
+    "type": "סוג",
+    "status": "סטטוס",
+    "priority": "עדיפות",
+    "searchResults": "תוצאות החיפוש",
+    "previous": "הקודם",
+    "next": "הבא"
+  },
+  "labels": {
+    "entityIssue": "תקלות",
+    "entityProblem": "בעיות",
+    "entityChange": "שינויים",
+    "entityKnowledge": "מאגר ידע",
+    "singleIssue": "תקלה",
+    "singleProblem": "בעיה",
+    "singleChange": "שינוי"
+  }
+}

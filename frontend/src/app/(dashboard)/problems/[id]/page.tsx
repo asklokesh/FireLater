@@ -1,5 +1,8 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { plainField } from '@/lib/rich-text';
 
 import { usePermission } from '@/stores/auth';
@@ -9,10 +12,10 @@ import { richTextForEdit, richTextPreview } from '@/lib/rich-text';
 
 import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { mergeDraftFields } from '@/lib/edit-draft';
-import { problemFields, problemChanges, problemLabels, type ProblemField } from './problem-edit';
+import { problemFields, problemChanges, makeProblemLabels, type ProblemField } from './problem-edit';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -89,13 +92,13 @@ interface RcaData {
   analyzedBy?: string;
 }
 
-const FISHBONE_CATEGORIES = [
-  { key: 'people', label: 'People', color: 'bg-primary-subtle text-primary border-blue-300' },
-  { key: 'process', label: 'Process', color: 'bg-success-subtle text-success border-green-300' },
-  { key: 'equipment', label: 'Equipment', color: 'bg-warning-subtle text-warning border-yellow-300' },
-  { key: 'materials', label: 'Materials', color: 'bg-warning-subtle text-warning border-orange-300' },
-  { key: 'environment', label: 'Environment', color: 'bg-primary-subtle text-primary border-purple-300' },
-  { key: 'management', label: 'Management', color: 'bg-error-subtle text-error border-red-300' },
+const makeFishboneCategories = (t: Translator) => [
+  { key: 'people', label: t('people'), color: 'bg-primary-subtle text-primary border-blue-300' },
+  { key: 'process', label: t('process'), color: 'bg-success-subtle text-success border-green-300' },
+  { key: 'equipment', label: t('equipment'), color: 'bg-warning-subtle text-warning border-yellow-300' },
+  { key: 'materials', label: t('materials'), color: 'bg-warning-subtle text-warning border-orange-300' },
+  { key: 'environment', label: t('environment'), color: 'bg-primary-subtle text-primary border-purple-300' },
+  { key: 'management', label: t('management'), color: 'bg-error-subtle text-error border-red-300' },
 ] as const;
 
 const statusColors: Record<string, { bg: string; text: string }> = {
@@ -108,24 +111,30 @@ const statusColors: Record<string, { bg: string; text: string }> = {
   closed: { bg: 'bg-background', text: 'text-foreground' },
 };
 
-const priorityColors: Record<string, { bg: string; text: string; label: string }> = {
-  critical: { bg: 'bg-error-subtle', text: 'text-error', label: 'Critical' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'High' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Medium' },
-  low: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Low' },
-};
+const makePriorityColors = (t: Translator): Record<string, { bg: string; text: string; label: string }> => ({
+  critical: { bg: 'bg-error-subtle', text: 'text-error', label: t('critical') },
+  high: { bg: 'bg-warning-subtle', text: 'text-warning', label: t('high') },
+  medium: { bg: 'bg-warning-subtle', text: 'text-warning', label: t('medium') },
+  low: { bg: 'bg-primary-subtle', text: 'text-primary', label: t('low') },
+});
 
-const statusLabels: Record<string, string> = {
-  new: 'New',
-  assigned: 'Assigned',
-  investigating: 'Investigating',
-  root_cause_identified: 'Root Cause Identified',
-  known_error: 'Known Error',
-  resolved: 'Resolved',
-  closed: 'Closed',
-};
+const makeStatusLabels = (t: Translator): Record<string, string> => ({
+  new: t('new'),
+  assigned: t('assigned'),
+  investigating: t('investigating'),
+  root_cause_identified: t('rootCauseIdentified'),
+  known_error: t('knownError'),
+  resolved: t('resolved'),
+  closed: t('closed'),
+});
 
 export default function ProblemDetailPage() {
+  const locale = useLocale();
+  const t = useTranslations('problems.detail');
+  const fieldNames = useTranslations('problems.fields');
+  const FISHBONE_CATEGORIES = useMemo(() => makeFishboneCategories(t), [t]);
+  const priorityColors = useMemo(() => makePriorityColors(t), [t]);
+  const statusLabels = useMemo(() => makeStatusLabels(t), [t]);
   const params = useParams();
   const router = useRouter();
   const [newComment, setNewComment] = useState('');
@@ -227,7 +236,7 @@ export default function ProblemDetailPage() {
       handleCancelEdit();
     } catch (err) {
       if (!isAxiosError(err) || err.response?.status !== 409) {
-        setError(err instanceof Error ? err.message : 'Failed to update problem');
+        setError(err instanceof Error ? err.message : t('failedToUpdateProblem'));
         return;
       }
       try {
@@ -237,9 +246,9 @@ export default function ProblemDetailPage() {
         setEditBase(latest);
         setEditForm(merged.values);
         setConflicts(merged.conflicts);
-        if (!merged.conflicts.length) setError('The problem changed. Review the current fields and save your edit.');
+        if (!merged.conflicts.length) setError(t('theProblemChangedReviewTheCurrent'));
       } catch {
-        setError('Could not load the latest problem. Your draft is here. Try saving again.');
+        setError(t('couldNotLoadTheLatestProblem'));
       }
     } finally {
       setSavingEdit(false);
@@ -247,7 +256,7 @@ export default function ProblemDetailPage() {
   };
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -264,9 +273,9 @@ export default function ProblemDetailPage() {
     const diffHours = Math.floor(diffMins / 60);
     const diffDays = Math.floor(diffHours / 24);
 
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${diffDays}d ago`;
+    if (diffMins < 60) return t('diffminsMAgo', { diffMins });
+    if (diffHours < 24) return t('diffhoursHAgo', { diffHours });
+    return t('diffdaysDAgo', { diffDays });
   };
 
   const handleSubmitComment = async (e: React.FormEvent) => {
@@ -279,7 +288,7 @@ export default function ProblemDetailPage() {
       setNewComment('');
       setInternalNote(false);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to add comment';
+      const message = err instanceof Error ? err.message : t('failedToAddComment');
       setError(message);
     }
   };
@@ -289,7 +298,7 @@ export default function ProblemDetailPage() {
     try {
       await changeStatus.mutateAsync({ id: problemId, status: newStatus });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update status';
+      const message = err instanceof Error ? err.message : t('failedToUpdateStatus');
       setError(message);
     }
   };
@@ -300,7 +309,7 @@ export default function ProblemDetailPage() {
       await assignProblem.mutateAsync({ id: problemId, assigneeId: userId });
       setShowAssignModal(false);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to assign problem';
+      const message = err instanceof Error ? err.message : t('failedToAssignProblem');
       setError(message);
     }
   };
@@ -311,7 +320,7 @@ export default function ProblemDetailPage() {
       await linkIssue.mutateAsync({ issueId, problemId, relationshipType: 'caused_by' });
       setShowLinkIssueModal(false);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to link issue';
+      const message = err instanceof Error ? err.message : t('failedToLinkIssue');
       setError(message);
     }
   };
@@ -321,7 +330,7 @@ export default function ProblemDetailPage() {
     try {
       await unlinkIssue.mutateAsync(issueId);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to unlink issue';
+      const message = err instanceof Error ? err.message : t('failedToUnlinkIssue');
       setError(message);
     }
   };
@@ -331,7 +340,7 @@ export default function ProblemDetailPage() {
     try {
       await convertToKnownError.mutateAsync(problemId);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to convert to known error';
+      const message = err instanceof Error ? err.message : t('failedToConvertToKnownError');
       setError(message);
     }
   };
@@ -363,7 +372,7 @@ export default function ProblemDetailPage() {
       if (isRootCause && problem.status === 'investigating') await handleStatusChange('root_cause_identified');
     } catch (err) {
       if (!isAxiosError(err) || err.response?.status !== 409) {
-        setTextMessage(err instanceof Error ? err.message : 'The problem could not be saved.');
+        setTextMessage(err instanceof Error ? err.message : t('theProblemCouldNotBeSaved'));
         return;
       }
       try {
@@ -371,15 +380,15 @@ export default function ProblemDetailPage() {
         if (!latest || latest.id !== problem.id) throw new Error();
         setTextBase((isRootCause ? latest.root_cause : latest.workaround) ?? null);
         setTextConflict(true);
-      } catch { setTextMessage('Could not load the latest problem. Your edit is here. Try saving again.'); }
+      } catch { setTextMessage(t('couldNotLoadTheLatestProblem2')); }
     } finally { setSavingText(false); }
   }
-  const textReview = textConflict ? <div role="alert" className="space-y-2 rounded-lg bg-warning-subtle p-3">
-    <p>This field changed. Review the latest saved value.</p>
-    <p className="max-h-28 overflow-auto whitespace-pre-wrap">{richTextForEdit(textBase) || 'None'}</p>
-    <Button variant="outline" onClick={() => setTextConflict(false)}>Keep my edit</Button>
-    <Button variant="outline" onClick={() => { setTextConflict(false); setShowRootCauseModal(false); setShowWorkaroundModal(false); }}>Use latest value</Button>
-  </div> : textMessage ? <p role="alert" className="text-error">{textMessage}</p> : null;
+  const textReview = textConflict ?  <div role="alert" className="space-y-2 rounded-lg bg-warning-subtle p-3">
+    <p>{t('thisFieldChangedReviewTheLatest')}</p>
+    <p className="max-h-28 overflow-auto whitespace-pre-wrap">{richTextForEdit(textBase) || t('none')}</p>
+    <Button variant="outline" onClick={() => setTextConflict(false)}>{t('keepMyEdit')}</Button>
+    <Button variant="outline" onClick={() => { setTextConflict(false); setShowRootCauseModal(false); setShowWorkaroundModal(false); }}>{t('useLatestValue')}</Button>
+  </div> : textMessage ?  <p role="alert" className="text-error">{textMessage}</p> : null;
   const handleLinkKBArticle = async () => {
     if (!selectedKBArticleId) return;
     setError(null);
@@ -391,7 +400,7 @@ export default function ProblemDetailPage() {
       setShowLinkKBModal(false);
       setSelectedKBArticleId('');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to link KB article';
+      const message = err instanceof Error ? err.message : t('failedToLinkKbArticle');
       setError(message);
     }
   };
@@ -452,8 +461,8 @@ export default function ProblemDetailPage() {
       const expectedRca = Object.fromEntries(keys.map(key => [key, rcaBase[key]]));
       await updateProblem.mutateAsync({ id: problemId, data: { rcaPatch, expectedRca } });
       clearAnalysis(keys);
-      setRcaSaveSuccess(section === 'all' ? 'All RCA data saved successfully' :
-        section === 'fiveWhys' ? '5 Whys analysis saved' : 'Fishbone diagram saved');
+      setRcaSaveSuccess(section === 'all' ? t('allRcaDataSavedSuccessfully') :
+        section === 'fiveWhys' ? t('n5WhysAnalysisSaved') : t('fishboneDiagramSaved'));
 
       // Clear success message after 3 seconds
       setTimeout(() => setRcaSaveSuccess(null), 3000);
@@ -465,11 +474,11 @@ export default function ProblemDetailPage() {
           const remote = latest.rca_data;
           const changedKeys = keys.filter(key => JSON.stringify(remote?.[key] ?? null) !== JSON.stringify(rcaBase[key]));
           if (changedKeys.length) setAnalysisConflict(Object.fromEntries(changedKeys.map(key => [key, remote?.[key] ?? null])));
-          else setError('The problem changed. Save the analysis again using the latest record.');
-        } catch { setError('Could not load the latest analysis. Your draft is here. Try saving again.'); }
+          else setError(t('theProblemChangedSaveTheAnalysis'));
+        } catch { setError(t('couldNotLoadTheLatestAnalysis')); }
         return;
       }
-      const message = err instanceof Error ? err.message : 'Failed to save RCA data';
+      const message = err instanceof Error ? err.message : t('failedToSaveRcaData');
       setError(message);
     } finally {
       setRcaSaving(false);
@@ -478,6 +487,7 @@ export default function ProblemDetailPage() {
 
   if (isLoading) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -486,11 +496,12 @@ export default function ProblemDetailPage() {
 
   if (!problem || (fetchError && !isEditing && !showRootCauseModal && !showWorkaroundModal && !Object.keys(rcaBase).length)) {
     return (
+      
       <div className="flex flex-col items-center justify-center h-64">
         <AlertTriangle className="h-12 w-12 text-error mb-4" />
-        <h2 className="text-xl font-semibold text-foreground mb-2">Problem not found</h2>
-        <p className="text-muted mb-4">The problem you&apos;re looking for doesn&apos;t exist or you don&apos;t have access to it.</p>
-        <Button onClick={() => router.push('/problems')}>Back to Problems</Button>
+        <h2 className="text-xl font-semibold text-foreground mb-2">{t('problemNotFound')}</h2>
+        <p className="text-muted mb-4">{t('theProblemYoureLookingForDoesnt')}</p>
+        <Button onClick={() => router.push('/problems')}>{t('backToProblems')}</Button>
       </div>
     );
   }
@@ -501,6 +512,7 @@ export default function ProblemDetailPage() {
   const priorityColor = priorityColors[currentPriority] || priorityColors.medium;
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -525,9 +537,10 @@ export default function ProblemDetailPage() {
                 {statusLabels[currentStatus] || currentStatus}
               </span>
               {problem.is_known_error && (
+                
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-subtle text-primary">
-                  <Lightbulb className="h-3 w-3 mr-1" />
-                  KEDB
+                  <Lightbulb className="h-3 w-3 me-1" />
+                  {t('kedb')}
                 </span>
               )}
             </div>
@@ -537,34 +550,37 @@ export default function ProblemDetailPage() {
                 value={editForm.title}
                 onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
                 className="mt-1 text-lg"
-                placeholder="Problem title"
+                placeholder={t('problemTitle')}
               />
             ) : (
+              
               <p className="mt-1 text-lg text-secondary">{plainField(problem.title)}</p>
             )}
           </div>
         </div>
         <div className="flex items-center space-x-2">
           {isEditing ? (
+            
             <>
               <Button variant="outline" onClick={handleCancelEdit} disabled={savingEdit || updateProblem.isPending}>
-                <X className="h-4 w-4 mr-2" />
-                Cancel
+                <X className="h-4 w-4 me-2" />
+                {t('cancel')}
               </Button>
               <Button onClick={handleSaveEdit} disabled={savingEdit || !!conflicts.length || updateProblem.isPending}>
                 {updateProblem.isPending ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 ) : (
-                  <Save className="h-4 w-4 mr-2" />
+                  <Save className="h-4 w-4 me-2" />
                 )}
-                Save
+                {t('save')}
               </Button>
             </>
           ) : (
+            
             <>
               <Button variant="outline" onClick={handleStartEditing}>
-                <Edit className="h-4 w-4 mr-2" />
-                Edit
+                <Edit className="h-4 w-4 me-2" />
+                {t('edit')}
               </Button>
               <Button variant="outline">
                 <MoreHorizontal className="h-4 w-4" />
@@ -574,26 +590,27 @@ export default function ProblemDetailPage() {
         </div>
       </div>
 
-      {analysisConflict && <section role="alert" className="space-y-2 rounded-lg border border-warning p-4">
-        <h2 className="font-semibold">The saved analysis changed</h2>
-        <p>Review the latest values before saving your analysis.</p>
+      {analysisConflict &&  <section role="alert" className="space-y-2 rounded-lg border border-warning p-4">
+        <h2 className="font-semibold">{t('theSavedAnalysisChanged')}</h2>
+        <p>{t('reviewTheLatestValuesBeforeSaving')}</p>
         <pre className="max-h-40 overflow-auto whitespace-pre-wrap">{JSON.stringify(analysisConflict,null,2)}</pre>
-        <Button variant="outline" onClick={() => { setRcaBase(base => ({...base,...analysisConflict})); setAnalysisConflict(null); }}>Keep my analysis</Button>
-        <Button variant="outline" onClick={() => { clearAnalysis(Object.keys(analysisConflict) as AnalysisField[]); setAnalysisConflict(null); }}>Use latest analysis</Button>
+        <Button variant="outline" onClick={() => { setRcaBase(base => ({...base,...analysisConflict})); setAnalysisConflict(null); }}>{t('keepMyAnalysis')}</Button>
+        <Button variant="outline" onClick={() => { clearAnalysis(Object.keys(analysisConflict) as AnalysisField[]); setAnalysisConflict(null); }}>{t('useLatestAnalysis')}</Button>
       </section>}
-      {editBase && conflicts.length > 0 && <section className="space-y-3 rounded-lg border border-warning p-4" role="alert">
-        <h2 className="font-semibold">Choose which changes to save</h2>
-        {conflicts.map(key => <div key={key}>
-          <p className="font-medium">{problemLabels[key]}</p>
-          <p className="text-sm text-secondary">Latest saved value</p>
-          <p className="max-h-32 overflow-auto whitespace-pre-wrap">{problemFields(editBase)[key] || 'None'}</p>
+      {editBase && conflicts.length > 0 &&  <section className="space-y-3 rounded-lg border border-warning p-4" role="alert">
+        <h2 className="font-semibold">{t('chooseWhichChangesToSave')}</h2>
+        {conflicts.map(key =>  <div key={key}>
+          <p className="font-medium">{makeProblemLabels(fieldNames)[key]}</p>
+          <p className="text-sm text-secondary">{t('latestSavedValue')}</p>
+          <p className="max-h-32 overflow-auto whitespace-pre-wrap">{problemFields(editBase)[key] || t('none')}</p>
           <div className="mt-2 flex gap-2">
-            <Button variant="outline" aria-label={'Keep my ' + problemLabels[key].toLowerCase()} onClick={() => setConflicts(keys => keys.filter(k => k !== key))}>Keep my edit</Button>
-            <Button variant="outline" aria-label={'Use latest ' + problemLabels[key].toLowerCase()} onClick={() => { setEditForm(current => ({...current, [key]: problemFields(editBase)[key]})); setConflicts(keys => keys.filter(k => k !== key)); }}>Use latest value</Button>
+            <Button variant="outline" aria-label={t('keepMyField', { field: makeProblemLabels(fieldNames)[key].toLowerCase() })} onClick={() => setConflicts(keys => keys.filter(k => k !== key))}>{t('keepMyEdit')}</Button>
+            <Button variant="outline" aria-label={t('useLatestField', { field: makeProblemLabels(fieldNames)[key].toLowerCase() })} onClick={() => { setEditForm(current => ({...current, [key]: problemFields(editBase)[key]})); setConflicts(keys => keys.filter(k => k !== key)); }}>{t('useLatestValue')}</Button>
           </div>
         </div>)}
       </section>}
       {error && (
+        
         <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-md">
           <AlertTriangle className="h-4 w-4" />
           {error}
@@ -605,7 +622,7 @@ export default function ProblemDetailPage() {
         <div className="lg:col-span-2 space-y-6">
           {/* Description */}
           <div className="bg-surface rounded-xl shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Description</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-4">{t('description')}</h2>
             {isEditing ? (
               <textarea
                 disabled={savingEdit}
@@ -613,49 +630,53 @@ export default function ProblemDetailPage() {
                 onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                 rows={4}
-                placeholder="Describe the problem..."
+                placeholder={t('describeTheProblem')}
               />
             ) : (
-              <RichText className="text-secondary" value={problem.description || 'No description provided'} />
+              <RichText className="text-secondary" value={problem.description || t('noDescriptionProvided')} />
             )}
           </div>
 
           {/* Root Cause & Workaround */}
           {!isEditing && (
+            
             <div className="bg-surface rounded-xl shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-foreground mb-4">Root Cause Analysis</h2>
+              <h2 className="text-lg font-semibold text-foreground mb-4">{t('rootCauseAnalysis')}</h2>
               <div className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-sm font-medium text-secondary">Root Cause</label>
+                    <label className="text-sm font-medium text-secondary">{t('rootCause')}</label>
                     <Button size="sm" variant="outline" onClick={() => openText('rootCause')}>
-                      <Edit className="h-3 w-3 mr-1" />
-                      {problem.root_cause ? 'Edit' : 'Add'}
+                      <Edit className="h-3 w-3 me-1" />
+                      {problem.root_cause ? t('edit') : t('add')}
                     </Button>
                   </div>
                   {problem.root_cause ? (
                     <RichText className="text-sm text-secondary bg-surface-hover p-3 rounded" value={problem.root_cause} />
                   ) : (
-                    <p className="text-sm text-muted italic">Root cause not yet identified</p>
+                    
+                    <p className="text-sm text-muted italic">{t('rootCauseNotYetIdentified')}</p>
                   )}
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-sm font-medium text-secondary">Workaround</label>
+                    <label className="text-sm font-medium text-secondary">{t('workaround')}</label>
                     <Button size="sm" variant="outline" onClick={() => openText('workaround')}>
-                      <Edit className="h-3 w-3 mr-1" />
-                      {problem.workaround ? 'Edit' : 'Add'}
+                      <Edit className="h-3 w-3 me-1" />
+                      {problem.workaround ? t('edit') : t('add')}
                     </Button>
                   </div>
                   {problem.workaround ? (
                     <RichText className="text-sm text-secondary bg-warning-subtle p-3 rounded border border-yellow-200" value={problem.workaround} />
                   ) : (
-                    <p className="text-sm text-muted italic">No workaround available</p>
+                    
+                    <p className="text-sm text-muted italic">{t('noWorkaroundAvailable')}</p>
                   )}
                 </div>
                 {problem.resolution && (
+                  
                   <div>
-                    <label className="text-sm font-medium text-secondary mb-2 block">Resolution</label>
+                    <label className="text-sm font-medium text-secondary mb-2 block">{t('resolution')}</label>
                     <RichText className="text-sm text-secondary bg-success-subtle p-3 rounded border border-green-200" value={problem.resolution} />
                   </div>
                 )}
@@ -665,68 +686,75 @@ export default function ProblemDetailPage() {
 
           {/* Quick Actions */}
           {!isEditing && (
+            
             <div className="bg-surface rounded-xl shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-foreground mb-4">Actions</h2>
+              <h2 className="text-lg font-semibold text-foreground mb-4">{t('actions')}</h2>
               <div className="flex flex-wrap gap-2">
                 {currentStatus === 'new' && (
+                  
                   <>
                     <Button size="sm" onClick={() => setShowAssignModal(true)} disabled={assignProblem.isPending}>
-                      <User className="h-4 w-4 mr-2" />
-                      Assign
+                      <User className="h-4 w-4 me-2" />
+                      {t('assign')}
                     </Button>
                     <Button size="sm" onClick={() => handleStatusChange('investigating')} disabled={changeStatus.isPending}>
-                      <FileSearch className="h-4 w-4 mr-2" />
-                      Start Investigation
+                      <FileSearch className="h-4 w-4 me-2" />
+                      {t('startInvestigation')}
                     </Button>
                   </>
                 )}
                 {currentStatus === 'assigned' && (
+                  
                   <Button size="sm" onClick={() => handleStatusChange('investigating')} disabled={changeStatus.isPending}>
-                    <FileSearch className="h-4 w-4 mr-2" />
-                    Start Investigation
+                    <FileSearch className="h-4 w-4 me-2" />
+                    {t('startInvestigation')}
                   </Button>
                 )}
                 {currentStatus === 'investigating' && (
+                  
                   <>
                     <Button size="sm" onClick={() => openText('rootCause')}>
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Document Root Cause
+                      <CheckCircle className="h-4 w-4 me-2" />
+                      {t('documentRootCause')}
                     </Button>
                   </>
                 )}
                 {currentStatus === 'root_cause_identified' && (
+                  
                   <>
                     <Button size="sm" onClick={handleConvertToKnownError} disabled={convertToKnownError.isPending}>
-                      <Lightbulb className="h-4 w-4 mr-2" />
-                      Convert to Known Error
+                      <Lightbulb className="h-4 w-4 me-2" />
+                      {t('convertToKnownError')}
                     </Button>
                     <Button size="sm" onClick={() => handleStatusChange('resolved')} disabled={changeStatus.isPending}>
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Mark Resolved
+                      <CheckCircle className="h-4 w-4 me-2" />
+                      {t('markResolved')}
                     </Button>
                   </>
                 )}
                 {currentStatus === 'known_error' && (
+                  
                   <Button size="sm" onClick={() => handleStatusChange('resolved')} disabled={changeStatus.isPending}>
-                    <CheckCircle className="h-4 w-4 mr-2" />
-                    Mark Resolved
+                    <CheckCircle className="h-4 w-4 me-2" />
+                    {t('markResolved')}
                   </Button>
                 )}
                 {currentStatus === 'resolved' && (
+                  
                   <>
                     <Button size="sm" onClick={() => handleStatusChange('closed')} disabled={changeStatus.isPending}>
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Close
+                      <CheckCircle className="h-4 w-4 me-2" />
+                      {t('close')}
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => handleStatusChange('investigating')} disabled={changeStatus.isPending}>
-                      <XCircle className="h-4 w-4 mr-2" />
-                      Reopen
+                      <XCircle className="h-4 w-4 me-2" />
+                      {t('reopen')}
                     </Button>
                   </>
                 )}
                 <Button size="sm" variant="outline" onClick={() => setShowLinkIssueModal(true)}>
-                  <Link2 className="h-4 w-4 mr-2" />
-                  Link Issue
+                  <Link2 className="h-4 w-4 me-2" />
+                  {t('linkIssue')}
                 </Button>
               </div>
             </div>
@@ -734,9 +762,10 @@ export default function ProblemDetailPage() {
 
           {/* Tabs: Comments, Linked Issues, History */}
           {!isEditing && (
+            
             <div className="bg-surface rounded-xl shadow-sm">
               <div className="border-b border-border">
-                <nav aria-label="Problem activity" className="flex flex-wrap -mb-px">
+                <nav aria-label={t('problemActivity')} className="flex flex-wrap -mb-px">
                   <button
                     onClick={() => setActiveTab('comments')}
                     className={`px-6 py-3 text-sm font-medium border-b-2 ${
@@ -745,13 +774,13 @@ export default function ProblemDetailPage() {
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
-                    <MessageSquare className="h-4 w-4 inline mr-2" />
-                    Comments
+                    <MessageSquare className="h-4 w-4 inline me-2" />
+                    {t('comments')}
                   </button>
                   <button onClick={() => setActiveTab('worklog')}
                     aria-pressed={activeTab === 'worklog'}
                     className={`px-6 py-3 text-sm font-medium border-b-2 ${activeTab === 'worklog' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-secondary'}`}>
-                    <Timer className="h-4 w-4 inline mr-2" />Work log
+                    <Timer className="h-4 w-4 inline me-2" />{t('workLog')}
                   </button>
                   <button
                     onClick={() => setActiveTab('issues')}
@@ -761,8 +790,8 @@ export default function ProblemDetailPage() {
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
-                    <Link2 className="h-4 w-4 inline mr-2" />
-                    Linked Issues ({linkedIssues.length})
+                    <Link2 className="h-4 w-4 inline me-2" />
+                    {t('linkedIssuesCount', { count: linkedIssues.length })}
                   </button>
                   <button
                     onClick={() => setActiveTab('history')}
@@ -772,8 +801,8 @@ export default function ProblemDetailPage() {
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
-                    <Timer className="h-4 w-4 inline mr-2" />
-                    History
+                    <Timer className="h-4 w-4 inline me-2" />
+                    {t('history')}
                   </button>
                   <button
                     onClick={() => setActiveTab('kb')}
@@ -783,8 +812,8 @@ export default function ProblemDetailPage() {
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
-                    <BookOpen className="h-4 w-4 inline mr-2" />
-                    KB Articles ({linkedKBArticles.length})
+                    <BookOpen className="h-4 w-4 inline me-2" />
+                    {t('kbArticlesCount', { count: linkedKBArticles.length })}
                   </button>
                   <button
                     onClick={() => setActiveTab('rca')}
@@ -794,14 +823,15 @@ export default function ProblemDetailPage() {
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
-                    <Search className="h-4 w-4 inline mr-2" />
-                    RCA Tools
+                    <Search className="h-4 w-4 inline me-2" />
+                    {t('rcaTools')}
                   </button>
                 </nav>
               </div>
 
               <div className="p-6">
                 {activeTab === 'comments' && (
+                  
                   <>
                     {/* Add Comment */}
                     {canWriteInternal && (<form onSubmit={handleSubmitComment} className="mb-6">
@@ -810,19 +840,20 @@ export default function ProblemDetailPage() {
                           <textarea
                             value={newComment}
                             onChange={(e) => setNewComment(e.target.value)}
-                            placeholder="Add a comment..."
+                            placeholder={t('addAComment')}
                             rows={3}
                             className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
                           />
                           <div className="mt-2 flex justify-end">
                             {canWriteInternal && (
-                              <label className="mr-auto inline-flex items-center gap-2 text-sm text-secondary">
-                                <input type="checkbox" checked={internalNote} onChange={e => setInternalNote(e.target.checked)} /> Internal note
+                              
+                              <label className="me-auto inline-flex items-center gap-2 text-sm text-secondary">
+                                <input type="checkbox" checked={internalNote} onChange={e => setInternalNote(e.target.checked)} />{' '}{t('internalNote')}
                               </label>
                             )}
                             <Button type="submit" size="sm" disabled={!newComment.trim() || addComment.isPending}>
-                              <Send className="h-4 w-4 mr-2" />
-                              {addComment.isPending ? 'Sending...' : 'Send'}
+                              <Send className="h-4 w-4 me-2" />
+                              {addComment.isPending ? t('sending') : t('send')}
                             </Button>
                           </div>
                         </div>
@@ -832,12 +863,14 @@ export default function ProblemDetailPage() {
                     {/* Comments List */}
                     <div className="space-y-4">
                       {commentsLoading ? (
+                        
                         <div className="flex items-center justify-center py-4">
                           <Loader2 className="h-5 w-5 animate-spin text-muted" />
-                          <span className="ml-2 text-sm text-muted">Loading comments...</span>
+                          <span className="ms-2 text-sm text-muted">{t('loadingComments')}</span>
                         </div>
                       ) : comments.length > 0 ? (
                         comments.map((comment: ProblemComment) => (
+                          
                           <div key={comment.id} className="flex space-x-3">
                             <div className="flex-shrink-0 mt-1">
                               <MessageSquare className="h-4 w-4 text-primary" />
@@ -845,7 +878,7 @@ export default function ProblemDetailPage() {
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between">
                                 <p className="text-sm font-medium text-foreground">
-                                  {comment.user_name || 'Unknown User'}
+                                  {comment.user_name || t('unknownUser')}
                                 </p>
                                 <p className="text-xs text-muted">
                                   {formatRelativeTime(comment.created_at)}
@@ -853,15 +886,17 @@ export default function ProblemDetailPage() {
                               </div>
                               <RichText className="text-sm text-secondary mt-1" value={comment.content} />
                               {comment.is_internal && (
+                                
                                 <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-warning-subtle text-warning">
-                                  Internal Note
+                                  {t('internalNote2')}
                                 </span>
                               )}
                             </div>
                           </div>
                         ))
                       ) : (
-                        <p className="text-sm text-muted">No comments yet</p>
+                        
+                        <p className="text-sm text-muted">{t('noCommentsYet')}</p>
                       )}
                     </div>
                   </>
@@ -870,21 +905,25 @@ export default function ProblemDetailPage() {
                 {activeTab === 'worklog' && <ProblemWorklog problemId={problemId} canWrite={canWriteInternal} />}
 
                 {activeTab === 'issues' && (
+                  
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <h3 className="text-sm font-medium text-secondary">Linked Issues</h3>
+                      <h3 className="text-sm font-medium text-secondary">{t('linkedIssues')}</h3>
                       <Button size="sm" variant="outline" onClick={() => setShowLinkIssueModal(true)}>
-                        <Plus className="h-4 w-4 mr-1" />
-                        Link Issue
+                        <Plus className="h-4 w-4 me-1" />
+                        {t('linkIssue')}
                       </Button>
                     </div>
                     {issuesLoading ? (
+                      
                       <div className="flex items-center justify-center py-4">
                         <Loader2 className="h-5 w-5 animate-spin text-muted" />
                       </div>
                     ) : linkedIssues.length > 0 ? (
+                      
                       <div className="space-y-2">
                         {linkedIssues.map((linked: LinkedIssue) => (
+                          
                           <div key={linked.id} className="flex items-center justify-between p-3 bg-surface-hover rounded-xl">
                             <div className="flex items-center space-x-3">
                               <AlertTriangle className="h-4 w-4 text-warning" />
@@ -909,53 +948,61 @@ export default function ProblemDetailPage() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-muted">No linked issues</p>
+                      
+                      <p className="text-sm text-muted">{t('noLinkedIssues')}</p>
                     )}
                   </div>
                 )}
 
                 {activeTab === 'history' && (
+                  
                   <div className="space-y-4">
                     {history.length > 0 ? (
                       history.map((entry: { id: string; from_status: string; to_status: string; reason?: string; changed_by_name?: string; changed_at: string }) => (
+                        
                         <div key={entry.id} className="flex space-x-3">
                           <div className="flex-shrink-0">
                             <Clock className="h-4 w-4 text-muted mt-1" />
                           </div>
                           <div className="flex-1">
                             <p className="text-sm text-foreground">
-                              Status changed from{' '}
+                              {t('statusChangedFrom')}{' '}
                               <span className="font-medium">{statusLabels[entry.from_status] || entry.from_status}</span>
-                              {' '}to{' '}
+                              {' '}{t('to')}{' '}
                               <span className="font-medium">{statusLabels[entry.to_status] || entry.to_status}</span>
                             </p>
                             {entry.reason && (
-                              <p className="text-xs text-secondary mt-1">Reason: {richTextPreview(entry.reason)}</p>
+                              
+                              <p className="text-xs text-secondary mt-1">{t('reasonValue', { value: richTextPreview(entry.reason) })}</p>
                             )}
                             <p className="text-xs text-muted mt-1">
-                              by {entry.changed_by_name || 'System'} - {formatRelativeTime(entry.changed_at)}
+                              {t('byChangedbynameValue', { changedByName: entry.changed_by_name || t('system'), value: formatRelativeTime(entry.changed_at) })}
                             </p>
                           </div>
                         </div>
                       ))
                     ) : (
-                      <p className="text-sm text-muted">No history available</p>
+                      
+                      <p className="text-sm text-muted">{t('noHistoryAvailable')}</p>
                     )}
                   </div>
                 )}
 
                 {activeTab === 'kb' && (
+                  
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <h3 className="text-sm font-medium text-secondary">Knowledge Base Articles</h3>
+                      <h3 className="text-sm font-medium text-secondary">{t('knowledgeBaseArticles')}</h3>
                       <Button size="sm" variant="outline" onClick={() => setShowLinkKBModal(true)}>
-                        <Plus className="h-4 w-4 mr-1" />
-                        Link Article
+                        <Plus className="h-4 w-4 me-1" />
+                        {t('linkArticle')}
                       </Button>
                     </div>
                     {linkedKBArticles.length > 0 ? (
+                      
                       <div className="space-y-3">
                         {linkedKBArticles.map((article: KBArticle) => (
+                          
                           <Link
                             key={article.id}
                             href={`/knowledge-base/${article.id}`}
@@ -968,6 +1015,7 @@ export default function ProblemDetailPage() {
                                   {article.title}
                                 </p>
                                 {article.summary && (
+                                  
                                   <p className="text-xs text-muted mt-1 line-clamp-2">{richTextPreview(article.summary)}</p>
                                 )}
                                 <div className="flex items-center space-x-2 mt-1">
@@ -986,15 +1034,18 @@ export default function ProblemDetailPage() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-muted">No linked KB articles. Link articles to document solutions for this problem.</p>
+                      
+                      <p className="text-sm text-muted">{t('noLinkedKbArticlesLinkArticles')}</p>
                     )}
                   </div>
                 )}
 
                 {activeTab === 'rca' && (
+                  
                   <div className="space-y-8">
                     {/* RCA Success/Error Feedback */}
                     {rcaSaveSuccess && (
+                      
                       <div className="flex items-center gap-2 p-3 text-sm text-success bg-success-subtle rounded-md">
                         <CheckCircle className="h-4 w-4" />
                         {rcaSaveSuccess}
@@ -1006,7 +1057,7 @@ export default function ProblemDetailPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
                           <Search className="h-5 w-5 text-primary" />
-                          <h3 className="text-lg font-semibold text-foreground">5 Whys Analysis</h3>
+                          <h3 className="text-lg font-semibold text-foreground">{t('n5WhysAnalysis')}</h3>
                         </div>
                         <Button
                           size="sm"
@@ -1014,18 +1065,19 @@ export default function ProblemDetailPage() {
                           disabled={rcaSaving || !!analysisConflict || !Object.hasOwn(rcaBase, 'fiveWhys')}
                         >
                           {rcaSaving ? (
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            <Loader2 className="h-4 w-4 me-2 animate-spin" />
                           ) : (
-                            <Save className="h-4 w-4 mr-2" />
+                            <Save className="h-4 w-4 me-2" />
                           )}
-                          Save 5 Whys
+                          {t('save5Whys')}
                         </Button>
                       </div>
                       <p className="text-sm text-muted">
-                        Ask &quot;Why?&quot; repeatedly to drill down to the root cause of the problem.
+                        {t('askWhyRepeatedlyToDrillDown')}
                       </p>
                       <div className="space-y-4">
                         {fiveWhys.map((entry, index) => (
+                          
                           <div key={index} className="bg-surface-hover rounded-xl p-4 border border-border">
                             <div className="flex items-start space-x-3">
                               <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
@@ -1034,23 +1086,23 @@ export default function ProblemDetailPage() {
                               <div className="flex-1 space-y-3">
                                 <div>
                                   <label className="block text-sm font-medium text-secondary mb-1">
-                                    Why? (Question {index + 1})
+                                    {t('whyQuestionValue', { value: index + 1 })}
                                   </label>
                                   <Input
                                     value={entry.why}
                                     onChange={(e) => handleFiveWhyChange(index, 'why', e.target.value)}
-                                    placeholder={index === 0 ? "Why did this problem occur?" : "Why is that?"}
+                                    placeholder={index === 0 ? t('whyDidThisProblemOccur') : t('whyIsThat')}
                                     className="w-full"
                                   />
                                 </div>
                                 <div>
                                   <label className="block text-sm font-medium text-secondary mb-1">
-                                    Answer
+                                    {t('answer')}
                                   </label>
                                   <textarea
                                     value={entry.answer}
                                     onChange={(e) => handleFiveWhyChange(index, 'answer', e.target.value)}
-                                    placeholder="Enter the answer to this Why question..."
+                                    placeholder={t('enterTheAnswerToThisWhy')}
                                     rows={2}
                                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
                                   />
@@ -1067,7 +1119,7 @@ export default function ProblemDetailPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
                           <GitBranch className="h-5 w-5 text-info" />
-                          <h3 className="text-lg font-semibold text-foreground">Fishbone Diagram (Ishikawa)</h3>
+                          <h3 className="text-lg font-semibold text-foreground">{t('fishboneDiagramIshikawa')}</h3>
                         </div>
                         <Button
                           size="sm"
@@ -1075,15 +1127,15 @@ export default function ProblemDetailPage() {
                           disabled={rcaSaving || !!analysisConflict || !Object.hasOwn(rcaBase, 'fishbone')}
                         >
                           {rcaSaving ? (
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            <Loader2 className="h-4 w-4 me-2 animate-spin" />
                           ) : (
-                            <Save className="h-4 w-4 mr-2" />
+                            <Save className="h-4 w-4 me-2" />
                           )}
-                          Save Fishbone
+                          {t('saveFishbone')}
                         </Button>
                       </div>
                       <p className="text-sm text-muted">
-                        Categorize potential causes of the problem across different dimensions.
+                        {t('categorizePotentialCausesOfTheProblem')}
                       </p>
 
                       {/* Fishbone Visual Representation */}
@@ -1092,13 +1144,14 @@ export default function ProblemDetailPage() {
                         <div className="flex items-center justify-center mb-6">
                           <div className="flex-1 h-1 bg-border-strong"></div>
                           <div className="px-4 py-2 bg-error-subtle border-2 border-red-400 rounded-xl">
-                            <span className="font-semibold text-error">Problem: {problem?.title || 'Effect'}</span>
+                            <span className="font-semibold text-error">{t('problemTitle2', { title: problem?.title || t('effect') })}</span>
                           </div>
                         </div>
 
                         {/* Categories Grid */}
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {FISHBONE_CATEGORIES.map((category) => (
+                            
                             <div
                               key={category.key}
                               className={`p-4 rounded-xl border ${category.color}`}
@@ -1108,6 +1161,7 @@ export default function ProblemDetailPage() {
                               {/* Existing causes */}
                               <div className="space-y-2 mb-3">
                                 {fishbone[category.key as keyof FishboneDiagram]?.map((cause, index) => (
+                                  
                                   <div
                                     key={index}
                                     className="flex items-center justify-between bg-surface rounded px-3 py-1.5 text-sm"
@@ -1115,7 +1169,7 @@ export default function ProblemDetailPage() {
                                     <span className="text-foreground">{cause}</span>
                                     <button
                                       onClick={() => handleRemoveCause(category.key as keyof FishboneDiagram, index)}
-                                      className="text-muted hover:text-error ml-2"
+                                      className="text-muted hover:text-error ms-2"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </button>
@@ -1137,7 +1191,7 @@ export default function ProblemDetailPage() {
                                       handleAddCause(category.key as keyof FishboneDiagram);
                                     }
                                   }}
-                                  placeholder="Add cause..."
+                                  placeholder={t('addCause')}
                                   className="flex-1 h-8 text-sm bg-surface"
                                 />
                                 <Button
@@ -1160,7 +1214,7 @@ export default function ProblemDetailPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
                           <FileSearch className="h-5 w-5 text-success" />
-                          <h3 className="text-lg font-semibold text-foreground">Analysis Summary</h3>
+                          <h3 className="text-lg font-semibold text-foreground">{t('analysisSummary')}</h3>
                         </div>
                         <Button
                           size="sm"
@@ -1168,24 +1222,25 @@ export default function ProblemDetailPage() {
                           disabled={rcaSaving || !!analysisConflict || !Object.keys(rcaBase).length}
                         >
                           {rcaSaving ? (
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            <Loader2 className="h-4 w-4 me-2 animate-spin" />
                           ) : (
-                            <Save className="h-4 w-4 mr-2" />
+                            <Save className="h-4 w-4 me-2" />
                           )}
-                          Save All RCA Data
+                          {t('saveAllRcaData')}
                         </Button>
                       </div>
                       <textarea
                         value={rcaSummary}
                         disabled={rcaSaving}
                         onChange={(e) => { beginAnalysis('summary'); setRcaSummary(e.target.value); }}
-                        placeholder="Summarize the root cause analysis findings and recommended actions..."
+                        placeholder={t('summarizeTheRootCauseAnalysisFindings')}
                         rows={4}
                         className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
                       />
                       {problem?.rca_data?.analysisDate && (
+                        
                         <p className="text-xs text-muted">
-                          Last updated: {formatDate(problem.rca_data.analysisDate)}
+                          {t('lastUpdatedDate', { date: formatDate(problem.rca_data.analysisDate) })}
                         </p>
                       )}
                     </div>
@@ -1200,137 +1255,146 @@ export default function ProblemDetailPage() {
         <div className="space-y-6">
           {/* Details Card */}
           <div className="bg-surface rounded-xl shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Details</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-4">{t('details')}</h2>
             <dl className="space-y-4">
               {isEditing ? (
+                
                 <>
                   <div>
-                    <dt className="text-sm font-medium text-muted">Priority</dt>
+                    <dt className="text-sm font-medium text-muted">{t('priority')}</dt>
                     <select
                       disabled={savingEdit}
                 value={editForm.priority}
                       onChange={(e) => setEditForm({ ...editForm, priority: e.target.value as 'critical' | 'high' | 'medium' | 'low' })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
-                      <option value="critical">Critical</option>
-                      <option value="high">High</option>
-                      <option value="medium">Medium</option>
-                      <option value="low">Low</option>
+                      <option value="critical">{t('critical')}</option>
+                      <option value="high">{t('high')}</option>
+                      <option value="medium">{t('medium')}</option>
+                      <option value="low">{t('low')}</option>
                     </select>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-muted">Impact</dt>
+                    <dt className="text-sm font-medium text-muted">{t('impact')}</dt>
                     <select
                       disabled={savingEdit}
                 value={editForm.impact}
                       onChange={(e) => setEditForm({ ...editForm, impact: e.target.value as '' | 'widespread' | 'significant' | 'moderate' | 'minor' })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
-                      <option value="">Select impact...</option>
-                      <option value="widespread">Widespread</option>
-                      <option value="significant">Significant</option>
-                      <option value="moderate">Moderate</option>
-                      <option value="minor">Minor</option>
+                      <option value="">{t('selectImpact')}</option>
+                      <option value="widespread">{t('widespread')}</option>
+                      <option value="significant">{t('significant')}</option>
+                      <option value="moderate">{t('moderate')}</option>
+                      <option value="minor">{t('minor')}</option>
                     </select>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-muted">Urgency</dt>
+                    <dt className="text-sm font-medium text-muted">{t('urgency')}</dt>
                     <select
                       disabled={savingEdit}
                 value={editForm.urgency}
                       onChange={(e) => setEditForm({ ...editForm, urgency: e.target.value as '' | 'immediate' | 'high' | 'medium' | 'low' })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
-                      <option value="">Select urgency...</option>
-                      <option value="immediate">Immediate</option>
-                      <option value="high">High</option>
-                      <option value="medium">Medium</option>
-                      <option value="low">Low</option>
+                      <option value="">{t('selectUrgency')}</option>
+                      <option value="immediate">{t('immediate')}</option>
+                      <option value="high">{t('high')}</option>
+                      <option value="medium">{t('medium')}</option>
+                      <option value="low">{t('low')}</option>
                     </select>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-muted">Assigned To</dt>
+                    <dt className="text-sm font-medium text-muted">{t('assignedTo')}</dt>
                     <select
                       disabled={savingEdit}
                 value={editForm.assignedTo}
                       onChange={(e) => setEditForm({ ...editForm, assignedTo: e.target.value })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
-                      <option value="">Unassigned</option>
+                      <option value="">{t('unassigned')}</option>
                       {users.map((user: { id: string; name: string }) => (
+                        
                         <option key={user.id} value={user.id}>{user.name}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-muted">Assignment Group</dt>
+                    <dt className="text-sm font-medium text-muted">{t('assignmentGroup')}</dt>
                     <select
                       disabled={savingEdit}
                 value={editForm.assignedGroup}
                       onChange={(e) => setEditForm({ ...editForm, assignedGroup: e.target.value })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
-                      <option value="">Select group...</option>
+                      <option value="">{t('selectGroup')}</option>
                       {groups.map((group: { id: string; name: string }) => (
+                        
                         <option key={group.id} value={group.id}>{group.name}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-muted">Application</dt>
+                    <dt className="text-sm font-medium text-muted">{t('application')}</dt>
                     <select
                       disabled={savingEdit}
                 value={editForm.applicationId}
                       onChange={(e) => setEditForm({ ...editForm, applicationId: e.target.value })}
                       className="mt-1 w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
-                      <option value="">Select application...</option>
+                      <option value="">{t('selectApplication')}</option>
                       {applications.map((app: { id: string; name: string }) => (
+                        
                         <option key={app.id} value={app.id}>{app.name}</option>
                       ))}
                     </select>
                   </div>
                 </>
               ) : (
+                
                 <>
                   <div>
-                    <dt className="text-sm font-medium text-muted">Assigned To</dt>
+                    <dt className="text-sm font-medium text-muted">{t('assignedTo')}</dt>
                     <dd className="mt-1">
                       {problem.assignee_name ? (
+                        
                         <div className="flex items-center">
                           <div className="h-8 w-8 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
                             {problem.assignee_name.charAt(0)}
                           </div>
-                          <div className="ml-2">
+                          <div className="ms-2">
                             <p className="text-sm font-medium text-foreground">
                               {problem.assignee_name}
                             </p>
                             {problem.assignee_email && (
+                              
                               <p className="text-xs text-muted">{problem.assignee_email}</p>
                             )}
                           </div>
                         </div>
                       ) : (
-                        <span className="text-sm text-muted italic">Unassigned</span>
+                        
+                        <span className="text-sm text-muted italic">{t('unassigned')}</span>
                       )}
                     </dd>
                   </div>
 
                   <div>
-                    <dt className="text-sm font-medium text-muted">Problem Type</dt>
+                    <dt className="text-sm font-medium text-muted">{t('problemType')}</dt>
                     <dd className="mt-1">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         problem.problem_type === 'proactive' ? 'bg-success-subtle text-success' : 'bg-error-subtle text-error'
                       }`}>
-                        {problem.problem_type === 'proactive' ? 'Proactive' : 'Reactive'}
+                        {problem.problem_type === 'proactive' ? t('proactive') : t('reactive')}
                       </span>
                     </dd>
                   </div>
 
                   <div>
-                    <dt className="text-sm font-medium text-muted">Application</dt>
+                    <dt className="text-sm font-medium text-muted">{t('application')}</dt>
                     <dd className="mt-1 text-sm text-foreground">
                       {problem.application_id && problem.application_name ? (
+                        
                         <Link
                           href={`/applications/${problem.application_id}`}
                           className="text-primary hover:text-primary"
@@ -1344,7 +1408,7 @@ export default function ProblemDetailPage() {
                   </div>
 
                   <div className="border-t border-border pt-4">
-                    <dt className="text-sm font-medium text-muted">Priority</dt>
+                    <dt className="text-sm font-medium text-muted">{t('priority')}</dt>
                     <dd className="mt-1">
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${priorityColor.bg} ${priorityColor.text}`}
@@ -1355,22 +1419,24 @@ export default function ProblemDetailPage() {
                   </div>
 
                   {problem.impact && (
+                    
                     <div>
-                      <dt className="text-sm font-medium text-muted">Impact</dt>
+                      <dt className="text-sm font-medium text-muted">{t('impact')}</dt>
                       <dd className="mt-1 text-sm text-foreground capitalize">{problem.impact}</dd>
                     </div>
                   )}
 
                   {problem.urgency && (
+                    
                     <div>
-                      <dt className="text-sm font-medium text-muted">Urgency</dt>
+                      <dt className="text-sm font-medium text-muted">{t('urgency')}</dt>
                       <dd className="mt-1 text-sm text-foreground capitalize">{problem.urgency}</dd>
                     </div>
                   )}
 
                   <div>
-                    <dt className="text-sm font-medium text-muted">Linked Issues</dt>
-                    <dd className="mt-1 text-sm text-foreground">{linkedIssues.length} issues</dd>
+                    <dt className="text-sm font-medium text-muted">{t('linkedIssues')}</dt>
+                    <dd className="mt-1 text-sm text-foreground">{t('countIssues', { count: linkedIssues.length })}</dd>
                   </div>
                 </>
               )}
@@ -1379,26 +1445,29 @@ export default function ProblemDetailPage() {
 
           {/* Timeline Card */}
           {!isEditing && (
+            
             <div className="bg-surface rounded-xl shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-foreground mb-4">Timeline</h2>
+              <h2 className="text-lg font-semibold text-foreground mb-4">{t('timeline')}</h2>
               <dl className="space-y-4">
                 <div>
-                  <dt className="text-sm font-medium text-muted">Created</dt>
+                  <dt className="text-sm font-medium text-muted">{t('created')}</dt>
                   <dd className="mt-1 text-sm text-foreground">{formatDate(problem.created_at)}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-muted">Last Updated</dt>
+                  <dt className="text-sm font-medium text-muted">{t('lastUpdated')}</dt>
                   <dd className="mt-1 text-sm text-foreground">{formatDate(problem.updated_at)}</dd>
                 </div>
                 {problem.resolved_at && (
+                  
                   <div>
-                    <dt className="text-sm font-medium text-muted">Resolved</dt>
+                    <dt className="text-sm font-medium text-muted">{t('resolved')}</dt>
                     <dd className="mt-1 text-sm text-foreground">{formatDate(problem.resolved_at)}</dd>
                   </div>
                 )}
                 {problem.closed_at && (
+                  
                   <div>
-                    <dt className="text-sm font-medium text-muted">Closed</dt>
+                    <dt className="text-sm font-medium text-muted">{t('closed')}</dt>
                     <dd className="mt-1 text-sm text-foreground">{formatDate(problem.closed_at)}</dd>
                   </div>
                 )}
@@ -1410,28 +1479,30 @@ export default function ProblemDetailPage() {
 
       {/* Assignment Modal */}
       {showAssignModal && (
+        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowAssignModal(false)} />
             <div className="relative bg-surface rounded-xl shadow-sm-sm max-w-md w-full p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-foreground">Assign Problem</h3>
+                <h3 className="text-lg font-semibold text-foreground">{t('assignProblem')}</h3>
                 <button onClick={() => setShowAssignModal(false)} className="text-muted hover:text-muted">
                   <X className="h-5 w-5" />
                 </button>
               </div>
               <div className="max-h-64 overflow-y-auto space-y-2">
                 {users.map((user: { id: string; name: string; email: string }) => (
+                  
                   <button
                     key={user.id}
                     onClick={() => handleAssign(user.id)}
                     disabled={assignProblem.isPending}
-                    className="w-full flex items-center p-3 rounded-xl hover:bg-surface-hover border border-border text-left"
+                    className="w-full flex items-center p-3 rounded-xl hover:bg-surface-hover border border-border text-start"
                   >
                     <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-medium">
                       {user.name.charAt(0)}
                     </div>
-                    <div className="ml-3">
+                    <div className="ms-3">
                       <p className="text-sm font-medium text-foreground">{user.name}</p>
                       <p className="text-xs text-muted">{user.email}</p>
                     </div>
@@ -1445,26 +1516,28 @@ export default function ProblemDetailPage() {
 
       {/* Link Issue Modal */}
       {showLinkIssueModal && (
+        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowLinkIssueModal(false)} />
             <div className="relative bg-surface rounded-xl shadow-sm-sm max-w-md w-full p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-foreground">Link Issue</h3>
+                <h3 className="text-lg font-semibold text-foreground">{t('linkIssue')}</h3>
                 <button onClick={() => setShowLinkIssueModal(false)} className="text-muted hover:text-muted">
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <p className="text-sm text-muted mb-4">Select an issue to link to this problem:</p>
+              <p className="text-sm text-muted mb-4">{t('selectAnIssueToLinkTo')}</p>
               <div className="max-h-64 overflow-y-auto space-y-2">
                 {allIssues.filter((issue: { id: string }) => !linkedIssues.some((li: LinkedIssue) => li.issue_id === issue.id)).map((issue: { id: string; issue_number: string; title: string; status: string }) => (
+                  
                   <button
                     key={issue.id}
                     onClick={() => handleLinkIssue(issue.id)}
                     disabled={linkIssue.isPending}
-                    className="w-full flex items-center p-3 rounded-xl hover:bg-surface-hover border border-border text-left"
+                    className="w-full flex items-center p-3 rounded-xl hover:bg-surface-hover border border-border text-start"
                   >
-                    <AlertTriangle className="h-4 w-4 text-warning mr-3" />
+                    <AlertTriangle className="h-4 w-4 text-warning me-3" />
                     <div>
                       <p className="text-sm font-medium text-foreground">{issue.issue_number}</p>
                       <p className="text-xs text-secondary">{issue.title}</p>
@@ -1479,12 +1552,13 @@ export default function ProblemDetailPage() {
 
       {/* Root Cause Modal */}
       {showRootCauseModal && (
+        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowRootCauseModal(false)} />
             <div className="relative bg-surface rounded-xl shadow-sm-sm max-w-lg w-full p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-foreground">Document Root Cause</h3>
+                <h3 className="text-lg font-semibold text-foreground">{t('documentRootCause')}</h3>
                 <button onClick={() => setShowRootCauseModal(false)} className="text-muted hover:text-muted">
                   <X className="h-5 w-5" />
                 </button>
@@ -1493,15 +1567,15 @@ export default function ProblemDetailPage() {
                 disabled={savingText}
                 value={rootCause}
                 onChange={(e) => setRootCause(e.target.value)}
-                placeholder="Describe the root cause of this problem..."
+                placeholder={t('describeTheRootCauseOfThis')}
                 rows={6}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
               />
               {textReview}
               <div className="mt-4 flex justify-end space-x-2">
-                <Button variant="outline" onClick={() => setShowRootCauseModal(false)}>Cancel</Button>
+                <Button variant="outline" onClick={() => setShowRootCauseModal(false)}>{t('cancel')}</Button>
                 <Button onClick={() => saveText('rootCause')} disabled={!rootCause.trim() || savingText || textConflict}>
-                  {updateProblem.isPending ? 'Saving...' : 'Save Root Cause'}
+                  {updateProblem.isPending ? t('saving') : t('saveRootCause')}
                 </Button>
               </div>
             </div>
@@ -1511,12 +1585,13 @@ export default function ProblemDetailPage() {
 
       {/* Workaround Modal */}
       {showWorkaroundModal && (
+        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowWorkaroundModal(false)} />
             <div className="relative bg-surface rounded-xl shadow-sm-sm max-w-lg w-full p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-foreground">Document Workaround</h3>
+                <h3 className="text-lg font-semibold text-foreground">{t('documentWorkaround')}</h3>
                 <button onClick={() => setShowWorkaroundModal(false)} className="text-muted hover:text-muted">
                   <X className="h-5 w-5" />
                 </button>
@@ -1525,15 +1600,15 @@ export default function ProblemDetailPage() {
                 disabled={savingText}
                 value={workaround}
                 onChange={(e) => setWorkaround(e.target.value)}
-                placeholder="Describe the temporary workaround..."
+                placeholder={t('describeTheTemporaryWorkaround')}
                 rows={6}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
               />
               {textReview}
               <div className="mt-4 flex justify-end space-x-2">
-                <Button variant="outline" onClick={() => setShowWorkaroundModal(false)}>Cancel</Button>
+                <Button variant="outline" onClick={() => setShowWorkaroundModal(false)}>{t('cancel')}</Button>
                 <Button onClick={() => saveText('workaround')} disabled={!workaround.trim() || savingText || textConflict}>
-                  {updateProblem.isPending ? 'Saving...' : 'Save Workaround'}
+                  {updateProblem.isPending ? t('saving') : t('saveWorkaround')}
                 </Button>
               </div>
             </div>
@@ -1543,12 +1618,13 @@ export default function ProblemDetailPage() {
 
       {/* Link KB Article Modal */}
       {showLinkKBModal && (
+        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowLinkKBModal(false)} />
             <div className="relative bg-surface rounded-xl shadow-sm-sm max-w-lg w-full p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-foreground">Link Knowledge Base Article</h3>
+                <h3 className="text-lg font-semibold text-foreground">{t('linkKnowledgeBaseArticle')}</h3>
                 <button
                   onClick={() => setShowLinkKBModal(false)}
                   className="text-muted hover:text-muted"
@@ -1557,31 +1633,33 @@ export default function ProblemDetailPage() {
                 </button>
               </div>
               <p className="text-sm text-muted mb-4">
-                Link a published KB article to document solutions for this problem.
+                {t('linkAPublishedKbArticleTo')}
               </p>
 
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-secondary mb-1">
-                    Select Article
+                    {t('selectArticle')}
                   </label>
                   <select
                     value={selectedKBArticleId}
                     onChange={(e) => setSelectedKBArticleId(e.target.value)}
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
-                    <option value="">Choose an article...</option>
+                    <option value="">{t('chooseAnArticle')}</option>
                     {allKBArticles
                       .filter((article: KBArticle) => !linkedKBArticles.some((linked: KBArticle) => linked.id === article.id))
                       .map((article: KBArticle) => (
+                        
                         <option key={article.id} value={article.id}>
                           {article.title} ({article.type.replace(/_/g, ' ')})
                         </option>
                       ))}
                   </select>
                   {allKBArticles.length === 0 && (
+                    
                     <p className="mt-1 text-xs text-muted">
-                      No published articles found. <Link href="/knowledge-base/new" className="text-primary hover:text-primary">Create a new article</Link>
+                      {t('noPublishedArticlesFound')}{' '}<Link href="/knowledge-base/new" className="text-primary hover:text-primary">{t('createANewArticle')}</Link>
                     </p>
                   )}
                 </div>
@@ -1589,21 +1667,23 @@ export default function ProblemDetailPage() {
 
               <div className="mt-6 flex justify-end space-x-3">
                 <Button variant="outline" onClick={() => setShowLinkKBModal(false)}>
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button
                   onClick={handleLinkKBArticle}
                   disabled={!selectedKBArticleId || linkKBArticle.isPending}
                 >
                   {linkKBArticle.isPending ? (
+                    
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Linking...
+                      <Loader2 className="h-4 w-4 me-2 animate-spin" />
+                      {t('linking')}
                     </>
                   ) : (
+                    
                     <>
-                      <BookOpen className="h-4 w-4 mr-2" />
-                      Link Article
+                      <BookOpen className="h-4 w-4 me-2" />
+                      {t('linkArticle')}
                     </>
                   )}
                 </Button>

@@ -1,0 +1,23 @@
+{
+  "list": {
+    "pleaseTryRefreshingThePage": "Bitte laden Sie die Seite neu",
+    "resources": "Ressourcen"
+  },
+  "accountsCloudCredentials": {
+    "clientSecret": "Client-Secret"
+  },
+  "resourcesDetail": {
+    "unknown": "Unbekannt",
+    "created": "Erstellt",
+    "status": "Status",
+    "actions": "Aktionen",
+    "application": "Anwendung",
+    "cancel": "Abbrechen"
+  },
+  "accountsNew": {
+    "cancel": "Abbrechen"
+  },
+  "accountsDetail": {
+    "cancel": "Abbrechen"
+  }
+}

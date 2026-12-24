@@ -1,0 +1,47 @@
+{
+  "list": {
+    "reports": "レポート",
+    "edit": "編集",
+    "delete": "削除",
+    "noDescription": "説明なし",
+    "report": "レポート",
+    "status": "ステータス",
+    "format": "形式",
+    "actions": "操作",
+    "schedule": "スケジュール",
+    "active": "有効",
+    "activate": "有効化",
+    "cancel": "キャンセル"
+  },
+  "detail": {
+    "close": "閉じる"
+  },
+  "builder": {
+    "issues": "インシデント",
+    "title": "タイトル",
+    "priority": "優先度",
+    "status": "ステータス",
+    "assignee": "担当者",
+    "application": "アプリケーション",
+    "changes": "変更",
+    "riskLevel": "リスクレベル",
+    "requester": "依頼者",
+    "scheduledStart": "開始予定",
+    "scheduledEnd": "終了予定",
+    "applications": "アプリケーション",
+    "name": "名前",
+    "criticality": "重要度",
+    "environment": "環境",
+    "owner": "所有者",
+    "supportGroup": "サポートグループ",
+    "reportName": "レポート名",
+    "description": "説明",
+    "filters": "フィルター"
+  },
+  "detailScheduleDetail": {
+    "reports": "レポート",
+    "email": "メール",
+    "format": "形式",
+    "cancel": "キャンセル"
+  }
+}

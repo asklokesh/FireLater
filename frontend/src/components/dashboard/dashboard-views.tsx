@@ -1,19 +1,22 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, LayoutDashboard, Settings2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { usePermission } from '@/stores/auth';
 
-const labels = {
-  volume: 'Work volume',
-  priorities: 'Priority distribution',
-  activity: 'Recent activity',
-  changes: 'Change schedule',
-};
-export type DashboardPanel = keyof typeof labels;
-export const defaultPanels = Object.keys(labels) as DashboardPanel[];
+const makeLabels = (t: Translator) => ({
+  volume: t('workVolume'),
+  priorities: t('priorityDistribution'),
+  activity: t('recentActivity'),
+  changes: t('changeSchedule'),
+});
+export type DashboardPanel = keyof ReturnType<typeof makeLabels>;
+export const defaultPanels: DashboardPanel[] = ['volume', 'priorities', 'activity', 'changes'];
 type Sources = { volume: 'issues' | 'changes'; activity: 'all' | 'issue' | 'request' | 'change' };
 export const defaultSources: Sources = { volume: 'issues', activity: 'all' };
 type Layout = { name: string; widgets: DashboardPanel[]; days: number; shared: boolean; sources?: Sources };
@@ -37,21 +40,25 @@ export function DashboardViewControls({
   view?: DashboardView;
   select: (id: string) => void;
 }) {
+  const t = useTranslations('dashboard.dashboardViews');
   const canManage = usePermission('dashboards:manage');
   const [editing, setEditing] = useState<'create' | 'edit' | null>(null);
   if (!canManage && !views.length) return null;
   return (
+    
     <div className="dashboard-view-controls">
       {views.length > 0 && (
+        
         <label className="overview-select">
           <LayoutDashboard size={14} />
           <select
-            aria-label="Dashboard view"
+            aria-label={t('dashboardView')}
             value={view?.id ?? ''}
             onChange={(event) => select(event.target.value)}
           >
-            <option value="">Operations overview</option>
+            <option value="">{t('operationsOverview')}</option>
             {views.map((item) => (
+              
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
@@ -60,14 +67,16 @@ export function DashboardViewControls({
         </label>
       )}
       {canManage && (
+        
         <button className="overview-ask" onClick={() => setEditing('create')}>
           <Settings2 size={14} />
-          New view
+          {t('newView')}
         </button>
       )}
       {canManage && view?.owned && (
+        
         <button className="overview-ask" onClick={() => setEditing('edit')}>
-          Edit view
+          {t('editView')}
         </button>
       )}
       {editing && (
@@ -93,6 +102,8 @@ function ViewEditor({
   onSave: (id: string) => void;
   onClose: () => void;
 }) {
+  const t = useTranslations('dashboard.dashboardViews');
+  const labels = useMemo(() => makeLabels(t), [t]);
   const dialog = useRef<HTMLDialogElement>(null);
   const client = useQueryClient();
   const [name, setName] = useState(original?.name ?? '');
@@ -133,6 +144,7 @@ function ViewEditor({
     setWidgets(next);
   }
   return (
+    
     <dialog
       ref={dialog}
       aria-labelledby="dashboard-view-heading"
@@ -148,9 +160,9 @@ function ViewEditor({
           save.mutate('save');
         }}
       >
-        <h2 id="dashboard-view-heading">{original ? 'Edit dashboard view' : 'New dashboard view'}</h2>
+        <h2 id="dashboard-view-heading">{original ? t('editDashboardView') : t('newDashboardView')}</h2>
         <label>
-          View name
+          {t('viewName')}
           <input
             autoFocus
             required
@@ -160,10 +172,11 @@ function ViewEditor({
           />
         </label>
         <fieldset>
-          <legend>Panels and display order</legend>
+          <legend>{t('panelsAndDisplayOrder')}</legend>
           {[...widgets, ...defaultPanels.filter((panel) => !widgets.includes(panel))].map((panel) => {
             const index = widgets.indexOf(panel);
             return (
+              
               <div className="view-editor-row" key={panel}>
                 <label>
                   <input
@@ -178,10 +191,11 @@ function ViewEditor({
                   {labels[panel]}
                 </label>
                 {index !== -1 && (
+                  
                   <span>
                     <button
                       type="button"
-                      aria-label={'Move ' + labels[panel] + ' up'}
+                      aria-label={t('movePanelUp', { panel: labels[panel] })}
                       disabled={index === 0}
                       onClick={() => move(panel, -1)}
                     >
@@ -189,7 +203,7 @@ function ViewEditor({
                     </button>
                     <button
                       type="button"
-                      aria-label={'Move ' + labels[panel] + ' down'}
+                      aria-label={t('movePanelDown', { panel: labels[panel] })}
                       disabled={index === widgets.length - 1}
                       onClick={() => move(panel, 1)}
                     >
@@ -202,80 +216,86 @@ function ViewEditor({
           })}
         </fieldset>
         {widgets.includes('volume') && (
+          
           <label>
-            Volume data source
+            {t('volumeDataSource')}
             <select
               value={sources.volume}
               onChange={(event) =>
                 setSources({ ...sources, volume: event.target.value as Sources['volume'] })
               }
             >
-              <option value="issues">Issues</option>
-              <option value="changes">Changes</option>
+              <option value="issues">{t('issues')}</option>
+              <option value="changes">{t('changes')}</option>
             </select>
           </label>
         )}
         {widgets.includes('activity') && (
+          
           <label>
-            Recent activity data source
+            {t('recentActivityDataSource')}
             <select
               value={sources.activity}
               onChange={(event) =>
                 setSources({ ...sources, activity: event.target.value as Sources['activity'] })
               }
             >
-              <option value="all">All work</option>
-              <option value="issue">Issues</option>
-              <option value="request">Requests</option>
-              <option value="change">Changes</option>
+              <option value="all">{t('allWork')}</option>
+              <option value="issue">{t('issues')}</option>
+              <option value="request">{t('requests')}</option>
+              <option value="change">{t('changes')}</option>
             </select>
           </label>
         )}
         <label>
-          Default volume period
+          {t('defaultVolumePeriod')}
           <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
             {[7, 14, 30].map((n) => (
+              
               <option key={n} value={n}>
-                {n} days
+                {t('nDays', { n })}
               </option>
             ))}
           </select>
         </label>
         <label className="view-editor-share">
           <input type="checkbox" checked={shared} onChange={(event) => setShared(event.target.checked)} />
-          Share with workspace
+          {t('shareWithWorkspace')}
         </label>
-        {shared && <p>Workspace members with dashboard access can open this view using its address.</p>}
-        {save.isError && <p role="alert">The change could not be saved. Try again.</p>}
+        {shared &&  <p>{t('workspaceMembersWithDashboardAccessCan')}</p>}
+        {save.isError &&  <p role="alert">{t('theChangeCouldNotBeSaved')}</p>}
         {original && (
+          
           <div className="view-editor-removal">
             {deleteReview ? (
+              
               <>
-                <p>Delete this view for everyone who uses it?</p>
+                <p>{t('deleteThisViewForEveryoneWho')}</p>
                 <button type="button" disabled={save.isPending} onClick={() => save.mutate('delete')}>
-                  Confirm delete
+                  {t('confirmDelete')}
                 </button>
                 <button type="button" onClick={() => setDeleteReview(false)}>
-                  Keep view
+                  {t('keepView')}
                 </button>
               </>
             ) : (
+              
               <button type="button" onClick={() => setDeleteReview(true)}>
-                Delete view
+                {t('deleteView')}
               </button>
             )}
           </div>
         )}
         <footer>
           <button type="button" disabled={save.isPending} onClick={onClose}>
-            Cancel
+            {t('cancel')}
           </button>
           <button
             type="submit"
             className="view-save"
             disabled={save.isPending || !widgets.length || !name.trim()}
           >
-            Save view
+            {t('saveView')}
           </button>
         </footer>
       </form>

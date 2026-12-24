@@ -1,0 +1,21 @@
+{
+  "workFeed": {
+    "issues": "الحوادث",
+    "changes": "التغييرات",
+    "requests": "الطلبات"
+  },
+  "dashboardViews": {
+    "issues": "الحوادث",
+    "changes": "التغييرات",
+    "requests": "الطلبات",
+    "cancel": "إلغاء"
+  },
+  "issueVolume": {
+    "resolved": "تم الحل",
+    "created": "تاريخ الإنشاء"
+  },
+  "list": {
+    "retry": "إعادة المحاولة",
+    "loading": "جارٍ التحميل…"
+  }
+}

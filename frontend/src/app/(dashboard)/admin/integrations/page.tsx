@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { useState } from 'react';
 import {
   Key,
@@ -44,6 +46,8 @@ import {
 
 // Tab components
 function ApiKeysTab() {
+  const locale = useLocale();
+  const tr = useTranslations('admin.integrations');
   const { data: apiKeysData, isLoading } = useApiKeys({ includeInactive: true });
   const createApiKey = useCreateApiKey();
   const updateApiKey = useUpdateApiKey();
@@ -91,44 +95,46 @@ function ApiKeysTab() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this API key? This action cannot be undone.')) {
+    if (confirm(tr('areYouSureYouWantTo'))) {
       await deleteApiKey.mutateAsync(id);
     }
   };
 
   if (isLoading) {
-    return <div className="animate-pulse">Loading API keys...</div>;
+    return  <div className="animate-pulse">{tr('loadingApiKeys')}</div>;
   }
 
   return (
+    
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h3 className="text-lg font-medium text-foreground">API Keys</h3>
+          <h3 className="text-lg font-medium text-foreground">{tr('apiKeys')}</h3>
           <p className="text-sm text-muted">
-            Manage API keys for programmatic access to your data
+            {tr('manageApiKeysForProgrammaticAccess')}
           </p>
         </div>
         <button
           onClick={() => setShowModal(true)}
           className="inline-flex items-center px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover"
         >
-          <Plus className="h-4 w-4 mr-2" />
-          Create API Key
+          <Plus className="h-4 w-4 me-2" />
+          {tr('createApiKey')}
         </button>
       </div>
 
       {/* New key result modal */}
       {newKeyResult && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg p-6 max-w-lg w-full mx-4">
             <div className="flex items-center text-success mb-4">
-              <CheckCircle className="h-6 w-6 mr-2" />
-              <h3 className="text-lg font-medium">API Key Created</h3>
+              <CheckCircle className="h-6 w-6 me-2" />
+              <h3 className="text-lg font-medium">{tr('apiKeyCreated')}</h3>
             </div>
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
               <p className="text-sm text-warning mb-2">
-                <strong>Important:</strong> Copy your API key now. You won&apos;t be able to see it again.
+                <strong>{tr('important')}</strong>{' '}{tr('copyYourApiKeyNowYou')}
               </p>
               <div className="flex items-center gap-2 bg-surface p-2 rounded border font-mono text-sm break-all">
                 <span className="flex-1">{newKeyResult.key}</span>
@@ -147,7 +153,7 @@ function ApiKeysTab() {
               }}
               className="w-full px-4 py-2 bg-background text-secondary rounded-lg hover:bg-surface-hover"
             >
-              Done
+              {tr('done')}
             </button>
           </div>
         </div>
@@ -155,32 +161,33 @@ function ApiKeysTab() {
 
       {/* Create modal */}
       {showModal && !newKeyResult && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-medium text-foreground mb-4">Create API Key</h3>
+            <h3 className="text-lg font-medium text-foreground mb-4">{tr('createApiKey')}</h3>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary">Name</label>
+                <label className="block text-sm font-medium text-secondary">{tr('name')}</label>
                 <input
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="mt-1 block w-full border border-border-strong rounded-lg px-3 py-2"
-                  placeholder="e.g., Production API"
+                  placeholder={tr('eGProductionApi')}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary">Description</label>
+                <label className="block text-sm font-medium text-secondary">{tr('description')}</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   className="mt-1 block w-full border border-border-strong rounded-lg px-3 py-2"
                   rows={2}
-                  placeholder="Optional description"
+                  placeholder={tr('optionalDescription')}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary">Rate Limit (requests/hour)</label>
+                <label className="block text-sm font-medium text-secondary">{tr('rateLimitRequestsHour')}</label>
                 <input
                   type="number"
                   value={formData.rateLimit}
@@ -189,7 +196,7 @@ function ApiKeysTab() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary">Expires At (optional)</label>
+                <label className="block text-sm font-medium text-secondary">{tr('expiresAtOptional')}</label>
                 <input
                   type="datetime-local"
                   value={formData.expiresAt}
@@ -203,14 +210,14 @@ function ApiKeysTab() {
                 onClick={() => setShowModal(false)}
                 className="flex-1 px-4 py-2 border border-border-strong text-secondary rounded-lg hover:bg-surface-hover"
               >
-                Cancel
+                {tr('cancel')}
               </button>
               <button
                 onClick={handleCreate}
                 disabled={!formData.name || createApiKey.isPending}
                 className="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover disabled:opacity-50"
               >
-                {createApiKey.isPending ? 'Creating...' : 'Create'}
+                {createApiKey.isPending ? tr('creating') : tr('create')}
               </button>
             </div>
           </div>
@@ -220,29 +227,33 @@ function ApiKeysTab() {
       {/* API Keys list */}
       <div className="bg-surface rounded-lg border">
         {apiKeys.length === 0 ? (
+          
           <div className="p-8 text-center text-muted">
             <Key className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p>No API keys created yet</p>
+            <p>{tr('noApiKeysCreatedYet')}</p>
           </div>
         ) : (
+          
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-surface-hover">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">Name</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">Key Prefix</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">Usage</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">Last Used</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">Actions</th>
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">{tr('name')}</th>
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">{tr('keyPrefix')}</th>
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">{tr('status')}</th>
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">{tr('usage')}</th>
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">{tr('lastUsed')}</th>
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">{tr('actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
               {apiKeys.map((key: ApiKey) => (
+                
                 <tr key={key.id}>
                   <td className="px-6 py-4">
                     <div>
                       <div className="font-medium text-foreground">{key.name}</div>
                       {key.description && (
+                        
                         <div className="text-sm text-muted">{key.description}</div>
                       )}
                     </div>
@@ -258,30 +269,30 @@ function ApiKeysTab() {
                           : 'bg-background text-secondary'
                       }`}
                     >
-                      {key.is_active ? 'Active' : 'Inactive'}
+                      {key.is_active ? tr('active') : tr('inactive')}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-sm text-muted">
-                    {key.usage_count.toLocaleString()} / {key.rate_limit.toLocaleString()}/hr
+                    {tr('dateDate2Hr', { date: key.usage_count.toLocaleString(locale), date2: key.rate_limit.toLocaleString(locale) })}
                   </td>
                   <td className="px-6 py-4 text-sm text-muted">
                     {key.last_used_at
-                      ? new Date(key.last_used_at).toLocaleDateString()
-                      : 'Never'}
+                      ? new Date(key.last_used_at).toLocaleDateString(locale)
+                      : tr('never')}
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleToggleActive(key)}
                         className="p-1 text-muted hover:text-secondary"
-                        title={key.is_active ? 'Deactivate' : 'Activate'}
+                        title={key.is_active ? tr('deactivate') : tr('activate')}
                       >
                         {key.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                       <button
                         onClick={() => handleDelete(key.id)}
                         className="p-1 text-error hover:text-error"
-                        title="Delete"
+                        title={tr('delete')}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -298,6 +309,8 @@ function ApiKeysTab() {
 }
 
 function WebhooksTab() {
+  const locale = useLocale();
+  const tr = useTranslations('admin.integrations');
   const { data: webhooksData, isLoading } = useWebhooks({ includeInactive: true });
   const { data: eventsData } = useWebhookEvents();
   const createWebhook = useCreateWebhook();
@@ -348,14 +361,14 @@ function WebhooksTab() {
   const handleTest = async (id: string) => {
     try {
       await testWebhook.mutateAsync(id);
-      alert('Test webhook sent successfully!');
+      alert(tr('testWebhookSentSuccessfully'));
     } catch {
-      alert('Failed to send test webhook');
+      alert(tr('failedToSendTestWebhook'));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this webhook?')) {
+    if (confirm(tr('areYouSureYouWantTo2'))) {
       await deleteWebhook.mutateAsync(id);
     }
   };
@@ -370,45 +383,47 @@ function WebhooksTab() {
   };
 
   if (isLoading) {
-    return <div className="animate-pulse">Loading webhooks...</div>;
+    return  <div className="animate-pulse">{tr('loadingWebhooks')}</div>;
   }
 
   return (
+    
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h3 className="text-lg font-medium text-foreground">Webhooks</h3>
+          <h3 className="text-lg font-medium text-foreground">{tr('webhooks')}</h3>
           <p className="text-sm text-muted">
-            Send real-time notifications to external systems when events occur
+            {tr('sendRealTimeNotificationsToExternal')}
           </p>
         </div>
         <button
           onClick={() => setShowModal(true)}
           className="inline-flex items-center px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover"
         >
-          <Plus className="h-4 w-4 mr-2" />
-          Create Webhook
+          <Plus className="h-4 w-4 me-2" />
+          {tr('createWebhook')}
         </button>
       </div>
 
       {/* Create modal */}
       {showModal && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg p-6 max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-medium text-foreground mb-4">Create Webhook</h3>
+            <h3 className="text-lg font-medium text-foreground mb-4">{tr('createWebhook')}</h3>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary">Name</label>
+                <label className="block text-sm font-medium text-secondary">{tr('name')}</label>
                 <input
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="mt-1 block w-full border border-border-strong rounded-lg px-3 py-2"
-                  placeholder="e.g., Slack Notifications"
+                  placeholder={tr('eGSlackNotifications')}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary">URL</label>
+                <label className="block text-sm font-medium text-secondary">{tr('url')}</label>
                 <input
                   type="url"
                   value={formData.url}
@@ -418,20 +433,21 @@ function WebhooksTab() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary">Secret (optional)</label>
+                <label className="block text-sm font-medium text-secondary">{tr('secretOptional')}</label>
                 <input
                   type="text"
                   value={formData.secret}
                   onChange={(e) => setFormData({ ...formData, secret: e.target.value })}
                   className="mt-1 block w-full border border-border-strong rounded-lg px-3 py-2"
-                  placeholder="Used for HMAC signature verification"
+                  placeholder={tr('usedForHmacSignatureVerification')}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-2">Events</label>
+                <label className="block text-sm font-medium text-secondary mb-2">{tr('events')}</label>
                 <div className="border rounded-lg p-3 max-h-48 overflow-y-auto">
                   <div className="grid grid-cols-2 gap-2">
                     {availableEvents.map((event: string) => (
+                      
                       <label key={event} className="flex items-center text-sm">
                         <input
                           type="checkbox"
@@ -439,7 +455,7 @@ function WebhooksTab() {
                           onChange={() => toggleEvent(event)}
                           className="rounded border-border-strong text-primary"
                         />
-                        <span className="ml-2">{event}</span>
+                        <span className="ms-2">{event}</span>
                       </label>
                     ))}
                   </div>
@@ -447,7 +463,7 @@ function WebhooksTab() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary">Retry Count</label>
+                  <label className="block text-sm font-medium text-secondary">{tr('retryCount')}</label>
                   <input
                     type="number"
                     value={formData.retryCount}
@@ -458,7 +474,7 @@ function WebhooksTab() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary">Timeout (seconds)</label>
+                  <label className="block text-sm font-medium text-secondary">{tr('timeoutSeconds')}</label>
                   <input
                     type="number"
                     value={formData.timeout}
@@ -475,14 +491,14 @@ function WebhooksTab() {
                 onClick={() => setShowModal(false)}
                 className="flex-1 px-4 py-2 border border-border-strong text-secondary rounded-lg hover:bg-surface-hover"
               >
-                Cancel
+                {tr('cancel')}
               </button>
               <button
                 onClick={handleCreate}
                 disabled={!formData.name || !formData.url || formData.events.length === 0 || createWebhook.isPending}
                 className="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover disabled:opacity-50"
               >
-                {createWebhook.isPending ? 'Creating...' : 'Create'}
+                {createWebhook.isPending ? tr('creating') : tr('create')}
               </button>
             </div>
           </div>
@@ -500,12 +516,14 @@ function WebhooksTab() {
       {/* Webhooks list */}
       <div className="space-y-4">
         {webhooks.length === 0 ? (
+          
           <div className="bg-surface rounded-lg border p-8 text-center text-muted">
             <Webhook className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p>No webhooks configured yet</p>
+            <p>{tr('noWebhooksConfiguredYet')}</p>
           </div>
         ) : (
           webhooks.map((webhook: WebhookType) => (
+            
             <div key={webhook.id} className="bg-surface rounded-lg border p-4">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
@@ -518,12 +536,13 @@ function WebhooksTab() {
                           : 'bg-background text-secondary'
                       }`}
                     >
-                      {webhook.is_active ? 'Active' : 'Inactive'}
+                      {webhook.is_active ? tr('active') : tr('inactive')}
                     </span>
                   </div>
                   <p className="text-sm text-muted mt-1 break-all">{webhook.url}</p>
                   <div className="flex flex-wrap gap-1 mt-2">
                     {webhook.events.map((event) => (
+                      
                       <span
                         key={event}
                         className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-primary-subtle text-primary"
@@ -535,16 +554,17 @@ function WebhooksTab() {
                   <div className="flex items-center gap-4 mt-3 text-sm text-muted">
                     <span className="flex items-center gap-1">
                       <CheckCircle className="h-4 w-4 text-success" />
-                      {webhook.success_count} delivered
+                      {tr('successcountDelivered', { successCount: webhook.success_count })}
                     </span>
                     <span className="flex items-center gap-1">
                       <AlertCircle className="h-4 w-4 text-error" />
-                      {webhook.failure_count} failed
+                      {tr('failurecountFailed', { failureCount: webhook.failure_count })}
                     </span>
                     {webhook.last_triggered_at && (
+                      
                       <span className="flex items-center gap-1">
                         <Clock className="h-4 w-4" />
-                        Last: {new Date(webhook.last_triggered_at).toLocaleString()}
+                        {tr('lastDate', { date: new Date(webhook.last_triggered_at).toLocaleString(locale) })}
                       </span>
                     )}
                   </div>
@@ -553,28 +573,28 @@ function WebhooksTab() {
                   <button
                     onClick={() => handleTest(webhook.id)}
                     className="p-2 text-muted hover:text-primary"
-                    title="Send test"
+                    title={tr('sendTest')}
                   >
                     <Send className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => setShowDeliveries(webhook.id)}
                     className="p-2 text-muted hover:text-secondary"
-                    title="View deliveries"
+                    title={tr('viewDeliveries')}
                   >
                     <ExternalLink className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => handleToggleActive(webhook)}
                     className="p-2 text-muted hover:text-secondary"
-                    title={webhook.is_active ? 'Deactivate' : 'Activate'}
+                    title={webhook.is_active ? tr('deactivate') : tr('activate')}
                   >
                     {webhook.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                   <button
                     onClick={() => handleDelete(webhook.id)}
                     className="p-2 text-error hover:text-error"
-                    title="Delete"
+                    title={tr('delete')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -589,25 +609,32 @@ function WebhooksTab() {
 }
 
 function WebhookDeliveriesModal({ webhookId, onClose }: { webhookId: string; onClose: () => void }) {
+  const locale = useLocale();
+  const tr = useTranslations('admin.integrations');
   const { data: deliveriesData, isLoading } = useWebhookDeliveries(webhookId);
   const deliveries = deliveriesData?.data || [];
 
   return (
+    
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-medium text-foreground">Webhook Deliveries</h3>
+          <h3 className="text-lg font-medium text-foreground">{tr('webhookDeliveries')}</h3>
           <button onClick={onClose} className="text-muted hover:text-secondary">
             &times;
           </button>
         </div>
         {isLoading ? (
-          <div className="animate-pulse">Loading deliveries...</div>
+          
+          <div className="animate-pulse">{tr('loadingDeliveries')}</div>
         ) : deliveries.length === 0 ? (
-          <p className="text-muted text-center py-8">No deliveries yet</p>
+          
+          <p className="text-muted text-center py-8">{tr('noDeliveriesYet')}</p>
         ) : (
+          
           <div className="space-y-3">
             {deliveries.map((delivery: WebhookDelivery) => (
+              
               <div key={delivery.id} className="border rounded-lg p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -632,15 +659,17 @@ function WebhookDeliveriesModal({ webhookId, onClose }: { webhookId: string; onC
                     </span>
                   </div>
                   <span className="text-sm text-muted">
-                    {new Date(delivery.created_at).toLocaleString()}
+                    {new Date(delivery.created_at).toLocaleString(locale)}
                   </span>
                 </div>
                 {delivery.response_status && (
+                  
                   <p className="text-sm text-muted mt-1">
-                    Response: {delivery.response_status}
+                    {tr('responseResponsestatus', { responseStatus: delivery.response_status })}
                   </p>
                 )}
                 {delivery.error_message && (
+                  
                   <p className="text-sm text-error mt-1">{delivery.error_message}</p>
                 )}
               </div>
@@ -653,6 +682,8 @@ function WebhookDeliveriesModal({ webhookId, onClose }: { webhookId: string; onC
 }
 
 function IntegrationsTab() {
+  const locale = useLocale();
+  const tr = useTranslations('admin.integrations');
   const { data: integrationsData, isLoading } = useIntegrations({ includeInactive: true });
   const { data: typesData } = useIntegrationTypes();
   const createIntegration = useCreateIntegration();
@@ -699,55 +730,58 @@ function IntegrationsTab() {
   const handleTest = async (id: string) => {
     try {
       const result = await testIntegration.mutateAsync(id);
-      alert(result.data?.success ? 'Connection successful!' : 'Connection failed');
+      alert(result.data?.success ? tr('connectionSuccessful') : tr('connectionFailed'));
     } catch {
-      alert('Failed to test connection');
+      alert(tr('failedToTestConnection'));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this integration?')) {
+    if (confirm(tr('areYouSureYouWantTo3'))) {
       await deleteIntegration.mutateAsync(id);
     }
   };
 
   if (isLoading) {
-    return <div className="animate-pulse">Loading integrations...</div>;
+    return  <div className="animate-pulse">{tr('loadingIntegrations')}</div>;
   }
 
   return (
+    
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h3 className="text-lg font-medium text-foreground">Third-Party Integrations</h3>
+          <h3 className="text-lg font-medium text-foreground">{tr('thirdPartyIntegrations')}</h3>
           <p className="text-sm text-muted">
-            Connect with external tools like Slack, Jira, ServiceNow, and more
+            {tr('connectWithExternalToolsLikeSlack')}
           </p>
         </div>
         <button
           onClick={() => setShowModal(true)}
           className="inline-flex items-center px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover"
         >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Integration
+          <Plus className="h-4 w-4 me-2" />
+          {tr('addIntegration')}
         </button>
       </div>
 
       {/* Create modal */}
       {showModal && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-medium text-foreground mb-4">Add Integration</h3>
+            <h3 className="text-lg font-medium text-foreground mb-4">{tr('addIntegration')}</h3>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary">Integration Type</label>
+                <label className="block text-sm font-medium text-secondary">{tr('integrationType')}</label>
                 <select
                   value={formData.type}
                   onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                   className="mt-1 block w-full border border-border-strong rounded-lg px-3 py-2"
                 >
-                  <option value="">Select a type...</option>
+                  <option value="">{tr('selectAType')}</option>
                   {integrationTypes.map((type: { id: string; name: string }) => (
+                    
                     <option key={type.id} value={type.id}>
                       {type.name}
                     </option>
@@ -755,17 +789,17 @@ function IntegrationsTab() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary">Name</label>
+                <label className="block text-sm font-medium text-secondary">{tr('name')}</label>
                 <input
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="mt-1 block w-full border border-border-strong rounded-lg px-3 py-2"
-                  placeholder="e.g., Production Slack"
+                  placeholder={tr('eGProductionSlack')}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary">Description</label>
+                <label className="block text-sm font-medium text-secondary">{tr('description')}</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -782,13 +816,14 @@ function IntegrationsTab() {
                   className="rounded border-border-strong"
                 />
                 <label htmlFor="syncEnabled" className="text-sm font-medium text-secondary">
-                  Enable automatic sync
+                  {tr('enableAutomaticSync')}
                 </label>
               </div>
               {formData.syncEnabled && (
+                
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-secondary">Sync Interval (min)</label>
+                    <label className="block text-sm font-medium text-secondary">{tr('syncIntervalMin')}</label>
                     <input
                       type="number"
                       value={formData.syncInterval}
@@ -799,7 +834,7 @@ function IntegrationsTab() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-secondary">Direction</label>
+                    <label className="block text-sm font-medium text-secondary">{tr('direction')}</label>
                     <select
                       value={formData.syncDirection}
                       onChange={(e) =>
@@ -807,9 +842,9 @@ function IntegrationsTab() {
                       }
                       className="mt-1 block w-full border border-border-strong rounded-lg px-3 py-2"
                     >
-                      <option value="both">Both</option>
-                      <option value="inbound">Inbound only</option>
-                      <option value="outbound">Outbound only</option>
+                      <option value="both">{tr('both')}</option>
+                      <option value="inbound">{tr('inboundOnly')}</option>
+                      <option value="outbound">{tr('outboundOnly')}</option>
                     </select>
                   </div>
                 </div>
@@ -820,14 +855,14 @@ function IntegrationsTab() {
                 onClick={() => setShowModal(false)}
                 className="flex-1 px-4 py-2 border border-border-strong text-secondary rounded-lg hover:bg-surface-hover"
               >
-                Cancel
+                {tr('cancel')}
               </button>
               <button
                 onClick={handleCreate}
                 disabled={!formData.name || !formData.type || createIntegration.isPending}
                 className="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover disabled:opacity-50"
               >
-                {createIntegration.isPending ? 'Creating...' : 'Create'}
+                {createIntegration.isPending ? tr('creating') : tr('create')}
               </button>
             </div>
           </div>
@@ -836,16 +871,19 @@ function IntegrationsTab() {
 
       {/* Integration types grid */}
       {integrations.length === 0 ? (
+        
         <div className="bg-surface rounded-lg border p-8 text-center text-muted">
           <Plug className="h-12 w-12 mx-auto mb-4 opacity-50" />
-          <p className="mb-4">No integrations configured yet</p>
-          <p className="text-sm">Connect with external tools to enhance your workflow</p>
+          <p className="mb-4">{tr('noIntegrationsConfiguredYet')}</p>
+          <p className="text-sm">{tr('connectWithExternalToolsToEnhance')}</p>
         </div>
       ) : (
+        
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {integrations.map((integration: Integration) => {
             const typeInfo = integrationTypes.find((t: { id: string }) => t.id === integration.type);
             return (
+              
               <div key={integration.id} className="bg-surface rounded-lg border p-4">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
@@ -870,17 +908,20 @@ function IntegrationsTab() {
                   </span>
                 </div>
                 {integration.description && (
+                  
                   <p className="text-sm text-muted mt-2">{integration.description}</p>
                 )}
                 <div className="flex items-center gap-4 mt-4 text-sm text-muted">
                   {integration.sync_enabled && (
+                    
                     <span className="flex items-center gap-1">
                       <RefreshCw className="h-3 w-3" />
-                      Every {integration.sync_interval}min
+                      {tr('everySyncintervalMin', { syncInterval: integration.sync_interval })}
                     </span>
                   )}
                   {integration.last_sync_at && (
-                    <span>Last sync: {new Date(integration.last_sync_at).toLocaleString()}</span>
+                    
+                    <span>{tr('lastSyncDate', { date: new Date(integration.last_sync_at).toLocaleString(locale) })}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-2 mt-4 pt-4 border-t">
@@ -888,19 +929,19 @@ function IntegrationsTab() {
                     onClick={() => handleTest(integration.id)}
                     className="flex-1 px-3 py-1.5 text-sm border border-border-strong rounded-lg hover:bg-surface-hover"
                   >
-                    Test Connection
+                    {tr('testConnection')}
                   </button>
                   <button
                     onClick={() => handleToggleActive(integration)}
                     className="p-1.5 text-muted hover:text-secondary"
-                    title={integration.is_active ? 'Deactivate' : 'Activate'}
+                    title={integration.is_active ? tr('deactivate') : tr('activate')}
                   >
                     {integration.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                   <button
                     onClick={() => handleDelete(integration.id)}
                     className="p-1.5 text-error hover:text-error"
-                    title="Delete"
+                    title={tr('delete')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -915,20 +956,22 @@ function IntegrationsTab() {
 }
 
 export default function IntegrationsPage() {
+  const tr = useTranslations('admin.integrations');
   const [activeTab, setActiveTab] = useState<'api-keys' | 'webhooks' | 'integrations'>('api-keys');
 
   const tabs = [
-    { id: 'api-keys' as const, name: 'API Keys', icon: Key },
-    { id: 'webhooks' as const, name: 'Webhooks', icon: Webhook },
-    { id: 'integrations' as const, name: 'Integrations', icon: Plug },
+    { id: 'api-keys' as const, name: tr('apiKeys'), icon: Key },
+    { id: 'webhooks' as const, name: tr('webhooks'), icon: Webhook },
+    { id: 'integrations' as const, name: tr('integrations'), icon: Plug },
   ];
 
   return (
+    
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Integrations</h1>
+        <h1 className="text-2xl font-bold text-foreground">{tr('integrations')}</h1>
         <p className="text-secondary">
-          Manage API access, webhooks, and third-party integrations
+          {tr('manageApiAccessWebhooksAndThird')}
         </p>
       </div>
 
@@ -938,6 +981,7 @@ export default function IntegrationsPage() {
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
+              
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}

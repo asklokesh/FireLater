@@ -1,8 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { useAdminLoad } from '../use-admin-load';
 
-import { useState, useCallback } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import {
   Plus,
   Search,
@@ -53,13 +56,15 @@ interface UserData {
   email: string;
 }
 
-const typeConfig: Record<string, { icon: typeof Users; bg: string; text: string; label: string }> = {
-  team: { icon: Users, bg: 'bg-primary-subtle', text: 'text-primary', label: 'Team' },
-  department: { icon: Building2, bg: 'bg-info-subtle', text: 'text-info', label: 'Department' },
-  distribution: { icon: Send, bg: 'bg-success-subtle', text: 'text-success', label: 'Distribution' },
-};
+const makeTypeConfig = (t: Translator): Record<string, { icon: typeof Users; bg: string; text: string; label: string }> => ({
+  team: { icon: Users, bg: 'bg-primary-subtle', text: 'text-primary', label: t('team') },
+  department: { icon: Building2, bg: 'bg-info-subtle', text: 'text-info', label: t('department') },
+  distribution: { icon: Send, bg: 'bg-success-subtle', text: 'text-success', label: t('distribution') },
+});
 
 export default function GroupsPage() {
+  const t = useTranslations('admin.groups');
+  const typeConfig = useMemo(() => makeTypeConfig(t), [t]);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [showFilters, setShowFilters] = useState(false);
@@ -148,7 +153,7 @@ export default function GroupsPage() {
       setFormData({ name: '', description: '', type: 'team', email: '', managerId: '' });
       loadGroups();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to create group';
+      const message = err instanceof Error ? err.message : t('failedToCreateGroup');
       setFormError(message);
     } finally {
       setIsSubmitting(false);
@@ -156,7 +161,7 @@ export default function GroupsPage() {
   };
 
   const handleDelete = async (groupId: string) => {
-    if (!confirm('Are you sure you want to delete this group?')) return;
+    if (!confirm(t('areYouSureYouWantTo'))) return;
     try {
       await groupsApi.delete(groupId);
       loadGroups();
@@ -183,7 +188,7 @@ export default function GroupsPage() {
 
   const handleRemoveMember = async (userId: string) => {
     if (!selectedGroup) return;
-    if (!confirm('Are you sure you want to remove this member?')) return;
+    if (!confirm(t('areYouSureYouWantTo2'))) return;
 
     try {
       await groupsApi.removeMember(selectedGroup.id, userId);
@@ -199,6 +204,7 @@ export default function GroupsPage() {
 
   if (isLoading && groups.length === 0) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -206,18 +212,19 @@ export default function GroupsPage() {
   }
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Groups</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('groups')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Manage teams, departments, and distribution groups
+            {t('manageTeamsDepartmentsAndDistributionGroups')}
           </p>
         </div>
         <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Group
+          <Plus className="h-4 w-4 me-2" />
+          {t('addGroup')}
         </Button>
       </div>
 
@@ -228,8 +235,8 @@ export default function GroupsPage() {
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <Users className="h-5 w-5 text-primary" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Total Groups</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('totalGroups')}</p>
               <p className="text-2xl font-semibold text-foreground">{total}</p>
             </div>
           </div>
@@ -239,8 +246,8 @@ export default function GroupsPage() {
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <Users className="h-5 w-5 text-primary" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Teams</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('teams')}</p>
               <p className="text-2xl font-semibold text-foreground">{teamCount}</p>
             </div>
           </div>
@@ -250,8 +257,8 @@ export default function GroupsPage() {
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <Building2 className="h-5 w-5 text-info" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Departments</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('departments')}</p>
               <p className="text-2xl font-semibold text-foreground">{departmentCount}</p>
             </div>
           </div>
@@ -261,8 +268,8 @@ export default function GroupsPage() {
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
               <Send className="h-5 w-5 text-success" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Distribution</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('distribution')}</p>
               <p className="text-2xl font-semibold text-foreground">{total - teamCount - departmentCount}</p>
             </div>
           </div>
@@ -273,13 +280,13 @@ export default function GroupsPage() {
       <div className="bg-surface rounded-lg shadow p-4">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
             <input
               type="text"
-              placeholder="Search by name..."
+              placeholder={t('searchByName')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              className="w-full ps-10 pe-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
           </div>
           <Button
@@ -287,25 +294,26 @@ export default function GroupsPage() {
             onClick={() => setShowFilters(!showFilters)}
             className="flex items-center"
           >
-            <Filter className="h-4 w-4 mr-2" />
-            Filters
-            <ChevronDown className={`h-4 w-4 ml-2 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+            <Filter className="h-4 w-4 me-2" />
+            {t('filters')}
+            <ChevronDown className={`h-4 w-4 ms-2 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
           </Button>
         </div>
 
         {showFilters && (
+          
           <div className="mt-4 pt-4 border-t border-border">
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Type</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('type')}</label>
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
                 className="w-full sm:w-48 px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               >
-                <option value="all">All Types</option>
-                <option value="team">Team</option>
-                <option value="department">Department</option>
-                <option value="distribution">Distribution</option>
+                <option value="all">{t('allTypes')}</option>
+                <option value="team">{t('team')}</option>
+                <option value="department">{t('department')}</option>
+                <option value="distribution">{t('distribution')}</option>
               </select>
             </div>
           </div>
@@ -317,23 +325,23 @@ export default function GroupsPage() {
         <table className="min-w-full divide-y divide-border">
           <thead className="bg-surface-hover">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Group
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                {t('group')}
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Type
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                {t('type')}
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Members
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                {t('members')}
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Manager
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                {t('manager')}
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Email
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                {t('email')}
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                Actions
+              <th className="px-6 py-3 text-end text-xs font-medium text-muted uppercase tracking-wider">
+                {t('actions')}
               </th>
             </tr>
           </thead>
@@ -342,15 +350,17 @@ export default function GroupsPage() {
               const config = typeConfig[group.type] || typeConfig.team;
               const TypeIcon = config.icon;
               return (
+                
                 <tr key={group.id} className="hover:bg-surface-hover">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       <div className={`h-10 w-10 rounded-lg ${config.bg} flex items-center justify-center`}>
                         <TypeIcon className={`h-5 w-5 ${config.text}`} />
                       </div>
-                      <div className="ml-4">
+                      <div className="ms-4">
                         <div className="text-sm font-medium text-foreground">{group.name}</div>
                         {group.description && (
+                          
                           <div className="text-sm text-muted truncate max-w-xs">
                             {group.description}
                           </div>
@@ -370,8 +380,8 @@ export default function GroupsPage() {
                       onClick={() => handleOpenMembers(group)}
                       className="flex items-center text-primary hover:text-primary"
                     >
-                      <Users className="h-4 w-4 mr-1" />
-                      {group.member_count || 0} members
+                      <Users className="h-4 w-4 me-1" />
+                      {t('membercountMembers', { memberCount: group.member_count || 0 })}
                     </button>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
@@ -379,13 +389,14 @@ export default function GroupsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                     {group.email ? (
+                      
                       <span className="flex items-center">
-                        <Mail className="h-3 w-3 mr-1" />
+                        <Mail className="h-3 w-3 me-1" />
                         {group.email}
                       </span>
                     ) : '-'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right relative">
+                  <td className="px-6 py-4 whitespace-nowrap text-end relative">
                     <button
                       onClick={() => setShowDropdown(showDropdown === group.id ? null : group.id)}
                       className="text-muted hover:text-secondary"
@@ -393,28 +404,29 @@ export default function GroupsPage() {
                       <MoreHorizontal className="h-5 w-5" />
                     </button>
                     {showDropdown === group.id && (
-                      <div className="absolute right-6 mt-2 w-48 bg-surface rounded-xl shadow-lg border border-border z-10">
+                      
+                      <div className="absolute end-6 mt-2 w-48 bg-surface rounded-xl shadow-lg border border-border z-10">
                         <div className="py-1">
                           <button
                             onClick={() => handleOpenMembers(group)}
-                            className="w-full text-left px-4 py-2 text-sm text-secondary hover:bg-background flex items-center"
+                            className="w-full text-start px-4 py-2 text-sm text-secondary hover:bg-background flex items-center"
                           >
-                            <UserPlus className="h-4 w-4 mr-2" />
-                            Manage Members
+                            <UserPlus className="h-4 w-4 me-2" />
+                            {t('manageMembers')}
                           </button>
                           <button
                             onClick={() => setShowDropdown(null)}
-                            className="w-full text-left px-4 py-2 text-sm text-secondary hover:bg-background flex items-center"
+                            className="w-full text-start px-4 py-2 text-sm text-secondary hover:bg-background flex items-center"
                           >
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit Group
+                            <Edit className="h-4 w-4 me-2" />
+                            {t('editGroup')}
                           </button>
                           <button
                             onClick={() => handleDelete(group.id)}
-                            className="w-full text-left px-4 py-2 text-sm text-error hover:bg-error-subtle flex items-center"
+                            className="w-full text-start px-4 py-2 text-sm text-error hover:bg-error-subtle flex items-center"
                           >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete Group
+                            <Trash2 className="h-4 w-4 me-2" />
+                            {t('deleteGroup')}
                           </button>
                         </div>
                       </div>
@@ -427,22 +439,24 @@ export default function GroupsPage() {
         </table>
 
         {groups.length === 0 && (
+          
           <div className="text-center py-12">
             <Users className="h-12 w-12 text-muted mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-foreground mb-2">No groups found</h3>
-            <p className="text-muted mb-4">Get started by creating your first group</p>
+            <h3 className="text-lg font-medium text-foreground mb-2">{t('noGroupsFound')}</h3>
+            <p className="text-muted mb-4">{t('getStartedByCreatingYourFirst')}</p>
             <Button onClick={() => setShowCreateModal(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Group
+              <Plus className="h-4 w-4 me-2" />
+              {t('addGroup')}
             </Button>
           </div>
         )}
 
         {/* Pagination */}
         {groups.length > 0 && (
+          
           <div className="px-6 py-4 border-t border-border flex items-center justify-between">
             <div className="text-sm text-muted">
-              Showing {groups.length} of {total} groups
+              {t('showingCountOfTotalGroups', { count: groups.length, total })}
             </div>
             <div className="flex space-x-2">
               <Button
@@ -451,7 +465,7 @@ export default function GroupsPage() {
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                Previous
+                {t('previous')}
               </Button>
               <Button
                 variant="outline"
@@ -459,7 +473,7 @@ export default function GroupsPage() {
                 disabled={page * limit >= total}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Next
+                {t('next')}
               </Button>
             </div>
           </div>
@@ -468,70 +482,73 @@ export default function GroupsPage() {
 
       {/* Create Group Modal */}
       {showCreateModal && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground">Create Group</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('createGroup')}</h2>
               <button onClick={() => setShowCreateModal(false)} className="text-muted hover:text-secondary">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleCreate} className="p-6 space-y-4">
               {formError && (
+                
                 <div className="p-3 text-sm text-error bg-error-subtle rounded-xl">
                   {formError}
                 </div>
               )}
 
               <Input
-                label="Name"
+                label={t('name')}
                 value={formData.name}
                 onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
-                placeholder="Engineering Team"
+                placeholder={t('engineeringTeam')}
                 required
               />
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Description</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('description')}</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
-                  placeholder="Optional description..."
+                  placeholder={t('optionalDescription')}
                   rows={3}
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Type</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('type')}</label>
                 <select
                   value={formData.type}
                   onChange={(e) => setFormData((p) => ({ ...p, type: e.target.value as typeof formData.type }))}
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
-                  <option value="team">Team</option>
-                  <option value="department">Department</option>
-                  <option value="distribution">Distribution</option>
+                  <option value="team">{t('team')}</option>
+                  <option value="department">{t('department')}</option>
+                  <option value="distribution">{t('distribution')}</option>
                 </select>
               </div>
 
               <Input
-                label="Email (optional)"
+                label={t('emailOptional')}
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
-                placeholder="team@company.com"
+                placeholder={t('teamCompanyCom')}
               />
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Manager (optional)</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('managerOptional')}</label>
                 <select
                   value={formData.managerId}
                   onChange={(e) => setFormData((p) => ({ ...p, managerId: e.target.value }))}
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
-                  <option value="">Select a manager...</option>
+                  <option value="">{t('selectAManager')}</option>
                   {users.map((user) => (
+                    
                     <option key={user.id} value={user.id}>{user.name} ({user.email})</option>
                   ))}
                 </select>
@@ -539,10 +556,10 @@ export default function GroupsPage() {
 
               <div className="flex justify-end space-x-3 pt-4">
                 <Button type="button" variant="outline" onClick={() => setShowCreateModal(false)}>
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button type="submit" isLoading={isSubmitting}>
-                  Create Group
+                  {t('createGroup')}
                 </Button>
               </div>
             </form>
@@ -552,12 +569,13 @@ export default function GroupsPage() {
 
       {/* Members Modal */}
       {showMembersModal && selectedGroup && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
               <div>
                 <h2 className="text-lg font-semibold text-foreground">{selectedGroup.name}</h2>
-                <p className="text-sm text-muted">Manage group members</p>
+                <p className="text-sm text-muted">{t('manageGroupMembers')}</p>
               </div>
               <button onClick={() => setShowMembersModal(false)} className="text-muted hover:text-secondary">
                 <X className="h-5 w-5" />
@@ -568,34 +586,35 @@ export default function GroupsPage() {
             <form onSubmit={handleAddMember} className="px-6 py-4 border-b border-border bg-surface-hover">
               <div className="flex items-end gap-3">
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-secondary mb-1">Add Member</label>
+                  <label className="block text-sm font-medium text-secondary mb-1">{t('addMember')}</label>
                   <select
                     value={selectedUserId}
                     onChange={(e) => setSelectedUserId(e.target.value)}
                     className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   >
-                    <option value="">Select a user...</option>
+                    <option value="">{t('selectAUser')}</option>
                     {users
                       .filter((u) => !members.some((m) => m.user_id === u.id))
                       .map((user) => (
+                        
                         <option key={user.id} value={user.id}>{user.name} ({user.email})</option>
                       ))}
                   </select>
                 </div>
                 <div className="w-32">
-                  <label className="block text-sm font-medium text-secondary mb-1">Role</label>
+                  <label className="block text-sm font-medium text-secondary mb-1">{t('role')}</label>
                   <select
                     value={memberRole}
                     onChange={(e) => setMemberRole(e.target.value as 'member' | 'lead')}
                     className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   >
-                    <option value="member">Member</option>
-                    <option value="lead">Lead</option>
+                    <option value="member">{t('member')}</option>
+                    <option value="lead">{t('lead')}</option>
                   </select>
                 </div>
                 <Button type="submit" disabled={!selectedUserId}>
-                  <UserPlus className="h-4 w-4 mr-1" />
-                  Add
+                  <UserPlus className="h-4 w-4 me-1" />
+                  {t('add')}
                 </Button>
               </div>
             </form>
@@ -603,17 +622,21 @@ export default function GroupsPage() {
             {/* Members List */}
             <div className="flex-1 overflow-auto p-6">
               {isLoadingMembers ? (
+                
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
               ) : members.length === 0 ? (
+                
                 <div className="text-center py-8">
                   <Users className="h-12 w-12 text-muted mx-auto mb-4" />
-                  <p className="text-muted">No members in this group yet</p>
+                  <p className="text-muted">{t('noMembersInThisGroupYet')}</p>
                 </div>
               ) : (
+                
                 <div className="space-y-2">
                   {members.map((member) => (
+                    
                     <div
                       key={member.id}
                       className="flex items-center justify-between p-3 bg-surface-hover rounded-lg"
@@ -622,7 +645,7 @@ export default function GroupsPage() {
                         <div className="h-10 w-10 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
                           {member.name?.charAt(0) || '?'}
                         </div>
-                        <div className="ml-3">
+                        <div className="ms-3">
                           <div className="text-sm font-medium text-foreground">{member.name}</div>
                           <div className="text-sm text-muted">{member.email}</div>
                         </div>
@@ -635,7 +658,7 @@ export default function GroupsPage() {
                               : 'bg-background text-secondary'
                           }`}
                         >
-                          {member.role === 'lead' ? 'Lead' : 'Member'}
+                          {member.role === 'lead' ? t('lead') : t('member')}
                         </span>
                         <button
                           onClick={() => handleRemoveMember(member.user_id)}
@@ -652,7 +675,7 @@ export default function GroupsPage() {
 
             <div className="px-6 py-4 border-t border-border flex justify-end">
               <Button variant="outline" onClick={() => setShowMembersModal(false)}>
-                Close
+                {t('close')}
               </Button>
             </div>
           </div>

@@ -1,0 +1,45 @@
+{
+  "list": {
+    "draft": "Bozza",
+    "inReview": "In revisione",
+    "knownError": "Errore noto",
+    "pleaseTryRefreshingThePage": "Aggiorna la pagina",
+    "knowledgeBase": "Knowledge base",
+    "filters": "Filtri",
+    "status": "Stato",
+    "allStatus": "Tutti gli stati",
+    "type": "Tipo",
+    "allTypes": "Tutti i tipi",
+    "category": "Categoria",
+    "actions": "Azioni",
+    "unknown": "Sconosciuto",
+    "previous": "Precedente",
+    "next": "Successivo"
+  },
+  "new": {
+    "titleMustBeAtLeast5": "Il titolo deve avere almeno 5 caratteri",
+    "title": "Titolo",
+    "knownError": "Errore noto",
+    "category": "Categoria",
+    "cancel": "Annulla"
+  },
+  "detail": {
+    "draft": "Bozza",
+    "inReview": "In revisione",
+    "edit2": "Modifica",
+    "pleaseTryRefreshingThePage": "Aggiorna la pagina",
+    "latestSavedValue": "Ultimo valore salvato",
+    "none": "Nessuno",
+    "keepMyEdit": "Mantieni la mia modifica",
+    "useLatestValue": "Usa il valore più recente",
+    "title": "Titolo",
+    "unknown": "Sconosciuto",
+    "details": "Dettagli",
+    "type": "Tipo",
+    "knownError": "Errore noto",
+    "category": "Categoria",
+    "version": "Versione",
+    "created": "Creato",
+    "lastUpdated": "Ultimo aggiornamento"
+  }
+}

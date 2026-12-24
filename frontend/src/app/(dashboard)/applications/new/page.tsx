@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -26,6 +28,7 @@ interface GroupData {
 }
 
 export default function NewApplicationPage() {
+  const t = useTranslations('applications.new');
   const router = useRouter();
 
   const [users, setUsers] = useState<UserData[]>([]);
@@ -57,9 +60,9 @@ export default function NewApplicationPage() {
           setGroups(groupsResponse.data || []);
         }
       })
-      .catch(() => { if (subscribed) setError('Unable to load owners and support groups.'); });
+      .catch(() => { if (subscribed) setError(t('unableToLoadOwnersAndSupport')); });
     return () => { subscribed = false; };
-  }, []);
+  }, [t]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,11 +70,11 @@ export default function NewApplicationPage() {
 
     // Validation
     if (!formData.name.trim()) {
-      setError('Application name is required');
+      setError(t('applicationNameIsRequired'));
       return;
     }
     if (!formData.shortName.trim()) {
-      setError('Short name is required');
+      setError(t('shortNameIsRequired'));
       return;
     }
 
@@ -90,7 +93,7 @@ export default function NewApplicationPage() {
       });
       router.push(`/applications/${response.id}`);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to create application';
+      const message = err instanceof Error ? err.message : t('failedToCreateApplication');
       setError(message);
     } finally {
       setIsSubmitting(false);
@@ -98,6 +101,7 @@ export default function NewApplicationPage() {
   };
 
   return (
+    
     <div className="space-y-6 max-w-3xl mx-auto">
       {/* Header */}
       <div className="flex items-start space-x-4">
@@ -107,9 +111,9 @@ export default function NewApplicationPage() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">New Application</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('newApplication')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Register a new application in the system
+            {t('registerANewApplicationInThe')}
           </p>
         </div>
       </div>
@@ -118,8 +122,9 @@ export default function NewApplicationPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Error Alert */}
         {error && (
+          
           <div className="bg-error-subtle border border-border rounded-lg p-4 flex items-start">
-            <AlertCircle className="h-5 w-5 text-error mr-3 flex-shrink-0 mt-0.5" />
+            <AlertCircle className="h-5 w-5 text-error me-3 flex-shrink-0 mt-0.5" />
             <p className="text-sm text-error">{error}</p>
           </div>
         )}
@@ -127,48 +132,48 @@ export default function NewApplicationPage() {
         {/* Basic Information */}
         <div className="bg-surface rounded-xl shadow-sm">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-medium text-foreground">Basic Information</h2>
+            <h2 className="text-lg font-medium text-foreground">{t('basicInformation')}</h2>
           </div>
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Input
-                label="Application Name"
+                label={t('applicationName')}
                 value={formData.name}
                 onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
-                placeholder="Customer Portal"
+                placeholder={t('customerPortal')}
                 required
               />
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  Short Name
-                  <span className="text-error ml-1">*</span>
+                  {t('shortName')}
+                  <span className="text-error ms-1">*</span>
                 </label>
                 <input
                   type="text"
                   value={formData.shortName}
                   onChange={(e) => setFormData((p) => ({ ...p, shortName: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '') }))}
-                  placeholder="CUST-PORTAL"
+                  placeholder={t('custPortal')}
                   maxLength={20}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   required
                 />
-                <p className="mt-1 text-xs text-muted">Uppercase letters, numbers, hyphens only</p>
+                <p className="mt-1 text-xs text-muted">{t('uppercaseLettersNumbersHyphensOnly')}</p>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Description</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('description')}</label>
               <textarea
                 value={formData.description}
                 onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
                 rows={3}
-                placeholder="Describe the application's purpose and functionality..."
+                placeholder={t('describeTheApplicationsPurposeAndFunctionality')}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Version</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('version')}</label>
               <input
                 type="text"
                 value={formData.version}
@@ -183,55 +188,55 @@ export default function NewApplicationPage() {
         {/* Classification */}
         <div className="bg-surface rounded-xl shadow-sm">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-medium text-foreground">Classification</h2>
+            <h2 className="text-lg font-medium text-foreground">{t('classification')}</h2>
           </div>
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Environment</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('environment')}</label>
                 <select
                   value={formData.environment}
                   onChange={(e) => setFormData((p) => ({ ...p, environment: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="production">Production</option>
-                  <option value="staging">Staging</option>
-                  <option value="development">Development</option>
-                  <option value="sunset">Sunset</option>
+                  <option value="production">{t('production')}</option>
+                  <option value="staging">{t('staging')}</option>
+                  <option value="development">{t('development')}</option>
+                  <option value="sunset">{t('sunset')}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Criticality</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('criticality')}</label>
                 <select
                   value={formData.criticality}
                   onChange={(e) => setFormData((p) => ({ ...p, criticality: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="mission_critical">Critical - Business critical, no downtime allowed</option>
-                  <option value="business_critical">High - Important for daily operations</option>
-                  <option value="business_operational">Medium - Standard business application</option>
-                  <option value="administrative">Low - Non-essential, limited impact if unavailable</option>
+                  <option value="mission_critical">{t('criticalBusinessCriticalNoDowntimeAllowed')}</option>
+                  <option value="business_critical">{t('highImportantForDailyOperations')}</option>
+                  <option value="business_operational">{t('mediumStandardBusinessApplication')}</option>
+                  <option value="administrative">{t('lowNonEssentialLimitedImpactIf')}</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <label className="mb-3 block text-sm font-medium text-secondary">Service tier
+              <label className="mb-3 block text-sm font-medium text-secondary">{t('serviceTier')}
                 <select value={formData.tier} onChange={e => setFormData(p => ({ ...p, tier: e.target.value as typeof p.tier }))}
                   className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm">
-                  {['P1', 'P2', 'P3', 'P4'].map(tier => <option value={tier} key={tier}>{tier}</option>)}
+                  {['P1', 'P2', 'P3', 'P4'].map(tier =>  <option value={tier} key={tier}>{tier}</option>)}
                 </select>
               </label>
-              <label htmlFor="application-status" className="block text-sm font-medium text-secondary mb-1">Status</label>
+              <label htmlFor="application-status" className="block text-sm font-medium text-secondary mb-1">{t('status')}</label>
               <select id="application-status"
                 value={formData.status}
                 onChange={(e) => setFormData((p) => ({ ...p, status: e.target.value }))}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="deprecated">Deprecated</option>
+                <option value="active">{t('active')}</option>
+                <option value="inactive">{t('inactive')}</option>
+                <option value="deprecated">{t('deprecated')}</option>
               </select>
             </div>
           </div>
@@ -240,19 +245,20 @@ export default function NewApplicationPage() {
         {/* Ownership */}
         <div className="bg-surface rounded-xl shadow-sm">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-medium text-foreground">Ownership</h2>
+            <h2 className="text-lg font-medium text-foreground">{t('ownership')}</h2>
           </div>
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Application Owner</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('applicationOwner')}</label>
                 <select
                   value={formData.ownerId}
                   onChange={(e) => setFormData((p) => ({ ...p, ownerId: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="">Select owner...</option>
+                  <option value="">{t('selectOwner')}</option>
                   {users.map((user) => (
+                    
                     <option key={user.id} value={user.id}>
                       {user.name} ({user.email})
                     </option>
@@ -261,14 +267,15 @@ export default function NewApplicationPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Support Group</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('supportGroup')}</label>
                 <select
                   value={formData.supportGroupId}
                   onChange={(e) => setFormData((p) => ({ ...p, supportGroupId: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="">Select support group...</option>
+                  <option value="">{t('selectSupportGroup')}</option>
                   {groups.map((group) => (
+                    
                     <option key={group.id} value={group.id}>
                       {group.name}
                     </option>
@@ -278,10 +285,9 @@ export default function NewApplicationPage() {
             </div>
 
             <div className="flex items-start p-3 bg-primary-subtle rounded-lg">
-              <Info className="h-5 w-5 text-primary mr-2 flex-shrink-0 mt-0.5" />
+              <Info className="h-5 w-5 text-primary me-2 flex-shrink-0 mt-0.5" />
               <p className="text-sm text-primary">
-                The application owner is responsible for approving changes and managing the application lifecycle.
-                The support group handles incidents and support requests.
+                {t('theApplicationOwnerIsResponsibleFor')}
               </p>
             </div>
           </div>
@@ -290,11 +296,11 @@ export default function NewApplicationPage() {
         {/* URLs */}
         <div className="bg-surface rounded-xl shadow-sm">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-medium text-foreground">URLs & Links</h2>
+            <h2 className="text-lg font-medium text-foreground">{t('urlsLinks')}</h2>
           </div>
           <div className="p-6 space-y-4">
             <Input
-              label="Application URL"
+              label={t('applicationUrl')}
               type="url"
               value={formData.url}
               onChange={(e) => setFormData((p) => ({ ...p, url: e.target.value }))}
@@ -302,7 +308,7 @@ export default function NewApplicationPage() {
             />
 
             <Input
-              label="Documentation URL"
+              label={t('documentationUrl')}
               type="url"
               value={formData.documentationUrl}
               onChange={(e) => setFormData((p) => ({ ...p, documentationUrl: e.target.value }))}
@@ -315,16 +321,16 @@ export default function NewApplicationPage() {
         <div className="flex items-center justify-end space-x-4">
           <Link href="/applications">
             <Button type="button" variant="outline">
-              Cancel
+              {t('cancel')}
             </Button>
           </Link>
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Save className="h-4 w-4 mr-2" />
+              <Save className="h-4 w-4 me-2" />
             )}
-            Create Application
+            {t('createApplication')}
           </Button>
         </div>
       </form>

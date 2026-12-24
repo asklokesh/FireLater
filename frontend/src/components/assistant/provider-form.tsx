@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { FormEvent, useState } from 'react';
 import { ArrowRight, Check, Eye, EyeOff, KeyRound, LoaderCircle, Trash2 } from 'lucide-react';
 import { assistantApi, errorText, providerNames, type Provider, type ProviderSettings } from './assistant-api';
@@ -11,17 +13,20 @@ interface Props {
 }
 
 export function ProviderForm({ settings, onSaved }: Props) {
+  const t = useTranslations('assistant.providerForm');
   const [provider, setProvider] = useState<Provider>(settings.activeProvider ?? 'openai');
   return (
+    
     <div className={s.settings}>
       <div className={s.introMark}><KeyRound size={22} aria-hidden="true" /></div>
-      <h3>Model connection</h3>
-      <p>Your messages and requested workspace records go to your active provider. Keys are encrypted for your account.</p>
-      <label className={s.label} htmlFor="fl-ai-provider">Provider</label>
+      <h3>{t('modelConnection')}</h3>
+      <p>{t('yourMessagesAndRequestedWorkspaceRecords')}</p>
+      <label className={s.label} htmlFor="fl-ai-provider">{t('provider')}</label>
       <select id="fl-ai-provider" className={s.input} value={provider} onChange={e => setProvider(e.target.value as Provider)}>
         {settings.providers.map(item => (
+          
           <option key={item.provider} value={item.provider}>
-            {providerNames[item.provider]}{settings.activeProvider === item.provider ? ' · Active' : item.configured ? ' · Saved' : ''}
+            {providerNames[item.provider]}{settings.activeProvider === item.provider ? t('active') : item.configured ? t('saved') : ''}
           </option>
         ))}
       </select>
@@ -31,6 +36,7 @@ export function ProviderForm({ settings, onSaved }: Props) {
 }
 
 function ConnectionFields({ provider, settings, onSaved }: Props & { provider: Provider }) {
+  const t = useTranslations('assistant.providerForm');
   const selected = settings.providers.find(entry => entry.provider === provider);
   const [model, setModel] = useState(selected?.model ?? '');
   const [key, setKey] = useState('');
@@ -62,32 +68,33 @@ function ConnectionFields({ provider, settings, onSaved }: Props & { provider: P
   }
 
   return (
+    
     <form className={s.form} onSubmit={save}>
-      <label className={s.label} htmlFor="fl-ai-model">Model ID</label>
+      <label className={s.label} htmlFor="fl-ai-model">{t('modelId')}</label>
       <input className={s.input} id="fl-ai-model" autoCapitalize="none" spellCheck={false}
         value={model} onChange={e => setModel(e.target.value)} required maxLength={120} />
-      <label className={s.label} htmlFor="fl-ai-key">API key</label>
+      <label className={s.label} htmlFor="fl-ai-key">{t('apiKey')}</label>
       <div className={s.secret}>
         <input className={s.input} id="fl-ai-key" type={visible ? 'text' : 'password'} autoComplete="new-password"
           spellCheck={false} autoCapitalize="none" value={key} onChange={e => setKey(e.target.value)}
-          required={!selected?.configured} placeholder={selected?.configured ? 'Keep your saved key' : 'Enter your provider key'} />
-        <button type="button" className={s.fieldButton} aria-label={visible ? 'Hide API key' : 'Show API key'}
+          required={!selected?.configured} placeholder={selected?.configured ? t('keepYourSavedKey') : t('enterYourProviderKey')} />
+        <button type="button" className={s.fieldButton} aria-label={visible ? t('hideApiKey') : t('showApiKey')}
           onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={16} /> : <Eye size={16} />}</button>
       </div>
-      {error && <p className={s.error} role="alert">{error}</p>}
+      {error &&  <p className={s.error} role="alert">{error}</p>}
       <button className={s.primary} type="submit" disabled={busy}>
         {busy ? <LoaderCircle size={15} className={s.spin} /> : <Check size={15} />}
-        {selected?.configured ? 'Use this connection' : 'Save connection'} <ArrowRight size={15} />
+        {selected?.configured ? t('useThisConnection') : t('saveConnection')} <ArrowRight size={15} />
       </button>
       {selected?.configured && (
-        deletePrompt ? <div className={s.disconnect}>
-          <p>Remove your saved {providerNames[provider]} key?</p>
+        deletePrompt ?  <div className={s.disconnect}>
+          <p>{t('removeYourSavedValueKey', { value: providerNames[provider] })}</p>
           <div className={s.buttons}>
-            <button type="button" className={s.danger} disabled={busy} onClick={disconnect}>Remove key</button>
-            <button type="button" className={s.quiet} disabled={busy} onClick={() => setDeletePrompt(false)}>Keep key</button>
+            <button type="button" className={s.danger} disabled={busy} onClick={disconnect}>{t('removeKey')}</button>
+            <button type="button" className={s.quiet} disabled={busy} onClick={() => setDeletePrompt(false)}>{t('keepKey')}</button>
           </div>
-        </div> : <button type="button" className={s.remove} disabled={busy} onClick={() => setDeletePrompt(true)}>
-          <Trash2 size={14} /> Remove connection
+        </div> :  <button type="button" className={s.remove} disabled={busy} onClick={() => setDeletePrompt(true)}>
+          <Trash2 size={14} />{' '}{t('removeConnection')}
         </button>
       )}
     </form>

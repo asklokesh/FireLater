@@ -1,0 +1,31 @@
+{
+  "list": {
+    "pending": "ממתין",
+    "rejected": "נדחה",
+    "cancelled": "בוטלה",
+    "completed": "הושלמה",
+    "schedule": "תזמון",
+    "reason": "סיבה",
+    "cancel": "ביטול",
+    "status": "סטטוס",
+    "requestedBy": "הוגש על ידי",
+    "reject": "דחייה",
+    "close": "סגירה",
+    "pleaseTryRefreshingThePage": "נסו לרענן את הדף",
+    "noDescription": "ללא תיאור",
+    "unassigned": "לא משויך"
+  },
+  "schedulesNew": {
+    "description": "תיאור",
+    "cancel": "ביטול"
+  },
+  "schedulesDetail": {
+    "active": "פעיל",
+    "inactive": "לא פעיל",
+    "cancel": "ביטול",
+    "save": "שמירה",
+    "description": "תיאור",
+    "assignmentGroup": "קבוצה מטפלת",
+    "user": "משתמש"
+  }
+}

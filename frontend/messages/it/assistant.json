@@ -1,0 +1,16 @@
+{
+  "privateActionPanel": {
+    "show": "Mostra",
+    "cancel": "Annulla",
+    "retry": "Riprova"
+  },
+  "assistantConversation": {
+    "cancel": "Annulla",
+    "cancelled": "Annullato",
+    "conversation": "Conversazione"
+  },
+  "workspaceAssistant": {
+    "activate": "Attiva",
+    "cancel": "Annulla"
+  }
+}

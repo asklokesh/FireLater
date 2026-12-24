@@ -1,0 +1,30 @@
+{
+  "filterBuilder": {
+    "field": "Champ"
+  },
+  "searchBox": {
+    "search": "Rechercher"
+  },
+  "savedSearches": {
+    "loading": "Chargement..."
+  },
+  "list": {
+    "search": "Rechercher",
+    "filters": "Filtres",
+    "type": "Type",
+    "status": "Statut",
+    "priority": "Priorité",
+    "searchResults": "Résultats de recherche",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "labels": {
+    "entityIssue": "Incidents",
+    "entityProblem": "Problèmes",
+    "entityChange": "Changements",
+    "entityKnowledge": "Base de connaissances",
+    "singleIssue": "Incident",
+    "singleProblem": "Problème",
+    "singleChange": "Changement"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "breadcrumbs": {
+    "issues": "الحوادث",
+    "changes": "التغييرات",
+    "serviceCatalog": "كتالوج الخدمات",
+    "applications": "التطبيقات",
+    "reports": "التقارير",
+    "users": "المستخدمون",
+    "groups": "المجموعات",
+    "roles": "الأدوار",
+    "settings": "الإعدادات",
+    "new": "جديد",
+    "edit": "تعديل",
+    "requests": "الطلبات",
+    "resources": "الموارد"
+  },
+  "loading": {
+    "loading": "جارٍ التحميل",
+    "loadingTable": "جارٍ تحميل الجدول",
+    "loadingCards": "جارٍ تحميل البطاقات",
+    "loadingEllipsis": "جارٍ التحميل..."
+  }
+}

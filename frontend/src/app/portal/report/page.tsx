@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -11,6 +13,7 @@ import { uploadFiles } from '@/lib/portal';
 const control = 'w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-foreground';
 
 export default function ReportIssuePage() {
+  const t = useTranslations('portal.report');
   const router = useRouter();
   const client = useQueryClient();
   const [title, setTitle] = useState('');
@@ -24,7 +27,7 @@ export default function ReportIssuePage() {
     event.preventDefault();
     if (busy) return;
     if (title.trim().length < 5) {
-      setError('Describe the problem in at least 5 characters.');
+      setError(t('describeTheProblemInAtLeast'));
       return;
     }
     setBusy(true);
@@ -43,7 +46,7 @@ export default function ReportIssuePage() {
       await client.invalidateQueries({ queryKey: ['portal'] });
       if (failed.length) {
         setFiles(failed);
-        setError(`Your issue was reported, but ${failed.map((f) => f.name).join(', ')} did not upload. Try again.`);
+        setError(t('yourIssueWasReportedButValue', { value: failed.map((f) => f.name).join(', ') }));
         return;
       }
       router.push('/portal/items/issue/' + id);
@@ -55,13 +58,14 @@ export default function ReportIssuePage() {
   }
 
   return (
+    
     <>
-      <h1 className="text-2xl font-semibold">Report an issue</h1>
+      <h1 className="text-2xl font-semibold">{t('reportAnIssue')}</h1>
       <form onSubmit={submit} noValidate className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-6">
-        {error && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-sm text-error">{error}</p>}
+        {error &&  <p role="alert" className="rounded-lg bg-error-subtle p-3 text-sm text-error">{error}</p>}
         <Input
           id="title"
-          label="What is wrong?"
+          label={t('whatIsWrong')}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={500}
@@ -70,7 +74,7 @@ export default function ReportIssuePage() {
         />
         <div>
           <label htmlFor="description" className="mb-1 block text-sm font-medium text-secondary">
-            Details (optional)
+            {t('detailsOptional')}
           </label>
           <textarea
             id="description"
@@ -84,7 +88,7 @@ export default function ReportIssuePage() {
         </div>
         <div>
           <label htmlFor="files" className="mb-1 block text-sm font-medium text-secondary">
-            Screenshots or files (optional)
+            {t('screenshotsOrFilesOptional')}
           </label>
           <input
             id="files"
@@ -95,10 +99,11 @@ export default function ReportIssuePage() {
           />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" isLoading={busy}>{createdId ? 'Retry upload' : 'Submit'}</Button>
+          <Button type="submit" isLoading={busy}>{createdId ? t('retryUpload') : t('submit')}</Button>
           {createdId && (
+            
             <Button type="button" variant="outline" onClick={() => router.push('/portal/items/issue/' + createdId)}>
-              Continue without the file
+              {t('continueWithoutTheFile')}
             </Button>
           )}
         </div>

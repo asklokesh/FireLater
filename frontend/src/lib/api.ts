@@ -1,3 +1,4 @@
+import { activeLocale } from '@/i18n/active';
 import { shouldRetryHttp, httpRetryDelay, parseApiError } from './errorMessages';
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 
@@ -56,6 +57,11 @@ api.interceptors.request.use(
     const token = getAccessToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    // The API answers in the language the interface is showing.
+    if (config.headers) {
+      config.headers['Accept-Language'] = activeLocale();
     }
 
     // Add CSRF token for state-changing operations
@@ -232,6 +238,11 @@ export const authApi = {
 
   me: async () => {
     const response = await api.get('/v1/auth/me');
+    return response.data;
+  },
+
+  setLanguage: async (language: string) => {
+    const response = await api.put('/v1/auth/me/language', { language });
     return response.data;
   },
 

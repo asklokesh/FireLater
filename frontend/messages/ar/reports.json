@@ -1,0 +1,47 @@
+{
+  "list": {
+    "reports": "التقارير",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "noDescription": "لا يوجد وصف",
+    "report": "تقرير",
+    "status": "الحالة",
+    "format": "التنسيق",
+    "actions": "الإجراءات",
+    "schedule": "الجدولة",
+    "active": "نشط",
+    "activate": "تفعيل",
+    "cancel": "إلغاء"
+  },
+  "detail": {
+    "close": "إغلاق"
+  },
+  "builder": {
+    "issues": "الحوادث",
+    "title": "العنوان",
+    "priority": "الأولوية",
+    "status": "الحالة",
+    "assignee": "المكلَّف",
+    "application": "التطبيق",
+    "changes": "التغييرات",
+    "riskLevel": "مستوى المخاطر",
+    "requester": "مقدّم الطلب",
+    "scheduledStart": "البدء المجدول",
+    "scheduledEnd": "الانتهاء المجدول",
+    "applications": "التطبيقات",
+    "name": "الاسم",
+    "criticality": "مستوى الأهمية",
+    "environment": "البيئة",
+    "owner": "المالك",
+    "supportGroup": "مجموعة الدعم",
+    "reportName": "اسم التقرير",
+    "description": "الوصف",
+    "filters": "عوامل التصفية"
+  },
+  "detailScheduleDetail": {
+    "reports": "التقارير",
+    "email": "البريد الإلكتروني",
+    "format": "التنسيق",
+    "cancel": "إلغاء"
+  }
+}

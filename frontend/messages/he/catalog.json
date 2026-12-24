@@ -1,0 +1,18 @@
+{
+  "catalogOrder": {
+    "serviceCatalog": "קטלוג שירותים",
+    "description": "תיאור",
+    "retryUpload": "ניסיון העלאה חוזר"
+  },
+  "list": {
+    "pending": "ממתין",
+    "approved": "אושר",
+    "inProgress": "בביצוע",
+    "completed": "הושלמה",
+    "cancelled": "בוטלה",
+    "rejected": "נדחה",
+    "pleaseTryRefreshingThePage": "נסו לרענן את הדף",
+    "serviceCatalog": "קטלוג שירותים",
+    "knowledgeBase": "מאגר ידע"
+  }
+}

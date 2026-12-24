@@ -1,3 +1,4 @@
+import { activeLocale } from '@/i18n/active';
 /**
  * Export utilities for generating CSV and PDF files
  */
@@ -193,7 +194,7 @@ export function exportToPDF<T extends Record<string, unknown>>(
     <body>
       ${title ? `<h1>${escape(title)}</h1>` : ''}
       <div class="meta">
-        Generated: ${new Date().toLocaleString()}
+        Generated: ${new Date().toLocaleString(activeLocale())}
         | Total Records: ${data.length}
       </div>
       <table>
@@ -230,7 +231,7 @@ function formatPDFValue(value: unknown): string {
 
   if (typeof value === 'object') {
     if (value instanceof Date) {
-      return value.toLocaleDateString();
+      return value.toLocaleDateString(activeLocale());
     }
     return JSON.stringify(value);
   }

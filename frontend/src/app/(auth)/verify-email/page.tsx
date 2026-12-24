@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -10,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { authApi } from '@/lib/api';
 
 function VerifyEmailContent() {
+  const t = useTranslations('auth.verifyEmail');
   const searchParams = useSearchParams();
   const router = useRouter();
   const [verificationStatus, setStatus] = useState<'verifying' | 'success' | 'error' | 'resend'>('verifying');
@@ -34,14 +37,14 @@ function VerifyEmailContent() {
           router.push('/login');
         }, 3000);
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Verification failed. The link may be expired or invalid.';
+        const message = err instanceof Error ? err.message : t('verificationFailedTheLinkMayBe');
         setError(message);
         setStatus('error');
       }
     };
 
     verifyEmail();
-  }, [token, tenant, router]);
+  }, [token, tenant, router, t]);
 
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,7 +58,7 @@ function VerifyEmailContent() {
       await authApi.resendVerification(organization, email.trim());
       setResendSuccess(true);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to send verification email.';
+      const message = err instanceof Error ? err.message : t('failedToSendVerificationEmail');
       setError(message);
     } finally {
       setIsLoading(false);
@@ -64,13 +67,14 @@ function VerifyEmailContent() {
 
   if (status === 'verifying') {
     return (
+      
       <AuthShell>
         <div className="text-center">
           <div className="flex justify-center mb-4">
             <Loader2 className="h-12 w-12 text-primary animate-spin" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Verifying your email</h1>
-          <p className="text-secondary">Please wait while we verify your email address...</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">{t('verifyingYourEmail')}</h1>
+          <p className="text-secondary">{t('pleaseWaitWhileWeVerifyYour')}</p>
         </div>
       </AuthShell>
     );
@@ -78,17 +82,18 @@ function VerifyEmailContent() {
 
   if (status === 'success') {
     return (
+      
       <AuthShell>
         <div className="text-center">
           <div className="flex justify-center mb-4">
             <CheckCircle className="h-16 w-16 text-success" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Email Verified</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">{t('emailVerified')}</h1>
           <p className="text-secondary mb-6">
-            Your email has been verified successfully. Redirecting to login...
+            {t('yourEmailHasBeenVerifiedSuccessfully')}
           </p>
           <Link href="/login">
-            <Button>Go to Login</Button>
+            <Button>{t('goToLogin')}</Button>
           </Link>
         </div>
       </AuthShell>
@@ -97,21 +102,22 @@ function VerifyEmailContent() {
 
   if (status === 'error') {
     return (
+      
       <AuthShell>
         <div className="text-center">
           <div className="flex justify-center mb-4">
             <XCircle className="h-16 w-16 text-error" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Verification Failed</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">{t('verificationFailed')}</h1>
           <p className="text-secondary mb-6">
-            {error || 'The verification link is invalid or has expired.'}
+            {error || t('theVerificationLinkIsInvalidOr')}
           </p>
           <div className="space-y-4">
             <Button onClick={() => setStatus('resend')} variant="outline">
-              Request New Verification Link
+              {t('requestNewVerificationLink')}
             </Button>
             <Link href="/login">
-              <Button variant="ghost">Back to Login</Button>
+              <Button variant="ghost">{t('backToLogin')}</Button>
             </Link>
           </div>
         </div>
@@ -121,6 +127,7 @@ function VerifyEmailContent() {
 
   // Resend form
   return (
+    
     <AuthShell>
       <div>
         <div>
@@ -128,26 +135,29 @@ function VerifyEmailContent() {
             <Mail className="h-16 w-16 text-primary" />
           </div>
           <h1 className="mt-4 text-center text-2xl font-semibold tracking-tight text-foreground">
-            Verify Your Email
+            {t('verifyYourEmail')}
           </h1>
           <p className="mt-2 text-center text-sm text-secondary">
-            Enter your email to receive a new verification link
+            {t('enterYourEmailToReceiveA')}
           </p>
         </div>
 
         {resendSuccess ? (
+          
           <div className="mt-8 bg-success-subtle border border-success/20 rounded-lg p-4 text-center">
             <CheckCircle className="h-8 w-8 text-success mx-auto mb-2" />
             <p className="text-success">
-              If your email is registered and not yet verified, a new verification link has been sent.
+              {t('ifYourEmailIsRegisteredAnd')}
             </p>
             <Link href="/login" className="mt-4 inline-block">
-              <Button>Back to Login</Button>
+              <Button>{t('backToLogin')}</Button>
             </Link>
           </div>
         ) : (
+          
           <form className="mt-8 space-y-6" onSubmit={handleResend}>
             {error && (
+              
               <div className="flex items-center gap-2 bg-error-subtle border border-error/20 text-error rounded-lg px-4 py-3 text-sm">
                 <XCircle className="h-4 w-4 flex-shrink-0" />
                 {error}
@@ -157,12 +167,12 @@ function VerifyEmailContent() {
             <div className="space-y-4">
               <div>
                 <label htmlFor="tenant" className="text-sm font-medium text-secondary mb-1.5 block">
-                  Organization Slug
+                  {t('organizationSlug')}
                 </label>
                 <Input
                   id="tenant"
                   type="text"
-                  placeholder="my-company"
+                  placeholder={t('myCompany')}
                   value={tenant || enteredTenant}
                   disabled={!!tenant}
                   onChange={(event) => setEnteredTenant(event.target.value.toLowerCase())}
@@ -172,12 +182,12 @@ function VerifyEmailContent() {
 
               <div>
                 <label htmlFor="email" className="text-sm font-medium text-secondary mb-1.5 block">
-                  Email Address
+                  {t('emailAddress')}
                 </label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="you@company.com"
+                  placeholder={t('youCompanyCom')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
@@ -187,12 +197,12 @@ function VerifyEmailContent() {
             </div>
 
             <Button type="submit" isLoading={isLoading}>
-              Send Verification Link
+              {t('sendVerificationLink')}
             </Button>
 
             <p className="text-center text-sm text-secondary">
               <Link href="/login" className="font-medium text-primary hover:text-primary-hover transition-colors">
-                Back to Login
+                {t('backToLogin')}
               </Link>
             </p>
           </form>
@@ -203,14 +213,17 @@ function VerifyEmailContent() {
 }
 
 export default function VerifyEmailPage() {
+  const t = useTranslations('auth.verifyEmail');
   return (
+    
     <Suspense fallback={
+      
       <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
         <div className="w-full max-w-md text-center">
           <div className="flex justify-center mb-4">
             <Loader2 className="h-12 w-12 text-primary animate-spin" />
           </div>
-          <p className="text-secondary">Loading...</p>
+          <p className="text-secondary">{t('loading')}</p>
         </div>
       </div>
     }>

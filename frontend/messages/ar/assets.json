@@ -1,0 +1,26 @@
+{
+  "list": {
+    "cloud": "السحابة",
+    "application": "التطبيق",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "filters": "عوامل التصفية",
+    "type": "النوع",
+    "allTypes": "كل الأنواع",
+    "category": "الفئة",
+    "status": "الحالة",
+    "allStatuses": "كل الحالات",
+    "assignedTo": "مُعيَّن إلى",
+    "actions": "الإجراءات",
+    "edit": "تعديل",
+    "viewDetails": "عرض التفاصيل",
+    "delete": "حذف",
+    "description": "الوصف",
+    "owner": "المالك",
+    "unassigned": "غير مُعيَّن",
+    "version": "الإصدار",
+    "cancel": "إلغاء",
+    "saving": "جارٍ الحفظ...",
+    "saveChanges": "حفظ التغييرات"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "list": {
+    "issues": "事件",
+    "requests": "请求",
+    "changes": "变更",
+    "myWork": "我的工作",
+    "retry": "重试",
+    "scheduled": "已计划",
+    "previous": "上一页",
+    "next": "下一页"
+  },
+  "cabDetail": {
+    "scheduled": "已计划",
+    "completed": "已完成",
+    "cancelled": "已取消",
+    "myWork": "我的工作"
+  }
+}

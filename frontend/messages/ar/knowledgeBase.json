@@ -1,0 +1,45 @@
+{
+  "list": {
+    "draft": "مسودة",
+    "inReview": "قيد المراجعة",
+    "knownError": "خطأ معروف",
+    "pleaseTryRefreshingThePage": "يُرجى تحديث الصفحة",
+    "knowledgeBase": "قاعدة المعرفة",
+    "filters": "عوامل التصفية",
+    "status": "الحالة",
+    "allStatus": "كل الحالات",
+    "type": "النوع",
+    "allTypes": "كل الأنواع",
+    "category": "الفئة",
+    "actions": "الإجراءات",
+    "unknown": "غير معروف",
+    "previous": "السابق",
+    "next": "التالي"
+  },
+  "new": {
+    "titleMustBeAtLeast5": "يجب ألا يقل العنوان عن 5 أحرف",
+    "title": "العنوان",
+    "knownError": "خطأ معروف",
+    "category": "الفئة",
+    "cancel": "إلغاء"
+  },
+  "detail": {
+    "draft": "مسودة",
+    "inReview": "قيد المراجعة",
+    "edit2": "تعديل",
+    "pleaseTryRefreshingThePage": "يُرجى تحديث الصفحة",
+    "latestSavedValue": "آخر قيمة محفوظة",
+    "none": "لا شيء",
+    "keepMyEdit": "الإبقاء على تعديلي",
+    "useLatestValue": "استخدام أحدث قيمة",
+    "title": "العنوان",
+    "unknown": "غير معروف",
+    "details": "التفاصيل",
+    "type": "النوع",
+    "knownError": "خطأ معروف",
+    "category": "الفئة",
+    "version": "الإصدار",
+    "created": "تاريخ الإنشاء",
+    "lastUpdated": "آخر تحديث"
+  }
+}

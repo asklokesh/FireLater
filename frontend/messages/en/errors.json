@@ -1,0 +1,23 @@
+{
+  "client": {
+    "loginFailed": "Login failed"
+  },
+  "codes": {
+    "BAD_REQUEST": "The request could not be processed. Please check your input and try again.",
+    "VALIDATION_ERROR": "Some of the information provided is invalid. Please review and try again.",
+    "UNAUTHORIZED": "Your session has expired. Please sign in again.",
+    "FORBIDDEN": "You do not have permission to perform this action.",
+    "NOT_FOUND": "The requested item could not be found.",
+    "CONFLICT": "This action conflicts with the current state. Please refresh and try again.",
+    "RATE_LIMITED": "Too many requests. Please wait a moment and try again.",
+    "TENANT_ERROR": "We could not determine your organization. Please sign in again.",
+    "TIMEOUT": "The request took too long. Please try again.",
+    "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again shortly.",
+    "DATABASE_ERROR": "We had trouble accessing your data. Please try again.",
+    "CACHE_ERROR": "A temporary issue occurred. Please try again.",
+    "EXTERNAL_SERVICE_ERROR": "An external service did not respond correctly. Please try again later.",
+    "INTERNAL_ERROR": "Something went wrong on our side. Please try again.",
+    "NETWORK_ERROR": "Unable to reach the server. Please check your connection and try again.",
+    "UNEXPECTED": "An unexpected error occurred. Please try again."
+  }
+}

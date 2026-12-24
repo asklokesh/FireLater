@@ -1,0 +1,18 @@
+{
+  "list": {
+    "issues": "الحوادث",
+    "requests": "الطلبات",
+    "changes": "التغييرات",
+    "myWork": "عملي",
+    "retry": "إعادة المحاولة",
+    "scheduled": "مجدول",
+    "previous": "السابق",
+    "next": "التالي"
+  },
+  "cabDetail": {
+    "scheduled": "مجدول",
+    "completed": "مكتمل",
+    "cancelled": "ملغى",
+    "myWork": "عملي"
+  }
+}

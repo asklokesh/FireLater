@@ -1,0 +1,47 @@
+{
+  "list": {
+    "reports": "Informes",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "noDescription": "Sin descripción",
+    "report": "Informe",
+    "status": "Estado",
+    "format": "Formato",
+    "actions": "Acciones",
+    "schedule": "Programación",
+    "active": "Activo",
+    "activate": "Activar",
+    "cancel": "Cancelar"
+  },
+  "detail": {
+    "close": "Cerrar"
+  },
+  "builder": {
+    "issues": "Incidencias",
+    "title": "Título",
+    "priority": "Prioridad",
+    "status": "Estado",
+    "assignee": "Responsable",
+    "application": "Aplicación",
+    "changes": "Cambios",
+    "riskLevel": "Nivel de riesgo",
+    "requester": "Solicitante",
+    "scheduledStart": "Inicio programado",
+    "scheduledEnd": "Fin programado",
+    "applications": "Aplicaciones",
+    "name": "Nombre",
+    "criticality": "Criticidad",
+    "environment": "Entorno",
+    "owner": "Propietario",
+    "supportGroup": "Grupo de soporte",
+    "reportName": "Nombre del informe",
+    "description": "Descripción",
+    "filters": "Filtros"
+  },
+  "detailScheduleDetail": {
+    "reports": "Informes",
+    "email": "Correo",
+    "format": "Formato",
+    "cancel": "Cancelar"
+  }
+}

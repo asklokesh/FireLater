@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+
+import { useCallback, useMemo } from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import {
   AreaChart,
@@ -34,12 +36,15 @@ interface IssueTrendsChartProps {
 
 export function IssueTrendsChart({
   data,
-  title = 'Issue Trends',
+  title: titleProp,
   showLegend = true,
   height = 300,
   className = '',
   chartType = 'area',
 }: IssueTrendsChartProps) {
+  const locale = useLocale();
+  const t = useTranslations('charts.issueTrendsChart');
+  const title = titleProp ?? t('issueTrends');
   // Calculate statistics
   const stats = useMemo(() => {
     if (data.length < 2) return null;
@@ -71,10 +76,10 @@ export function IssueTrendsChart({
     };
   }, [data]);
 
-  const formatDate = (dateStr: string) => {
+  const formatDate = useCallback((dateStr: string) => {
     const date = new Date(dateStr);
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  };
+    return date.toLocaleDateString(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }, [locale]);
 
   const getTrendIcon = (change: number) => {
     if (change > 5) return <TrendingUp className="h-4 w-4 text-error" />;
@@ -89,20 +94,22 @@ export function IssueTrendsChart({
       opened: opened(point),
       date: formatDate(point.date),
     }));
-  }, [data]);
+  }, [data, formatDate]);
 
   if (data.length === 0) {
     return (
+      
       <div className={`bg-surface border border-border rounded-xl p-5 shadow-sm ${className}`}>
         <h3 className="text-base font-semibold text-foreground mb-4">{title}</h3>
         <div className="flex items-center justify-center h-48 text-muted">
-          No data available
+          {t('noDataAvailable')}
         </div>
       </div>
     );
   }
 
   return (
+    
     <div className={`bg-surface border border-border rounded-xl shadow-sm ${className}`}>
       <div className="px-6 py-4 border-b border-border">
         <h3 className="text-base font-semibold text-foreground">{title}</h3>
@@ -111,14 +118,16 @@ export function IssueTrendsChart({
       <div className="p-6">
         {/* Statistics Summary */}
         {stats && (
+          
           <div className="grid grid-cols-3 gap-4 mb-6">
             <div className="text-center">
               <div className="flex items-center justify-center space-x-1">
                 <span className="text-2xl font-bold text-foreground">{stats.recentOpened}</span>
                 {getTrendIcon(stats.openedChange)}
               </div>
-              <p className="text-sm text-muted">Opened (7d)</p>
+              <p className="text-sm text-muted">{t('opened7d')}</p>
               {stats.openedChange !== 0 && (
+                
                 <p className={`text-xs ${stats.openedChange > 0 ? 'text-error' : 'text-success'}`}>
                   {stats.openedChange > 0 ? '+' : ''}{stats.openedChange.toFixed(1)}%
                 </p>
@@ -129,8 +138,9 @@ export function IssueTrendsChart({
                 <span className="text-2xl font-bold text-foreground">{stats.recentResolved}</span>
                 {getTrendIcon(-stats.resolvedChange)}
               </div>
-              <p className="text-sm text-muted">Resolved (7d)</p>
+              <p className="text-sm text-muted">{t('resolved7d')}</p>
               {stats.resolvedChange !== 0 && (
+                
                 <p className={`text-xs ${stats.resolvedChange > 0 ? 'text-success' : 'text-error'}`}>
                   {stats.resolvedChange > 0 ? '+' : ''}{stats.resolvedChange.toFixed(1)}%
                 </p>
@@ -142,7 +152,7 @@ export function IssueTrendsChart({
                   {stats.netChange >= 0 ? '+' : ''}{stats.netChange}
                 </span>
               </div>
-              <p className="text-sm text-muted">Net Change</p>
+              <p className="text-sm text-muted">{t('netChange')}</p>
             </div>
           </div>
         )}
@@ -151,6 +161,7 @@ export function IssueTrendsChart({
         <div style={{ height }}>
           <ResponsiveContainer width="100%" height="100%">
             {chartType === 'area' ? (
+              
               <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorOpened" x1="0" y1="0" x2="0" y2="1">
@@ -204,6 +215,7 @@ export function IssueTrendsChart({
                 />
               </AreaChart>
             ) : (
+              
               <BarChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis
@@ -258,6 +270,7 @@ export function IssueTrendsSparkline({ data, type, className = '' }: IssueTrends
   const color = type === 'opened' ? '#f87171' : type === 'resolved' ? '#4ade80' : '#60a5fa';
 
   return (
+    
     <div className={`h-8 ${className}`}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={sparklineData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>

@@ -1,0 +1,23 @@
+{
+  "list": {
+    "pleaseTryRefreshingThePage": "נסו לרענן את הדף",
+    "resources": "משאבים"
+  },
+  "accountsCloudCredentials": {
+    "clientSecret": "סוד הלקוח"
+  },
+  "resourcesDetail": {
+    "unknown": "לא ידוע",
+    "created": "נוצר",
+    "status": "סטטוס",
+    "actions": "פעולות",
+    "application": "יישום",
+    "cancel": "ביטול"
+  },
+  "accountsNew": {
+    "cancel": "ביטול"
+  },
+  "accountsDetail": {
+    "cancel": "ביטול"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "list": {
+    "allWork": "All work",
+    "issues": "Issues",
+    "requests": "Requests",
+    "changes": "Changes",
+    "myWork": "My work",
+    "openIssuesRequestsAndChangesAssigned": "Open issues, requests, and changes assigned to you.",
+    "refresh": "Refresh",
+    "assignments": "Assignments",
+    "workType": "Work type",
+    "loadingYourAssignments": "Loading your assignments…",
+    "retry": "Retry",
+    "noAssignmentsHere": "No assignments here",
+    "workAssignedToYouWillAppear": "Work assigned to you will appear here.",
+    "scheduled": "Scheduled",
+    "due": "Due",
+    "previous": "Previous",
+    "pagePageOfValue": "Page {page} of {value}",
+    "next": "Next"
+  },
+  "cabDetail": {
+    "scheduled": "Scheduled",
+    "inProgress": "In progress",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "invitationWithdrawn": "Invitation withdrawn",
+    "loadingInvitation": "Loading invitation…",
+    "thisInvitationIsUnavailableInThe": "This invitation is unavailable in the current workspace.",
+    "myWork": "My work",
+    "numberChangeAdvisoryBoard": "{number} · Change advisory board",
+    "joinMeeting": "Join meeting",
+    "yourAttendanceAttendance": "Your attendance · {attendance}",
+    "acceptInvitation": "Accept invitation",
+    "decline": "Decline",
+    "couldNotUpdateAttendanceTryAgain": "Could not update attendance. Try again.",
+    "untilDate": " to {date}"
+  }
+}

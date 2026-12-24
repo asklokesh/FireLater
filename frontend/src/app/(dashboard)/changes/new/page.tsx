@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useState, FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -9,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { useCreateChange, useApplications, useUsers, useGroups } from '@/hooks/useApi';
 
 export default function NewChangePage() {
+  const t = useTranslations('changes.new');
   const router = useRouter();
   const searchParams = useSearchParams();
   const applicationId = searchParams.get('application');
@@ -49,33 +52,33 @@ export default function NewChangePage() {
     const newErrors: Record<string, string> = {};
 
     if (!formData.title.trim()) {
-      newErrors.title = 'Title is required';
+      newErrors.title = t('titleIsRequired');
     } else if (formData.title.length < 5) {
-      newErrors.title = 'Title must be at least 5 characters';
+      newErrors.title = t('titleMustBeAtLeast5');
     }
 
     if (!formData.description.trim()) {
-      newErrors.description = 'Description is required';
+      newErrors.description = t('descriptionIsRequired');
     }
 
     if (!formData.plannedStart) {
-      newErrors.plannedStart = 'Planned start date is required';
+      newErrors.plannedStart = t('plannedStartDateIsRequired');
     }
 
     if (!formData.plannedEnd) {
-      newErrors.plannedEnd = 'Planned end date is required';
+      newErrors.plannedEnd = t('plannedEndDateIsRequired');
     }
 
     if (formData.plannedStart && formData.plannedEnd) {
       const start = new Date(formData.plannedStart);
       const end = new Date(formData.plannedEnd);
       if (end <= start) {
-        newErrors.plannedEnd = 'End date must be after start date';
+        newErrors.plannedEnd = t('endDateMustBeAfterStart');
       }
     }
 
     if (!formData.rollbackPlan.trim()) {
-      newErrors.rollbackPlan = 'Rollback plan is required';
+      newErrors.rollbackPlan = t('rollbackPlanIsRequired');
     }
 
     setErrors(newErrors);
@@ -113,7 +116,7 @@ export default function NewChangePage() {
       });
       router.push('/changes');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to create change request. Please try again.';
+      const message = err instanceof Error ? err.message : t('failedToCreateChangeRequestPlease');
       setError(message);
     }
   };
@@ -129,6 +132,7 @@ export default function NewChangePage() {
   };
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center space-x-4">
@@ -139,9 +143,9 @@ export default function NewChangePage() {
           <ArrowLeft className="h-5 w-5 text-secondary" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Create Change Request</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('createChangeRequest')}</h1>
           <p className="mt-1 text-sm text-secondary">
-            Save a draft to review before submitting it for approval.
+            {t('saveADraftToReviewBefore')}
           </p>
         </div>
       </div>
@@ -149,6 +153,7 @@ export default function NewChangePage() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
+          
           <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-lg">
             <AlertCircle className="h-4 w-4" />
             {error}
@@ -156,13 +161,13 @@ export default function NewChangePage() {
         )}
 
         <div className="bg-surface border border-border rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-foreground">Change Details</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('changeDetails')}</h2>
 
           <Input
             id="title"
             type="text"
-            label="Title"
-            placeholder="Brief summary of the change"
+            label={t('title')}
+            placeholder={t('briefSummaryOfTheChange')}
             value={formData.title}
             onChange={handleChange('title')}
             error={errors.title}
@@ -174,12 +179,12 @@ export default function NewChangePage() {
               htmlFor="description"
               className="block text-sm font-medium text-foreground mb-1"
             >
-              Description <span className="text-error">*</span>
+              {t('description')}{' '}<span className="text-error">*</span>
             </label>
             <textarea
               id="description"
               rows={5}
-              placeholder="Detailed description of the change, including scope, steps, and expected outcome"
+              placeholder={t('detailedDescriptionOfTheChangeIncluding')}
               value={formData.description}
               onChange={handleChange('description')}
               className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary ${
@@ -188,6 +193,7 @@ export default function NewChangePage() {
               required
             />
             {errors.description && (
+              
               <p className="mt-1 text-sm text-error">{errors.description}</p>
             )}
           </div>
@@ -197,12 +203,12 @@ export default function NewChangePage() {
               htmlFor="justification"
               className="block text-sm font-medium text-foreground mb-1"
             >
-              Business Justification
+              {t('businessJustification')}
             </label>
             <textarea
               id="justification"
               rows={3}
-              placeholder="Why is this change needed?"
+              placeholder={t('whyIsThisChangeNeeded')}
               value={formData.justification}
               onChange={handleChange('justification')}
               className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -214,7 +220,7 @@ export default function NewChangePage() {
               htmlFor="applicationId"
               className="block text-sm font-medium text-foreground mb-1"
             >
-              Application
+              {t('application')}
             </label>
             <select
               id="applicationId"
@@ -222,8 +228,9 @@ export default function NewChangePage() {
               onChange={handleChange('applicationId')}
               className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             >
-              <option value="">Select an application (optional)</option>
+              <option value="">{t('selectAnApplicationOptional')}</option>
               {applications.map((app: { id: string; name: string }) => (
+                
                 <option key={app.id} value={app.id}>
                   {app.name}
                 </option>
@@ -233,7 +240,7 @@ export default function NewChangePage() {
         </div>
 
         <div className="bg-surface border border-border rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-foreground">Classification</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('classification')}</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -241,7 +248,7 @@ export default function NewChangePage() {
                 htmlFor="type"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Change Type
+                {t('changeType')}
               </label>
               <select
                 id="type"
@@ -249,9 +256,9 @@ export default function NewChangePage() {
                 onChange={handleChange('type')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="standard">Standard (Pre-approved)</option>
-                <option value="normal">Normal (Requires CAB approval)</option>
-                <option value="emergency">Emergency (Expedited approval)</option>
+                <option value="standard">{t('standardPreApproved')}</option>
+                <option value="normal">{t('normalRequiresCabApproval')}</option>
+                <option value="emergency">{t('emergencyExpeditedApproval')}</option>
               </select>
             </div>
 
@@ -260,7 +267,7 @@ export default function NewChangePage() {
                 htmlFor="riskLevel"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Risk Level
+                {t('riskLevel')}
               </label>
               <select
                 id="riskLevel"
@@ -268,10 +275,10 @@ export default function NewChangePage() {
                 onChange={handleChange('riskLevel')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="critical">Critical</option>
+                <option value="low">{t('low')}</option>
+                <option value="medium">{t('medium')}</option>
+                <option value="high">{t('high')}</option>
+                <option value="critical">{t('critical')}</option>
               </select>
             </div>
 
@@ -280,7 +287,7 @@ export default function NewChangePage() {
                 htmlFor="impact"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Impact
+                {t('impact')}
               </label>
               <select
                 id="impact"
@@ -288,18 +295,18 @@ export default function NewChangePage() {
                 onChange={handleChange('impact')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="none">None</option>
-                <option value="minor">Minor</option>
-                <option value="moderate">Moderate</option>
-                <option value="significant">Significant</option>
-                <option value="major">Major</option>
+                <option value="none">{t('none')}</option>
+                <option value="minor">{t('minor')}</option>
+                <option value="moderate">{t('moderate')}</option>
+                <option value="significant">{t('significant')}</option>
+                <option value="major">{t('major')}</option>
               </select>
             </div>
           </div>
         </div>
 
         <div className="bg-surface border border-border rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-foreground">Schedule</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('schedule')}</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -307,7 +314,7 @@ export default function NewChangePage() {
                 htmlFor="plannedStart"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Planned Start <span className="text-error">*</span>
+                {t('plannedStart')}{' '}<span className="text-error">*</span>
               </label>
               <input
                 type="datetime-local"
@@ -320,6 +327,7 @@ export default function NewChangePage() {
                 required
               />
               {errors.plannedStart && (
+                
                 <p className="mt-1 text-sm text-error">{errors.plannedStart}</p>
               )}
             </div>
@@ -329,7 +337,7 @@ export default function NewChangePage() {
                 htmlFor="plannedEnd"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Planned End <span className="text-error">*</span>
+                {t('plannedEnd')}{' '}<span className="text-error">*</span>
               </label>
               <input
                 type="datetime-local"
@@ -342,6 +350,7 @@ export default function NewChangePage() {
                 required
               />
               {errors.plannedEnd && (
+                
                 <p className="mt-1 text-sm text-error">{errors.plannedEnd}</p>
               )}
             </div>
@@ -349,7 +358,7 @@ export default function NewChangePage() {
         </div>
 
         <div className="bg-surface border border-border rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-foreground">Assignment</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('assignment')}</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -357,22 +366,23 @@ export default function NewChangePage() {
                 htmlFor="assignedGroup"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Assignment Group
+                {t('assignmentGroup')}
               </label>
               {(groupSearch || groupsData?.pagination?.totalPages > 1) && (
-                <input type="search" aria-label="Filter groups" placeholder="Search groups" value={groupSearch}
+                <input type="search" aria-label={t('filterGroups')} placeholder={t('searchGroups')} value={groupSearch}
                   className="mb-2 w-full rounded-lg border border-border px-3 py-2 text-sm"
                   onChange={event => { setGroupSearch(event.target.value); setFormData(previous => ({ ...previous, assignedGroup: '' })); }} />
               )}
-              {groupsUnavailable && <p role="status" className="text-sm text-error">The group directory could not be loaded.</p>}
+              {groupsUnavailable &&  <p role="status" className="text-sm text-error">{t('theGroupDirectoryCouldNotBe')}</p>}
               <select
                 id="assignedGroup"
                 value={formData.assignedGroup}
                 onChange={handleChange('assignedGroup')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="">Select a group</option>
+                <option value="">{t('selectAGroup')}</option>
                 {groups.map((group: { id: string; name: string }) => (
+                  
                   <option key={group.id} value={group.id}>
                     {group.name}
                   </option>
@@ -381,17 +391,18 @@ export default function NewChangePage() {
             </div>
 
             <div>
-              <label htmlFor="implementerId" className="block text-sm font-medium text-foreground mb-1">Implementer</label>
+              <label htmlFor="implementerId" className="block text-sm font-medium text-foreground mb-1">{t('implementer')}</label>
               {(userSearch || usersData?.pagination?.totalPages > 1) && (
-                <input type="search" aria-label="Filter implementers" placeholder="Search users by name or email" value={userSearch}
+                <input type="search" aria-label={t('filterImplementers')} placeholder={t('searchUsersByNameOrEmail')} value={userSearch}
                   className="mb-2 w-full rounded-lg border border-border px-3 py-2 text-sm"
                   onChange={event => { setUserSearch(event.target.value); setFormData(previous => ({ ...previous, implementerId: '' })); }} />
               )}
-              {usersUnavailable && <p role="status" className="text-sm text-error">The user directory could not be loaded.</p>}
+              {usersUnavailable &&  <p role="status" className="text-sm text-error">{t('theUserDirectoryCouldNotBe')}</p>}
               <select id="implementerId" value={formData.implementerId} onChange={handleChange('implementerId')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary">
-                <option value="">Select an implementer (optional)</option>
+                <option value="">{t('selectAnImplementerOptional')}</option>
                 {users.map((user: { id: string; name: string; email: string }) => (
+                  
                   <option key={user.id} value={user.id}>{user.name} ({user.email})</option>
                 ))}
               </select>
@@ -400,19 +411,19 @@ export default function NewChangePage() {
         </div>
 
         <div className="bg-surface border border-border rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-foreground">Implementation Plans</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('implementationPlans')}</h2>
 
           <div>
             <label
               htmlFor="implementationPlan"
               className="block text-sm font-medium text-foreground mb-1"
             >
-              Implementation Plan
+              {t('implementationPlan')}
             </label>
             <textarea
               id="implementationPlan"
               rows={4}
-              placeholder="Step-by-step instructions for implementing the change"
+              placeholder={t('stepByStepInstructionsForImplementing')}
               value={formData.implementationPlan}
               onChange={handleChange('implementationPlan')}
               className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -424,12 +435,12 @@ export default function NewChangePage() {
               htmlFor="rollbackPlan"
               className="block text-sm font-medium text-foreground mb-1"
             >
-              Rollback Plan <span className="text-error">*</span>
+              {t('rollbackPlan')}{' '}<span className="text-error">*</span>
             </label>
             <textarea
               id="rollbackPlan"
               rows={4}
-              placeholder="Steps to rollback the change if issues occur"
+              placeholder={t('stepsToRollbackTheChangeIf')}
               value={formData.rollbackPlan}
               onChange={handleChange('rollbackPlan')}
               className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary ${
@@ -438,6 +449,7 @@ export default function NewChangePage() {
               required
             />
             {errors.rollbackPlan && (
+              
               <p className="mt-1 text-sm text-error">{errors.rollbackPlan}</p>
             )}
           </div>
@@ -447,12 +459,12 @@ export default function NewChangePage() {
               htmlFor="testPlan"
               className="block text-sm font-medium text-foreground mb-1"
             >
-              Test Plan
+              {t('testPlan')}
             </label>
             <textarea
               id="testPlan"
               rows={4}
-              placeholder="Steps to verify the change was successful"
+              placeholder={t('stepsToVerifyTheChangeWas')}
               value={formData.testPlan}
               onChange={handleChange('testPlan')}
               className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -464,11 +476,11 @@ export default function NewChangePage() {
         <div className="flex justify-end space-x-4">
           <Link href="/changes">
             <Button type="button" variant="outline">
-              Cancel
+              {t('cancel')}
             </Button>
           </Link>
           <Button type="submit" isLoading={createChange.isPending}>
-            Save draft
+            {t('saveDraft')}
           </Button>
         </div>
       </form>

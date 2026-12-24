@@ -1,0 +1,16 @@
+{
+  "privateActionPanel": {
+    "show": "表示",
+    "cancel": "キャンセル",
+    "retry": "再試行"
+  },
+  "assistantConversation": {
+    "cancel": "キャンセル",
+    "cancelled": "キャンセル済み",
+    "conversation": "会話"
+  },
+  "workspaceAssistant": {
+    "activate": "有効化",
+    "cancel": "キャンセル"
+  }
+}

@@ -1,10 +1,13 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { useMemo } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { SearchFieldsResponse, SearchFilterOperator } from '@/lib/api';
 import {
-  OPERATOR_LABELS,
+  operatorLabels,
   OPERATORS_BY_FIELD_TYPE,
   humanize,
   newRowId,
@@ -22,14 +25,17 @@ interface FilterBuilderProps {
 const inputClass =
   'px-2.5 py-1.5 border border-border-strong rounded-lg text-sm bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary';
 
-function placeholderFor(type: string | undefined, operator: SearchFilterOperator): string {
-  if (type === 'date') return 'e.g. 7d or 2026-01-31';
-  if (type === 'boolean') return 'true or false';
-  if (type === 'uuid') return operator === 'in' || operator === 'nin' ? 'ids, comma separated, or me' : 'id or me';
-  return operator === 'in' || operator === 'nin' ? 'values, comma separated' : 'value';
+function placeholderFor(type: string | undefined, operator: SearchFilterOperator, t: Translator): string {
+  if (type === 'date') return t('egDateExample');
+  if (type === 'boolean') return t('trueOrFalse');
+  if (type === 'uuid') return operator === 'in' || operator === 'nin' ? t('idsCommaSeparatedOrMe') : t('idOrMe');
+  return operator === 'in' || operator === 'nin' ? t('valuesCommaSeparated') : t('valueHint');
 }
 
 export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps) {
+  const t = useTranslations('search.filterBuilder');
+  const labelNames = useTranslations('search.labels');
+  const OPERATOR_LABELS = operatorLabels(labelNames);
   // Union of fields across the entity types the user can search.
   const fieldTypes = useMemo(() => {
     const map = new Map<string, 'text' | 'uuid' | 'date' | 'boolean'>();
@@ -49,18 +55,20 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
   };
 
   return (
-    <div className="space-y-3" aria-label="Advanced filters">
+    
+    <div className="space-y-3" aria-label={t('advancedFilters')}>
       {rows.length > 1 && (
+        
         <div className="flex items-center gap-2 text-sm text-secondary">
-          Match
+          {t('match')}
           <select
-            aria-label="Combine filters with"
+            aria-label={t('combineFiltersWith')}
             value={op}
             onChange={(e) => onChange(rows, e.target.value as 'and' | 'or')}
             className={inputClass}
           >
-            <option value="and">all conditions (AND)</option>
-            <option value="or">any condition (OR)</option>
+            <option value="and">{t('allConditionsAnd')}</option>
+            <option value="or">{t('anyConditionOr')}</option>
           </select>
         </div>
       )}
@@ -69,10 +77,11 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
         const type = fieldTypes.get(row.field);
         const operators = OPERATORS_BY_FIELD_TYPE[type ?? 'text'];
         return (
+          
           <div key={row.id} className="flex flex-wrap items-center gap-2" data-testid="filter-row">
-            <span className="w-10 text-xs uppercase text-muted">{index === 0 ? 'where' : op}</span>
+            <span className="w-10 text-xs uppercase text-muted">{index === 0 ? t('where') : op}</span>
             <select
-              aria-label="Field"
+              aria-label={t('field')}
               value={row.field}
               onChange={(e) => {
                 const nextType = fieldTypes.get(e.target.value) ?? 'text';
@@ -84,20 +93,22 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
               }}
               className={inputClass}
             >
-              {!fieldNames.includes(row.field) && <option value={row.field}>{humanize(row.field)}</option>}
+              {!fieldNames.includes(row.field) &&  <option value={row.field}>{humanize(row.field)}</option>}
               {fieldNames.map((name) => (
+                
                 <option key={name} value={name}>
                   {humanize(name)}
                 </option>
               ))}
             </select>
             <select
-              aria-label="Operator"
+              aria-label={t('operator')}
               value={row.operator}
               onChange={(e) => update(row.id, { operator: e.target.value as SearchFilterOperator })}
               className={inputClass}
             >
               {operators.map((o) => (
+                
                 <option key={o} value={o}>
                   {OPERATOR_LABELS[o]}
                 </option>
@@ -105,28 +116,29 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
             </select>
             {operatorNeedsValue(row.operator) &&
               (type === 'boolean' ? (
+                
                 <select
-                  aria-label="Value"
+                  aria-label={t('value')}
                   value={row.value}
                   onChange={(e) => update(row.id, { value: e.target.value })}
                   className={inputClass}
                 >
-                  <option value="">Select</option>
-                  <option value="true">Yes</option>
-                  <option value="false">No</option>
+                  <option value="">{t('select')}</option>
+                  <option value="true">{t('yes')}</option>
+                  <option value="false">{t('no')}</option>
                 </select>
               ) : (
                 <input
-                  aria-label="Value"
+                  aria-label={t('value')}
                   value={row.value}
-                  placeholder={placeholderFor(type, row.operator)}
+                  placeholder={placeholderFor(type, row.operator, t)}
                   onChange={(e) => update(row.id, { value: e.target.value })}
                   className={`${inputClass} flex-1 min-w-[10rem]`}
                 />
               ))}
             <button
               type="button"
-              aria-label="Remove filter"
+              aria-label={t('removeFilter')}
               onClick={() => onChange(rows.filter((r) => r.id !== row.id), op)}
               className="p-1.5 text-muted hover:text-error rounded-lg hover:bg-surface-hover"
             >
@@ -142,7 +154,7 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
         className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
         <Plus className="h-4 w-4" />
-        Add condition
+        {t('addCondition')}
       </button>
     </div>
   );

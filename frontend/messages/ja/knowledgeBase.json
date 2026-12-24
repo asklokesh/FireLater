@@ -1,0 +1,45 @@
+{
+  "list": {
+    "draft": "下書き",
+    "inReview": "レビュー中",
+    "knownError": "既知のエラー",
+    "pleaseTryRefreshingThePage": "ページを再読み込みしてください",
+    "knowledgeBase": "ナレッジベース",
+    "filters": "フィルター",
+    "status": "ステータス",
+    "allStatus": "すべてのステータス",
+    "type": "種類",
+    "allTypes": "すべての種類",
+    "category": "カテゴリ",
+    "actions": "操作",
+    "unknown": "不明",
+    "previous": "前へ",
+    "next": "次へ"
+  },
+  "new": {
+    "titleMustBeAtLeast5": "タイトルは 5 文字以上で入力してください",
+    "title": "タイトル",
+    "knownError": "既知のエラー",
+    "category": "カテゴリ",
+    "cancel": "キャンセル"
+  },
+  "detail": {
+    "draft": "下書き",
+    "inReview": "レビュー中",
+    "edit2": "編集",
+    "pleaseTryRefreshingThePage": "ページを再読み込みしてください",
+    "latestSavedValue": "最新の保存値",
+    "none": "なし",
+    "keepMyEdit": "自分の編集を保持",
+    "useLatestValue": "最新の値を使用",
+    "title": "タイトル",
+    "unknown": "不明",
+    "details": "詳細",
+    "type": "種類",
+    "knownError": "既知のエラー",
+    "category": "カテゴリ",
+    "version": "バージョン",
+    "created": "作成日時",
+    "lastUpdated": "最終更新"
+  }
+}

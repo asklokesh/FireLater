@@ -1,8 +1,11 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { useAdminLoad } from '../use-admin-load';
 
-import { useState, useCallback } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import {
   BarChart2,
   Plus,
@@ -52,21 +55,21 @@ interface ReportRun {
   duration_ms?: number;
 }
 
-const reportTypeLabels: Record<ReportType, string> = {
-  change_success_rate: 'Change Success Rate (SOX ITGC)',
-  unauthorized_changes: 'Unauthorized Changes (SOX)',
-  emergency_change_usage: 'Emergency Change Usage (FFIEC)',
-  sod_violation_attempts: 'SoD Violation Attempts (SOX)',
-  access_recertification_status: 'Access Recertification Status (GLBA)',
-  sla_breach_evidence: 'SLA Breach Evidence (DORA/FFIEC)',
-};
+const makeReportTypeLabels = (t: Translator): Record<ReportType, string> => ({
+  change_success_rate: t('changeSuccessRateSoxItgc'),
+  unauthorized_changes: t('unauthorizedChangesSox'),
+  emergency_change_usage: t('emergencyChangeUsageFfiec'),
+  sod_violation_attempts: t('sodViolationAttemptsSox'),
+  access_recertification_status: t('accessRecertificationStatusGlba'),
+  sla_breach_evidence: t('slaBreachEvidenceDoraFfiec'),
+});
 
-const cadenceLabels: Record<string, string> = {
-  daily: 'Daily',
-  weekly: 'Weekly',
-  monthly: 'Monthly',
-  quarterly: 'Quarterly',
-};
+const makeCadenceLabels = (t: Translator): Record<string, string> => ({
+  daily: t('daily'),
+  weekly: t('weekly'),
+  monthly: t('monthly'),
+  quarterly: t('quarterly'),
+});
 
 const statusColors: Record<string, { bg: string; text: string; icon: typeof CheckCircle }> = {
   success: { bg: 'bg-success-subtle', text: 'text-success', icon: CheckCircle },
@@ -75,6 +78,10 @@ const statusColors: Record<string, { bg: string; text: string; icon: typeof Chec
 };
 
 export default function ComplianceReportsPage() {
+  const locale = useLocale();
+  const t = useTranslations('admin.complianceReports');
+  const reportTypeLabels = useMemo(() => makeReportTypeLabels(t), [t]);
+  const cadenceLabels = useMemo(() => makeCadenceLabels(t), [t]);
   const [activeTab, setActiveTab] = useState<'generate' | 'schedules' | 'history'>('generate');
   const [error, setError] = useState<string | null>(null);
   const [reportResult, setReportResult] = useState<ReportResult | null>(null);
@@ -102,13 +109,13 @@ export default function ComplianceReportsPage() {
   const { loading: schedulesLoading, reload: loadSchedules } = useAdminLoad(
     fetchSchedules,
     response => { setSchedules(response.data.data || []); setError(null); },
-    err => setError(err instanceof Error ? err.message : 'Failed to load schedules'),
+    err => setError(err instanceof Error ? err.message : t('failedToLoadSchedules')),
     activeTab === 'schedules',
   );
   const { loading: runsLoading } = useAdminLoad(
     fetchRuns,
     response => { setRuns(response.data.data || []); setError(null); },
-    err => setError(err instanceof Error ? err.message : 'Failed to load run history'),
+    err => setError(err instanceof Error ? err.message : t('failedToLoadRunHistory')),
     activeTab === 'history',
   );
 
@@ -125,7 +132,7 @@ export default function ComplianceReportsPage() {
       });
       setReportResult(response.data);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to generate report';
+      const message = err instanceof Error ? err.message : t('failedToGenerateReport');
       setError(message);
     } finally {
       setIsGenerating(false);
@@ -152,7 +159,7 @@ export default function ComplianceReportsPage() {
       });
       loadSchedules();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create schedule';
+      const message = err instanceof Error ? err.message : t('failedToCreateSchedule');
       setError(message);
     } finally {
       setIsSubmittingSchedule(false);
@@ -164,7 +171,7 @@ export default function ComplianceReportsPage() {
       await api.patch(`/v1/compliance-reports/schedules/${id}`, { is_active: !isActive });
       loadSchedules();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update schedule';
+      const message = err instanceof Error ? err.message : t('failedToUpdateSchedule');
       setError(message);
     }
   };
@@ -182,13 +189,13 @@ export default function ComplianceReportsPage() {
       a.download = `${reportResult.reportType}-${new Date().toISOString().split('T')[0]}.csv`;
       a.click();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to export CSV';
+      const message = err instanceof Error ? err.message : t('failedToExportCsv');
       setError(message);
     }
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -199,6 +206,7 @@ export default function ComplianceReportsPage() {
 
   if (schedulesLoading || runsLoading) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -206,13 +214,15 @@ export default function ComplianceReportsPage() {
   }
 
   return (
+    
     <div className="space-y-6">
       {error && (
+        
         <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-xl">
           <XCircle className="h-4 w-4" />
           {error}
-          <button onClick={() => setError(null)} className="ml-auto text-error hover:text-error">
-            Dismiss
+          <button onClick={() => setError(null)} className="ms-auto text-error hover:text-error">
+            {t('dismiss')}
           </button>
         </div>
       )}
@@ -220,9 +230,9 @@ export default function ComplianceReportsPage() {
       <div>
         <div className="flex items-center gap-2 mb-2">
           <BarChart2 className="h-6 w-6 text-secondary" />
-          <h1 className="text-2xl font-bold text-foreground">Compliance Reports</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('complianceReports')}</h1>
         </div>
-        <p className="text-sm text-muted">SOX ITGC, PCI-DSS, FFIEC, and DORA compliance reporting</p>
+        <p className="text-sm text-muted">{t('soxItgcPciDssFfiecAnd')}</p>
       </div>
 
       <div className="bg-surface rounded-xl shadow-sm">
@@ -235,7 +245,7 @@ export default function ComplianceReportsPage() {
                 : 'border-transparent text-secondary hover:text-foreground'
             }`}
           >
-            Generate Report
+            {t('generateReport')}
           </button>
           <button
             onClick={() => setActiveTab('schedules')}
@@ -245,7 +255,7 @@ export default function ComplianceReportsPage() {
                 : 'border-transparent text-secondary hover:text-foreground'
             }`}
           >
-            Schedules
+            {t('schedules')}
           </button>
           <button
             onClick={() => setActiveTab('history')}
@@ -255,22 +265,24 @@ export default function ComplianceReportsPage() {
                 : 'border-transparent text-secondary hover:text-foreground'
             }`}
           >
-            Run History
+            {t('runHistory')}
           </button>
         </div>
 
         <div className="p-6">
           {activeTab === 'generate' && (
+            
             <div className="space-y-6">
               <form onSubmit={handleGenerateReport} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Report Type</label>
+                  <label className="block text-sm font-medium text-secondary mb-1">{t('reportType')}</label>
                   <select
                     value={reportType}
                     onChange={(e) => setReportType(e.target.value as ReportType)}
                     className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   >
                     {Object.entries(reportTypeLabels).map(([key, label]) => (
+                      
                       <option key={key} value={key}>
                         {label}
                       </option>
@@ -280,7 +292,7 @@ export default function ComplianceReportsPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-secondary mb-1">From Date</label>
+                    <label className="block text-sm font-medium text-secondary mb-1">{t('fromDate')}</label>
                     <input
                       type="date"
                       value={fromDate}
@@ -289,7 +301,7 @@ export default function ComplianceReportsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-secondary mb-1">To Date</label>
+                    <label className="block text-sm font-medium text-secondary mb-1">{t('toDate')}</label>
                     <input
                       type="date"
                       value={toDate}
@@ -300,27 +312,29 @@ export default function ComplianceReportsPage() {
                 </div>
 
                 <Button disabled={isGenerating} className="w-full">
-                  {isGenerating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  Generate Report
+                  {isGenerating && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
+                  {t('generateReport')}
                 </Button>
               </form>
 
               {reportResult && (
+                
                 <div className="space-y-4 border-t border-border pt-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-medium text-foreground">Report Generated</h3>
+                      <h3 className="font-medium text-foreground">{t('reportGenerated')}</h3>
                       <p className="text-sm text-muted">{formatDate(reportResult.generatedAt)}</p>
                     </div>
                     <Button variant="outline" onClick={handleExportCSV}>
-                      <Download className="h-4 w-4 mr-2" />
-                      Export CSV
+                      <Download className="h-4 w-4 me-2" />
+                      {t('exportCsv')}
                     </Button>
                   </div>
 
                   <div className="bg-background rounded-xl p-4 space-y-3">
-                    <h4 className="font-medium text-foreground">Summary</h4>
+                    <h4 className="font-medium text-foreground">{t('summary')}</h4>
                     {Object.entries(reportResult.summary).map(([key, value]) => (
+                      
                       <div key={key} className="flex justify-between text-sm">
                         <span className="text-secondary">{key}:</span>
                         <span className="font-medium text-foreground">{String(value)}</span>
@@ -329,14 +343,16 @@ export default function ComplianceReportsPage() {
                   </div>
 
                   {reportResult.data.length > 0 && (
+                    
                     <div className="overflow-x-auto">
                       <table className="min-w-full divide-y divide-border border border-border rounded-xl">
                         <thead className="bg-background">
                           <tr>
                             {Object.keys(reportResult.data[0]).map((key) => (
+                              
                               <th
                                 key={key}
-                                className="px-4 py-2 text-left text-xs font-medium text-secondary uppercase tracking-wider"
+                                className="px-4 py-2 text-start text-xs font-medium text-secondary uppercase tracking-wider"
                               >
                                 {key}
                               </th>
@@ -345,8 +361,10 @@ export default function ComplianceReportsPage() {
                         </thead>
                         <tbody className="divide-y divide-border">
                           {reportResult.data.map((row, idx) => (
+                            
                             <tr key={idx} className="hover:bg-surface-hover">
                               {Object.values(row).map((cell, cellIdx) => (
+                                
                                 <td key={cellIdx} className="px-4 py-2 text-sm text-foreground">
                                   {String(cell)}
                                 </td>
@@ -363,46 +381,50 @@ export default function ComplianceReportsPage() {
           )}
 
           {activeTab === 'schedules' && (
+            
             <div className="space-y-4">
               <div className="flex justify-end">
                 <Button onClick={() => setShowScheduleModal(true)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Schedule
+                  <Plus className="h-4 w-4 me-2" />
+                  {t('addSchedule')}
                 </Button>
               </div>
 
               {schedules.length === 0 ? (
+                
                 <div className="text-center py-12">
                   <Calendar className="h-12 w-12 text-muted mx-auto mb-4" />
-                  <p className="text-muted">No schedules created yet</p>
+                  <p className="text-muted">{t('noSchedulesCreatedYet')}</p>
                 </div>
               ) : (
+                
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-border">
                     <thead className="bg-background">
                       <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                          Name
+                        <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                          {t('name')}
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                          Report Type
+                        <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                          {t('reportType')}
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                          Cadence
+                        <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                          {t('cadence')}
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                          Recipients
+                        <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                          {t('recipients')}
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                          Last Run
+                        <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                          {t('lastRun')}
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                          Status
+                        <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                          {t('status')}
                         </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
                       {schedules.map((schedule) => (
+                        
                         <tr key={schedule.id} className="hover:bg-surface-hover">
                           <td className="px-6 py-4 text-sm font-medium text-foreground">{schedule.name}</td>
                           <td className="px-6 py-4 text-sm text-secondary">
@@ -424,7 +446,7 @@ export default function ComplianceReportsPage() {
                                   : 'bg-background text-foreground'
                               }`}
                             >
-                              {schedule.is_active ? 'Active' : 'Inactive'}
+                              {schedule.is_active ? t('active') : t('inactive')}
                             </button>
                           </td>
                         </tr>
@@ -437,28 +459,31 @@ export default function ComplianceReportsPage() {
           )}
 
           {activeTab === 'history' && (
+            
             <div className="space-y-4">
               {runs.length === 0 ? (
+                
                 <div className="text-center py-12">
                   <Clock className="h-12 w-12 text-muted mx-auto mb-4" />
-                  <p className="text-muted">No report runs yet</p>
+                  <p className="text-muted">{t('noReportRunsYet')}</p>
                 </div>
               ) : (
+                
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-border">
                     <thead className="bg-background">
                       <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                          Report Type
+                        <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                          {t('reportType')}
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                          Generated At
+                        <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                          {t('generatedAt')}
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                          Duration
+                        <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                          {t('duration')}
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                          Status
+                        <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                          {t('status')}
                         </th>
                       </tr>
                     </thead>
@@ -467,6 +492,7 @@ export default function ComplianceReportsPage() {
                         const StatusIcon = statusColors[run.status]?.icon || Clock;
                         const statusConfig = statusColors[run.status];
                         return (
+                          
                           <tr key={run.id} className="hover:bg-surface-hover">
                             <td className="px-6 py-4 text-sm text-foreground">
                               {reportTypeLabels[run.report_type]}
@@ -481,7 +507,7 @@ export default function ComplianceReportsPage() {
                               <span
                                 className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.text}`}
                               >
-                                <StatusIcon className="h-3 w-3 mr-1" />
+                                <StatusIcon className="h-3 w-3 me-1" />
                                 {run.status.charAt(0).toUpperCase() + run.status.slice(1)}
                               </span>
                             </td>
@@ -498,14 +524,15 @@ export default function ComplianceReportsPage() {
       </div>
 
       {showScheduleModal && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-xl shadow-sm-lg max-w-md w-full mx-4">
             <div className="px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground">Create Schedule</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('createSchedule')}</h2>
             </div>
             <form onSubmit={handleCreateSchedule} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Name</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('name')}</label>
                 <input
                   type="text"
                   required
@@ -515,7 +542,7 @@ export default function ComplianceReportsPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Report Type</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('reportType')}</label>
                 <select
                   value={scheduleForm.reportType}
                   onChange={(e) =>
@@ -527,6 +554,7 @@ export default function ComplianceReportsPage() {
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
                   {Object.entries(reportTypeLabels).map(([key, label]) => (
+                    
                     <option key={key} value={key}>
                       {label}
                     </option>
@@ -534,7 +562,7 @@ export default function ComplianceReportsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Cadence</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('cadence')}</label>
                 <select
                   value={scheduleForm.cadence}
                   onChange={(e) =>
@@ -546,6 +574,7 @@ export default function ComplianceReportsPage() {
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
                   {Object.entries(cadenceLabels).map(([key, label]) => (
+                    
                     <option key={key} value={key}>
                       {label}
                     </option>
@@ -553,13 +582,13 @@ export default function ComplianceReportsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Recipients (comma-separated emails)</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('recipientsCommaSeparatedEmails')}</label>
                 <input
                   type="text"
                   required
                   value={scheduleForm.recipients}
                   onChange={(e) => setScheduleForm({ ...scheduleForm, recipients: e.target.value })}
-                  placeholder="user1@example.com, user2@example.com"
+                  placeholder={t('user1ExampleComUser2ExampleCom')}
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
@@ -570,11 +599,11 @@ export default function ComplianceReportsPage() {
                   onClick={() => setShowScheduleModal(false)}
                   className="flex-1"
                 >
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button type="submit" disabled={isSubmittingSchedule} className="flex-1">
-                  {isSubmittingSchedule && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  Create
+                  {isSubmittingSchedule && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
+                  {t('create')}
                 </Button>
               </div>
             </form>

@@ -1,0 +1,47 @@
+{
+  "list": {
+    "reports": "דוחות",
+    "edit": "עריכה",
+    "delete": "מחיקה",
+    "noDescription": "ללא תיאור",
+    "report": "דוח",
+    "status": "סטטוס",
+    "format": "תבנית",
+    "actions": "פעולות",
+    "schedule": "תזמון",
+    "active": "פעיל",
+    "activate": "הפעלה",
+    "cancel": "ביטול"
+  },
+  "detail": {
+    "close": "סגירה"
+  },
+  "builder": {
+    "issues": "תקלות",
+    "title": "כותרת",
+    "priority": "עדיפות",
+    "status": "סטטוס",
+    "assignee": "אחראי",
+    "application": "יישום",
+    "changes": "שינויים",
+    "riskLevel": "רמת סיכון",
+    "requester": "מגיש הבקשה",
+    "scheduledStart": "התחלה מתוכננת",
+    "scheduledEnd": "סיום מתוכנן",
+    "applications": "יישומים",
+    "name": "שם",
+    "criticality": "קריטיות",
+    "environment": "סביבה",
+    "owner": "בעלים",
+    "supportGroup": "קבוצת תמיכה",
+    "reportName": "שם הדוח",
+    "description": "תיאור",
+    "filters": "מסננים"
+  },
+  "detailScheduleDetail": {
+    "reports": "דוחות",
+    "email": "דוא״ל",
+    "format": "תבנית",
+    "cancel": "ביטול"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "themeProvider": {
+    "switchToValueMode": "{value, select, light {ライト} dark {ダーク} other {システム}}モードに切り替え",
+    "light": "ライト",
+    "dark": "ダーク",
+    "system": "システム",
+    "colorScheme": "配色",
+    "appearance": "外観"
+  }
+}

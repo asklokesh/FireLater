@@ -1,0 +1,18 @@
+{
+  "catalogOrder": {
+    "serviceCatalog": "サービスカタログ",
+    "description": "説明",
+    "retryUpload": "アップロードを再試行"
+  },
+  "list": {
+    "pending": "保留中",
+    "approved": "承認済み",
+    "inProgress": "進行中",
+    "completed": "完了",
+    "cancelled": "キャンセル済み",
+    "rejected": "却下",
+    "pleaseTryRefreshingThePage": "ページを再読み込みしてください",
+    "serviceCatalog": "サービスカタログ",
+    "knowledgeBase": "ナレッジベース"
+  }
+}

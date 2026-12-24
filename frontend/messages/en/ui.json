@@ -1,0 +1,36 @@
+{
+  "emptyState": {
+    "noResultsFound": "No results found",
+    "noItemsMatchQueryTryAdjusting": "No items match \"{query}\". Try adjusting your search or filters.",
+    "noItemsMatchYourCurrentFilters": "No items match your current filters.",
+    "clearFilters": "Clear filters"
+  },
+  "breadcrumbs": {
+    "dashboard": "Dashboard",
+    "issues": "Issues",
+    "changes": "Changes",
+    "serviceCatalog": "Service Catalog",
+    "applications": "Applications",
+    "cloudResources": "Cloud Resources",
+    "onCall": "On-Call",
+    "reports": "Reports",
+    "admin": "Admin",
+    "users": "Users",
+    "groups": "Groups",
+    "roles": "Roles",
+    "settings": "Settings",
+    "new": "New",
+    "edit": "Edit",
+    "requests": "Requests",
+    "schedules": "Schedules",
+    "resources": "Resources",
+    "accounts": "Accounts",
+    "breadcrumb": "Breadcrumb"
+  },
+  "loading": {
+    "loading": "Loading",
+    "loadingTable": "Loading table",
+    "loadingCards": "Loading cards",
+    "loadingEllipsis": "Loading..."
+  }
+}

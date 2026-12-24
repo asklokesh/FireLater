@@ -1,0 +1,45 @@
+{
+  "list": {
+    "draft": "טיוטה",
+    "inReview": "בבדיקה",
+    "knownError": "תקלה ידועה",
+    "pleaseTryRefreshingThePage": "נסו לרענן את הדף",
+    "knowledgeBase": "מאגר ידע",
+    "filters": "מסננים",
+    "status": "סטטוס",
+    "allStatus": "כל הסטטוסים",
+    "type": "סוג",
+    "allTypes": "כל הסוגים",
+    "category": "קטגוריה",
+    "actions": "פעולות",
+    "unknown": "לא ידוע",
+    "previous": "הקודם",
+    "next": "הבא"
+  },
+  "new": {
+    "titleMustBeAtLeast5": "הכותרת חייבת להכיל 5 תווים לפחות",
+    "title": "כותרת",
+    "knownError": "תקלה ידועה",
+    "category": "קטגוריה",
+    "cancel": "ביטול"
+  },
+  "detail": {
+    "draft": "טיוטה",
+    "inReview": "בבדיקה",
+    "edit2": "עריכה",
+    "pleaseTryRefreshingThePage": "נסו לרענן את הדף",
+    "latestSavedValue": "הערך השמור האחרון",
+    "none": "ללא",
+    "keepMyEdit": "להשאיר את העריכה שלי",
+    "useLatestValue": "שימוש בערך העדכני",
+    "title": "כותרת",
+    "unknown": "לא ידוע",
+    "details": "פרטים",
+    "type": "סוג",
+    "knownError": "תקלה ידועה",
+    "category": "קטגוריה",
+    "version": "גרסה",
+    "created": "נוצר",
+    "lastUpdated": "עדכון אחרון"
+  }
+}

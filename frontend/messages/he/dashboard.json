@@ -1,0 +1,21 @@
+{
+  "workFeed": {
+    "issues": "תקלות",
+    "changes": "שינויים",
+    "requests": "בקשות"
+  },
+  "dashboardViews": {
+    "issues": "תקלות",
+    "changes": "שינויים",
+    "requests": "בקשות",
+    "cancel": "ביטול"
+  },
+  "issueVolume": {
+    "resolved": "נפתרה",
+    "created": "נוצר"
+  },
+  "list": {
+    "retry": "ניסיון חוזר",
+    "loading": "בטעינה…"
+  }
+}

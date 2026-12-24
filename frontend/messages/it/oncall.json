@@ -1,0 +1,31 @@
+{
+  "list": {
+    "pending": "In attesa",
+    "rejected": "Rifiutato",
+    "cancelled": "Annullato",
+    "completed": "Completato",
+    "schedule": "Pianificazione",
+    "reason": "Motivo",
+    "cancel": "Annulla",
+    "status": "Stato",
+    "requestedBy": "Richiesto da",
+    "reject": "Rifiuta",
+    "close": "Chiudi",
+    "pleaseTryRefreshingThePage": "Aggiorna la pagina",
+    "noDescription": "Nessuna descrizione",
+    "unassigned": "Non assegnato"
+  },
+  "schedulesNew": {
+    "description": "Descrizione",
+    "cancel": "Annulla"
+  },
+  "schedulesDetail": {
+    "active": "Attivo",
+    "inactive": "Inattivo",
+    "cancel": "Annulla",
+    "save": "Salva",
+    "description": "Descrizione",
+    "assignmentGroup": "Gruppo di assegnazione",
+    "user": "Utente"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "breadcrumbs": {
+    "issues": "インシデント",
+    "changes": "変更",
+    "serviceCatalog": "サービスカタログ",
+    "applications": "アプリケーション",
+    "reports": "レポート",
+    "users": "ユーザー",
+    "groups": "グループ",
+    "roles": "ロール",
+    "settings": "設定",
+    "new": "新規",
+    "edit": "編集",
+    "requests": "リクエスト",
+    "resources": "リソース"
+  },
+  "loading": {
+    "loading": "読み込み中",
+    "loadingTable": "表を読み込み中",
+    "loadingCards": "カードを読み込み中",
+    "loadingEllipsis": "読み込み中..."
+  }
+}

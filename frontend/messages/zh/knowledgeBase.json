@@ -1,0 +1,45 @@
+{
+  "list": {
+    "draft": "草稿",
+    "inReview": "审核中",
+    "knownError": "已知错误",
+    "pleaseTryRefreshingThePage": "请尝试刷新页面",
+    "knowledgeBase": "知识库",
+    "filters": "筛选",
+    "status": "状态",
+    "allStatus": "所有状态",
+    "type": "类型",
+    "allTypes": "所有类型",
+    "category": "类别",
+    "actions": "操作",
+    "unknown": "未知",
+    "previous": "上一页",
+    "next": "下一页"
+  },
+  "new": {
+    "titleMustBeAtLeast5": "标题至少需要 5 个字符",
+    "title": "标题",
+    "knownError": "已知错误",
+    "category": "类别",
+    "cancel": "取消"
+  },
+  "detail": {
+    "draft": "草稿",
+    "inReview": "审核中",
+    "edit2": "编辑",
+    "pleaseTryRefreshingThePage": "请尝试刷新页面",
+    "latestSavedValue": "最新保存的值",
+    "none": "无",
+    "keepMyEdit": "保留我的修改",
+    "useLatestValue": "使用最新值",
+    "title": "标题",
+    "unknown": "未知",
+    "details": "详情",
+    "type": "类型",
+    "knownError": "已知错误",
+    "category": "类别",
+    "version": "版本",
+    "created": "创建时间",
+    "lastUpdated": "最后更新"
+  }
+}

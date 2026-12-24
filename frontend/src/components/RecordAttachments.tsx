@@ -1,5 +1,9 @@
 'use client';
 
+import { activeTranslator } from '@/i18n/active';
+
+import { useLocale, useTranslations } from 'next-intl';
+
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Paperclip, Upload } from 'lucide-react';
@@ -15,6 +19,8 @@ interface Attachment {
 }
 const modules = {issue:'issues',request:'requests',change:'changes'} as const;
 export function RecordAttachments({entityType, id}: {entityType:keyof typeof modules;id:string}) {
+  const locale = useLocale();
+  const t = useTranslations('shared.recordAttachments');
   const canUpdate = usePermission(modules[entityType] + ':update');
   const canReply = usePermission(modules[entityType] + ':comment');
   const canUpload = canUpdate || canReply;
@@ -30,7 +36,7 @@ export function RecordAttachments({entityType, id}: {entityType:keyof typeof mod
   });
   const upload = useMutation({
     mutationFn: async (file: File) => {
-      if (file.size > 50 * 1024 * 1024) throw new Error('Choose a file smaller than 50 MB.');
+      if (file.size > 50 * 1024 * 1024) throw new Error(activeTranslator('shared.recordAttachments')('chooseAFileSmallerThan50'));
       const data = new FormData();
       data.append('file', file);
       await api.post(path, data, { headers: { 'Content-Type': undefined } });
@@ -56,24 +62,25 @@ export function RecordAttachments({entityType, id}: {entityType:keyof typeof mod
   }
 
   return (
-    <section data-assistant-private="" aria-label={entityType[0].toUpperCase()+entityType.slice(1)+' attachments'} className="rounded-xl border border-border bg-surface p-5">
+    
+    <section data-assistant-private="" aria-label={entityType[0].toUpperCase()+entityType.slice(1)+t('attachments')} className="rounded-xl border border-border bg-surface p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <Paperclip size={16} />
-          Attachments
+          {t('attachments2')}
         </h2>
-        {canUpload && <><button
+        {canUpload &&  <><button
           type="button"
           className="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm"
           disabled={upload.isPending}
           onClick={() => input.current?.click()}
         >
           <Upload size={14} />
-          {upload.isPending ? 'Uploading…' : 'Add file'}
+          {upload.isPending ? t('uploading') : t('addFile')}
         </button>
         <input
           ref={input}
-          aria-label="Attach file"
+          aria-label={t('attachFile')}
           type="file"
           hidden
           onChange={(e) => {
@@ -85,33 +92,37 @@ export function RecordAttachments({entityType, id}: {entityType:keyof typeof mod
         /></>}
       </div>
       {files.isPending && (
+        
         <p role="status" className="mt-3 text-sm text-secondary">
-          Loading files…
+          {t('loadingFiles')}
         </p>
       )}
       {!files.isPending && !files.isError && !files.data?.length && (
-        <p className="mt-3 text-sm text-secondary">No files attached.</p>
+        
+        <p className="mt-3 text-sm text-secondary">{t('noFilesAttached')}</p>
       )}
       {files.data?.map((file) => (
+        
         <button
           type="button"
           key={file.id}
           onClick={() => download(file)}
-          className="mt-2 flex w-full items-center gap-2 rounded-md border border-border p-2 text-left text-sm hover:bg-surface-hover"
+          className="mt-2 flex w-full items-center gap-2 rounded-md border border-border p-2 text-start text-sm hover:bg-surface-hover"
         >
           <span className="flex-1 break-all">
             {file.original_filename}
-            {file.metadata?.legacyImport && <span className="mt-1 block text-xs text-secondary">
-              {file.metadata.legacyImport.author} · <time dateTime={file.metadata.legacyImport.occurredAt}>{new Date(file.metadata.legacyImport.occurredAt).toLocaleString()}</time>
+            {file.metadata?.legacyImport &&  <span className="mt-1 block text-xs text-secondary">
+              {file.metadata.legacyImport.author} · <time dateTime={file.metadata.legacyImport.occurredAt}>{new Date(file.metadata.legacyImport.occurredAt).toLocaleString(locale)}</time>
               {' · '}{file.metadata.legacyImport.source} {file.metadata.legacyImport.sourceId}
-              {file.metadata.legacyImport.restricted ? ' · Administrators' : file.metadata.legacyImport.internal ? ' · Internal' : ''}
+              {file.metadata.legacyImport.restricted ? t('administrators') : file.metadata.legacyImport.internal ? t('internal') : ''}
             </span>}
           </span>
-          <span className="text-xs text-secondary">{Math.ceil(Number(file.file_size) / 1024)} KB</span>
+          <span className="text-xs text-secondary">{t('valueKb', { value: Math.ceil(Number(file.file_size) / 1024) })}</span>
           <Download size={15} />
         </button>
       ))}
       {(files.isError || error) && (
+        
         <p role="alert" className="mt-3 text-sm text-error">
           {error || getErrorMessage(files.error)}
         </p>

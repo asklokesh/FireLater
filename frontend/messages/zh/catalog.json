@@ -1,0 +1,18 @@
+{
+  "catalogOrder": {
+    "serviceCatalog": "服务目录",
+    "description": "描述",
+    "retryUpload": "重试上传"
+  },
+  "list": {
+    "pending": "待处理",
+    "approved": "已批准",
+    "inProgress": "进行中",
+    "completed": "已完成",
+    "cancelled": "已取消",
+    "rejected": "已拒绝",
+    "pleaseTryRefreshingThePage": "请尝试刷新页面",
+    "serviceCatalog": "服务目录",
+    "knowledgeBase": "知识库"
+  }
+}

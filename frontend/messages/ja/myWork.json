@@ -1,0 +1,18 @@
+{
+  "list": {
+    "issues": "インシデント",
+    "requests": "リクエスト",
+    "changes": "変更",
+    "myWork": "自分の作業",
+    "retry": "再試行",
+    "scheduled": "予定",
+    "previous": "前へ",
+    "next": "次へ"
+  },
+  "cabDetail": {
+    "scheduled": "予定",
+    "completed": "完了",
+    "cancelled": "キャンセル済み",
+    "myWork": "自分の作業"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "privateActionPanel": {
+    "show": "显示",
+    "cancel": "取消",
+    "retry": "重试"
+  },
+  "assistantConversation": {
+    "cancel": "取消",
+    "cancelled": "已取消",
+    "conversation": "对话"
+  },
+  "workspaceAssistant": {
+    "activate": "启用",
+    "cancel": "取消"
+  }
+}

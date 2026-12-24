@@ -1,0 +1,30 @@
+{
+  "filterBuilder": {
+    "field": "項目"
+  },
+  "searchBox": {
+    "search": "検索"
+  },
+  "savedSearches": {
+    "loading": "読み込み中..."
+  },
+  "list": {
+    "search": "検索",
+    "filters": "フィルター",
+    "type": "種類",
+    "status": "ステータス",
+    "priority": "優先度",
+    "searchResults": "検索結果",
+    "previous": "前へ",
+    "next": "次へ"
+  },
+  "labels": {
+    "entityIssue": "インシデント",
+    "entityProblem": "問題",
+    "entityChange": "変更",
+    "entityKnowledge": "ナレッジベース",
+    "singleIssue": "インシデント",
+    "singleProblem": "問題",
+    "singleChange": "変更"
+  }
+}

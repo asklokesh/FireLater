@@ -1,0 +1,16 @@
+{
+  "privateActionPanel": {
+    "show": "הצגה",
+    "cancel": "ביטול",
+    "retry": "ניסיון חוזר"
+  },
+  "assistantConversation": {
+    "cancel": "ביטול",
+    "cancelled": "בוטלה",
+    "conversation": "שיחה"
+  },
+  "workspaceAssistant": {
+    "activate": "הפעלה",
+    "cancel": "ביטול"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "list": {
+    "retry": "再試行",
+    "active": "有効",
+    "inactive": "無効",
+    "deprecated": "非推奨",
+    "pleaseTryRefreshingThePage": "ページを再読み込みしてください",
+    "applications": "アプリケーション",
+    "filters": "フィルター",
+    "status": "ステータス",
+    "allStatuses": "すべてのステータス",
+    "tier": "ティア",
+    "noDescription": "説明なし",
+    "tryAdjustingYourSearchOrFilters": "検索条件やフィルターを調整してください",
+    "previous": "前へ",
+    "next": "次へ"
+  },
+  "new": {
+    "description": "説明",
+    "version": "バージョン",
+    "classification": "分類",
+    "environment": "環境",
+    "criticality": "重要度",
+    "status": "ステータス",
+    "active": "有効",
+    "inactive": "無効",
+    "deprecated": "非推奨",
+    "supportGroup": "サポートグループ",
+    "cancel": "キャンセル"
+  },
+  "detail": {
+    "active": "有効",
+    "inactive": "無効",
+    "deprecated": "非推奨",
+    "edit": "編集",
+    "description": "説明",
+    "details": "詳細",
+    "owner": "所有者",
+    "supportGroup": "サポートグループ",
+    "lastUpdated": "最終更新",
+    "previous": "前へ",
+    "next": "次へ"
+  },
+  "detailEdit": {
+    "delete": "削除",
+    "chooseWhichChangesToSave": "保存する変更を選択",
+    "none": "なし",
+    "description": "説明",
+    "version": "バージョン",
+    "classification": "分類",
+    "environment": "環境",
+    "criticality": "重要度",
+    "status": "ステータス",
+    "active": "有効",
+    "inactive": "無効",
+    "deprecated": "非推奨",
+    "supportGroup": "サポートグループ",
+    "cancel": "キャンセル",
+    "saveChanges": "変更を保存"
+  }
+}

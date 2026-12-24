@@ -1,0 +1,31 @@
+{
+  "list": {
+    "pending": "保留中",
+    "rejected": "却下",
+    "cancelled": "キャンセル済み",
+    "completed": "完了",
+    "schedule": "スケジュール",
+    "reason": "理由",
+    "cancel": "キャンセル",
+    "status": "ステータス",
+    "requestedBy": "依頼者",
+    "reject": "却下",
+    "close": "閉じる",
+    "pleaseTryRefreshingThePage": "ページを再読み込みしてください",
+    "noDescription": "説明なし",
+    "unassigned": "未割り当て"
+  },
+  "schedulesNew": {
+    "description": "説明",
+    "cancel": "キャンセル"
+  },
+  "schedulesDetail": {
+    "active": "有効",
+    "inactive": "無効",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "description": "説明",
+    "assignmentGroup": "担当グループ",
+    "user": "ユーザー"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "filterBuilder": {
+    "field": "الحقل"
+  },
+  "searchBox": {
+    "search": "بحث"
+  },
+  "savedSearches": {
+    "loading": "جارٍ التحميل..."
+  },
+  "list": {
+    "search": "بحث",
+    "filters": "عوامل التصفية",
+    "type": "النوع",
+    "status": "الحالة",
+    "priority": "الأولوية",
+    "searchResults": "نتائج البحث",
+    "previous": "السابق",
+    "next": "التالي"
+  },
+  "labels": {
+    "entityIssue": "الحوادث",
+    "entityProblem": "المشكلات",
+    "entityChange": "التغييرات",
+    "entityKnowledge": "قاعدة المعرفة",
+    "singleIssue": "حادث",
+    "singleProblem": "مشكلة",
+    "singleChange": "تغيير"
+  }
+}

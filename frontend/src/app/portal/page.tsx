@@ -1,6 +1,9 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
+import { useMemo, FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { CircleAlert, Search, ShoppingBag } from 'lucide-react';
@@ -10,12 +13,13 @@ import { Button } from '@/components/ui/button';
 import { api, getErrorMessage, type PaginatedResponse } from '@/lib/api';
 import { listMyItems } from '@/lib/portal';
 
-const actions = [
-  { href: '/portal/report', title: 'Report an issue', text: 'Something is broken or not working.', Icon: CircleAlert },
-  { href: '/portal/request', title: 'Request something', text: 'Order equipment, access or a service.', Icon: ShoppingBag },
+const makeActions = (t: Translator) => [
+  { href: '/portal/report', title: t('reportAnIssue'), text: t('somethingIsBrokenOrNotWorking'), Icon: CircleAlert },
+  { href: '/portal/request', title: t('requestSomething'), text: t('orderEquipmentAccessOrAService'), Icon: ShoppingBag },
 ];
 
 function SearchResults({ query }: { query: string }) {
+  const t = useTranslations('portal.list');
   const results = useQuery({
     queryKey: ['portal', 'search', query],
     queryFn: async () => {
@@ -29,17 +33,20 @@ function SearchResults({ query }: { query: string }) {
       return { services: services.data.data, items: [...open.data, ...closed.data] };
     },
   });
-  if (results.isPending) return <p role="status" className="text-sm text-secondary">Searching…</p>;
-  if (results.isError) return <p role="alert" className="text-sm text-error">{getErrorMessage(results.error)}</p>;
+  if (results.isPending) return  <p role="status" className="text-sm text-secondary">{t('searching')}</p>;
+  if (results.isError) return  <p role="alert" className="text-sm text-error">{getErrorMessage(results.error)}</p>;
   const { services, items } = results.data;
   return (
-    <section aria-label="Search results" className="space-y-3">
-      {!services.length && !items.length && <p role="status" className="text-sm text-secondary">Nothing matches “{query}”.</p>}
+    
+    <section aria-label={t('searchResults')} className="space-y-3">
+      {!services.length && !items.length &&  <p role="status" className="text-sm text-secondary">{t('nothingMatchesQuery', { query })}</p>}
       {!!services.length && (
+        
         <>
-          <h2 className="text-lg font-semibold">Services</h2>
+          <h2 className="text-lg font-semibold">{t('services')}</h2>
           <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
             {services.map((service) => (
+              
               <li key={service.id}>
                 <Link href={`/portal/request/${service.id}`} className="block break-words p-4 hover:bg-surface-hover">
                   {service.name}
@@ -50,9 +57,10 @@ function SearchResults({ query }: { query: string }) {
         </>
       )}
       {!!items.length && (
+        
         <>
-          <h2 className="text-lg font-semibold">My items</h2>
-          <ItemList items={items} label="Matching items" />
+          <h2 className="text-lg font-semibold">{t('myItems')}</h2>
+          <ItemList items={items} label={t('matchingItems')} />
         </>
       )}
     </section>
@@ -60,6 +68,8 @@ function SearchResults({ query }: { query: string }) {
 }
 
 export default function PortalHome() {
+  const t = useTranslations('portal.list');
+  const actions = useMemo(() => makeActions(t), [t]);
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   const open = useQuery({
@@ -73,13 +83,14 @@ export default function PortalHome() {
   }
 
   return (
+    
     <>
-      <h1 className="text-2xl font-semibold">How can we help?</h1>
+      <h1 className="text-2xl font-semibold">{t('howCanWeHelp')}</h1>
       <form role="search" onSubmit={search} className="flex gap-2">
         <input
           type="search"
-          aria-label="Search services and my items"
-          placeholder="Search services and my items"
+          aria-label={t('searchServicesAndMyItems')}
+          placeholder={t('searchServicesAndMyItems')}
           value={input}
           onChange={(e) => {
             setInput(e.target.value);
@@ -87,13 +98,14 @@ export default function PortalHome() {
           }}
           className="min-w-0 flex-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm"
         />
-        <Button type="submit" aria-label="Search">
+        <Button type="submit" aria-label={t('search')}>
           <Search size={16} aria-hidden="true" />
         </Button>
       </form>
       {query && <SearchResults query={query} />}
       <ul className="grid gap-3 sm:grid-cols-2">
         {actions.map(({ href, title, text, Icon }) => (
+          
           <li key={href}>
             <Link href={href} className="flex h-full gap-3 rounded-xl border border-border bg-surface p-4 hover:bg-surface-hover">
               <Icon className="mt-0.5 shrink-0 text-primary" size={20} aria-hidden="true" />
@@ -108,13 +120,13 @@ export default function PortalHome() {
       <PortalApprovals />
       <section aria-labelledby="open-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="open-heading" className="text-lg font-semibold">My open items</h2>
-          <Link href="/portal/items" className="text-sm text-primary underline">View all</Link>
+          <h2 id="open-heading" className="text-lg font-semibold">{t('myOpenItems')}</h2>
+          <Link href="/portal/items" className="text-sm text-primary underline">{t('viewAll')}</Link>
         </div>
-        {open.isPending && <p role="status" className="text-sm text-secondary">Loading…</p>}
-        {open.isError && <p role="alert" className="text-sm text-error">{getErrorMessage(open.error)}</p>}
-        {open.data && !open.data.data.length && <p className="text-sm text-secondary">You have nothing open.</p>}
-        {!!open.data?.data.length && <ItemList items={open.data.data} label="Open items" />}
+        {open.isPending &&  <p role="status" className="text-sm text-secondary">{t('loading')}</p>}
+        {open.isError &&  <p role="alert" className="text-sm text-error">{getErrorMessage(open.error)}</p>}
+        {open.data && !open.data.data.length &&  <p className="text-sm text-secondary">{t('youHaveNothingOpen')}</p>}
+        {!!open.data?.data.length && <ItemList items={open.data.data} label={t('openItems')} />}
       </section>
     </>
   );

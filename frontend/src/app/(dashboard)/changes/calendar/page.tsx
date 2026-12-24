@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -50,6 +52,8 @@ const statusColors: Record<string, { bg: string; text: string }> = {
 };
 
 export default function ChangeCalendarPage() {
+  const locale = useLocale();
+  const t = useTranslations('changes.calendar');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month');
   const [changes, setChanges] = useState<ChangeData[]>([]);
@@ -195,7 +199,7 @@ export default function ChangeCalendarPage() {
 
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleTimeString('en-US', {
+    return date.toLocaleTimeString(locale, {
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -205,20 +209,21 @@ export default function ChangeCalendarPage() {
   const weekDays = getWeekDays();
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Change Calendar</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('changeCalendar')}</h1>
           <p className="mt-1 text-sm text-muted">
-            View scheduled changes on a calendar
+            {t('viewScheduledChangesOnACalendar')}
           </p>
         </div>
         <div className="flex items-center space-x-2">
           <Link href="/changes/new">
             <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              New Change
+              <Plus className="h-4 w-4 me-2" />
+              {t('newChange')}
             </Button>
           </Link>
         </div>
@@ -236,8 +241,8 @@ export default function ChangeCalendarPage() {
             </button>
             <h2 className="text-lg font-medium text-foreground min-w-[200px] text-center">
               {viewMode === 'month'
-                ? currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-                : `Week of ${weekDays[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+                ? currentDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+                : t('weekOfDate', { date: weekDays[0].toLocaleDateString(locale, { month: 'short', day: 'numeric' }) })
               }
             </h2>
             <button
@@ -250,7 +255,7 @@ export default function ChangeCalendarPage() {
 
           <div className="flex items-center space-x-2">
             <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>
-              Today
+              {t('today')}
             </Button>
             <div className="flex border border-border-strong rounded-md overflow-hidden">
               <button
@@ -282,32 +287,33 @@ export default function ChangeCalendarPage() {
 
         {/* Filters */}
         {showFilters && (
+          
           <div className="px-6 py-3 border-b border-border bg-surface-hover flex items-center space-x-4">
             <div className="flex items-center space-x-2">
-              <label className="text-sm text-secondary">Risk:</label>
+              <label className="text-sm text-secondary">{t('risk')}</label>
               <select
                 value={riskFilter}
                 onChange={(e) => setRiskFilter(e.target.value)}
                 className="px-2 py-1 border border-border-strong rounded text-sm"
               >
-                <option value="all">All</option>
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
+                <option value="all">{t('all')}</option>
+                <option value="low">{t('low')}</option>
+                <option value="medium">{t('medium')}</option>
+                <option value="high">{t('high')}</option>
               </select>
             </div>
             <div className="flex items-center space-x-2">
-              <label className="text-sm text-secondary">Status:</label>
+              <label className="text-sm text-secondary">{t('status')}</label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="px-2 py-1 border border-border-strong rounded text-sm"
               >
-                <option value="all">All</option>
-                <option value="approved">Approved</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="implementing">Implementing</option>
-                <option value="completed">Completed</option>
+                <option value="all">{t('all')}</option>
+                <option value="approved">{t('approved')}</option>
+                <option value="scheduled">{t('scheduled')}</option>
+                <option value="implementing">{t('implementing')}</option>
+                <option value="completed">{t('completed')}</option>
               </select>
             </div>
           </div>
@@ -315,17 +321,22 @@ export default function ChangeCalendarPage() {
 
         {/* Calendar Content */}
         {isLoading ? (
+          
           <div className="flex items-center justify-center h-96">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : loadFailed ? (
-          <div role="alert" className="p-6 text-error">Could not load the change calendar. <Button variant="outline" onClick={() => setCurrentDate(new Date(currentDate))}>Try again</Button></div>
+          
+          <div role="alert" className="p-6 text-error">{t('couldNotLoadTheChangeCalendar')}{' '}<Button variant="outline" onClick={() => setCurrentDate(new Date(currentDate))}>{t('tryAgain')}</Button></div>
         ) : viewMode === 'month' ? (
+          /* Month View */
+          
           /* Month View */
           <div className="p-4">
             {/* Day Headers */}
             <div className="grid grid-cols-7 gap-px bg-border">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+              {[t('sun'), t('mon'), t('tue'), t('wed'), t('thu'), t('fri'), t('sat')].map((day) => (
+                
                 <div key={day} className="bg-background text-xs font-medium text-muted text-center py-2">
                   {day}
                 </div>
@@ -339,6 +350,7 @@ export default function ChangeCalendarPage() {
                 const today = isToday(date);
 
                 return (
+                  
                   <div
                     key={idx}
                     className={`bg-surface p-2 min-h-[96px] ${
@@ -355,6 +367,7 @@ export default function ChangeCalendarPage() {
                       {dayChanges.slice(0, 3).map((change) => {
                         const risk = riskColors[change.risk_level] || riskColors.low;
                         return (
+                          
                           <Link
                             key={change.id}
                             href={`/changes/${change.id}`}
@@ -366,8 +379,9 @@ export default function ChangeCalendarPage() {
                         );
                       })}
                       {dayChanges.length > 3 && (
-                        <div className="text-xs text-muted pl-1">
-                          +{dayChanges.length - 3} more
+                        
+                        <div className="text-xs text-muted ps-1">
+                          {t('valueMore', { value: dayChanges.length - 3 })}
                         </div>
                       )}
                     </div>
@@ -378,6 +392,8 @@ export default function ChangeCalendarPage() {
           </div>
         ) : (
           /* Week View */
+          
+          /* Week View */
           <div className="p-4">
             <div className="grid grid-cols-7 gap-4">
               {weekDays.map((date, idx) => {
@@ -385,12 +401,13 @@ export default function ChangeCalendarPage() {
                 const today = isToday(date);
 
                 return (
+                  
                   <div key={idx} className="space-y-2">
                     <div className={`text-center py-2 rounded ${
                       today ? 'bg-primary-subtle text-primary' : 'bg-surface-hover'
                     }`}>
                       <div className="text-xs text-muted">
-                        {date.toLocaleDateString('en-US', { weekday: 'short' })}
+                        {date.toLocaleDateString(locale, { weekday: 'short' })}
                       </div>
                       <div className={`text-lg font-medium ${today ? 'text-primary' : 'text-foreground'}`}>
                         {date.getDate()}
@@ -402,6 +419,7 @@ export default function ChangeCalendarPage() {
                         const status = statusColors[change.status] || statusColors.draft;
 
                         return (
+                          
                           <Link
                             key={change.id}
                             href={`/changes/${change.id}`}
@@ -435,11 +453,12 @@ export default function ChangeCalendarPage() {
 
       {/* Legend */}
       <div className="bg-surface rounded-xl shadow-sm p-4">
-        <h3 className="text-sm font-medium text-secondary mb-3">Risk Levels</h3>
+        <h3 className="text-sm font-medium text-secondary mb-3">{t('riskLevels')}</h3>
         <div className="flex items-center space-x-6">
           {Object.entries(riskColors).map(([risk, colors]) => (
+            
             <div key={risk} className="flex items-center">
-              <div className={`h-3 w-3 rounded ${colors.bg} ${colors.border} border mr-2`} />
+              <div className={`h-3 w-3 rounded ${colors.bg} ${colors.border} border me-2`} />
               <span className="text-sm text-secondary capitalize">{risk}</span>
             </div>
           ))}
@@ -448,6 +467,7 @@ export default function ChangeCalendarPage() {
 
       {/* Change Detail Modal */}
       {selectedChange && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-xl shadow-sm-xl max-w-md w-full mx-4 p-6">
             <div className="flex items-start justify-between mb-4">
@@ -465,48 +485,50 @@ export default function ChangeCalendarPage() {
 
             <div className="space-y-3">
               <div className="flex items-center text-sm">
-                <AlertCircle className="h-4 w-4 text-muted mr-2" />
-                <span className="text-secondary">Risk:</span>
-                <span className={`ml-2 px-2 py-0.5 rounded text-xs ${riskColors[selectedChange.risk_level]?.bg || ''} ${riskColors[selectedChange.risk_level]?.text || ''}`}>
+                <AlertCircle className="h-4 w-4 text-muted me-2" />
+                <span className="text-secondary">{t('risk')}</span>
+                <span className={`ms-2 px-2 py-0.5 rounded text-xs ${riskColors[selectedChange.risk_level]?.bg || ''} ${riskColors[selectedChange.risk_level]?.text || ''}`}>
                   {selectedChange.risk_level}
                 </span>
               </div>
               <div className="flex items-center text-sm">
-                <Clock className="h-4 w-4 text-muted mr-2" />
-                <span className="text-secondary">Status:</span>
-                <span className={`ml-2 px-2 py-0.5 rounded text-xs ${statusColors[selectedChange.status]?.bg || ''} ${statusColors[selectedChange.status]?.text || ''}`}>
+                <Clock className="h-4 w-4 text-muted me-2" />
+                <span className="text-secondary">{t('status')}</span>
+                <span className={`ms-2 px-2 py-0.5 rounded text-xs ${statusColors[selectedChange.status]?.bg || ''} ${statusColors[selectedChange.status]?.text || ''}`}>
                   {selectedChange.status}
                 </span>
               </div>
               <div className="flex items-center text-sm">
-                <Calendar className="h-4 w-4 text-muted mr-2" />
-                <span className="text-secondary">Scheduled:</span>
-                <span className="ml-2 text-foreground">
-                  {new Date(selectedChange.planned_start).toLocaleString()}
+                <Calendar className="h-4 w-4 text-muted me-2" />
+                <span className="text-secondary">{t('scheduled2')}</span>
+                <span className="ms-2 text-foreground">
+                  {new Date(selectedChange.planned_start).toLocaleString(locale)}
                 </span>
               </div>
               {selectedChange.implementer_name && (
+                
                 <div className="flex items-center text-sm">
-                  <User className="h-4 w-4 text-muted mr-2" />
-                  <span className="text-secondary">Assignee:</span>
-                  <span className="ml-2 text-foreground">{selectedChange.implementer_name}</span>
+                  <User className="h-4 w-4 text-muted me-2" />
+                  <span className="text-secondary">{t('assignee')}</span>
+                  <span className="ms-2 text-foreground">{selectedChange.implementer_name}</span>
                 </div>
               )}
               {selectedChange.application_name && (
+                
                 <div className="flex items-center text-sm">
-                  <Server className="h-4 w-4 text-muted mr-2" />
-                  <span className="text-secondary">Application:</span>
-                  <span className="ml-2 text-foreground">{selectedChange.application_name}</span>
+                  <Server className="h-4 w-4 text-muted me-2" />
+                  <span className="text-secondary">{t('application')}</span>
+                  <span className="ms-2 text-foreground">{selectedChange.application_name}</span>
                 </div>
               )}
             </div>
 
             <div className="mt-6 flex space-x-3">
               <Link href={`/changes/${selectedChange.id}`} className="flex-1">
-                <Button className="w-full">View Details</Button>
+                <Button className="w-full">{t('viewDetails')}</Button>
               </Link>
               <Button variant="outline" onClick={() => setSelectedChange(null)}>
-                Close
+                {t('close')}
               </Button>
             </div>
           </div>

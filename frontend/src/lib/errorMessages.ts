@@ -3,6 +3,8 @@
  * Technical messages from the server are never shown directly for server-side failures.
  */
 
+import { activeTranslator } from '@/i18n/active';
+
 export type ErrorCode =
   | 'BAD_REQUEST' | 'VALIDATION_ERROR' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT'
   | 'RATE_LIMITED' | 'TENANT_ERROR' | 'TIMEOUT' | 'SERVICE_UNAVAILABLE' | 'DATABASE_ERROR'
@@ -26,7 +28,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   NETWORK_ERROR: 'Unable to reach the server. Please check your connection and try again.',
 };
 
-const DEFAULT_MESSAGE = 'An unexpected error occurred. Please try again.';
+// In the interface's language; the English catalog holds the same text as ERROR_MESSAGES.
+const localized = (code: ErrorCode | 'UNEXPECTED'): string => activeTranslator('errors.codes')(code);
 
 export interface ErrorInfo {
   code: string;
@@ -70,9 +73,9 @@ export function getUserMessage(input: {
 }): string {
   const { code, userMessage, message, statusCode } = input;
   if (userMessage) return userMessage;
-  if (code && code in ERROR_MESSAGES) return ERROR_MESSAGES[code as ErrorCode];
+  if (code && code in ERROR_MESSAGES) return localized(code as ErrorCode);
   if (statusCode && statusCode < 500 && message) return message;
-  return DEFAULT_MESSAGE;
+  return localized('UNEXPECTED');
 }
 
 /** Normalise an axios error, a backend error body, or any thrown value into ErrorInfo. */
@@ -93,7 +96,7 @@ export function parseApiError(error: unknown): ErrorInfo {
   }
 
   if (e?.isAxiosError && !e.response) {
-    return { code: 'NETWORK_ERROR', message: ERROR_MESSAGES.NETWORK_ERROR, retryable: true };
+    return { code: 'NETWORK_ERROR', message: localized('NETWORK_ERROR'), retryable: true };
   }
 
   const body =
@@ -122,7 +125,7 @@ export function parseApiError(error: unknown): ErrorInfo {
     };
   }
 
-  return { code: 'UNKNOWN', message: DEFAULT_MESSAGE, retryable: false };
+  return { code: 'UNKNOWN', message: localized('UNEXPECTED'), retryable: false };
 }
 
 /** Convenience: friendly message for anything thrown. */

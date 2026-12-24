@@ -1,0 +1,30 @@
+{
+  "issueTrendsChart": {
+    "noDataAvailable": "No data available",
+    "opened7d": "Opened (7d)",
+    "resolved7d": "Resolved (7d)",
+    "netChange": "Net Change",
+    "issueTrends": "Issue Trends"
+  },
+  "healthDistributionChart": {
+    "critical025": "Critical (0-25)",
+    "poor2650": "Poor (26-50)",
+    "fair5175": "Fair (51-75)",
+    "good7690": "Good (76-90)",
+    "excellent91100": "Excellent (91-100)",
+    "criticalBelow50": "Critical (below 50)",
+    "warning5074": "Warning (50–74)",
+    "good7589": "Good (75–89)",
+    "excellent90100": "Excellent (90–100)",
+    "noDataAvailable": "No data available",
+    "totalApps": "Total Apps",
+    "healthy": "Healthy",
+    "critical": "Critical",
+    "labelCountAppsValue": "{label}: {count} apps ({value}%)",
+    "poor": "Poor",
+    "fair": "Fair",
+    "good": "Good",
+    "excellent": "Excellent",
+    "applicationHealthDistribution": "Application Health Distribution"
+  }
+}

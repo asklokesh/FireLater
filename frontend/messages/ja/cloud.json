@@ -1,0 +1,23 @@
+{
+  "list": {
+    "pleaseTryRefreshingThePage": "ページを再読み込みしてください",
+    "resources": "リソース"
+  },
+  "accountsCloudCredentials": {
+    "clientSecret": "クライアントシークレット"
+  },
+  "resourcesDetail": {
+    "unknown": "不明",
+    "created": "作成日時",
+    "status": "ステータス",
+    "actions": "操作",
+    "application": "アプリケーション",
+    "cancel": "キャンセル"
+  },
+  "accountsNew": {
+    "cancel": "キャンセル"
+  },
+  "accountsDetail": {
+    "cancel": "キャンセル"
+  }
+}

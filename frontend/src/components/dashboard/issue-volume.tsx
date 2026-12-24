@@ -1,5 +1,9 @@
 'use client';
 
+import { activeLocale } from '@/i18n/active';
+
+import { useTranslations } from 'next-intl';
+
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '@/lib/api';
@@ -21,9 +25,10 @@ export interface TrendPoint {
 }
 
 const shortDate = (value: string) =>
-  new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  new Date(value).toLocaleDateString(activeLocale(), { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 export function ChangeVolume({ days, live }: { days: number; live: boolean }) {
+  const t = useTranslations('dashboard.issueVolume');
   const changes = useQuery({
     queryKey: ['dashboard', 'change-trends', days],
     queryFn: () => dashboardApi.getChangeTrends(days),
@@ -31,8 +36,9 @@ export function ChangeVolume({ days, live }: { days: number; live: boolean }) {
   });
   if (changes.isLoading || changes.isError)
     return (
+      
       <p className="overview-empty">
-        {changes.isLoading ? 'Loading trends…' : 'Could not load change volume.'}
+        {changes.isLoading ? t('loadingTrends') : t('couldNotLoadChangeVolume')}
       </p>
     );
   const points = (changes.data?.data ?? []).map(
@@ -46,7 +52,8 @@ export function ChangeVolume({ days, live }: { days: number; live: boolean }) {
 }
 
 export function IssueVolume({ data, changes = false }: { data: TrendPoint[]; changes?: boolean }) {
-  const completedLabel = changes ? 'Successful' : 'Resolved';
+  const t = useTranslations('dashboard.issueVolume');
+  const completedLabel = changes ? t('successful') : t('resolved');
   const fillId = useId().replace(/:/g, '');
   const points = data.map((point) => ({
     ...point,
@@ -56,13 +63,14 @@ export function IssueVolume({ data, changes = false }: { data: TrendPoint[]; cha
   const created = points.reduce((n, p) => n + p.created, 0);
   const resolved = points.reduce((n, p) => n + p.resolved, 0);
   if (!points.length)
-    return <p className="overview-empty">No {changes ? 'change' : 'issue'} activity in this period.</p>;
+    return  <p className="overview-empty">{t('noActivity', { kind: changes ? 'change' : 'issue' })}</p>;
   return (
+    
     <>
       <div className="volume-legend">
         <span>
           <i className="volume-created" />
-          Created <b>{created}</b>
+          {t('created')}{' '}<b>{created}</b>
         </span>
         <span>
           <i className="volume-resolved" />
@@ -71,7 +79,7 @@ export function IssueVolume({ data, changes = false }: { data: TrendPoint[]; cha
       </div>
       <div
         className="volume-chart"
-        aria-label={`${created} ${changes ? 'changes' : 'issues'} created and ${resolved} ${completedLabel.toLowerCase()} in this period`}
+        aria-label={t('createdValueCreatedAndResolvedValue2', { created, value: changes ? 'changes' : 'issues', resolved, value2: completedLabel.toLowerCase() })}
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <ComposedChart data={points} margin={{ left: 0, right: 22, top: 8, bottom: 0 }} accessibilityLayer>

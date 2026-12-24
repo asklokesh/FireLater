@@ -1,0 +1,23 @@
+{
+  "breadcrumbs": {
+    "issues": "Incidents",
+    "changes": "Changements",
+    "serviceCatalog": "Catalogue de services",
+    "applications": "Applications",
+    "reports": "Rapports",
+    "users": "Utilisateurs",
+    "groups": "Groupes",
+    "roles": "Rôles",
+    "settings": "Paramètres",
+    "new": "Nouveau",
+    "edit": "Modifier",
+    "requests": "Demandes",
+    "resources": "Ressources"
+  },
+  "loading": {
+    "loading": "Chargement",
+    "loadingTable": "Chargement du tableau",
+    "loadingCards": "Chargement des cartes",
+    "loadingEllipsis": "Chargement..."
+  }
+}

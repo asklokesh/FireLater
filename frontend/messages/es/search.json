@@ -1,0 +1,30 @@
+{
+  "filterBuilder": {
+    "field": "Campo"
+  },
+  "searchBox": {
+    "search": "Buscar"
+  },
+  "savedSearches": {
+    "loading": "Cargando..."
+  },
+  "list": {
+    "search": "Buscar",
+    "filters": "Filtros",
+    "type": "Tipo",
+    "status": "Estado",
+    "priority": "Prioridad",
+    "searchResults": "Resultados de la búsqueda",
+    "previous": "Anterior",
+    "next": "Siguiente"
+  },
+  "labels": {
+    "entityIssue": "Incidencias",
+    "entityProblem": "Problemas",
+    "entityChange": "Cambios",
+    "entityKnowledge": "Base de conocimientos",
+    "singleIssue": "Incidencia",
+    "singleProblem": "Problema",
+    "singleChange": "Cambio"
+  }
+}

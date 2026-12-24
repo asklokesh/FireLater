@@ -1,6 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
+import { useMemo, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getErrorMessage } from '@/lib/errorMessages';
@@ -27,12 +30,12 @@ import {
 } from './rule-inputs';
 
 const entities: WorkflowEntityType[] = ['issue', 'problem', 'change', 'request'];
-const events = {
-  on_create: 'On Create',
-  on_update: 'On Update',
-  on_status_change: 'On Status Change',
-  on_assignment: 'On Assignment',
-};
+const makeEvents = (t: Translator) => ({
+  on_create: t('onCreate'),
+  on_update: t('onUpdate'),
+  on_status_change: t('onStatusChange'),
+  on_assignment: t('onAssignment'),
+});
 const supportedActions = new Set([
   'set_field',
   'assign_to_user',
@@ -91,6 +94,8 @@ export function WorkflowRuleEditor({
   onSave: (rule: RuleData) => Promise<void>;
   isLoading: boolean;
 }) {
+  const t = useTranslations('admin.workflowsRuleEditor');
+  const events = useMemo(() => makeEvents(t), [t]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (typeof dialog.current?.showModal === 'function') dialog.current.showModal();
@@ -175,6 +180,7 @@ export function WorkflowRuleEditor({
     }
   }
   return (
+    
     <dialog
       ref={dialog}
       aria-labelledby="workflow-editor-title"
@@ -187,13 +193,13 @@ export function WorkflowRuleEditor({
       <form onSubmit={submit}>
         <header className="border-b border-border px-5 py-4">
           <h2 id="workflow-editor-title" className="text-lg font-semibold">
-            {rule ? 'Edit Workflow Rule' : 'Create Workflow Rule'}
+            {rule ? t('editWorkflowRule') : t('createWorkflowRule')}
           </h2>
         </header>
         <div className="space-y-6 p-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={labelClass}>
-              Rule Name *
+              {t('ruleName')}
               <input
                 type="text"
                 required
@@ -201,22 +207,22 @@ export function WorkflowRuleEditor({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className={control}
-                placeholder="e.g., Auto-assign critical issues"
+                placeholder={t('eGAutoAssignCriticalIssues')}
               />
             </label>
             <label className={labelClass}>
-              Description
+              {t('description')}
               <input
                 type="text"
                 maxLength={500}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className={control}
-                placeholder="Brief description..."
+                placeholder={t('briefDescription')}
               />
             </label>
             <label className={labelClass}>
-              Entity Type *
+              {t('entityType')}
               <select
                 value={entity}
                 disabled={!!rule}
@@ -224,6 +230,7 @@ export function WorkflowRuleEditor({
                 onChange={(e) => setEntity(e.target.value as WorkflowEntityType)}
               >
                 {entities.map((type) => (
+                  
                   <option key={type} value={type}>
                     {readable(type)}s
                   </option>
@@ -231,15 +238,16 @@ export function WorkflowRuleEditor({
               </select>
             </label>
             <label className={labelClass}>
-              Trigger *
+              {t('trigger')}
               <select
                 value={trigger}
                 disabled={!!rule}
                 className={control}
                 onChange={(e) => setTrigger(e.target.value as WorkflowTriggerType)}
               >
-                {!(trigger in events) && <option value={trigger}>Legacy {readable(trigger)} trigger</option>}
+                {!(trigger in events) &&  <option value={trigger}>{t('legacyValueTrigger', { value: readable(trigger) })}</option>}
                 {Object.entries(events).map(([key, text]) => (
+                  
                   <option key={key} value={key}>
                     {text}
                   </option>
@@ -248,13 +256,15 @@ export function WorkflowRuleEditor({
             </label>
           </div>
           {!(trigger in events) && (
+            
             <p role="alert" className="text-sm text-error">
-              Create a rule with a record event to replace this legacy trigger.
+              {t('createARuleWithARecord')}
             </p>
           )}
           {(fieldQuery.isError || actionQuery.isError) && (
+            
             <div role="alert" className="text-sm text-error">
-              Workflow options could not be loaded.{' '}
+              {t('workflowOptionsCouldNotBeLoaded')}{' '}
               <button
                 type="button"
                 className="underline"
@@ -263,13 +273,13 @@ export function WorkflowRuleEditor({
                   actionQuery.refetch();
                 }}
               >
-                Retry
+                {t('retry')}
               </button>
             </div>
           )}
-          <section aria-label="Conditions">
+          <section aria-label={t('conditions')}>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="font-semibold">Conditions (IF)</h3>
+              <h3 className="font-semibold">{t('conditionsIf')}</h3>
               <Button
                 type="button"
                 variant="outline"
@@ -283,12 +293,13 @@ export function WorkflowRuleEditor({
                 }
               >
                 <Plus size={14} />
-                Add Condition
+                {t('addCondition')}
               </Button>
             </div>
             {!conditions.length && (
+              
               <p className="rounded-lg bg-surface-hover p-3 text-sm text-muted">
-                This rule matches all {readable(entity).toLowerCase()} records for the selected event.
+                {t('thisRuleMatchesAllValueRecords', { value: readable(entity).toLowerCase() })}
               </p>
             )}
             <div className="space-y-2">
@@ -297,12 +308,14 @@ export function WorkflowRuleEditor({
                 const operators = [...comparisons, ...(field?.type === 'text' ? textComparisons : [])];
                 if (!operators.includes(condition.operator)) operators.push(condition.operator);
                 return (
+                  
                   <fieldset key={index} className="rounded-lg border border-border p-3">
-                    <legend className="px-1 text-sm font-medium">Condition {index + 1}</legend>
+                    <legend className="px-1 text-sm font-medium">{t('conditionValue', { value: index + 1 })}</legend>
                     <div className="grid gap-3 sm:grid-cols-2">
                       {index > 0 && (
+                        
                         <label className={labelClass}>
-                          Combine with previous condition
+                          {t('combineWithPreviousCondition')}
                           <select
                             className={control}
                             value={condition.logical_operator ?? 'AND'}
@@ -310,15 +323,15 @@ export function WorkflowRuleEditor({
                               changeCondition(index, { logical_operator: e.target.value as 'AND' | 'OR' })
                             }
                           >
-                            <option>AND</option>
-                            <option>OR</option>
+                            <option>{t('and')}</option>
+                            <option>{t('or')}</option>
                           </select>
                         </label>
                       )}
                       <label className={labelClass}>
-                        Condition field
+                        {t('conditionField')}
                         <select
-                          aria-label="Condition field"
+                          aria-label={t('conditionField')}
                           className={control}
                           required
                           value={field?.field ?? ''}
@@ -326,8 +339,9 @@ export function WorkflowRuleEditor({
                             changeCondition(index, { field: e.target.value, operator: 'equals', value: '' })
                           }
                         >
-                          <option value="">Choose a field</option>
+                          <option value="">{t('chooseAField')}</option>
                           {fields.map((f) => (
+                            
                             <option key={f.field} value={f.field}>
                               {f.label}
                             </option>
@@ -335,9 +349,9 @@ export function WorkflowRuleEditor({
                         </select>
                       </label>
                       <label className={labelClass}>
-                        Comparison
+                        {t('comparison')}
                         <select
-                          aria-label="Comparison"
+                          aria-label={t('comparison')}
                           className={control}
                           value={condition.operator}
                           onChange={(e) => {
@@ -346,6 +360,7 @@ export function WorkflowRuleEditor({
                           }}
                         >
                           {operators.map((op) => (
+                            
                             <option key={op} value={op}>
                               {readable(op)}
                             </option>
@@ -355,11 +370,13 @@ export function WorkflowRuleEditor({
                       {field &&
                         !emptyOperator(condition.operator) &&
                         (listOperator(condition.operator) ? (
+                          
                           <label className={labelClass}>
-                            Matching values{field.options ? '' : ' (one per line)'}
+                            {t('matchingValues')}{field.options ? '' : t('onePerLine')}
                             {field.options ? (
+                              
                               <select
-                                aria-label="Matching values"
+                                aria-label={t('matchingValues')}
                                 multiple
                                 required
                                 className={control}
@@ -373,6 +390,7 @@ export function WorkflowRuleEditor({
                                 }
                               >
                                 {field.options.map((option) => (
+                                  
                                   <option key={option} value={option}>
                                     {readable(option)}
                                   </option>
@@ -396,7 +414,7 @@ export function WorkflowRuleEditor({
                         ) : (
                           <FieldValue
                             field={field}
-                            label="Comparison value"
+                            label={t('comparisonValue')}
                             value={String(condition.value)}
                             onChange={(value) => changeCondition(index, { value })}
                           />
@@ -407,16 +425,16 @@ export function WorkflowRuleEditor({
                       className="mt-3 text-sm text-error"
                       onClick={() => setConditions((previous) => previous.filter((_, i) => index !== i))}
                     >
-                      Remove condition {index + 1}
+                      {t('removeConditionValue', { value: index + 1 })}
                     </button>
                   </fieldset>
                 );
               })}
             </div>
           </section>
-          <section aria-label="Actions">
+          <section aria-label={t('actions')}>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="font-semibold">Actions (THEN)</h3>
+              <h3 className="font-semibold">{t('actionsThen')}</h3>
               <Button
                 type="button"
                 variant="outline"
@@ -430,22 +448,24 @@ export function WorkflowRuleEditor({
                 }
               >
                 <Plus size={14} />
-                Add Action
+                {t('addAction')}
               </Button>
             </div>
             {!actions.length && (
+              
               <p className="rounded-lg bg-surface-hover p-3 text-sm text-muted">
-                Add an action to run when the rule matches.
+                {t('addAnActionToRunWhen')}
               </p>
             )}
             <div className="space-y-3">
               {actions.map((action, index) => (
+                
                 <fieldset key={index} className="space-y-3 rounded-lg border border-border p-3">
-                  <legend className="px-1 text-sm font-medium">Action {index + 1}</legend>
+                  <legend className="px-1 text-sm font-medium">{t('actionValue', { value: index + 1 })}</legend>
                   <label className={labelClass}>
-                    Action type
+                    {t('actionType')}
                     <select
-                      aria-label="Action type"
+                      aria-label={t('actionType')}
                       required
                       className={control}
                       value={action.action_type}
@@ -456,13 +476,15 @@ export function WorkflowRuleEditor({
                         })
                       }
                     >
-                      <option value="">Choose an action</option>
+                      <option value="">{t('chooseAnAction')}</option>
                       {action.action_type && !available.some((a) => a.action_type === action.action_type) && (
+                        
                         <option disabled value={action.action_type}>
-                          {readable(action.action_type)} (unavailable)
+                          {t('valueUnavailable', { value: readable(action.action_type) })}
                         </option>
                       )}
                       {available.map((a) => (
+                        
                         <option key={a.action_type} value={a.action_type}>
                           {a.label}
                         </option>
@@ -480,7 +502,7 @@ export function WorkflowRuleEditor({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={'Move action ' + (index + 1) + ' up'}
+                      aria-label={t('moveActionUp', { number: index + 1 })}
                       disabled={index === 0}
                       onClick={() => move(index, -1)}
                     >
@@ -490,7 +512,7 @@ export function WorkflowRuleEditor({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={'Move action ' + (index + 1) + ' down'}
+                      aria-label={t('moveActionDown', { number: index + 1 })}
                       disabled={index === actions.length - 1}
                       onClick={() => move(index, 1)}
                     >
@@ -498,11 +520,11 @@ export function WorkflowRuleEditor({
                     </Button>
                     <button
                       type="button"
-                      className="ml-auto inline-flex items-center gap-1 text-sm text-error"
+                      className="ms-auto inline-flex items-center gap-1 text-sm text-error"
                       onClick={() => setActions((previous) => previous.filter((_, i) => i !== index))}
                     >
                       <Trash2 size={14} />
-                      Remove action {index + 1}
+                      {t('removeActionValue', { value: index + 1 })}
                     </button>
                   </div>
                 </fieldset>
@@ -510,7 +532,7 @@ export function WorkflowRuleEditor({
             </div>
           </section>
           <label className={labelClass}>
-            Execution order
+            {t('executionOrder')}
             <input
               className={control}
               type="number"
@@ -523,15 +545,14 @@ export function WorkflowRuleEditor({
           </label>
           <div className="space-y-2">
             <label className={labelClass}>
-              <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Enable
-              this rule
+              <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />{' '}{t('enableThisRule')}
             </label>
             <label className={labelClass}>
-              <input type="checkbox" checked={stopOnMatch} onChange={(e) => setStop(e.target.checked)} /> Stop
-              processing subsequent rules when this rule matches
+              <input type="checkbox" checked={stopOnMatch} onChange={(e) => setStop(e.target.checked)} />{' '}{t('stopProcessingSubsequentRulesWhenThis')}
             </label>
           </div>
           {error && (
+            
             <p role="alert" className="text-sm text-error">
               {error}
             </p>
@@ -539,10 +560,10 @@ export function WorkflowRuleEditor({
         </div>
         <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-surface px-5 py-3">
           <Button type="button" variant="outline" disabled={isLoading} onClick={onClose}>
-            Cancel
+            {t('cancel')}
           </Button>
           <Button type="submit" disabled={isLoading || !valid}>
-            {isLoading ? 'Saving…' : rule ? 'Update Rule' : 'Create Rule'}
+            {isLoading ? t('saving') : rule ? t('updateRule') : t('createRule')}
           </Button>
         </footer>
       </form>

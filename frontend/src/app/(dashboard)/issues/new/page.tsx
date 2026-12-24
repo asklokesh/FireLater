@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useState, FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -9,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { useCreateIssue, useApplications, useUsers, useGroups } from '@/hooks/useApi';
 
 export default function NewIssuePage() {
+  const t = useTranslations('issues.new');
   const router = useRouter();
   const searchParams = useSearchParams();
   const applicationId = searchParams.get('application');
@@ -40,15 +43,15 @@ export default function NewIssuePage() {
     const newErrors: Record<string, string> = {};
 
     if (!formData.title.trim()) {
-      newErrors.title = 'Title is required';
+      newErrors.title = t('titleIsRequired');
     } else if (formData.title.length < 5) {
-      newErrors.title = 'Title must be at least 5 characters';
+      newErrors.title = t('titleMustBeAtLeast5');
     }
 
     if (!formData.description.trim()) {
-      newErrors.description = 'Description is required';
+      newErrors.description = t('descriptionIsRequired');
     } else if (formData.description.length < 10) {
-      newErrors.description = 'Description must be at least 10 characters';
+      newErrors.description = t('descriptionMustBeAtLeast10');
     }
 
     setErrors(newErrors);
@@ -76,7 +79,7 @@ export default function NewIssuePage() {
       });
       router.push('/issues');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to create issue. Please try again.';
+      const message = err instanceof Error ? err.message : t('failedToCreateIssuePleaseTry');
       setError(message);
     }
   };
@@ -91,6 +94,7 @@ export default function NewIssuePage() {
   };
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center space-x-4">
@@ -101,9 +105,9 @@ export default function NewIssuePage() {
           <ArrowLeft className="h-5 w-5 text-secondary" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Create New Issue</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('createNewIssue')}</h1>
           <p className="mt-1 text-sm text-secondary">
-            Report a new IT incident or problem
+            {t('reportANewItIncidentOr')}
           </p>
         </div>
       </div>
@@ -111,6 +115,7 @@ export default function NewIssuePage() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
+          
           <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-lg">
             <AlertCircle className="h-4 w-4" />
             {error}
@@ -118,13 +123,13 @@ export default function NewIssuePage() {
         )}
 
         <div className="bg-surface border border-border rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-foreground">Issue Details</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('issueDetails')}</h2>
 
           <Input
             id="title"
             type="text"
-            label="Title"
-            placeholder="Brief summary of the issue"
+            label={t('title')}
+            placeholder={t('briefSummaryOfTheIssue')}
             value={formData.title}
             onChange={handleChange('title')}
             error={errors.title}
@@ -136,12 +141,12 @@ export default function NewIssuePage() {
               htmlFor="description"
               className="block text-sm font-medium text-foreground mb-1"
             >
-              Description <span className="text-error">*</span>
+              {t('description')}{' '}<span className="text-error">*</span>
             </label>
             <textarea
               id="description"
               rows={5}
-              placeholder="Detailed description of the issue, including steps to reproduce, error messages, etc."
+              placeholder={t('detailedDescriptionOfTheIssueIncluding')}
               value={formData.description}
               onChange={handleChange('description')}
               className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary ${
@@ -150,6 +155,7 @@ export default function NewIssuePage() {
               required
             />
             {errors.description && (
+              
               <p className="mt-1 text-sm text-error">{errors.description}</p>
             )}
           </div>
@@ -159,7 +165,7 @@ export default function NewIssuePage() {
               htmlFor="applicationId"
               className="block text-sm font-medium text-foreground mb-1"
             >
-              Application
+              {t('application')}
             </label>
             <select
               id="applicationId"
@@ -167,8 +173,9 @@ export default function NewIssuePage() {
               onChange={handleChange('applicationId')}
               className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             >
-              <option value="">Select an application (optional)</option>
+              <option value="">{t('selectAnApplicationOptional')}</option>
               {applications.map((app: { id: string; name: string }) => (
+                
                 <option key={app.id} value={app.id}>
                   {app.name}
                 </option>
@@ -178,7 +185,7 @@ export default function NewIssuePage() {
         </div>
 
         <div className="bg-surface border border-border rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-foreground">Priority & Impact</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('priorityImpact')}</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -186,7 +193,7 @@ export default function NewIssuePage() {
                 htmlFor="priority"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Priority
+                {t('priority')}
               </label>
               <select
                 id="priority"
@@ -194,10 +201,10 @@ export default function NewIssuePage() {
                 onChange={handleChange('priority')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="critical">Critical</option>
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
+                <option value="critical">{t('critical')}</option>
+                <option value="high">{t('high')}</option>
+                <option value="medium">{t('medium')}</option>
+                <option value="low">{t('low')}</option>
               </select>
             </div>
 
@@ -206,7 +213,7 @@ export default function NewIssuePage() {
                 htmlFor="urgency"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Urgency
+                {t('urgency')}
               </label>
               <select
                 id="urgency"
@@ -214,10 +221,10 @@ export default function NewIssuePage() {
                 onChange={handleChange('urgency')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="immediate">Immediate</option>
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
+                <option value="immediate">{t('immediate')}</option>
+                <option value="high">{t('high')}</option>
+                <option value="medium">{t('medium')}</option>
+                <option value="low">{t('low')}</option>
               </select>
             </div>
 
@@ -226,7 +233,7 @@ export default function NewIssuePage() {
                 htmlFor="impact"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Impact
+                {t('impact')}
               </label>
               <select
                 id="impact"
@@ -234,17 +241,17 @@ export default function NewIssuePage() {
                 onChange={handleChange('impact')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="widespread">Widespread</option>
-                <option value="significant">Significant</option>
-                <option value="moderate">Moderate</option>
-                <option value="minor">Minor</option>
+                <option value="widespread">{t('widespread')}</option>
+                <option value="significant">{t('significant')}</option>
+                <option value="moderate">{t('moderate')}</option>
+                <option value="minor">{t('minor')}</option>
               </select>
             </div>
           </div>
         </div>
 
         <div className="bg-surface border border-border rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-foreground">Assignment</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('assignment')}</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -252,7 +259,7 @@ export default function NewIssuePage() {
                 htmlFor="assignedGroup"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Assignment Group
+                {t('assignmentGroup')}
               </label>
               <select
                 id="assignedGroup"
@@ -260,8 +267,9 @@ export default function NewIssuePage() {
                 onChange={handleChange('assignedGroup')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="">Select a group (optional)</option>
+                <option value="">{t('selectAGroupOptional')}</option>
                 {groups.map((group: { id: string; name: string }) => (
+                  
                   <option key={group.id} value={group.id}>
                     {group.name}
                   </option>
@@ -274,7 +282,7 @@ export default function NewIssuePage() {
                 htmlFor="assignedTo"
                 className="block text-sm font-medium text-foreground mb-1"
               >
-                Assigned To
+                {t('assignedTo')}
               </label>
               <select
                 id="assignedTo"
@@ -282,8 +290,9 @@ export default function NewIssuePage() {
                 onChange={handleChange('assignedTo')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="">Select a user (optional)</option>
+                <option value="">{t('selectAUserOptional')}</option>
                 {users.map((user: { id: string; name: string }) => (
+                  
                   <option key={user.id} value={user.id}>
                     {user.name}
                   </option>
@@ -297,11 +306,11 @@ export default function NewIssuePage() {
         <div className="flex justify-end space-x-4">
           <Link href="/issues">
             <Button type="button" variant="outline">
-              Cancel
+              {t('cancel')}
             </Button>
           </Link>
           <Button type="submit" isLoading={createIssue.isPending}>
-            Create Issue
+            {t('createIssue')}
           </Button>
         </div>
       </form>

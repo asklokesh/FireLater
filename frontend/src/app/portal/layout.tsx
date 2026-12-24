@@ -1,6 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
+import type { Translator } from '@/i18n/types';
+
+import { useMemo, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogOut } from 'lucide-react';
@@ -11,14 +15,16 @@ import { useRequireSession } from '@/hooks/useRequireSession';
 import { isPortalUser } from '@/lib/portal';
 import { useAuthStore } from '@/stores/auth';
 
-const links = [
+const makeLinks = (t: Translator) => [
   { href: '/portal', label: 'Home' },
-  { href: '/portal/items', label: 'My items' },
-  { href: '/portal/report', label: 'Report an issue' },
-  { href: '/portal/request', label: 'Request something' },
+  { href: '/portal/items', label: t('myItems') },
+  { href: '/portal/report', label: t('reportAnIssue') },
+  { href: '/portal/request', label: t('requestSomething') },
 ];
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
+  const t = useTranslations('portal.layout');
+  const links = useMemo(() => makeLinks(t), [t]);
   const pathname = usePathname();
   const logout = useAuthStore((state) => state.logout);
   const { ready, isAuthenticated, user } = useRequireSession();
@@ -37,25 +43,28 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   }, [notices]);
 
   if (!ready) {
-    return <p role="status" className="p-8 text-center text-sm text-muted">Loading...</p>;
+    return  <p role="status" className="p-8 text-center text-sm text-muted">{t('loading')}</p>;
   }
   if (!isAuthenticated) return null;
 
   return (
+    
     <div className="min-h-dvh bg-background">
-      <a href="#portal-main" className="skip-workspace">Skip to content</a>
+      <a href="#portal-main" className="skip-workspace">{t('skipToContent')}</a>
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <Link href="/portal" className="flex items-center gap-2 text-lg font-semibold">
             <FireLaterMark />
-            Help centre
+            {t('helpCentre')}
           </Link>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             {!isPortalUser(user) && (
+              
               <Link href="/dashboard" className="rounded-md px-2 py-1 text-sm text-primary underline">
-                Workspace
+                {t('workspace')}
               </Link>
             )}
+            <LanguageSwitcher />
             <AppearanceControl className="workspace-appearance" />
             <div ref={bell}>
               <NotificationsMenu open={notices} onToggle={() => setNotices(!notices)} onClose={() => setNotices(false)} />
@@ -64,17 +73,18 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               type="button"
               onClick={() => logout()}
               className="workspace-icon-button"
-              aria-label="Sign out"
-              title={'Sign out ' + (user?.name ?? '')}
+              aria-label={t('signOut')}
+              title={t('signOutUser', { name: user?.name ?? '' })}
             >
               <LogOut size={17} aria-hidden="true" />
             </button>
           </div>
-          <nav aria-label="Portal" className="w-full">
+          <nav aria-label={t('portal')} className="w-full">
             <ul className="flex flex-wrap gap-1">
               {links.map(({ href, label }) => {
                 const current = href === '/portal' ? pathname === href : pathname.startsWith(href);
                 return (
+                  
                   <li key={href}>
                     <Link
                       href={href}

@@ -1,0 +1,23 @@
+{
+  "client": {
+    "loginFailed": "Échec de la connexion"
+  },
+  "codes": {
+    "BAD_REQUEST": "La demande n’a pas pu être traitée. Vérifiez votre saisie et réessayez.",
+    "VALIDATION_ERROR": "Certaines informations ne sont pas valides. Vérifiez-les et réessayez.",
+    "UNAUTHORIZED": "Votre session a expiré. Veuillez vous reconnecter.",
+    "FORBIDDEN": "Vous n’avez pas l’autorisation d’effectuer cette action.",
+    "NOT_FOUND": "L’élément demandé est introuvable.",
+    "CONFLICT": "Cette action est en conflit avec l’état actuel. Actualisez et réessayez.",
+    "RATE_LIMITED": "Trop de demandes. Patientez un instant et réessayez.",
+    "TENANT_ERROR": "Impossible d’identifier votre organisation. Veuillez vous reconnecter.",
+    "TIMEOUT": "La demande a pris trop de temps. Veuillez réessayer.",
+    "SERVICE_UNAVAILABLE": "Le service est temporairement indisponible. Réessayez bientôt.",
+    "DATABASE_ERROR": "Nous n’avons pas pu accéder à vos données. Veuillez réessayer.",
+    "CACHE_ERROR": "Un problème temporaire est survenu. Veuillez réessayer.",
+    "EXTERNAL_SERVICE_ERROR": "Un service externe n’a pas répondu correctement. Réessayez plus tard.",
+    "INTERNAL_ERROR": "Un problème est survenu de notre côté. Veuillez réessayer.",
+    "NETWORK_ERROR": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "UNEXPECTED": "Une erreur inattendue s’est produite. Veuillez réessayer."
+  }
+}

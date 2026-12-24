@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -65,83 +68,86 @@ interface SortConfig {
 }
 
 // Available data sources
-const dataSources: DataSource[] = [
+const makeDataSources = (t: Translator): DataSource[] => [
   {
     id: 'issues',
-    name: 'Issues',
-    description: 'Incident and problem tickets',
+    name: t('issues'),
+    description: t('incidentAndProblemTickets'),
     fields: [
       { name: 'id', label: 'ID', type: 'string', sortable: true, filterable: true, aggregatable: false },
-      { name: 'title', label: 'Title', type: 'string', sortable: true, filterable: true, aggregatable: false },
-      { name: 'priority', label: 'Priority', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'status', label: 'Status', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'assignee_name', label: 'Assignee', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'application_name', label: 'Application', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'created_at', label: 'Created At', type: 'date', sortable: true, filterable: true, aggregatable: false },
-      { name: 'resolved_at', label: 'Resolved At', type: 'date', sortable: true, filterable: true, aggregatable: false },
-      { name: 'resolution_time', label: 'Resolution Time (hrs)', type: 'number', sortable: true, filterable: true, aggregatable: true },
+      { name: 'title', label: t('title'), type: 'string', sortable: true, filterable: true, aggregatable: false },
+      { name: 'priority', label: t('priority'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'status', label: t('status'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'assignee_name', label: t('assignee'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'application_name', label: t('application'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'created_at', label: t('createdAt'), type: 'date', sortable: true, filterable: true, aggregatable: false },
+      { name: 'resolved_at', label: t('resolvedAt'), type: 'date', sortable: true, filterable: true, aggregatable: false },
+      { name: 'resolution_time', label: t('resolutionTimeHrs'), type: 'number', sortable: true, filterable: true, aggregatable: true },
     ],
   },
   {
     id: 'changes',
-    name: 'Changes',
-    description: 'Change requests and implementations',
+    name: t('changes'),
+    description: t('changeRequestsAndImplementations'),
     fields: [
       { name: 'id', label: 'ID', type: 'string', sortable: true, filterable: true, aggregatable: false },
-      { name: 'title', label: 'Title', type: 'string', sortable: true, filterable: true, aggregatable: false },
-      { name: 'risk_level', label: 'Risk Level', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'status', label: 'Status', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'requester_name', label: 'Requester', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'application_name', label: 'Application', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'scheduled_start', label: 'Scheduled Start', type: 'date', sortable: true, filterable: true, aggregatable: false },
-      { name: 'scheduled_end', label: 'Scheduled End', type: 'date', sortable: true, filterable: true, aggregatable: false },
-      { name: 'success', label: 'Success', type: 'boolean', sortable: true, filterable: true, aggregatable: true },
+      { name: 'title', label: t('title'), type: 'string', sortable: true, filterable: true, aggregatable: false },
+      { name: 'risk_level', label: t('riskLevel'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'status', label: t('status'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'requester_name', label: t('requester'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'application_name', label: t('application'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'scheduled_start', label: t('scheduledStart'), type: 'date', sortable: true, filterable: true, aggregatable: false },
+      { name: 'scheduled_end', label: t('scheduledEnd'), type: 'date', sortable: true, filterable: true, aggregatable: false },
+      { name: 'success', label: t('success'), type: 'boolean', sortable: true, filterable: true, aggregatable: true },
     ],
   },
   {
     id: 'applications',
-    name: 'Applications',
-    description: 'Application inventory and health',
+    name: t('applications'),
+    description: t('applicationInventoryAndHealth'),
     fields: [
       { name: 'id', label: 'ID', type: 'string', sortable: true, filterable: true, aggregatable: false },
-      { name: 'name', label: 'Name', type: 'string', sortable: true, filterable: true, aggregatable: false },
-      { name: 'status', label: 'Status', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'criticality', label: 'Criticality', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'environment', label: 'Environment', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'health_score', label: 'Health Score', type: 'number', sortable: true, filterable: true, aggregatable: true },
-      { name: 'owner_name', label: 'Owner', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'support_group_name', label: 'Support Group', type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'name', label: t('name'), type: 'string', sortable: true, filterable: true, aggregatable: false },
+      { name: 'status', label: t('status'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'criticality', label: t('criticality'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'environment', label: t('environment'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'health_score', label: t('healthScore'), type: 'number', sortable: true, filterable: true, aggregatable: true },
+      { name: 'owner_name', label: t('owner'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'support_group_name', label: t('supportGroup'), type: 'string', sortable: true, filterable: true, aggregatable: true },
     ],
   },
   {
     id: 'requests',
-    name: 'Service Requests',
-    description: 'Service catalog requests',
+    name: t('serviceRequests'),
+    description: t('serviceCatalogRequests'),
     fields: [
       { name: 'id', label: 'ID', type: 'string', sortable: true, filterable: true, aggregatable: false },
-      { name: 'catalog_item_name', label: 'Catalog Item', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'status', label: 'Status', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'requester_name', label: 'Requester', type: 'string', sortable: true, filterable: true, aggregatable: true },
-      { name: 'created_at', label: 'Created At', type: 'date', sortable: true, filterable: true, aggregatable: false },
-      { name: 'completed_at', label: 'Completed At', type: 'date', sortable: true, filterable: true, aggregatable: false },
-      { name: 'fulfillment_time', label: 'Fulfillment Time (hrs)', type: 'number', sortable: true, filterable: true, aggregatable: true },
+      { name: 'catalog_item_name', label: t('catalogItem'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'status', label: t('status'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'requester_name', label: t('requester'), type: 'string', sortable: true, filterable: true, aggregatable: true },
+      { name: 'created_at', label: t('createdAt'), type: 'date', sortable: true, filterable: true, aggregatable: false },
+      { name: 'completed_at', label: t('completedAt'), type: 'date', sortable: true, filterable: true, aggregatable: false },
+      { name: 'fulfillment_time', label: t('fulfillmentTimeHrs'), type: 'number', sortable: true, filterable: true, aggregatable: true },
     ],
   },
 ];
 
-const operatorLabels: Record<FilterOperator, string> = {
-  equals: 'equals',
-  not_equals: 'not equals',
-  contains: 'contains',
-  gt: 'greater than',
-  lt: 'less than',
-  gte: 'greater than or equal',
-  lte: 'less than or equal',
-  in: 'in list',
-  between: 'between',
-};
+const makeOperatorLabels = (t: Translator): Record<FilterOperator, string> => ({
+  equals: t('operatorEquals'),
+  not_equals: t('operatorNotEquals'),
+  contains: t('operatorContains'),
+  gt: t('operatorGt'),
+  lt: t('operatorLt'),
+  gte: t('operatorGte'),
+  lte: t('operatorLte'),
+  in: t('operatorIn'),
+  between: t('operatorBetween'),
+});
 
 export default function ReportBuilderPage() {
+  const t = useTranslations('reports.builder');
+  const operatorLabels = makeOperatorLabels(t);
+  const dataSources = useMemo(() => makeDataSources(t), [t]);
   const router = useRouter();
 
   // Report metadata
@@ -251,7 +257,7 @@ export default function ReportBuilderPage() {
       setPreviewData(data.rows || []);
     } catch (err) {
       console.error('Preview failed:', err);
-      setError('Failed to generate preview');
+      setError(t('failedToGeneratePreview'));
     } finally {
       setIsPreviewLoading(false);
     }
@@ -260,15 +266,15 @@ export default function ReportBuilderPage() {
   // Save
   const handleSave = async () => {
     if (!reportName.trim()) {
-      setError('Report name is required');
+      setError(t('reportNameIsRequired'));
       return;
     }
     if (!selectedSource) {
-      setError('Please select a data source');
+      setError(t('pleaseSelectADataSource'));
       return;
     }
     if (selectedColumns.length === 0) {
-      setError('Please select at least one column');
+      setError(t('pleaseSelectAtLeastOneColumn'));
       return;
     }
 
@@ -302,7 +308,7 @@ export default function ReportBuilderPage() {
       router.push(`/reports/${template.id}`);
     } catch (err) {
       console.error('Save failed:', err);
-      setError('Failed to save report template');
+      setError(t('failedToSaveReportTemplate'));
     } finally {
       setIsSaving(false);
     }
@@ -313,6 +319,7 @@ export default function ReportBuilderPage() {
   };
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-start justify-between">
@@ -323,9 +330,9 @@ export default function ReportBuilderPage() {
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Report Builder</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t('reportBuilder')}</h1>
             <p className="mt-1 text-sm text-muted">
-              Create custom reports with drag-and-drop simplicity
+              {t('createCustomReportsWithDragAnd')}
             </p>
           </div>
         </div>
@@ -336,27 +343,28 @@ export default function ReportBuilderPage() {
             disabled={!selectedSource || selectedColumns.length === 0 || isPreviewLoading}
           >
             {isPreviewLoading ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Play className="h-4 w-4 mr-2" />
+              <Play className="h-4 w-4 me-2" />
             )}
-            Preview
+            {t('preview')}
           </Button>
           <Button onClick={handleSave} disabled={isSaving}>
             {isSaving ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Save className="h-4 w-4 mr-2" />
+              <Save className="h-4 w-4 me-2" />
             )}
-            Save Report
+            {t('saveReport')}
           </Button>
         </div>
       </div>
 
       {/* Error */}
       {error && (
+        
         <div className="bg-error-subtle border border-red-200 rounded-lg p-4 flex items-start">
-          <AlertCircle className="h-5 w-5 text-error mr-3 flex-shrink-0" />
+          <AlertCircle className="h-5 w-5 text-error me-3 flex-shrink-0" />
           <p className="text-sm text-error">{error}</p>
         </div>
       )}
@@ -366,20 +374,20 @@ export default function ReportBuilderPage() {
         <div className="lg:col-span-1 space-y-6">
           {/* Report Info */}
           <div className="bg-surface rounded-lg shadow p-4 space-y-4">
-            <h2 className="font-medium text-foreground">Report Details</h2>
+            <h2 className="font-medium text-foreground">{t('reportDetails')}</h2>
             <Input
-              label="Report Name"
+              label={t('reportName')}
               value={reportName}
               onChange={(e) => setReportName(e.target.value)}
-              placeholder="My Custom Report"
+              placeholder={t('myCustomReport')}
               required
             />
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Description</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('description')}</label>
               <textarea
                 value={reportDescription}
                 onChange={(e) => setReportDescription(e.target.value)}
-                placeholder="Describe what this report shows..."
+                placeholder={t('describeWhatThisReportShows')}
                 rows={2}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               />
@@ -389,11 +397,12 @@ export default function ReportBuilderPage() {
           {/* Data Source */}
           <div className="bg-surface rounded-lg shadow p-4">
             <h2 className="font-medium text-foreground flex items-center mb-4">
-              <Database className="h-4 w-4 mr-2 text-muted" />
-              Data Source
+              <Database className="h-4 w-4 me-2 text-muted" />
+              {t('dataSource')}
             </h2>
             <div className="space-y-2">
               {dataSources.map((source) => (
+                
                 <button
                   key={source.id}
                   onClick={() => {
@@ -402,7 +411,7 @@ export default function ReportBuilderPage() {
                     setFilters([]);
                     setSortConfig(null);
                   }}
-                  className={`w-full text-left p-3 rounded-lg border-2 transition-colors ${
+                  className={`w-full text-start p-3 rounded-lg border-2 transition-colors ${
                     selectedSource?.id === source.id
                       ? 'border-primary bg-primary-subtle'
                       : 'border-border hover:border-border-strong'
@@ -418,11 +427,12 @@ export default function ReportBuilderPage() {
           {/* Output Format */}
           <div className="bg-surface rounded-lg shadow p-4">
             <h2 className="font-medium text-foreground flex items-center mb-4">
-              <FileText className="h-4 w-4 mr-2 text-muted" />
-              Output Format
+              <FileText className="h-4 w-4 me-2 text-muted" />
+              {t('outputFormat')}
             </h2>
             <div className="flex flex-wrap gap-2">
               {['pdf', 'csv', 'xlsx', 'json'].map((format) => (
+                
                 <button
                   key={format}
                   onClick={() => {
@@ -451,12 +461,12 @@ export default function ReportBuilderPage() {
           <div className="bg-surface rounded-lg shadow">
             <button
               onClick={() => setExpandedSection(expandedSection === 'columns' ? null : 'columns')}
-              className="w-full px-4 py-3 flex items-center justify-between text-left"
+              className="w-full px-4 py-3 flex items-center justify-between text-start"
             >
               <span className="font-medium text-foreground flex items-center">
-                <Table className="h-4 w-4 mr-2 text-muted" />
-                Columns
-                <span className="ml-2 text-sm text-muted">({selectedColumns.length} selected)</span>
+                <Table className="h-4 w-4 me-2 text-muted" />
+                {t('columns')}
+                <span className="ms-2 text-sm text-muted">{t('countSelected', { count: selectedColumns.length })}</span>
               </span>
               {expandedSection === 'columns' ? (
                 <ChevronDown className="h-4 w-4 text-muted" />
@@ -465,19 +475,21 @@ export default function ReportBuilderPage() {
               )}
             </button>
             {expandedSection === 'columns' && selectedSource && (
+              
               <div className="border-t border-border p-4">
                 <div className="grid grid-cols-2 gap-4">
                   {/* Available Fields */}
                   <div>
-                    <h3 className="text-sm font-medium text-secondary mb-2">Available Fields</h3>
+                    <h3 className="text-sm font-medium text-secondary mb-2">{t('availableFields')}</h3>
                     <div className="border border-border rounded-lg max-h-64 overflow-y-auto">
                       {selectedSource.fields
                         .filter((f) => !selectedColumns.find((c) => c.field === f.name))
                         .map((field) => (
+                          
                           <button
                             key={field.name}
                             onClick={() => addColumn(field)}
-                            className="w-full px-3 py-2 text-left text-sm hover:bg-surface-hover flex items-center justify-between"
+                            className="w-full px-3 py-2 text-start text-sm hover:bg-surface-hover flex items-center justify-between"
                           >
                             <span>{field.label}</span>
                             <Plus className="h-3 w-3 text-muted" />
@@ -488,26 +500,29 @@ export default function ReportBuilderPage() {
 
                   {/* Selected Columns */}
                   <div>
-                    <h3 className="text-sm font-medium text-secondary mb-2">Selected Columns</h3>
+                    <h3 className="text-sm font-medium text-secondary mb-2">{t('selectedColumns')}</h3>
                     <div className="border border-border rounded-lg max-h-64 overflow-y-auto">
                       {selectedColumns.length === 0 ? (
+                        
                         <div className="p-4 text-center text-sm text-muted">
-                          Click fields to add them
+                          {t('clickFieldsToAddThem')}
                         </div>
                       ) : (
                         selectedColumns.map((col) => {
                           const field = getFieldByName(col.field);
                           return (
+                            
                             <div
                               key={col.id}
                               className="px-3 py-2 flex items-center justify-between hover:bg-surface-hover"
                             >
                               <div className="flex items-center">
-                                <GripVertical className="h-3 w-3 text-muted mr-2" />
+                                <GripVertical className="h-3 w-3 text-muted me-2" />
                                 <span className="text-sm">{col.label}</span>
                               </div>
                               <div className="flex items-center space-x-2">
                                 {field?.aggregatable && (
+                                  
                                   <select
                                     value={col.aggregation}
                                     onChange={(e) =>
@@ -516,11 +531,11 @@ export default function ReportBuilderPage() {
                                     className="text-xs border border-border rounded px-1 py-0.5"
                                   >
                                     <option value="none">-</option>
-                                    <option value="count">Count</option>
-                                    <option value="sum">Sum</option>
-                                    <option value="avg">Avg</option>
-                                    <option value="min">Min</option>
-                                    <option value="max">Max</option>
+                                    <option value="count">{t('count')}</option>
+                                    <option value="sum">{t('sum')}</option>
+                                    <option value="avg">{t('avg')}</option>
+                                    <option value="min">{t('min')}</option>
+                                    <option value="max">{t('max')}</option>
                                   </select>
                                 )}
                                 <button
@@ -545,12 +560,12 @@ export default function ReportBuilderPage() {
           <div className="bg-surface rounded-lg shadow">
             <button
               onClick={() => setExpandedSection(expandedSection === 'filters' ? null : 'filters')}
-              className="w-full px-4 py-3 flex items-center justify-between text-left"
+              className="w-full px-4 py-3 flex items-center justify-between text-start"
             >
               <span className="font-medium text-foreground flex items-center">
-                <Filter className="h-4 w-4 mr-2 text-muted" />
-                Filters
-                <span className="ml-2 text-sm text-muted">({filters.length} active)</span>
+                <Filter className="h-4 w-4 me-2 text-muted" />
+                {t('filters')}
+                <span className="ms-2 text-sm text-muted">{t('countActive', { count: filters.length })}</span>
               </span>
               {expandedSection === 'filters' ? (
                 <ChevronDown className="h-4 w-4 text-muted" />
@@ -559,8 +574,10 @@ export default function ReportBuilderPage() {
               )}
             </button>
             {expandedSection === 'filters' && selectedSource && (
+              
               <div className="border-t border-border p-4 space-y-3">
                 {filters.map((filter) => (
+                  
                   <div key={filter.id} className="flex items-center space-x-2">
                     <select
                       value={filter.field}
@@ -570,6 +587,7 @@ export default function ReportBuilderPage() {
                       {selectedSource.fields
                         .filter((f) => f.filterable)
                         .map((f) => (
+                          
                           <option key={f.name} value={f.name}>
                             {f.label}
                           </option>
@@ -581,6 +599,7 @@ export default function ReportBuilderPage() {
                       className="px-2 py-1.5 border border-border rounded text-sm"
                     >
                       {Object.entries(operatorLabels).map(([op, label]) => (
+                        
                         <option key={op} value={op}>
                           {label}
                         </option>
@@ -590,7 +609,7 @@ export default function ReportBuilderPage() {
                       type="text"
                       value={filter.value}
                       onChange={(e) => updateFilter(filter.id, { value: e.target.value })}
-                      placeholder="Value"
+                      placeholder={t('value')}
                       className="flex-1 px-2 py-1.5 border border-border rounded text-sm"
                     />
                     <button
@@ -602,8 +621,8 @@ export default function ReportBuilderPage() {
                   </div>
                 ))}
                 <Button variant="outline" size="sm" onClick={addFilter}>
-                  <Plus className="h-3 w-3 mr-1" />
-                  Add Filter
+                  <Plus className="h-3 w-3 me-1" />
+                  {t('addFilter')}
                 </Button>
               </div>
             )}
@@ -613,13 +632,14 @@ export default function ReportBuilderPage() {
           <div className="bg-surface rounded-lg shadow">
             <button
               onClick={() => setExpandedSection(expandedSection === 'sort' ? null : 'sort')}
-              className="w-full px-4 py-3 flex items-center justify-between text-left"
+              className="w-full px-4 py-3 flex items-center justify-between text-start"
             >
               <span className="font-medium text-foreground flex items-center">
-                Sort Order
+                {t('sortOrder')}
                 {sortConfig && (
-                  <span className="ml-2 text-sm text-muted">
-                    by {getFieldByName(sortConfig.field)?.label} ({sortConfig.direction})
+                  
+                  <span className="ms-2 text-sm text-muted">
+                    {t('byLabelDirection', { label: getFieldByName(sortConfig.field)?.label ?? '', direction: sortConfig.direction })}
                   </span>
                 )}
               </span>
@@ -630,6 +650,7 @@ export default function ReportBuilderPage() {
               )}
             </button>
             {expandedSection === 'sort' && selectedSource && (
+              
               <div className="border-t border-border p-4">
                 <div className="flex items-center space-x-2">
                   <select
@@ -643,16 +664,18 @@ export default function ReportBuilderPage() {
                     }}
                     className="flex-1 px-2 py-1.5 border border-border rounded text-sm"
                   >
-                    <option value="">No sorting</option>
+                    <option value="">{t('noSorting')}</option>
                     {selectedSource.fields
                       .filter((f) => f.sortable)
                       .map((f) => (
+                        
                         <option key={f.name} value={f.name}>
                           {f.label}
                         </option>
                       ))}
                   </select>
                   {sortConfig && (
+                    
                     <select
                       value={sortConfig.direction}
                       onChange={(e) =>
@@ -660,8 +683,8 @@ export default function ReportBuilderPage() {
                       }
                       className="px-2 py-1.5 border border-border rounded text-sm"
                     >
-                      <option value="asc">Ascending</option>
-                      <option value="desc">Descending</option>
+                      <option value="asc">{t('ascending')}</option>
+                      <option value="desc">{t('descending')}</option>
                     </select>
                   )}
                 </div>
@@ -674,27 +697,31 @@ export default function ReportBuilderPage() {
         <div className="lg:col-span-1">
           <div className="bg-surface rounded-lg shadow sticky top-4">
             <div className="px-4 py-3 border-b border-border">
-              <h2 className="font-medium text-foreground">Preview</h2>
+              <h2 className="font-medium text-foreground">{t('preview')}</h2>
             </div>
             <div className="p-4">
               {previewData === null ? (
+                
                 <div className="text-center py-8 text-muted text-sm">
                   <Table className="h-8 w-8 mx-auto mb-2 text-muted" />
-                  <p>Configure your report and click Preview to see results</p>
+                  <p>{t('configureYourReportAndClickPreview')}</p>
                 </div>
               ) : previewData.length === 0 ? (
+                
                 <div className="text-center py-8 text-muted text-sm">
-                  No data matches your criteria
+                  {t('noDataMatchesYourCriteria')}
                 </div>
               ) : (
+                
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-xs">
                     <thead className="bg-surface-hover">
                       <tr>
                         {selectedColumns.map((col) => (
+                          
                           <th
                             key={col.id}
-                            className="px-2 py-1 text-left font-medium text-muted uppercase"
+                            className="px-2 py-1 text-start font-medium text-muted uppercase"
                           >
                             {col.label}
                           </th>
@@ -703,8 +730,10 @@ export default function ReportBuilderPage() {
                     </thead>
                     <tbody className="divide-y divide-border">
                       {previewData.slice(0, 10).map((row, idx) => (
+                        
                         <tr key={idx} className="hover:bg-surface-hover">
                           {selectedColumns.map((col) => (
+                            
                             <td key={col.id} className="px-2 py-1 text-foreground whitespace-nowrap">
                               {String((row as Record<string, unknown>)[col.field] || '-')}
                             </td>
@@ -714,8 +743,9 @@ export default function ReportBuilderPage() {
                     </tbody>
                   </table>
                   {previewData.length > 10 && (
+                    
                     <p className="text-xs text-muted text-center mt-2">
-                      Showing 10 of {previewData.length} rows
+                      {t('showing10OfCountRows', { count: previewData.length })}
                     </p>
                   )}
                 </div>

@@ -1,0 +1,23 @@
+{
+  "list": {
+    "pleaseTryRefreshingThePage": "يُرجى تحديث الصفحة",
+    "resources": "الموارد"
+  },
+  "accountsCloudCredentials": {
+    "clientSecret": "سر العميل"
+  },
+  "resourcesDetail": {
+    "unknown": "غير معروف",
+    "created": "تاريخ الإنشاء",
+    "status": "الحالة",
+    "actions": "الإجراءات",
+    "application": "التطبيق",
+    "cancel": "إلغاء"
+  },
+  "accountsNew": {
+    "cancel": "إلغاء"
+  },
+  "accountsDetail": {
+    "cancel": "إلغاء"
+  }
+}

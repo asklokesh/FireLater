@@ -1,0 +1,26 @@
+{
+  "list": {
+    "cloud": "クラウド",
+    "application": "アプリケーション",
+    "active": "有効",
+    "inactive": "無効",
+    "filters": "フィルター",
+    "type": "種類",
+    "allTypes": "すべての種類",
+    "category": "カテゴリ",
+    "status": "ステータス",
+    "allStatuses": "すべてのステータス",
+    "assignedTo": "担当者",
+    "actions": "操作",
+    "edit": "編集",
+    "viewDetails": "詳細を表示",
+    "delete": "削除",
+    "description": "説明",
+    "owner": "所有者",
+    "unassigned": "未割り当て",
+    "version": "バージョン",
+    "cancel": "キャンセル",
+    "saving": "保存中...",
+    "saveChanges": "変更を保存"
+  }
+}

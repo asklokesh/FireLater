@@ -1,0 +1,47 @@
+{
+  "list": {
+    "reports": "Rapports",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "noDescription": "Aucune description",
+    "report": "Rapport",
+    "status": "Statut",
+    "format": "Format",
+    "actions": "Actions",
+    "schedule": "Planification",
+    "active": "Actif",
+    "activate": "Activer",
+    "cancel": "Annuler"
+  },
+  "detail": {
+    "close": "Fermer"
+  },
+  "builder": {
+    "issues": "Incidents",
+    "title": "Titre",
+    "priority": "Priorité",
+    "status": "Statut",
+    "assignee": "Responsable",
+    "application": "Application",
+    "changes": "Changements",
+    "riskLevel": "Niveau de risque",
+    "requester": "Demandeur",
+    "scheduledStart": "Début prévu",
+    "scheduledEnd": "Fin prévue",
+    "applications": "Applications",
+    "name": "Nom",
+    "criticality": "Criticité",
+    "environment": "Environnement",
+    "owner": "Propriétaire",
+    "supportGroup": "Groupe de support",
+    "reportName": "Nom du rapport",
+    "description": "Description",
+    "filters": "Filtres"
+  },
+  "detailScheduleDetail": {
+    "reports": "Rapports",
+    "email": "E-mail",
+    "format": "Format",
+    "cancel": "Annuler"
+  }
+}

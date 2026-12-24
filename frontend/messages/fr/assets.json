@@ -1,0 +1,26 @@
+{
+  "list": {
+    "cloud": "Cloud",
+    "application": "Application",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "filters": "Filtres",
+    "type": "Type",
+    "allTypes": "Tous les types",
+    "category": "Catégorie",
+    "status": "Statut",
+    "allStatuses": "Tous les statuts",
+    "assignedTo": "Attribué à",
+    "actions": "Actions",
+    "edit": "Modifier",
+    "viewDetails": "Voir les détails",
+    "delete": "Supprimer",
+    "description": "Description",
+    "owner": "Propriétaire",
+    "unassigned": "Non attribué",
+    "version": "Version",
+    "cancel": "Annuler",
+    "saving": "Enregistrement...",
+    "saveChanges": "Enregistrer les modifications"
+  }
+}

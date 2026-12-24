@@ -1,0 +1,26 @@
+{
+  "list": {
+    "cloud": "云",
+    "application": "应用程序",
+    "active": "启用",
+    "inactive": "停用",
+    "filters": "筛选",
+    "type": "类型",
+    "allTypes": "所有类型",
+    "category": "类别",
+    "status": "状态",
+    "allStatuses": "所有状态",
+    "assignedTo": "处理人",
+    "actions": "操作",
+    "edit": "编辑",
+    "viewDetails": "查看详情",
+    "delete": "删除",
+    "description": "描述",
+    "owner": "负责人",
+    "unassigned": "未分配",
+    "version": "版本",
+    "cancel": "取消",
+    "saving": "保存中...",
+    "saveChanges": "保存更改"
+  }
+}

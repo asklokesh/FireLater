@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -64,6 +66,8 @@ interface GroupData {
 }
 
 export default function ReportExecutionPage() {
+  const locale = useLocale();
+  const t = useTranslations('reports.detail');
   const params = useParams();
   const _router = useRouter();
   const templateId = params.id as string;
@@ -108,12 +112,12 @@ export default function ReportExecutionPage() {
     }).catch((err) => {
       if (signal?.aborted) return;
       console.error('Failed to load template:', err);
-      setError('Failed to load report template');
+      setError(t('failedToLoadReportTemplate'));
     }).finally(() => {
       if (signal?.aborted) return;
       setIsLoading(false);
     });
-  }, [templateId]);
+  }, [templateId, t]);
 
   const loadExecutions = useCallback((signal?: AbortSignal) => {
     return reportsApi.listExecutions({ templateId }).then((response) => {
@@ -180,7 +184,7 @@ export default function ReportExecutionPage() {
       setCurrentExecution(execution);
       await loadExecutions();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to run report.');
+      setActionError(err instanceof Error ? err.message : t('unableToRunReport'));
     } finally {
       setIsExecuting(false);
     }
@@ -193,7 +197,7 @@ export default function ReportExecutionPage() {
       const data = await reportsApi.preview(templateId, filterValues);
       setPreviewData(data.rows || []);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to preview report.');
+      setActionError(err instanceof Error ? err.message : t('unableToPreviewReport'));
     } finally {
       setIsLoadingPreview(false);
     }
@@ -201,14 +205,14 @@ export default function ReportExecutionPage() {
 
   const handleDownload = async (execution: ReportExecution) => {
     try { await reportsApi.downloadExecution(execution.id, execution.output_format); }
-    catch { setActionError('Unable to download the report. Check your export access and try again.'); }
+    catch { setActionError(t('unableToDownloadTheReportCheck')); }
 
   };
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '-';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -233,6 +237,7 @@ export default function ReportExecutionPage() {
 
   if (isLoading) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -241,19 +246,21 @@ export default function ReportExecutionPage() {
 
   if (error || !template) {
     return (
+      
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">{error || 'Report not found'}</h3>
+        <h3 className="text-lg font-medium text-error mb-2">{error || t('reportNotFound')}</h3>
         <Link href="/reports">
-          <Button variant="outline">Back to Reports</Button>
+          <Button variant="outline">{t('backToReports')}</Button>
         </Link>
       </div>
     );
   }
 
   return (
+    
     <div className="space-y-6">
-      {actionError && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{actionError}</p>}
+      {actionError &&  <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{actionError}</p>}
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="flex items-start space-x-4">
@@ -270,19 +277,19 @@ export default function ReportExecutionPage() {
         <div className="flex items-center space-x-2">
           <Button variant="outline" onClick={handlePreview} disabled={isLoadingPreview}>
             {isLoadingPreview ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Table className="h-4 w-4 mr-2" />
+              <Table className="h-4 w-4 me-2" />
             )}
-            Preview
+            {t('preview')}
           </Button>
           <Button onClick={handleExecute} disabled={isExecuting}>
             {isExecuting ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Play className="h-4 w-4 mr-2" />
+              <Play className="h-4 w-4 me-2" />
             )}
-            Run Report
+            {t('runReport')}
           </Button>
         </div>
       </div>
@@ -294,17 +301,18 @@ export default function ReportExecutionPage() {
           <div className="bg-surface rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
               <h2 className="text-lg font-medium text-foreground flex items-center">
-                <Filter className="h-5 w-5 mr-2 text-muted" />
-                Report Filters
+                <Filter className="h-5 w-5 me-2 text-muted" />
+                {t('reportFilters')}
               </h2>
             </div>
             <div className="p-6 space-y-4">
               {template.parameters?.length > 0 ? (
                 template.parameters.map((param) => (
+                  
                   <div key={param.name}>
                     <label className="block text-sm font-medium text-secondary mb-1">
                       {param.label}
-                      {param.required && <span className="text-error ml-1">*</span>}
+                      {param.required &&  <span className="text-error ms-1">*</span>}
                     </label>
                     {param.type === 'date' && (
                       <input
@@ -315,13 +323,15 @@ export default function ReportExecutionPage() {
                       />
                     )}
                     {param.type === 'select' && (
+                      
                       <select
                         value={(filterValues[param.name] as string) || ''}
                         onChange={(e) => setFilterValues((p) => ({ ...p, [param.name]: e.target.value }))}
                         className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                       >
-                        <option value="">Select...</option>
+                        <option value="">{t('select')}</option>
                         {getParameterOptions(param).map((opt) => (
+                          
                           <option key={opt.value} value={opt.value}>{opt.label}</option>
                         ))}
                       </select>
@@ -345,14 +355,16 @@ export default function ReportExecutionPage() {
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-muted">No filters available</p>
+                
+                <p className="text-sm text-muted">{t('noFiltersAvailable')}</p>
               )}
 
               {/* Output Format */}
               <div className="pt-4 border-t border-border">
-                <label className="block text-sm font-medium text-secondary mb-1">Output Format</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('outputFormat')}</label>
                 <div className="flex space-x-2">
                   {(template.output_format || ['pdf', 'csv', 'xlsx']).map((format) => (
+                    
                     <button
                       key={format}
                       onClick={() => setOutputFormat(format)}
@@ -372,9 +384,10 @@ export default function ReportExecutionPage() {
 
           {/* Current Execution Status */}
           {currentExecution && (
+            
             <div className="bg-surface rounded-lg shadow">
               <div className="px-6 py-4 border-b border-border">
-                <h2 className="text-lg font-medium text-foreground">Current Execution</h2>
+                <h2 className="text-lg font-medium text-foreground">{t('currentExecution')}</h2>
               </div>
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
@@ -385,26 +398,29 @@ export default function ReportExecutionPage() {
                     'bg-warning-subtle text-warning'
                   }`}>
                     {currentExecution.status === 'running' && (
-                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                      <Loader2 className="h-3 w-3 me-1 animate-spin" />
                     )}
                     {currentExecution.status === 'completed' && (
-                      <CheckCircle className="h-3 w-3 mr-1" />
+                      <CheckCircle className="h-3 w-3 me-1" />
                     )}
                     {currentExecution.status.charAt(0).toUpperCase() + currentExecution.status.slice(1)}
                   </span>
                   {currentExecution.output_format && (
+                    
                     <span className="text-xs text-muted">{currentExecution.output_format.toUpperCase()}</span>
                   )}
                 </div>
 
                 {currentExecution.status === 'completed' && (
+                  
                   <Button onClick={() => handleDownload(currentExecution)} className="w-full">
-                    <Download className="h-4 w-4 mr-2" />
-                    Download Report
+                    <Download className="h-4 w-4 me-2" />
+                    {t('downloadReport')}
                   </Button>
                 )}
 
                 {currentExecution.status === 'failed' && currentExecution.error && (
+                  
                   <div className="p-3 bg-error-subtle border border-red-200 rounded-md">
                     <p className="text-sm text-error">{currentExecution.error}</p>
                   </div>
@@ -418,22 +434,25 @@ export default function ReportExecutionPage() {
         <div className="lg:col-span-2 space-y-6">
           {/* Preview */}
           {previewData && (
+            
             <div className="bg-surface rounded-lg shadow">
               <div className="px-6 py-4 border-b border-border flex items-center justify-between">
-                <h2 className="text-lg font-medium text-foreground">Preview (First 20 rows)</h2>
+                <h2 className="text-lg font-medium text-foreground">{t('previewFirst20Rows')}</h2>
                 <Button variant="ghost" size="sm" onClick={() => setPreviewData(null)}>
-                  Close
+                  {t('close')}
                 </Button>
               </div>
               <div className="overflow-x-auto">
                 {previewData.length > 0 ? (
+                  
                   <table className="min-w-full divide-y divide-border">
                     <thead className="bg-surface-hover">
                       <tr>
                         {Object.keys(previewData[0]).map((key) => (
+                          
                           <th
                             key={key}
-                            className="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
+                            className="px-4 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider"
                           >
                             {key.replace(/_/g, ' ')}
                           </th>
@@ -442,8 +461,10 @@ export default function ReportExecutionPage() {
                     </thead>
                     <tbody className="bg-surface divide-y divide-border">
                       {previewData.slice(0, 20).map((row, idx) => (
+                        
                         <tr key={idx} className="hover:bg-surface-hover">
                           {Object.values(row).map((value, vIdx) => (
+                            
                             <td key={vIdx} className="px-4 py-3 text-sm text-foreground whitespace-nowrap">
                               {typeof value === 'object' ? JSON.stringify(value) : String(value ?? '-')}
                             </td>
@@ -453,7 +474,8 @@ export default function ReportExecutionPage() {
                     </tbody>
                   </table>
                 ) : (
-                  <div className="p-8 text-center text-muted">No data matches the current filters</div>
+                  
+                  <div className="p-8 text-center text-muted">{t('noDataMatchesTheCurrentFilters')}</div>
                 )}
               </div>
             </div>
@@ -462,14 +484,16 @@ export default function ReportExecutionPage() {
           {/* Execution History */}
           <div className="bg-surface rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border flex items-center justify-between">
-              <h2 className="text-lg font-medium text-foreground">Execution History</h2>
+              <h2 className="text-lg font-medium text-foreground">{t('executionHistory')}</h2>
               <Button variant="ghost" size="sm" onClick={() => loadExecutions()}>
                 <RefreshCw className="h-4 w-4" />
               </Button>
             </div>
             {executions.length > 0 ? (
+              
               <div className="divide-y divide-border">
                 {executions.map((execution) => (
+                  
                   <div key={execution.id} className="p-4 flex items-center justify-between hover:bg-surface-hover">
                     <div className="flex items-center">
                       <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
@@ -485,7 +509,7 @@ export default function ReportExecutionPage() {
                           <Loader2 className="h-5 w-5 text-warning animate-spin" />
                         )}
                       </div>
-                      <div className="ml-4">
+                      <div className="ms-4">
                         <div className="flex items-center space-x-2">
                           <span className={`px-2 py-0.5 rounded text-xs font-medium ${
                             execution.status === 'completed' ? 'bg-success-subtle text-success' :
@@ -497,12 +521,13 @@ export default function ReportExecutionPage() {
                           <span className="text-xs text-muted">{execution.output_format?.toUpperCase()}</span>
                         </div>
                         <p className="text-sm text-muted mt-1">
-                          <Clock className="h-3 w-3 inline mr-1" />
+                          <Clock className="h-3 w-3 inline me-1" />
                           {formatDate(execution.started_at)}
                         </p>
                       </div>
                     </div>
                     {execution.status === 'completed' && (
+                      
                       <Button variant="outline" size="sm" onClick={() => handleDownload(execution)}>
                         <Download className="h-4 w-4" />
                       </Button>
@@ -511,10 +536,11 @@ export default function ReportExecutionPage() {
                 ))}
               </div>
             ) : (
+              
               <div className="p-8 text-center text-muted">
                 <FileText className="h-12 w-12 text-muted mx-auto mb-4" />
-                <p>No execution history yet</p>
-                <p className="text-sm">Run the report to see results here</p>
+                <p>{t('noExecutionHistoryYet')}</p>
+                <p className="text-sm">{t('runTheReportToSeeResults')}</p>
               </div>
             )}
           </div>

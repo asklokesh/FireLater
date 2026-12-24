@@ -1,0 +1,45 @@
+{
+  "list": {
+    "draft": "Brouillon",
+    "inReview": "En révision",
+    "knownError": "Erreur connue",
+    "pleaseTryRefreshingThePage": "Veuillez actualiser la page",
+    "knowledgeBase": "Base de connaissances",
+    "filters": "Filtres",
+    "status": "Statut",
+    "allStatus": "Tous les statuts",
+    "type": "Type",
+    "allTypes": "Tous les types",
+    "category": "Catégorie",
+    "actions": "Actions",
+    "unknown": "Inconnu",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "new": {
+    "titleMustBeAtLeast5": "Le titre doit comporter au moins 5 caractères",
+    "title": "Titre",
+    "knownError": "Erreur connue",
+    "category": "Catégorie",
+    "cancel": "Annuler"
+  },
+  "detail": {
+    "draft": "Brouillon",
+    "inReview": "En révision",
+    "edit2": "Modifier",
+    "pleaseTryRefreshingThePage": "Veuillez actualiser la page",
+    "latestSavedValue": "Dernière valeur enregistrée",
+    "none": "Aucun",
+    "keepMyEdit": "Garder ma modification",
+    "useLatestValue": "Utiliser la dernière valeur",
+    "title": "Titre",
+    "unknown": "Inconnu",
+    "details": "Détails",
+    "type": "Type",
+    "knownError": "Erreur connue",
+    "category": "Catégorie",
+    "version": "Version",
+    "created": "Créé",
+    "lastUpdated": "Dernière mise à jour"
+  }
+}

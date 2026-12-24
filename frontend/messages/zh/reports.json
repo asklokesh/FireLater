@@ -1,0 +1,47 @@
+{
+  "list": {
+    "reports": "报表",
+    "edit": "编辑",
+    "delete": "删除",
+    "noDescription": "无描述",
+    "report": "报表",
+    "status": "状态",
+    "format": "格式",
+    "actions": "操作",
+    "schedule": "计划",
+    "active": "启用",
+    "activate": "启用",
+    "cancel": "取消"
+  },
+  "detail": {
+    "close": "关闭"
+  },
+  "builder": {
+    "issues": "事件",
+    "title": "标题",
+    "priority": "优先级",
+    "status": "状态",
+    "assignee": "处理人",
+    "application": "应用程序",
+    "changes": "变更",
+    "riskLevel": "风险等级",
+    "requester": "申请人",
+    "scheduledStart": "计划开始",
+    "scheduledEnd": "计划结束",
+    "applications": "应用程序",
+    "name": "名称",
+    "criticality": "关键程度",
+    "environment": "环境",
+    "owner": "负责人",
+    "supportGroup": "支持组",
+    "reportName": "报表名称",
+    "description": "描述",
+    "filters": "筛选"
+  },
+  "detailScheduleDetail": {
+    "reports": "报表",
+    "email": "邮箱",
+    "format": "格式",
+    "cancel": "取消"
+  }
+}

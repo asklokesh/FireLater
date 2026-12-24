@@ -1,0 +1,10 @@
+{
+  "themeProvider": {
+    "switchToValueMode": "Mudar para o modo {value, select, light {claro} dark {escuro} other {do sistema}}",
+    "light": "Claro",
+    "dark": "Escuro",
+    "system": "Sistema",
+    "colorScheme": "Esquema de cores",
+    "appearance": "Aparência"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "breadcrumbs": {
+    "issues": "תקלות",
+    "changes": "שינויים",
+    "serviceCatalog": "קטלוג שירותים",
+    "applications": "יישומים",
+    "reports": "דוחות",
+    "users": "משתמשים",
+    "groups": "קבוצות",
+    "roles": "תפקידים",
+    "settings": "הגדרות",
+    "new": "חדש",
+    "edit": "עריכה",
+    "requests": "בקשות",
+    "resources": "משאבים"
+  },
+  "loading": {
+    "loading": "בטעינה",
+    "loadingTable": "הטבלה בטעינה",
+    "loadingCards": "הכרטיסים בטעינה",
+    "loadingEllipsis": "בטעינה..."
+  }
+}

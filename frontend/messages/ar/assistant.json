@@ -1,0 +1,16 @@
+{
+  "privateActionPanel": {
+    "show": "عرض",
+    "cancel": "إلغاء",
+    "retry": "إعادة المحاولة"
+  },
+  "assistantConversation": {
+    "cancel": "إلغاء",
+    "cancelled": "ملغى",
+    "conversation": "المحادثة"
+  },
+  "workspaceAssistant": {
+    "activate": "تفعيل",
+    "cancel": "إلغاء"
+  }
+}

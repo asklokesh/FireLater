@@ -1,11 +1,14 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { RichText } from '@/components/ui/rich-text';
 import { richTextForEdit, richTextPreview } from '@/lib/rich-text';
 
 import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -44,12 +47,12 @@ import {
   KBArticleHistory,
 } from '@/hooks/useApi';
 
-const statusColors: Record<string, { bg: string; text: string; label: string }> = {
-  draft: { bg: 'bg-surface-hover', text: 'text-foreground', label: 'Draft' },
-  review: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'In Review' },
-  published: { bg: 'bg-success-subtle', text: 'text-success', label: 'Published' },
-  archived: { bg: 'bg-error-subtle', text: 'text-error', label: 'Archived' },
-};
+const makeStatusColors = (t: Translator): Record<string, { bg: string; text: string; label: string }> => ({
+  draft: { bg: 'bg-surface-hover', text: 'text-foreground', label: t('draft') },
+  review: { bg: 'bg-warning-subtle', text: 'text-warning', label: t('inReview') },
+  published: { bg: 'bg-success-subtle', text: 'text-success', label: t('published') },
+  archived: { bg: 'bg-error-subtle', text: 'text-error', label: t('archived') },
+});
 
 function EditableField({
     editingField, editValue, isSaving, fieldConflict, startEditing, cancelEditing, setEditValue, saveField,
@@ -75,14 +78,17 @@ function EditableField({
     options?: { value: string; label: string }[];
     multiline?: boolean;
   }) {
+  const t = useTranslations('knowledgeBase.detail');
     const isEditing = editingField === field;
 
     if (isEditing) {
       return (
+        
         <div className="space-y-2">
           <label className="text-xs font-medium text-muted uppercase">{label}</label>
           <div className="flex items-start gap-2">
             {type === 'select' && options ? (
+              
               <select
                 aria-label={label}
                 value={editValue}
@@ -92,6 +98,7 @@ function EditableField({
                 autoFocus
               >
                 {options.map(opt => (
+                  
                   <option key={opt.value} value={opt.value}>{opt.label}</option>
                 ))}
               </select>
@@ -116,10 +123,10 @@ function EditableField({
                 autoFocus
               />
             )}
-            <Button size="sm" aria-label={'Save ' + label} onClick={() => saveField(field)} disabled={isSaving || fieldConflict}>
+            <Button size="sm" aria-label={t('saveField', { field: label })} onClick={() => saveField(field)} disabled={isSaving || fieldConflict}>
               {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             </Button>
-            <Button size="sm" variant="outline" aria-label="Cancel edit" onClick={cancelEditing} disabled={isSaving}>
+            <Button size="sm" variant="outline" aria-label={t('cancelEdit')} onClick={cancelEditing} disabled={isSaving}>
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -127,22 +134,23 @@ function EditableField({
       );
     }
 
-    if (field==='content') return <section className="space-y-3">
+    if (field==='content') return  <section className="space-y-3">
       <div className="flex items-center justify-between"><h3 className="text-xs font-medium uppercase text-muted">{label}</h3>
-        <button type="button" aria-label={'Edit '+label} className="inline-flex items-center gap-1 text-sm text-primary" onClick={()=>startEditing(field,richTextForEdit(value))}><Edit2 size={14}/>Edit</button>
+        <button type="button" aria-label={t('edit')+label} className="inline-flex items-center gap-1 text-sm text-primary" onClick={()=>startEditing(field,richTextForEdit(value))}><Edit2 size={14}/>{t('edit2')}</button>
       </div>
       <RichText className="text-sm text-foreground" value={value}/>
     </section>;
 
     return (
-      <button type="button" aria-label={'Edit ' + label}
-        className="group block w-full text-left cursor-pointer hover:bg-surface-hover rounded-md p-2 -m-2"
+      
+      <button type="button" aria-label={t('editField', { field: label })}
+        className="group block w-full text-start cursor-pointer hover:bg-surface-hover rounded-md p-2 -m-2"
         onClick={() => startEditing(field, field === 'summary' ? richTextForEdit(value) : value)}
       >
         <label className="text-xs font-medium text-muted uppercase">{label}</label>
         <div className="flex items-center justify-between">
           <span className={`text-sm ${value ? 'text-foreground' : 'text-muted italic'}`}>
-            {options?.find(option => option.value === value)?.label || (field==='summary'?richTextPreview(value):value) || `Add ${label.toLowerCase()}`}
+            {options?.find(option => option.value === value)?.label || (field==='summary'?richTextPreview(value):value) || t('addValue', { value: label.toLowerCase() })}
           </span>
           <Edit2 className="h-4 w-4 text-muted opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
@@ -151,6 +159,9 @@ function EditableField({
 }
 
 export default function ArticleDetailPage() {
+  const locale = useLocale();
+  const t = useTranslations('knowledgeBase.detail');
+  const statusColors = useMemo(() => makeStatusColors(t), [t]);
   const params = useParams();
   const id = params.id as string;
 
@@ -219,9 +230,9 @@ export default function ArticleDetailPage() {
         if (remoteValue === editValue) { cancelEditing(); return; }
         setEditBase({ value: remoteValue, version: latest.version });
         setFieldConflict(remoteValue !== editBase.value);
-        if (remoteValue === editBase.value) setActionError('Other article fields changed. Save your edit against the latest version.');
+        if (remoteValue === editBase.value) setActionError(t('otherArticleFieldsChangedSaveYour'));
       } catch {
-        setActionError('The latest article could not be loaded. Your edit is here. Try saving again.');
+        setActionError(t('theLatestArticleCouldNotBe'));
       }
     } finally {
       setIsSaving(false);
@@ -271,7 +282,7 @@ export default function ArticleDetailPage() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -282,19 +293,21 @@ export default function ArticleDetailPage() {
 
   if (isLoading) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <span className="ml-2 text-muted">Loading article...</span>
+        <span className="ms-2 text-muted">{t('loadingArticle')}</span>
       </div>
     );
   }
 
   if ((!editingField && error) || !article) {
     return (
+      
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
         <AlertTriangle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading article</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingArticle')}</h3>
+        <p className="text-error">{t('pleaseTryRefreshingThePage')}</p>
       </div>
     );
   }
@@ -305,16 +318,17 @@ export default function ArticleDetailPage() {
   const statusStyle = statusColors[article.status] || statusColors.draft;
 
   return (
+    
     <div className="space-y-6">
-      {fieldConflict && editBase && <section role="alert" className="space-y-2 rounded-lg border border-warning p-4">
-        <h2 className="font-semibold">This field changed while you were editing</h2>
-        <dl><dt className="text-sm text-secondary">Latest saved value</dt><dd className="max-h-32 overflow-auto whitespace-pre-wrap">{editBase.value || 'None'}</dd></dl>
+      {fieldConflict && editBase &&  <section role="alert" className="space-y-2 rounded-lg border border-warning p-4">
+        <h2 className="font-semibold">{t('thisFieldChangedWhileYouWere')}</h2>
+        <dl><dt className="text-sm text-secondary">{t('latestSavedValue')}</dt><dd className="max-h-32 overflow-auto whitespace-pre-wrap">{editBase.value || t('none')}</dd></dl>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setFieldConflict(false)}>Keep my edit</Button>
-          <Button variant="outline" onClick={cancelEditing}>Use latest value</Button>
+          <Button variant="outline" onClick={() => setFieldConflict(false)}>{t('keepMyEdit')}</Button>
+          <Button variant="outline" onClick={cancelEditing}>{t('useLatestValue')}</Button>
         </div>
       </section>}
-      {actionError && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-sm text-error">{actionError}</p>}
+      {actionError &&  <p role="alert" className="rounded-lg bg-error-subtle p-3 text-sm text-error">{actionError}</p>}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
@@ -335,33 +349,37 @@ export default function ArticleDetailPage() {
         {/* Status Actions */}
         <div className="flex items-center gap-2">
           {article.status === 'draft' && (
+            
             <Button onClick={() => handleStatusAction('submitForReview')} disabled={submitForReview.isPending}>
-              {submitForReview.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-              Submit for Review
+              {submitForReview.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Send className="h-4 w-4 me-2" />}
+              {t('submitForReview')}
             </Button>
           )}
           {article.status === 'review' && (
+            
             <>
               <Button onClick={() => handleStatusAction('publish')} disabled={publishArticle.isPending}>
-                {publishArticle.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-2" />}
-                Publish
+                {publishArticle.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <CheckCircle className="h-4 w-4 me-2" />}
+                {t('publish')}
               </Button>
               <Button variant="outline" onClick={() => handleStatusAction('revertToDraft')} disabled={revertToDraft.isPending}>
-                <RotateCcw className="h-4 w-4 mr-2" />
-                Back to Draft
+                <RotateCcw className="h-4 w-4 me-2" />
+                {t('backToDraft')}
               </Button>
             </>
           )}
           {article.status === 'published' && (
+            
             <Button variant="outline" onClick={() => handleStatusAction('archive')} disabled={archiveArticle.isPending}>
-              <Archive className="h-4 w-4 mr-2" />
-              Archive
+              <Archive className="h-4 w-4 me-2" />
+              {t('archive')}
             </Button>
           )}
           {article.status === 'archived' && (
+            
             <Button onClick={() => handleStatusAction('revertToDraft')} disabled={revertToDraft.isPending}>
-              <RotateCcw className="h-4 w-4 mr-2" />
-              Restore
+              <RotateCcw className="h-4 w-4 me-2" />
+              {t('restore')}
             </Button>
           )}
         </div>
@@ -381,8 +399,8 @@ export default function ArticleDetailPage() {
                     : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                 }`}
               >
-                <FileText className="h-4 w-4 inline-block mr-2" />
-                Content
+                <FileText className="h-4 w-4 inline-block me-2" />
+                {t('content')}
               </button>
               <button
                 onClick={() => setActiveTab('history')}
@@ -392,33 +410,35 @@ export default function ArticleDetailPage() {
                     : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                 }`}
               >
-                <History className="h-4 w-4 inline-block mr-2" />
-                History
+                <History className="h-4 w-4 inline-block me-2" />
+                {t('history')}
               </button>
             </nav>
           </div>
 
           {activeTab === 'content' ? (
+            
             <>
               {/* Title */}
               <div className="bg-surface rounded-xl shadow-sm p-6">
-                <EditableField {...editor} field="title" value={article.title} label="Title" />
+                <EditableField {...editor} field="title" value={article.title} label={t('title')} />
               </div>
 
               {/* Summary */}
               <div className="bg-surface rounded-xl shadow-sm p-6">
-                <EditableField {...editor} field="summary" value={article.summary || ''} label="Summary" />
+                <EditableField {...editor} field="summary" value={article.summary || ''} label={t('summary')} />
               </div>
 
               {/* Content */}
               <div className="bg-surface rounded-xl shadow-sm p-6">
-                <EditableField {...editor} field="content" value={article.content} label="Content" multiline />
+                <EditableField {...editor} field="content" value={article.content} label={t('content')} multiline />
               </div>
 
               {/* Feedback Section - Only for published articles */}
               {article.status === 'published' && (
+                
                 <div className="bg-surface rounded-xl shadow-sm p-6">
-                  <h3 className="text-lg font-medium text-foreground mb-4">Was this article helpful?</h3>
+                  <h3 className="text-lg font-medium text-foreground mb-4">{t('wasThisArticleHelpful')}</h3>
                   <div className="space-y-4">
                     <div className="flex items-center gap-4">
                       <Button
@@ -427,8 +447,8 @@ export default function ArticleDetailPage() {
                         disabled={submitFeedback.isPending}
                         className="flex items-center"
                       >
-                        <ThumbsUp className="h-4 w-4 mr-2" />
-                        Yes ({article.helpful_count || 0})
+                        <ThumbsUp className="h-4 w-4 me-2" />
+                        {t('yesHelpfulcount', { helpfulCount: article.helpful_count || 0 })}
                       </Button>
                       <Button
                         variant="outline"
@@ -436,14 +456,14 @@ export default function ArticleDetailPage() {
                         disabled={submitFeedback.isPending}
                         className="flex items-center"
                       >
-                        <ThumbsDown className="h-4 w-4 mr-2" />
-                        No ({article.not_helpful_count || 0})
+                        <ThumbsDown className="h-4 w-4 me-2" />
+                        {t('noNothelpfulcount', { notHelpfulCount: article.not_helpful_count || 0 })}
                       </Button>
                     </div>
                     <textarea
                       value={feedbackComment}
                       onChange={(e) => setFeedbackComment(e.target.value)}
-                      placeholder="Additional feedback (optional)"
+                      placeholder={t('additionalFeedbackOptional')}
                       rows={2}
                       className="w-full px-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     />
@@ -452,20 +472,24 @@ export default function ArticleDetailPage() {
               )}
             </>
           ) : (
+            
             <div className="bg-surface rounded-xl shadow-sm">
               <div className="p-6">
-                <h3 className="text-lg font-medium text-foreground mb-4">Version History</h3>
+                <h3 className="text-lg font-medium text-foreground mb-4">{t('versionHistory')}</h3>
                 {history.length === 0 ? (
-                  <p className="text-muted text-center py-4">No history available</p>
+                  
+                  <p className="text-muted text-center py-4">{t('noHistoryAvailable')}</p>
                 ) : (
+                  
                   <div className="space-y-4">
                     {history.map((entry: KBArticleHistory) => (
-                      <div key={entry.id} className="border-l-2 border-border pl-4">
+                      
+                      <div key={entry.id} className="border-s-2 border-border ps-4">
                         <p className="text-sm font-medium text-foreground">{entry.action}</p>
                         <div className="flex items-center gap-2 text-xs text-muted mt-1">
                           <User className="h-3 w-3" />
-                          <span>{entry.changed_by_name || 'Unknown'}</span>
-                          <Clock className="h-3 w-3 ml-2" />
+                          <span>{entry.changed_by_name || t('unknown')}</span>
+                          <Clock className="h-3 w-3 ms-2" />
                           <span>{formatDate(entry.created_at)}</span>
                         </div>
                       </div>
@@ -481,42 +505,42 @@ export default function ArticleDetailPage() {
         <div className="space-y-6">
           {/* Details Card */}
           <div className="bg-surface rounded-xl shadow-sm p-6 space-y-4">
-            <h3 className="text-lg font-medium text-foreground">Details</h3>
+            <h3 className="text-lg font-medium text-foreground">{t('details')}</h3>
 
             <EditableField {...editor}
               field="type"
               value={article.type}
-              label="Type"
+              label={t('type')}
               type="select"
               options={[
-                { value: 'how_to', label: 'How-To' },
-                { value: 'troubleshooting', label: 'Troubleshooting' },
+                { value: 'how_to', label: t('howTo') },
+                { value: 'troubleshooting', label: t('troubleshooting') },
                 { value: 'faq', label: 'FAQ' },
-                { value: 'reference', label: 'Reference' },
-                { value: 'policy', label: 'Policy' },
-                { value: 'known_error', label: 'Known Error' },
+                { value: 'reference', label: t('reference') },
+                { value: 'policy', label: t('policy') },
+                { value: 'known_error', label: t('knownError') },
               ]}
             />
 
             <EditableField {...editor}
               field="visibility"
               value={article.visibility}
-              label="Visibility"
+              label={t('visibility')}
               type="select"
               options={[
-                { value: 'public', label: 'Public' },
-                { value: 'internal', label: 'Internal' },
-                { value: 'restricted', label: 'Restricted' },
+                { value: 'public', label: t('public') },
+                { value: 'internal', label: t('internal') },
+                { value: 'restricted', label: t('restricted') },
               ]}
             />
 
             <EditableField {...editor}
               field="categoryId"
               value={article.category_id || ''}
-              label="Category"
+              label={t('category')}
               type="select"
               options={[
-                { value: '', label: 'No Category' },
+                { value: '', label: t('noCategory') },
                 ...categories.map((cat: KBCategory) => ({ value: cat.id, label: cat.name })),
               ]}
             />
@@ -524,19 +548,19 @@ export default function ArticleDetailPage() {
             <EditableField {...editor}
               field="tags"
               value={(article.tags || []).join(', ')}
-              label="Tags"
+              label={t('tags')}
             />
           </div>
 
           {/* Author Card */}
           <div className="bg-surface rounded-xl shadow-sm p-6 space-y-4">
-            <h3 className="text-lg font-medium text-foreground">Author</h3>
+            <h3 className="text-lg font-medium text-foreground">{t('author')}</h3>
             <div className="flex items-center">
               <div className="h-10 w-10 rounded-full bg-surface-hover flex items-center justify-center text-lg font-medium text-secondary">
                 {article.author_name?.charAt(0) || '?'}
               </div>
-              <div className="ml-3">
-                <p className="text-sm font-medium text-foreground">{article.author_name || 'Unknown'}</p>
+              <div className="ms-3">
+                <p className="text-sm font-medium text-foreground">{article.author_name || t('unknown')}</p>
                 <p className="text-xs text-muted">{article.author_email}</p>
               </div>
             </div>
@@ -544,31 +568,31 @@ export default function ArticleDetailPage() {
 
           {/* Statistics Card */}
           <div className="bg-surface rounded-xl shadow-sm p-6 space-y-4">
-            <h3 className="text-lg font-medium text-foreground">Statistics</h3>
+            <h3 className="text-lg font-medium text-foreground">{t('statistics')}</h3>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-xs text-muted uppercase">Views</p>
+                <p className="text-xs text-muted uppercase">{t('views')}</p>
                 <div className="flex items-center mt-1">
-                  <Eye className="h-4 w-4 text-muted mr-2" />
+                  <Eye className="h-4 w-4 text-muted me-2" />
                   <span className="text-lg font-semibold text-foreground">{article.view_count || 0}</span>
                 </div>
               </div>
               <div>
-                <p className="text-xs text-muted uppercase">Helpful</p>
+                <p className="text-xs text-muted uppercase">{t('helpful')}</p>
                 <div className="flex items-center mt-1">
-                  <ThumbsUp className="h-4 w-4 text-success mr-2" />
+                  <ThumbsUp className="h-4 w-4 text-success me-2" />
                   <span className="text-lg font-semibold text-foreground">{article.helpful_count || 0}</span>
                 </div>
               </div>
               <div>
-                <p className="text-xs text-muted uppercase">Not Helpful</p>
+                <p className="text-xs text-muted uppercase">{t('notHelpful')}</p>
                 <div className="flex items-center mt-1">
-                  <ThumbsDown className="h-4 w-4 text-error mr-2" />
+                  <ThumbsDown className="h-4 w-4 text-error me-2" />
                   <span className="text-lg font-semibold text-foreground">{article.not_helpful_count || 0}</span>
                 </div>
               </div>
               <div>
-                <p className="text-xs text-muted uppercase">Version</p>
+                <p className="text-xs text-muted uppercase">{t('version')}</p>
                 <span className="text-lg font-semibold text-foreground">v{article.version}</span>
               </div>
             </div>
@@ -576,18 +600,19 @@ export default function ArticleDetailPage() {
 
           {/* Timestamps Card */}
           <div className="bg-surface rounded-xl shadow-sm p-6 space-y-3">
-            <h3 className="text-lg font-medium text-foreground">Timestamps</h3>
+            <h3 className="text-lg font-medium text-foreground">{t('timestamps')}</h3>
             <div className="text-sm">
-              <p className="text-muted">Created</p>
+              <p className="text-muted">{t('created')}</p>
               <p className="text-foreground">{formatDate(article.created_at)}</p>
             </div>
             <div className="text-sm">
-              <p className="text-muted">Last Updated</p>
+              <p className="text-muted">{t('lastUpdated')}</p>
               <p className="text-foreground">{formatDate(article.updated_at)}</p>
             </div>
             {article.published_at && (
+              
               <div className="text-sm">
-                <p className="text-muted">Published</p>
+                <p className="text-muted">{t('published')}</p>
                 <p className="text-foreground">{formatDate(article.published_at)}</p>
               </div>
             )}
@@ -595,10 +620,12 @@ export default function ArticleDetailPage() {
 
           {/* Related Items */}
           {(relatedProblems.length > 0 || relatedIssues.length > 0) && (
+            
             <div className="bg-surface rounded-xl shadow-sm p-6 space-y-3">
-              <h3 className="text-lg font-medium text-foreground">Related Items</h3>
-              {[{ label: 'Related Problem', path: 'problems', records: relatedProblems }, { label: 'Related Issue', path: 'issues', records: relatedIssues }].map(group =>
+              <h3 className="text-lg font-medium text-foreground">{t('relatedItems')}</h3>
+              {[{ label: t('relatedProblem'), path: 'problems', records: relatedProblems }, { label: t('relatedIssue'), path: 'issues', records: relatedIssues }].map(group =>
                 group.records.map(record => (
+                  
                   <div key={group.path + record.id} className="text-sm">
                     <p className="text-muted">{group.label}</p>
                     <Link href={`/${group.path}/${record.id}`} className="text-primary hover:underline">

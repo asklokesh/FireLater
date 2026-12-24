@@ -1,8 +1,12 @@
 'use client';
 
+
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { plainField } from '@/lib/rich-text';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -19,13 +23,13 @@ import {
 import { api, getErrorMessage } from '@/lib/api';
 import styles from './work.module.css';
 
-const types = {
-  all: { label: 'All work', icon: ListChecks, path: '' },
-  issue: { label: 'Issues', icon: CircleAlert, path: '/issues' },
-  request: { label: 'Requests', icon: ArrowDownLeft, path: '/requests' },
-  change: { label: 'Changes', icon: GitPullRequest, path: '/changes' },
-};
-type Bucket = keyof typeof types;
+const makeTypes = (t: Translator) => ({
+  all: { label: t('allWork'), icon: ListChecks, path: '' },
+  issue: { label: t('issues'), icon: CircleAlert, path: '/issues' },
+  request: { label: t('requests'), icon: ArrowDownLeft, path: '/requests' },
+  change: { label: t('changes'), icon: GitPullRequest, path: '/changes' },
+});
+type Bucket = keyof ReturnType<typeof makeTypes>;
 interface Item {
   id: string;
   kind: Exclude<Bucket, 'all'>;
@@ -42,11 +46,18 @@ interface Work {
   page: number;
   limit: number;
 }
-const buckets = Object.keys(types) as Bucket[];
-const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const makeBuckets = (t: Translator) => {
+  const types = makeTypes(t);
+  return Object.keys(types) as Bucket[];
+};
 const readable = (value: string) => value.replaceAll('_', ' ');
 
 export default function MyWorkPage() {
+  const t = useTranslations('myWork.list');
+  const locale = useLocale();
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+  const types = useMemo(() => makeTypes(t), [t]);
+  const buckets = useMemo(() => makeBuckets(t), [t]);
   const [bucket, setBucket] = useState<Bucket>('all');
   const [page, setPage] = useState(1);
   const work = useQuery({
@@ -57,21 +68,23 @@ export default function MyWorkPage() {
   const data = work.data;
   const total = Object.values(data?.counts ?? {}).reduce((sum, n) => sum + n, 0);
   return (
+    
     <div className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <h1>My work</h1>
-          <p>Open issues, requests, and changes assigned to you.</p>
+          <h1>{t('myWork')}</h1>
+          <p>{t('openIssuesRequestsAndChangesAssigned')}</p>
         </div>
         <button className={styles.button} onClick={() => work.refetch()} disabled={work.isFetching}>
-          <RefreshCw size={15} aria-hidden /> Refresh
+          <RefreshCw size={15} aria-hidden />{' '}{t('refresh')}
         </button>
       </header>
-      <section className={styles.section} aria-label="Assignments">
-        <nav aria-label="Work type" className={styles.filters}>
+      <section className={styles.section} aria-label={t('assignments')}>
+        <nav aria-label={t('workType')} className={styles.filters}>
           {buckets.map((key) => {
             const Icon = types[key].icon;
             return (
+              
               <button
                 key={key}
                 aria-pressed={key === bucket}
@@ -82,33 +95,38 @@ export default function MyWorkPage() {
               >
                 <Icon size={16} aria-hidden />
                 {types[key].label}
-                {data && <span>{key === 'all' ? total : (data.counts[key] ?? 0)}</span>}
+                {data &&  <span>{key === 'all' ? total : (data.counts[key] ?? 0)}</span>}
               </button>
             );
           })}
         </nav>
         {work.isPending ? (
+          
           <p role="status" className={styles.state}>
-            Loading your assignments…
+            {t('loadingYourAssignments')}
           </p>
         ) : work.isError ? (
+          
           <div role="alert" className={styles.state}>
             {getErrorMessage(work.error)}{' '}
             <button className={styles.button} onClick={() => work.refetch()}>
-              Retry
+              {t('retry')}
             </button>
           </div>
         ) : !data?.items.length ? (
+          
           <div role="status" className={styles.state}>
             <Inbox size={26} />
-            <strong>No assignments here</strong>
-            <p>Work assigned to you will appear here.</p>
+            <strong>{t('noAssignmentsHere')}</strong>
+            <p>{t('workAssignedToYouWillAppear')}</p>
           </div>
         ) : (
+          
           <ul className={styles.rows}>
             {data.items.map((item) => {
               const { icon: Icon, path } = types[item.kind];
               return (
+                
                 <li key={item.id}>
                   <Link href={path + '/' + item.id} className={styles.row}>
                     <span className={styles.icon}>
@@ -126,8 +144,9 @@ export default function MyWorkPage() {
                     </div>
                     <div className={styles.due}>
                       {item.due_at && (
+                        
                         <>
-                          <small>{item.kind === 'change' ? 'Scheduled' : 'Due'}</small>
+                          <small>{item.kind === 'change' ? t('scheduled') : t('due')}</small>
                           <time dateTime={item.due_at}>{date.format(new Date(item.due_at))}</time>
                         </>
                       )}
@@ -140,19 +159,20 @@ export default function MyWorkPage() {
           </ul>
         )}
         {data && data.total > data.limit && (
+          
           <div className={styles.paging}>
             <button className={styles.button} disabled={page === 1} onClick={() => setPage(page - 1)}>
-              <ChevronLeft size={15} /> Previous
+              <ChevronLeft size={15} />{' '}{t('previous')}
             </button>
             <span>
-              Page {page} of {Math.ceil(data.total / data.limit)}
+              {t('pagePageOfValue', { page, value: Math.ceil(data.total / data.limit) })}
             </span>
             <button
               className={styles.button}
               disabled={page * data.limit >= data.total}
               onClick={() => setPage(page + 1)}
             >
-              Next <ChevronRight size={15} />
+              {t('next')}{' '}<ChevronRight size={15} />
             </button>
           </div>
         )}

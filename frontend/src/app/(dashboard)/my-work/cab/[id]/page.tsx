@@ -1,5 +1,9 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+import { useMemo } from 'react';
+
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,13 +24,13 @@ interface Invitation {
   attendance?: string;
   role?: string;
 }
-const statuses: Record<string, string> = {
-  scheduled: 'Scheduled',
-  in_progress: 'In progress',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  withdrawn: 'Invitation withdrawn',
-};
+const makeStatuses = (t: Translator): Record<string, string> => ({
+  scheduled: t('scheduled'),
+  in_progress: t('inProgress'),
+  completed: t('completed'),
+  cancelled: t('cancelled'),
+  withdrawn: t('invitationWithdrawn'),
+});
 function joinUrl(value?: string) {
   if (!value) return;
   try {
@@ -38,6 +42,9 @@ function joinUrl(value?: string) {
 }
 
 export default function CabInvitationPage() {
+  const locale = useLocale();
+  const t = useTranslations('myWork.cabDetail');
+  const statuses = useMemo(() => makeStatuses(t), [t]);
   const { id } = useParams<{ id: string }>();
   const user = useAuthStore((state) => state.user);
   const client = useQueryClient();
@@ -63,20 +70,21 @@ export default function CabInvitationPage() {
       ]);
     },
   });
-  if (read.isPending) return <p role="status">Loading invitation…</p>;
+  if (read.isPending) return  <p role="status">{t('loadingInvitation')}</p>;
   if (!read.data || read.isError)
-    return <p role="alert">This invitation is unavailable in the current workspace.</p>;
+    return  <p role="alert">{t('thisInvitationIsUnavailableInThe')}</p>;
   const meeting = read.data,
     url = joinUrl(meeting.meetingLink);
   const format = (value: string) =>
-    new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
   return (
+    
     <article className="mx-auto max-w-2xl space-y-5">
       <Link href="/my-work" className="text-sm text-primary">
-        My work
+        {t('myWork')}
       </Link>
       <header>
-        <p className="text-sm text-secondary">{meeting.number} · Change advisory board</p>
+        <p className="text-sm text-secondary">{t('numberChangeAdvisoryBoard', { number: meeting.number })}</p>
         <h1 className="mt-2 text-3xl font-semibold">{meeting.title}</h1>
       </header>
       <section className="space-y-4 rounded-xl border border-border bg-surface p-5">
@@ -84,15 +92,17 @@ export default function CabInvitationPage() {
         <p className="flex items-center gap-2">
           <CalendarDays size={17} aria-hidden />
           {format(meeting.startsAt)}
-          {meeting.endsAt && ' to ' + format(meeting.endsAt)}
+          {meeting.endsAt && t('untilDate', { date: format(meeting.endsAt) })}
         </p>
         {meeting.location && (
+          
           <p className="flex items-center gap-2">
             <MapPin size={17} aria-hidden />
             {meeting.location}
           </p>
         )}
         {url && (
+          
           <a
             href={url}
             target="_blank"
@@ -100,30 +110,32 @@ export default function CabInvitationPage() {
             className="inline-flex items-center gap-2 text-primary"
           >
             <Video size={17} aria-hidden />
-            Join meeting
+            {t('joinMeeting')}
           </a>
         )}
-        {meeting.attendance && <p role="status">Your attendance · {meeting.attendance}</p>}
+        {meeting.attendance &&  <p role="status">{t('yourAttendanceAttendance', { attendance: meeting.attendance })}</p>}
         {meeting.attendance && meeting.status === 'scheduled' && (
+          
           <div className="flex gap-2">
             <Button
               disabled={respond.isPending || meeting.attendance === 'accepted'}
               onClick={() => respond.mutate('accepted')}
             >
-              Accept invitation
+              {t('acceptInvitation')}
             </Button>
             <Button
               variant="outline"
               disabled={respond.isPending || meeting.attendance === 'declined'}
               onClick={() => respond.mutate('declined')}
             >
-              Decline
+              {t('decline')}
             </Button>
           </div>
         )}
         {respond.isError && (
+          
           <p className="text-error" role="alert">
-            Could not update attendance. Try again.
+            {t('couldNotUpdateAttendanceTryAgain')}
           </p>
         )}
       </section>

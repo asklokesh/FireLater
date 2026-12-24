@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { RichText } from '@/components/ui/rich-text';
 
 import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
@@ -22,6 +24,7 @@ import CatalogField, { type CatalogValue } from '@/components/catalog/catalog-fi
 import { useCatalogItem, useSubmitCatalogRequest, CatalogItemOption } from '@/hooks/useApi';
 
 export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
+  const t = useTranslations('catalog.catalogOrder');
   const catalogHome = portal ? '/portal/request' : '/catalog';
   const itemHref = (itemId: string) => catalogHome + '/' + itemId;
   const { id } = useParams();
@@ -80,12 +83,13 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
       }
       setSubmitted(true);
     } catch (error) {
-      setSubmitError(requestId ? 'Request created. Retry to upload the remaining files. ' + getErrorMessage(error) : getErrorMessage(error));
+      setSubmitError(requestId ? t('requestCreatedRetry', { error: getErrorMessage(error) }) : getErrorMessage(error));
     } finally { setUploading(false); }
   };
 
   if (isLoading) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -94,38 +98,40 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
 
   if (error || !item) {
     return (
+      
       <div className="flex flex-col items-center justify-center h-64">
         <AlertCircle className="h-12 w-12 text-error mb-4" />
-        <h2 className="text-xl font-semibold text-foreground mb-2">Service not found</h2>
-        <p className="text-muted mb-4">The catalog item you&apos;re looking for doesn&apos;t exist or you don&apos;t have access to it.</p>
-        <Button onClick={() => router.push(catalogHome)}>Back to Catalog</Button>
+        <h2 className="text-xl font-semibold text-foreground mb-2">{t('serviceNotFound')}</h2>
+        <p className="text-muted mb-4">{t('theCatalogItemYoureLookingFor')}</p>
+        <Button onClick={() => router.push(catalogHome)}>{t('backToCatalog')}</Button>
       </div>
     );
   }
 
   if (submitted) {
     return (
+      
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center max-w-md">
           <div className="flex justify-center mb-4">
             <CheckCircle className="h-16 w-16 text-success" />
           </div>
-          <h2 className="text-2xl font-bold text-foreground mb-2">Request Submitted!</h2>
+          <h2 className="text-2xl font-bold text-foreground mb-2">{t('requestSubmitted')}</h2>
           <p className="text-secondary mb-6">
-            Your request for &quot;{item.name}&quot; has been submitted successfully.
-            You can track its progress in My requests.
+            {t('yourRequestForNameHasBeen', { name: item.name })}
           </p>
           {requestNumber && (
+            
             <p className="text-sm text-muted mb-6">
-              Request Number: <span className="font-medium">{requestNumber}</span>
+              {t('requestNumber')}{' '}<span className="font-medium">{requestNumber}</span>
             </p>
           )}
           <div className="flex flex-wrap justify-center gap-3">
             <Link href={catalogHome}>
-              <Button variant="outline">Back to Catalog</Button>
+              <Button variant="outline">{t('backToCatalog')}</Button>
             </Link>
             <Link href={portal ? (createdId ? '/portal/items/request/' + createdId : '/portal/items') : '/catalog?tab=requests'}>
-              <Button>{portal ? 'Track this request' : 'View My Requests'}</Button>
+              <Button>{portal ? t('trackThisRequest') : t('viewMyRequests')}</Button>
             </Link>
           </div>
         </div>
@@ -134,12 +140,13 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
   }
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center space-x-4">
         <button
           type="button"
-          aria-label="Go back"
+          aria-label={t('goBack')}
           onClick={() => router.back()}
           className="p-2 hover:bg-background rounded-md"
         >
@@ -148,11 +155,11 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
         <div>
           <div className="flex items-center space-x-2 text-sm text-muted mb-1">
             <Link href={catalogHome} className="hover:text-secondary">
-              Service Catalog
+              {t('serviceCatalog')}
             </Link>
             <ChevronRight className="h-4 w-4" />
             <Link href={portal ? catalogHome : `/catalog?category=${encodeURIComponent(item.category?.name || item.category_name || 'other')}`} className="hover:text-secondary">
-              {item.category?.name || item.category_name || 'Other'}
+              {item.category?.name || item.category_name || t('other')}
             </Link>
           </div>
           <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={item.name} />{item.name}</h1>
@@ -164,17 +171,18 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
         <div className="lg:col-span-2 space-y-6">
           {/* Description */}
           <div className="bg-surface rounded-lg shadow p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Description</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-4">{t('description')}</h2>
             <RichText className="text-secondary" value={item.description} />
           </div>
 
           {/* What's Included */}
-          {!!item.includes?.length && <div className="bg-surface rounded-lg shadow p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">What&apos;s Included</h2>
+          {!!item.includes?.length &&  <div className="bg-surface rounded-lg shadow p-6">
+            <h2 className="text-lg font-semibold text-foreground mb-4">{t('whatsIncluded')}</h2>
             <ul className="space-y-2">
               {item.includes?.map((included: string, index: number) => (
+                
                 <li key={index} className="flex items-start">
-                  <CheckCircle className="h-5 w-5 text-success mr-2 flex-shrink-0 mt-0.5" />
+                  <CheckCircle className="h-5 w-5 text-success me-2 flex-shrink-0 mt-0.5" />
                   <span className="text-secondary">{included}</span>
                 </li>
               ))}
@@ -183,9 +191,9 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
 
           {/* Request Form */}
           <form onSubmit={handleSubmit} className="bg-surface rounded-lg shadow p-6 space-y-6">
-            <h2 className="text-lg font-semibold text-foreground">Request Details</h2>
+            <h2 className="text-lg font-semibold text-foreground">{t('requestDetails')}</h2>
 
-            {submitError && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{submitError}</p>}
+            {submitError &&  <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{submitError}</p>}
             <fieldset disabled={!!createdId || uploading} className="space-y-5">
               {visibleFields.map(field => <CatalogField key={field.id} option={field} value={values[field.id]} error={errors[field.id]}
                 onChange={value => {
@@ -196,7 +204,7 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
 
             <div className="pt-4 border-t border-border">
               <Button type="submit" className="w-full" isLoading={submitRequest.isPending || uploading}>
-                {createdId ? 'Retry upload' : 'Submit Request'}
+                {createdId ? t('retryUpload') : t('submitRequest')}
               </Button>
             </div>
           </form>
@@ -206,34 +214,34 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
         <div className="space-y-6">
           {/* Quick Info */}
           <div className="bg-surface rounded-lg shadow p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Quick Info</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-4">{t('quickInfo')}</h2>
             <dl className="space-y-4">
               <div className="flex items-center">
-                <Clock className="h-5 w-5 text-muted mr-3" />
+                <Clock className="h-5 w-5 text-muted me-3" />
                 <div>
-                  <dt className="text-sm text-muted">Estimated Time</dt>
+                  <dt className="text-sm text-muted">{t('estimatedTime')}</dt>
                   <dd className="text-sm font-medium text-foreground">{item.estimatedTime}</dd>
                 </div>
               </div>
               <div className="flex items-center">
                 {item.approvalRequired ? (
-                  <AlertCircle className="h-5 w-5 text-warning mr-3" />
+                  <AlertCircle className="h-5 w-5 text-warning me-3" />
                 ) : (
-                  <CheckCircle className="h-5 w-5 text-success mr-3" />
+                  <CheckCircle className="h-5 w-5 text-success me-3" />
                 )}
                 <div>
-                  <dt className="text-sm text-muted">Approval</dt>
+                  <dt className="text-sm text-muted">{t('approval')}</dt>
                   <dd className="text-sm font-medium text-foreground">
-                    {item.approvalRequired ? 'Required' : 'Auto-approved'}
+                    {item.approvalRequired ? t('required') : t('autoApproved')}
                   </dd>
                 </div>
               </div>
-              {item.popularity != null && <div className="flex items-center">
-                <Star className="h-5 w-5 text-yellow-400 mr-3" />
+              {item.popularity != null &&  <div className="flex items-center">
+                <Star className="h-5 w-5 text-yellow-400 me-3" />
                 <div>
-                  <dt className="text-sm text-muted">Popularity</dt>
+                  <dt className="text-sm text-muted">{t('popularity')}</dt>
                   <dd className="text-sm font-medium text-foreground">
-                    {item.popularity} requests this month
+                    {t('popularityRequestsThisMonth', { popularity: item.popularity })}
                   </dd>
                 </div>
               </div>}
@@ -241,12 +249,13 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
           </div>
 
           {/* Requirements */}
-          {!!item.requirements?.length && <div className="bg-surface rounded-lg shadow p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Requirements</h2>
+          {!!item.requirements?.length &&  <div className="bg-surface rounded-lg shadow p-6">
+            <h2 className="text-lg font-semibold text-foreground mb-4">{t('requirements')}</h2>
             <ul className="space-y-2">
               {item.requirements?.map((req: string, index: number) => (
+                
                 <li key={index} className="flex items-start text-sm">
-                  <AlertCircle className="h-4 w-4 text-warning mr-2 flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="h-4 w-4 text-warning me-2 flex-shrink-0 mt-0.5" />
                   <span className="text-secondary">{req}</span>
                 </li>
               ))}
@@ -254,10 +263,11 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
           </div>}
 
           {/* Related Items */}
-          {!!item.relatedItems?.length && <div className="bg-surface rounded-lg shadow p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Related Services</h2>
+          {!!item.relatedItems?.length &&  <div className="bg-surface rounded-lg shadow p-6">
+            <h2 className="text-lg font-semibold text-foreground mb-4">{t('relatedServices')}</h2>
             <ul className="space-y-3">
               {item.relatedItems?.map((related: { id: string; name: string; estimatedTime: string }) => (
+                
                 <li key={related.id}>
                   <Link
                     href={itemHref(related.id)}

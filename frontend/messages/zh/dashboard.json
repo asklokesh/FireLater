@@ -1,0 +1,21 @@
+{
+  "workFeed": {
+    "issues": "事件",
+    "changes": "变更",
+    "requests": "请求"
+  },
+  "dashboardViews": {
+    "issues": "事件",
+    "changes": "变更",
+    "requests": "请求",
+    "cancel": "取消"
+  },
+  "issueVolume": {
+    "resolved": "已解决",
+    "created": "创建时间"
+  },
+  "list": {
+    "retry": "重试",
+    "loading": "加载中…"
+  }
+}

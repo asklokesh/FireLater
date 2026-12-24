@@ -1,0 +1,61 @@
+{
+  "list": {
+    "retry": "Réessayer",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "deprecated": "Obsolète",
+    "pleaseTryRefreshingThePage": "Veuillez actualiser la page",
+    "applications": "Applications",
+    "filters": "Filtres",
+    "status": "Statut",
+    "allStatuses": "Tous les statuts",
+    "tier": "Niveau",
+    "noDescription": "Aucune description",
+    "tryAdjustingYourSearchOrFilters": "Essayez de modifier la recherche ou les filtres",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "new": {
+    "description": "Description",
+    "version": "Version",
+    "classification": "Classification",
+    "environment": "Environnement",
+    "criticality": "Criticité",
+    "status": "Statut",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "deprecated": "Obsolète",
+    "supportGroup": "Groupe de support",
+    "cancel": "Annuler"
+  },
+  "detail": {
+    "active": "Actif",
+    "inactive": "Inactif",
+    "deprecated": "Obsolète",
+    "edit": "Modifier",
+    "description": "Description",
+    "details": "Détails",
+    "owner": "Propriétaire",
+    "supportGroup": "Groupe de support",
+    "lastUpdated": "Dernière mise à jour",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "detailEdit": {
+    "delete": "Supprimer",
+    "chooseWhichChangesToSave": "Choisissez les modifications à enregistrer",
+    "none": "Aucun",
+    "description": "Description",
+    "version": "Version",
+    "classification": "Classification",
+    "environment": "Environnement",
+    "criticality": "Criticité",
+    "status": "Statut",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "deprecated": "Obsolète",
+    "supportGroup": "Groupe de support",
+    "cancel": "Annuler",
+    "saveChanges": "Enregistrer les modifications"
+  }
+}

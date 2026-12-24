@@ -1,0 +1,26 @@
+{
+  "list": {
+    "cloud": "ענן",
+    "application": "יישום",
+    "active": "פעיל",
+    "inactive": "לא פעיל",
+    "filters": "מסננים",
+    "type": "סוג",
+    "allTypes": "כל הסוגים",
+    "category": "קטגוריה",
+    "status": "סטטוס",
+    "allStatuses": "כל הסטטוסים",
+    "assignedTo": "משויך אל",
+    "actions": "פעולות",
+    "edit": "עריכה",
+    "viewDetails": "הצגת פרטים",
+    "delete": "מחיקה",
+    "description": "תיאור",
+    "owner": "בעלים",
+    "unassigned": "לא משויך",
+    "version": "גרסה",
+    "cancel": "ביטול",
+    "saving": "שומר...",
+    "saveChanges": "שמירת שינויים"
+  }
+}

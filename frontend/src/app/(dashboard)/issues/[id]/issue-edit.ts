@@ -1,19 +1,20 @@
+import type { Translator } from '@/i18n/types';
 import type { Issue } from '@/hooks/useApi';
 import type { issuesApi } from '@/lib/api';
 import { mergeDraftFields } from '@/lib/edit-draft';
 import { richTextForEdit } from '@/lib/rich-text';
 
-export const issueFieldLabels = {
-  title: 'Title',
-  description: 'Description',
-  priority: 'Priority',
-  severity: 'Severity',
-  assignedTo: 'Assignee',
-  assignedGroup: 'Assignment group',
-  applicationId: 'Application',
-} as const;
+export const makeIssueFieldLabels = (t: Translator) => ({
+  title: t('title'),
+  description: t('description'),
+  priority: t('priority'),
+  severity: t('severity'),
+  assignedTo: t('assignee'),
+  assignedGroup: t('assignmentGroup'),
+  applicationId: t('application'),
+});
 
-export type EditField = keyof typeof issueFieldLabels;
+export type EditField = keyof ReturnType<typeof makeIssueFieldLabels>;
 export function issueFields(issue?: Issue) {
   return {
     title: issue?.title ?? '',

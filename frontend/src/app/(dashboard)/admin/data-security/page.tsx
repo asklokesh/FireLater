@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { useAdminLoad } from '../use-admin-load';
 
 import { useState, useCallback } from 'react';
@@ -35,6 +37,8 @@ const classificationColors: Record<string, { bg: string; text: string }> = {
 };
 
 export default function DataSecurityPage() {
+  const locale = useLocale();
+  const t = useTranslations('admin.dataSecurity');
   // State for settings
   const [formData, setFormData] = useState({
     data_residency_region: '',
@@ -77,7 +81,7 @@ export default function DataSecurityPage() {
       setClassifications(classificationsRes.data.classifications || []);
       setError(null);
     },
-    err => setError(err instanceof Error ? err.message : 'Failed to load data security settings'),
+    err => setError(err instanceof Error ? err.message : t('failedToLoadDataSecuritySettings')),
   );
 
   const handleSaveSettings = async () => {
@@ -86,10 +90,10 @@ export default function DataSecurityPage() {
       setError(null);
 
       await api.put('/v1/data-security/settings', formData);
-      setSuccessMessage('Settings saved successfully');
+      setSuccessMessage(t('settingsSavedSuccessfully'));
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to save settings';
+      const message = err instanceof Error ? err.message : t('failedToSaveSettings');
       setError(message);
     } finally {
       setIsSaving(false);
@@ -103,7 +107,7 @@ export default function DataSecurityPage() {
 
       await api.post('/v1/data-security/classifications', newClassification);
 
-      setSuccessMessage('Classification added successfully');
+      setSuccessMessage(t('classificationAddedSuccessfully'));
       setTimeout(() => setSuccessMessage(null), 3000);
 
       // Reset form
@@ -119,7 +123,7 @@ export default function DataSecurityPage() {
       // Reload classifications
       loadData();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to add classification';
+      const message = err instanceof Error ? err.message : t('failedToAddClassification');
       setError(message);
     } finally {
       setIsAddingClassification(false);
@@ -127,24 +131,24 @@ export default function DataSecurityPage() {
   };
 
   const handleDeleteClassification = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this classification?')) return;
+    if (!confirm(t('areYouSureYouWantTo'))) return;
 
     try {
       setError(null);
       await api.delete(`/v1/data-security/classifications/${id}`);
 
-      setSuccessMessage('Classification deleted successfully');
+      setSuccessMessage(t('classificationDeletedSuccessfully'));
       setTimeout(() => setSuccessMessage(null), 3000);
 
       loadData();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to delete classification';
+      const message = err instanceof Error ? err.message : t('failedToDeleteClassification');
       setError(message);
     }
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -155,6 +159,7 @@ export default function DataSecurityPage() {
 
   if (isLoading) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -162,8 +167,10 @@ export default function DataSecurityPage() {
   }
 
   return (
+    
     <div className="space-y-6">
       {error && (
+        
         <div className="flex items-start gap-3 p-4 text-sm text-error bg-error-subtle rounded-xl">
           <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1">{error}</div>
@@ -171,12 +178,13 @@ export default function DataSecurityPage() {
             onClick={() => setError(null)}
             className="text-error hover:text-error font-medium"
           >
-            Dismiss
+            {t('dismiss')}
           </button>
         </div>
       )}
 
       {successMessage && (
+        
         <div className="flex items-start gap-3 p-4 text-sm text-success bg-success-subtle rounded-xl">
           <CheckCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1">{successMessage}</div>
@@ -187,25 +195,25 @@ export default function DataSecurityPage() {
         <div className="flex items-center gap-3">
           <Lock className="h-8 w-8 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Data Security</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t('dataSecurity')}</h1>
             <p className="mt-1 text-sm text-muted">
-              Manage PII masking, PCI tokenization, and data residency controls
+              {t('managePiiMaskingPciTokenizationAnd')}
             </p>
           </div>
         </div>
       </div>
 
       <div className="bg-surface rounded-xl shadow-sm p-6 space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">Security Settings</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t('securitySettings')}</h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-secondary mb-1">
-              Data Residency Region
+              {t('dataResidencyRegion')}
             </label>
             <input
               type="text"
-              placeholder="e.g., us-east-1"
+              placeholder={t('eGUsEast1')}
               value={formData.data_residency_region}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -219,11 +227,11 @@ export default function DataSecurityPage() {
 
           <div>
             <label className="block text-sm font-medium text-secondary mb-1">
-              Encryption Key ID <span className="text-muted">(optional)</span>
+              {t('encryptionKeyId')}{' '}<span className="text-muted">{t('optional')}</span>
             </label>
             <input
               type="text"
-              placeholder="e.g., key-12345"
+              placeholder={t('eGKey12345')}
               value={formData.encryption_key_id}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -238,7 +246,7 @@ export default function DataSecurityPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
           <div className="flex items-center justify-between p-3 border border-border rounded-xl">
-            <label className="text-sm font-medium text-secondary">PII Masking Enabled</label>
+            <label className="text-sm font-medium text-secondary">{t('piiMaskingEnabled')}</label>
             <button
               onClick={() =>
                 setFormData((prev) => ({
@@ -252,14 +260,14 @@ export default function DataSecurityPage() {
             >
               <span
                 className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform ${
-                  formData.pii_masking_enabled ? 'translate-x-6' : 'translate-x-1'
+                  formData.pii_masking_enabled ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1'
                 }`}
               />
             </button>
           </div>
 
           <div className="flex items-center justify-between p-3 border border-border rounded-xl">
-            <label className="text-sm font-medium text-secondary">PCI Tokenization Enabled</label>
+            <label className="text-sm font-medium text-secondary">{t('pciTokenizationEnabled')}</label>
             <button
               onClick={() =>
                 setFormData((prev) => ({
@@ -273,7 +281,7 @@ export default function DataSecurityPage() {
             >
               <span
                 className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform ${
-                  formData.pci_tokenization_enabled ? 'translate-x-6' : 'translate-x-1'
+                  formData.pci_tokenization_enabled ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1'
                 }`}
               />
             </button>
@@ -282,46 +290,47 @@ export default function DataSecurityPage() {
 
         <div className="flex justify-end pt-2">
           <Button onClick={handleSaveSettings} disabled={isSaving}>
-            {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            {isSaving ? 'Saving...' : 'Save Settings'}
+            {isSaving && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
+            {isSaving ? t('saving') : t('saveSettings')}
           </Button>
         </div>
       </div>
 
       <div className="bg-surface rounded-xl shadow-sm">
         <div className="flex items-center justify-between p-6 border-b border-border">
-          <h2 className="text-lg font-semibold text-foreground">Field Classifications</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('fieldClassifications')}</h2>
           <Button onClick={() => setShowAddModal(true)} size="sm">
-            <Plus className="h-4 w-4 mr-2" />
-            Add Classification
+            <Plus className="h-4 w-4 me-2" />
+            {t('addClassification')}
           </Button>
         </div>
 
         <div className="overflow-x-auto">
           {classifications.length > 0 ? (
+            
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-background">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Table Name
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('tableName')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Field Name
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('fieldName')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Classification
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('classification')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Masking Strategy
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('maskingStrategy')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Unmask Permission
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('unmaskPermission')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Created At
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('createdAt')}
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                    Actions
+                  <th className="px-6 py-3 text-end text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('actions')}
                   </th>
                 </tr>
               </thead>
@@ -331,6 +340,7 @@ export default function DataSecurityPage() {
                     classificationColors[classification.classification] ||
                     classificationColors.SENSITIVE;
                   return (
+                    
                     <tr key={classification.id} className="hover:bg-background">
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
                         {classification.table_name}
@@ -356,7 +366,7 @@ export default function DataSecurityPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                         {formatDate(classification.created_at)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                      <td className="px-6 py-4 whitespace-nowrap text-end">
                         <button
                           onClick={() => handleDeleteClassification(classification.id)}
                           className="text-error hover:text-error"
@@ -370,14 +380,15 @@ export default function DataSecurityPage() {
               </tbody>
             </table>
           ) : (
+            
             <div className="text-center py-12">
               <Lock className="h-12 w-12 text-muted mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">No classifications yet</h3>
+              <h3 className="text-lg font-medium text-foreground mb-2">{t('noClassificationsYet')}</h3>
               <p className="text-muted mb-4">
-                Add field classifications to control data masking and protection
+                {t('addFieldClassificationsToControlData')}
               </p>
               <Button onClick={() => setShowAddModal(true)} variant="outline" size="sm">
-                Add First Classification
+                {t('addFirstClassification')}
               </Button>
             </div>
           )}
@@ -385,18 +396,19 @@ export default function DataSecurityPage() {
       </div>
 
       {showAddModal && (
+        
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
           <div className="bg-surface rounded-xl shadow-sm-lg max-w-md w-full mx-4 p-6 space-y-4">
-            <h3 className="text-lg font-semibold text-foreground">Add Field Classification</h3>
+            <h3 className="text-lg font-semibold text-foreground">{t('addFieldClassification')}</h3>
 
             <div className="space-y-3">
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  Table Name
+                  {t('tableName')}
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g., users"
+                  placeholder={t('eGUsers')}
                   value={newClassification.table_name}
                   onChange={(e) =>
                     setNewClassification((prev) => ({
@@ -410,11 +422,11 @@ export default function DataSecurityPage() {
 
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  Field Name
+                  {t('fieldName')}
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g., email"
+                  placeholder={t('eGEmail')}
                   value={newClassification.field_name}
                   onChange={(e) =>
                     setNewClassification((prev) => ({
@@ -428,7 +440,7 @@ export default function DataSecurityPage() {
 
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  Classification
+                  {t('classification')}
                 </label>
                 <select
                   value={newClassification.classification}
@@ -440,16 +452,16 @@ export default function DataSecurityPage() {
                   }
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
-                  <option value="PII">PII</option>
-                  <option value="PCI">PCI</option>
-                  <option value="NPI">NPI</option>
-                  <option value="SENSITIVE">SENSITIVE</option>
+                  <option value="PII">{t('pii')}</option>
+                  <option value="PCI">{t('pci')}</option>
+                  <option value="NPI">{t('npi')}</option>
+                  <option value="SENSITIVE">{t('sensitive')}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  Masking Strategy
+                  {t('maskingStrategy')}
                 </label>
                 <select
                   value={newClassification.masking_strategy}
@@ -461,20 +473,20 @@ export default function DataSecurityPage() {
                   }
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
-                  <option value="full">Full Masking</option>
-                  <option value="partial">Partial Masking</option>
-                  <option value="tokenize">Tokenization</option>
-                  <option value="hash">Hashing</option>
+                  <option value="full">{t('fullMasking')}</option>
+                  <option value="partial">{t('partialMasking')}</option>
+                  <option value="tokenize">{t('tokenization')}</option>
+                  <option value="hash">{t('hashing')}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  Unmask Permission
+                  {t('unmaskPermission')}
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g., admin:write"
+                  placeholder={t('eGAdminWrite')}
                   value={newClassification.unmask_permission}
                   onChange={(e) =>
                     setNewClassification((prev) => ({
@@ -493,11 +505,11 @@ export default function DataSecurityPage() {
                 onClick={() => setShowAddModal(false)}
                 disabled={isAddingClassification}
               >
-                Cancel
+                {t('cancel')}
               </Button>
               <Button onClick={handleAddClassification} disabled={isAddingClassification}>
-                {isAddingClassification && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                {isAddingClassification ? 'Adding...' : 'Add Classification'}
+                {isAddingClassification && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
+                {isAddingClassification ? t('adding') : t('addClassification')}
               </Button>
             </div>
           </div>

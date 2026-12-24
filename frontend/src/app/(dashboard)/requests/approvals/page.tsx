@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -28,12 +31,12 @@ import {
   useApprovalDelegates,
 } from '@/hooks/useApi';
 
-const priorityColors: Record<string, { bg: string; text: string; label: string }> = {
-  critical: { bg: 'bg-error-subtle', text: 'text-error', label: 'Critical' },
-  high: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'High' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Medium' },
-  low: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Low' },
-};
+const makePriorityColors = (t: Translator): Record<string, { bg: string; text: string; label: string }> => ({
+  critical: { bg: 'bg-error-subtle', text: 'text-error', label: t('critical') },
+  high: { bg: 'bg-warning-subtle', text: 'text-warning', label: t('high') },
+  medium: { bg: 'bg-warning-subtle', text: 'text-warning', label: t('medium') },
+  low: { bg: 'bg-primary-subtle', text: 'text-primary', label: t('low') },
+});
 
 interface ApprovalModalProps {
   request: PendingRequestApproval;
@@ -45,6 +48,7 @@ interface ApprovalModalProps {
 }
 
 function ApprovalModal({ request, action, onClose, onSubmit, isLoading, error }: ApprovalModalProps) {
+  const t = useTranslations('requests.approvals');
   const [comments, setComments] = useState('');
 
 
@@ -54,35 +58,36 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading, error }:
   };
 
   return (
+    
     <div role="dialog" aria-modal="true" aria-labelledby="approval-dialog-title" className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="p-6">
           <h3 id="approval-dialog-title" className="text-lg font-semibold text-foreground mb-2">
-            {action === 'approve' ? 'Approve Request' : 'Reject Request'}
+            {action === 'approve' ? t('approveRequest') : t('rejectRequest')}
           </h3>
           <p className="text-sm text-secondary mb-4">
             {action === 'approve'
-              ? `Are you sure you want to approve ${request.request_number}?`
-              : `Are you sure you want to reject ${request.request_number}?`}
+              ? t('areYouSureYouWantTo', { requestNumber: request.request_number })
+              : t('areYouSureYouWantTo2', { requestNumber: request.request_number })}
           </p>
 
           <div className="bg-surface-hover rounded-lg p-4 mb-4">
             <p className="text-sm font-medium text-foreground">{request.catalog_item_name}</p>
-            <p className="text-xs text-muted mt-1">Requested by: {request.requester_name}</p>
+            <p className="text-xs text-muted mt-1">{t('requestedByRequestername', { requesterName: request.requester_name ?? '' })}</p>
           </div>
 
-          {error && <p role="alert" className="mb-3 rounded-md bg-error-subtle p-3 text-sm text-error">{error}</p>}
+          {error &&  <p role="alert" className="mb-3 rounded-md bg-error-subtle p-3 text-sm text-error">{error}</p>}
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary mb-1">
-                Comments {action === 'reject' && <span className="text-error">*</span>}
+                {t('comments')}{' '}{action === 'reject' &&  <span className="text-error">*</span>}
               </label>
               <textarea
-                aria-label="Comments"
+                aria-label={t('comments')}
                 maxLength={2000}
                 value={comments}
                 onChange={(e) => setComments(e.target.value)}
-                placeholder={action === 'approve' ? 'Optional approval comments...' : 'Please provide a reason for rejection...'}
+                placeholder={action === 'approve' ? t('optionalApprovalComments') : t('pleaseProvideAReasonForRejection')}
                 required={action === 'reject'}
                 rows={3}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -91,7 +96,7 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading, error }:
 
             <div className="flex justify-end space-x-3">
               <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button
                 type="submit"
@@ -99,19 +104,22 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading, error }:
                 disabled={isLoading || (action === 'reject' && !comments.trim())}
               >
                 {isLoading ? (
+                  
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Processing...
+                    <Loader2 className="h-4 w-4 me-2 animate-spin" />
+                    {t('processing')}
                   </>
                 ) : action === 'approve' ? (
+                  
                   <>
-                    <CheckCircle className="h-4 w-4 mr-2" />
-                    Approve
+                    <CheckCircle className="h-4 w-4 me-2" />
+                    {t('approve')}
                   </>
                 ) : (
+                  
                   <>
-                    <XCircle className="h-4 w-4 mr-2" />
-                    Reject
+                    <XCircle className="h-4 w-4 me-2" />
+                    {t('reject')}
                   </>
                 )}
               </Button>
@@ -132,6 +140,7 @@ interface DelegationModalProps {
 }
 
 function DelegationModal({ request, onClose, onSubmit, isLoading, error }: DelegationModalProps) {
+  const t = useTranslations('requests.approvals');
   const [selectedUserId, setSelectedUserId] = useState('');
   const [comments, setComments] = useState('');
   const [userSearch, setUserSearch] = useState('');
@@ -148,41 +157,44 @@ function DelegationModal({ request, onClose, onSubmit, isLoading, error }: Deleg
   };
 
   return (
+    
     <div role="dialog" aria-modal="true" aria-labelledby="approval-dialog-title" className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="p-6">
           <h3 id="approval-dialog-title" className="text-lg font-semibold text-foreground mb-2">
-            Delegate Approval
+            {t('delegateApproval')}
           </h3>
           <p className="text-sm text-secondary mb-4">
-            Delegate the approval of {request.request_number} to another user
+            {t('delegateTheApprovalOfRequestnumberTo', { requestNumber: request.request_number })}
           </p>
 
           <div className="bg-surface-hover rounded-lg p-4 mb-4">
             <p className="text-sm font-medium text-foreground">{request.catalog_item_name}</p>
-            <p className="text-xs text-muted mt-1">Requested by: {request.requester_name}</p>
+            <p className="text-xs text-muted mt-1">{t('requestedByRequestername', { requesterName: request.requester_name ?? '' })}</p>
           </div>
 
-          {error && <p role="alert" className="mb-3 rounded-md bg-error-subtle p-3 text-sm text-error">{error}</p>}
+          {error &&  <p role="alert" className="mb-3 rounded-md bg-error-subtle p-3 text-sm text-error">{error}</p>}
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary mb-1">
-                Delegate to <span className="text-error">*</span>
+                {t('delegateTo')}{' '}<span className="text-error">*</span>
               </label>
               <input
                 type="text"
-                placeholder="Search for a user..."
+                placeholder={t('searchForAUser')}
                 value={userSearch}
-                aria-label="Search eligible delegates"
+                aria-label={t('searchEligibleDelegates')}
                 onChange={e => { setSelectedUserId(''); setUserSearch(e.target.value); }}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-2"
               />
-              {loadingUsers && <p role="status" className="text-sm text-muted">Finding eligible delegates…</p>}
-              {userError && <p role="alert" className="text-sm text-error">{getErrorMessage(userError)}</p>}
-              {!loadingUsers && !userError && !users.length && <p className="text-sm text-muted">No eligible delegates found.</p>}
+              {loadingUsers &&  <p role="status" className="text-sm text-muted">{t('findingEligibleDelegates')}</p>}
+              {userError &&  <p role="alert" className="text-sm text-error">{getErrorMessage(userError)}</p>}
+              {!loadingUsers && !userError && !users.length &&  <p className="text-sm text-muted">{t('noEligibleDelegatesFound')}</p>}
               {users.length > 0 && (
+                
                 <div className="max-h-40 overflow-y-auto border border-border rounded-md">
                   {users.map(user => (
+                    
                     <button
                       key={user.id}
                       type="button"
@@ -190,11 +202,11 @@ function DelegationModal({ request, onClose, onSubmit, isLoading, error }: Deleg
                         setSelectedUserId(user.id);
                         setUserSearch(user.name);
                       }}
-                      className={`w-full px-3 py-2 text-left text-sm hover:bg-surface-hover flex items-center ${
+                      className={`w-full px-3 py-2 text-start text-sm hover:bg-surface-hover flex items-center ${
                         selectedUserId === user.id ? 'bg-primary-subtle' : ''
                       }`}
                     >
-                      <div className="h-6 w-6 rounded-full bg-surface-hover flex items-center justify-center text-xs font-medium text-secondary mr-2">
+                      <div className="h-6 w-6 rounded-full bg-surface-hover flex items-center justify-center text-xs font-medium text-secondary me-2">
                         {user.name.charAt(0)}
                       </div>
                       <div>
@@ -209,14 +221,14 @@ function DelegationModal({ request, onClose, onSubmit, isLoading, error }: Deleg
 
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary mb-1">
-                Comments
+                {t('comments')}
               </label>
               <textarea
-                aria-label="Comments"
+                aria-label={t('comments')}
                 maxLength={2000}
                 value={comments}
                 onChange={(e) => setComments(e.target.value)}
-                placeholder="Optional comments for the delegate..."
+                placeholder={t('optionalCommentsForTheDelegate')}
                 rows={3}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               />
@@ -224,21 +236,23 @@ function DelegationModal({ request, onClose, onSubmit, isLoading, error }: Deleg
 
             <div className="flex justify-end space-x-3">
               <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button
                 type="submit"
                 disabled={isLoading || !selectedUserId}
               >
                 {isLoading ? (
+                  
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Delegating...
+                    <Loader2 className="h-4 w-4 me-2 animate-spin" />
+                    {t('delegating')}
                   </>
                 ) : (
+                  
                   <>
-                    <Forward className="h-4 w-4 mr-2" />
-                    Delegate
+                    <Forward className="h-4 w-4 me-2" />
+                    {t('delegate')}
                   </>
                 )}
               </Button>
@@ -251,6 +265,8 @@ function DelegationModal({ request, onClose, onSubmit, isLoading, error }: Deleg
 }
 
 export default function PendingApprovalsPage() {
+  const t = useTranslations('requests.approvals');
+  const priorityColors = useMemo(() => makePriorityColors(t), [t]);
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -340,7 +356,7 @@ export default function PendingApprovalsPage() {
 
   const handleBulkApprove = async () => {
     if (isBulkApproving || !selected.length) return;
-    if (!window.confirm(`Are you sure you want to approve ${selected.length} request(s)?`)) return;
+    if (!window.confirm(t('areYouSureYouWantTo3', { count: selected.length }))) return;
     setIsBulkApproving(true);
     setBulkMessage('');
     const failed = new Set<string>();
@@ -357,7 +373,7 @@ export default function PendingApprovalsPage() {
         }
       }
       setSelectedIds(failed);
-      setBulkMessage(errors.length ? `Approved ${selected.length - failed.size} of ${selected.length}. ${errors.join(' ')}` : '');
+      setBulkMessage(errors.length ? t('approvedValueOfCountValue2', { value: selected.length - failed.size, count: selected.length, value2: errors.join(' ') }) : '');
       refetch();
     } finally { setIsBulkApproving(false); }
   };
@@ -387,7 +403,7 @@ export default function PendingApprovalsPage() {
     const now = new Date();
     const diffHours = Math.floor((now.getTime() - created.getTime()) / (1000 * 60 * 60));
 
-    if (diffHours < 1) return 'Less than an hour';
+    if (diffHours < 1) return t('lessThanAnHour');
     if (diffHours < 24) return `${diffHours}h`;
     const days = Math.floor(diffHours / 24);
     return `${days}d ${diffHours % 24}h`;
@@ -395,54 +411,57 @@ export default function PendingApprovalsPage() {
 
   if (error) {
     return (
+      
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading pending approvals</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingPendingApprovals')}</h3>
+        <p className="text-error">{t('pleaseTryRefreshingThePage')}</p>
       </div>
     );
   }
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <Link href="/requests">
             <Button variant="ghost" size="sm">
-              <ChevronLeft className="h-4 w-4 mr-1" />
-              Back to Requests
+              <ChevronLeft className="h-4 w-4 me-1" />
+              {t('backToRequests')}
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Pending Approvals</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t('pendingApprovals')}</h1>
             <p className="mt-1 text-sm text-muted">
-              Review and approve service requests awaiting your decision
+              {t('reviewAndApproveServiceRequestsAwaiting')}
             </p>
           </div>
         </div>
         {selected.length > 0 && (
+          
           <Button onClick={handleBulkApprove} disabled={isBulkApproving}>
-            <CheckCircle className="h-4 w-4 mr-2" />
-            Approve Selected ({selected.length})
+            <CheckCircle className="h-4 w-4 me-2" />
+            {t('approveSelectedCount', { count: selected.length })}
           </Button>
         )}
       </div>
 
-      {bulkMessage && <p role="alert" className="rounded-md bg-error-subtle p-3 text-sm text-error">{bulkMessage}</p>}
+      {bulkMessage &&  <p role="alert" className="rounded-md bg-error-subtle p-3 text-sm text-error">{bulkMessage}</p>}
       {/* Search */}
       <div className="bg-surface rounded-lg shadow p-4">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
           <input
             type="text"
-            placeholder="Search pending approvals..."
+            placeholder={t('searchPendingApprovals')}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
               changePage(1);
             }}
-            className="w-full pl-10 pr-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full ps-10 pe-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
       </div>
@@ -454,8 +473,8 @@ export default function PendingApprovalsPage() {
             <div className="p-2 bg-warning-subtle rounded-lg">
               <Clock className="h-5 w-5 text-warning" />
             </div>
-            <div className="ml-3">
-              <p className="text-sm text-muted">Pending</p>
+            <div className="ms-3">
+              <p className="text-sm text-muted">{t('pending')}</p>
               <p className="text-xl font-semibold text-foreground">{allApprovals.length}</p>
             </div>
           </div>
@@ -465,8 +484,8 @@ export default function PendingApprovalsPage() {
             <div className="p-2 bg-error-subtle rounded-lg">
               <AlertCircle className="h-5 w-5 text-error" />
             </div>
-            <div className="ml-3">
-              <p className="text-sm text-muted">Critical/High Priority</p>
+            <div className="ms-3">
+              <p className="text-sm text-muted">{t('criticalHighPriority')}</p>
               <p className="text-xl font-semibold text-foreground">
                 {allApprovals.filter((r: PendingRequestApproval) => r.priority === 'critical' || r.priority === 'high').length}
               </p>
@@ -478,8 +497,8 @@ export default function PendingApprovalsPage() {
             <div className="p-2 bg-primary-subtle rounded-lg">
               <CheckCircle className="h-5 w-5 text-primary" />
             </div>
-            <div className="ml-3">
-              <p className="text-sm text-muted">Selected</p>
+            <div className="ms-3">
+              <p className="text-sm text-muted">{t('selected')}</p>
               <p className="text-xl font-semibold text-foreground">{selected.length}</p>
             </div>
           </div>
@@ -489,39 +508,41 @@ export default function PendingApprovalsPage() {
       {/* Approvals Table */}
       <div className="bg-surface rounded-lg shadow overflow-hidden">
         {isLoading ? (
+          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <span className="ml-2 text-muted">Loading pending approvals...</span>
+            <span className="ms-2 text-muted">{t('loadingPendingApprovals')}</span>
           </div>
         ) : (
+          
           <>
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-surface-hover">
                 <tr>
-                  <th className="px-6 py-3 text-left">
+                  <th className="px-6 py-3 text-start">
                     <input
                       type="checkbox"
-                      aria-label="Select all approvals on this page"
+                      aria-label={t('selectAllApprovalsOnThisPage')}
                       disabled={isBulkApproving}
                       checked={selected.length === requests.length && requests.length > 0}
                       onChange={handleSelectAll}
                       className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
                     />
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Request
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('request')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Priority
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('priority')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Requester
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('requester')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Waiting
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('waiting')}
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                    Actions
+                  <th className="px-6 py-3 text-end text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('actions')}
                   </th>
                 </tr>
               </thead>
@@ -532,11 +553,12 @@ export default function PendingApprovalsPage() {
                   const isSelected = selectedIds.has(request.id);
 
                   return (
+                    
                     <tr key={request.id} className={`hover:bg-surface-hover ${isSelected ? 'bg-primary-subtle' : ''}`}>
                       <td className="px-6 py-4">
                         <input
                           type="checkbox"
-                          aria-label={`Select ${request.request_number} step ${request.step_number}`}
+                          aria-label={t('selectRequestnumberStepStepnumber', { requestNumber: request.request_number, stepNumber: request.step_number })}
                           disabled={isBulkApproving}
                           checked={isSelected}
                           onChange={() => handleSelectOne(request.id)}
@@ -545,7 +567,7 @@ export default function PendingApprovalsPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-start">
-                          <FileText className="h-5 w-5 mr-3 mt-0.5 text-muted" />
+                          <FileText className="h-5 w-5 me-3 mt-0.5 text-muted" />
                           <div>
                             <Link
                               href={`/requests/${request.request_id}`}
@@ -554,10 +576,11 @@ export default function PendingApprovalsPage() {
                               {request.request_number}
                             </Link>
                             <p className="text-sm text-foreground mt-1">{request.catalog_item_name}</p>
-                            <p className="text-xs text-muted">Approval step {request.step_number}</p>
+                            <p className="text-xs text-muted">{t('approvalStepStepnumber', { stepNumber: request.step_number })}</p>
                             {request.notes && (
+                              
                               <p className="text-xs text-muted mt-1 flex items-center">
-                                <MessageSquare className="h-3 w-3 mr-1" />
+                                <MessageSquare className="h-3 w-3 me-1" />
                                 {request.notes.substring(0, 50)}...
                               </p>
                             )}
@@ -576,27 +599,28 @@ export default function PendingApprovalsPage() {
                           <div className="h-8 w-8 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
                             {request.requester_name?.charAt(0) || <User className="h-4 w-4" />}
                           </div>
-                          <div className="ml-2">
-                            <p className="text-sm text-foreground">{request.requester_name || 'Unknown'}</p>
+                          <div className="ms-2">
+                            <p className="text-sm text-foreground">{request.requester_name || t('unknown')}</p>
                             {request.requested_for_name && request.requested_for_name !== request.requester_name && (
-                              <p className="text-xs text-muted">For: {request.requested_for_name}</p>
+                              
+                              <p className="text-xs text-muted">{t('forRequestedforname', { requestedForName: request.requested_for_name })}</p>
                             )}
                           </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center text-sm text-muted">
-                          <Clock className="h-4 w-4 mr-1" />
+                          <Clock className="h-4 w-4 me-1" />
                           {getWaitingTime(request.created_at)}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                      <td className="px-6 py-4 whitespace-nowrap text-end">
                         <div className="flex items-center justify-end space-x-2">
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={() => router.push(`/requests/${request.request_id}`)}
-                            title="View details"
+                            title={t('viewDetails')}
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
@@ -604,7 +628,7 @@ export default function PendingApprovalsPage() {
                             size="sm"
                             variant="outline"
                             onClick={() => { setActionError(''); setDelegationRequest(request); }}
-                            title="Delegate approval"
+                            title={t('delegateApproval2')}
                           >
                             <Forward className="h-4 w-4" />
                           </Button>
@@ -612,7 +636,7 @@ export default function PendingApprovalsPage() {
                             size="sm"
                             variant="primary"
                             onClick={() => handleOpenModal(request, 'approve')}
-                            title="Approve"
+                            title={t('approve')}
                           >
                             <CheckCircle className="h-4 w-4" />
                           </Button>
@@ -620,7 +644,7 @@ export default function PendingApprovalsPage() {
                             size="sm"
                             variant="danger"
                             onClick={() => handleOpenModal(request, 'reject')}
-                            title="Reject"
+                            title={t('reject')}
                           >
                             <XCircle className="h-4 w-4" />
                           </Button>
@@ -633,18 +657,20 @@ export default function PendingApprovalsPage() {
             </table>
 
             {requests.length === 0 && (
+              
               <div className="text-center py-12">
                 <CheckCircle className="h-12 w-12 text-success/60 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-foreground mb-2">{search ? 'No matching approvals' : 'All caught up!'}</h3>
-                <p className="text-muted">{search ? 'Try a different search.' : 'No pending approvals at this time'}</p>
+                <h3 className="text-lg font-medium text-foreground mb-2">{search ? t('noMatchingApprovals') : t('allCaughtUp')}</h3>
+                <p className="text-muted">{search ? t('tryADifferentSearch') : t('noPendingApprovalsAtThisTime')}</p>
               </div>
             )}
 
             {/* Pagination */}
             {requests.length > 0 && (
+              
               <div className="px-6 py-4 border-t border-border flex items-center justify-between">
                 <div className="text-sm text-muted">
-                  Showing {requests.length} of {filtered.length} pending approvals
+                  {t('showingCountOfCount2PendingApprovals', { count: requests.length, count2: filtered.length })}
                 </div>
                 <div className="flex space-x-2">
                   <Button
@@ -653,7 +679,7 @@ export default function PendingApprovalsPage() {
                     disabled={currentPage <= 1 || isBulkApproving}
                     onClick={() => changePage(currentPage - 1)}
                   >
-                    Previous
+                    {t('previous')}
                   </Button>
                   <Button
                     variant="outline"
@@ -661,7 +687,7 @@ export default function PendingApprovalsPage() {
                     disabled={currentPage >= totalPages || isBulkApproving}
                     onClick={() => changePage(currentPage + 1)}
                   >
-                    Next
+                    {t('next')}
                   </Button>
                 </div>
               </div>

@@ -1,0 +1,61 @@
+{
+  "list": {
+    "retry": "إعادة المحاولة",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "deprecated": "مهمل",
+    "pleaseTryRefreshingThePage": "يُرجى تحديث الصفحة",
+    "applications": "التطبيقات",
+    "filters": "عوامل التصفية",
+    "status": "الحالة",
+    "allStatuses": "كل الحالات",
+    "tier": "الفئة",
+    "noDescription": "لا يوجد وصف",
+    "tryAdjustingYourSearchOrFilters": "جرّب تعديل البحث أو عوامل التصفية",
+    "previous": "السابق",
+    "next": "التالي"
+  },
+  "new": {
+    "description": "الوصف",
+    "version": "الإصدار",
+    "classification": "التصنيف",
+    "environment": "البيئة",
+    "criticality": "مستوى الأهمية",
+    "status": "الحالة",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "deprecated": "مهمل",
+    "supportGroup": "مجموعة الدعم",
+    "cancel": "إلغاء"
+  },
+  "detail": {
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "deprecated": "مهمل",
+    "edit": "تعديل",
+    "description": "الوصف",
+    "details": "التفاصيل",
+    "owner": "المالك",
+    "supportGroup": "مجموعة الدعم",
+    "lastUpdated": "آخر تحديث",
+    "previous": "السابق",
+    "next": "التالي"
+  },
+  "detailEdit": {
+    "delete": "حذف",
+    "chooseWhichChangesToSave": "اختر التغييرات المراد حفظها",
+    "none": "لا شيء",
+    "description": "الوصف",
+    "version": "الإصدار",
+    "classification": "التصنيف",
+    "environment": "البيئة",
+    "criticality": "مستوى الأهمية",
+    "status": "الحالة",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "deprecated": "مهمل",
+    "supportGroup": "مجموعة الدعم",
+    "cancel": "إلغاء",
+    "saveChanges": "حفظ التغييرات"
+  }
+}

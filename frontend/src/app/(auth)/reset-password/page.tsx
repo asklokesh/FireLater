@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { Suspense } from 'react';
 import { useState, FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -12,6 +14,7 @@ import { authApi } from '@/lib/api';
 import { AxiosError } from 'axios';
 
 function ResetPasswordContent() {
+  const t = useTranslations('auth.resetPassword');
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,22 +32,22 @@ function ResetPasswordContent() {
     setError(null);
 
     if (!tenant.trim()) {
-      setError('Organization slug is required');
+      setError(t('organizationSlugIsRequired'));
       return;
     }
 
     if (!token.trim()) {
-      setError('Reset token is required');
+      setError(t('resetTokenIsRequired'));
       return;
     }
 
     if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError(t('passwordMustBeAtLeast8'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('passwordsDoNotMatch'));
       return;
     }
 
@@ -57,7 +60,7 @@ function ResetPasswordContent() {
       if (err instanceof AxiosError && err.response?.data?.message) {
         setError(err.response.data.message);
       } else {
-        const message = err instanceof Error ? err.message : 'Failed to reset password. Please try again.';
+        const message = err instanceof Error ? err.message : t('failedToResetPasswordPleaseTry');
         setError(message);
       }
     } finally {
@@ -67,18 +70,19 @@ function ResetPasswordContent() {
 
   if (success) {
     return (
+      
       <AuthShell>
         <div className="text-center">
           <div className="flex justify-center mb-4">
             <CheckCircle className="h-16 w-16 text-success" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Password Reset Successful</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">{t('passwordResetSuccessful')}</h1>
           <p className="text-secondary mb-6">
-            Your password has been reset successfully. You can now login with your new password.
+            {t('yourPasswordHasBeenResetSuccessfully')}
           </p>
           <Link href="/login">
             <Button>
-              Go to Login
+              {t('goToLogin')}
             </Button>
           </Link>
         </div>
@@ -87,19 +91,21 @@ function ResetPasswordContent() {
   }
 
   return (
+    
     <AuthShell>
       <div>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground mt-6 mb-1">
-            Set new password
+            {t('setNewPassword')}
           </h1>
           <p className="text-sm text-secondary mb-6">
-            Enter your new password below.
+            {t('enterYourNewPasswordBelow')}
           </p>
         </div>
 
         <form className="space-y-6" onSubmit={handleSubmit}>
           {error && (
+            
             <div className="flex items-center gap-2 bg-error-subtle border border-error/20 text-error rounded-lg px-4 py-3 text-sm">
               <AlertCircle className="h-4 w-4 flex-shrink-0" />
               {error}
@@ -107,14 +113,15 @@ function ResetPasswordContent() {
           )}
 
           {!searchParams.get('tenant') && (
+            
             <div>
               <label htmlFor="tenant" className="text-sm font-medium text-secondary mb-1.5 block">
-                Organization slug
+                {t('organizationSlug')}
               </label>
               <Input
                 id="tenant"
                 type="text"
-                placeholder="your-org"
+                placeholder={t('yourOrg')}
                 value={tenant}
                 onChange={(e) => setTenant(e.target.value)}
                 required
@@ -123,14 +130,15 @@ function ResetPasswordContent() {
           )}
 
           {!searchParams.get('token') && (
+            
             <div>
               <label htmlFor="token" className="text-sm font-medium text-secondary mb-1.5 block">
-                Reset token
+                {t('resetToken')}
               </label>
               <Input
                 id="token"
                 type="text"
-                placeholder="Enter the token from your email"
+                placeholder={t('enterTheTokenFromYourEmail')}
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 required
@@ -140,13 +148,13 @@ function ResetPasswordContent() {
 
           <div>
             <label htmlFor="password" className="text-sm font-medium text-secondary mb-1.5 block">
-              New password
+              {t('newPassword')}
             </label>
             <div className="relative">
               <Input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
-                placeholder="Enter new password"
+                placeholder={t('enterNewPassword')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -154,7 +162,7 @@ function ResetPasswordContent() {
               />
               <button
                 type="button"
-                className="absolute right-3 top-2.5 text-muted hover:text-secondary transition-colors"
+                className="absolute end-3 top-2.5 text-muted hover:text-secondary transition-colors"
                 onClick={() => setShowPassword(!showPassword)}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -164,12 +172,12 @@ function ResetPasswordContent() {
 
           <div>
             <label htmlFor="confirmPassword" className="text-sm font-medium text-secondary mb-1.5 block">
-              Confirm password
+              {t('confirmPassword')}
             </label>
             <Input
               id="confirmPassword"
               type={showPassword ? 'text' : 'password'}
-              placeholder="Confirm new password"
+              placeholder={t('confirmNewPassword')}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
@@ -178,7 +186,7 @@ function ResetPasswordContent() {
           </div>
 
           <Button type="submit" isLoading={isLoading}>
-            Reset Password
+            {t('resetPassword')}
           </Button>
 
           <div className="text-center">
@@ -186,8 +194,8 @@ function ResetPasswordContent() {
               href="/login"
               className="text-sm font-medium text-primary hover:text-primary-hover transition-colors flex items-center justify-center"
             >
-              <ArrowLeft className="h-4 w-4 mr-1" />
-              Back to Login
+              <ArrowLeft className="h-4 w-4 me-1" />
+              {t('backToLogin')}
             </Link>
           </div>
         </form>
@@ -198,7 +206,9 @@ function ResetPasswordContent() {
 
 export default function ResetPasswordPage() {
   return (
+    
     <Suspense fallback={
+      
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>

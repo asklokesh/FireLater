@@ -1,0 +1,31 @@
+{
+  "list": {
+    "pending": "待处理",
+    "rejected": "已拒绝",
+    "cancelled": "已取消",
+    "completed": "已完成",
+    "schedule": "计划",
+    "reason": "原因",
+    "cancel": "取消",
+    "status": "状态",
+    "requestedBy": "申请人",
+    "reject": "拒绝",
+    "close": "关闭",
+    "pleaseTryRefreshingThePage": "请尝试刷新页面",
+    "noDescription": "无描述",
+    "unassigned": "未分配"
+  },
+  "schedulesNew": {
+    "description": "描述",
+    "cancel": "取消"
+  },
+  "schedulesDetail": {
+    "active": "启用",
+    "inactive": "停用",
+    "cancel": "取消",
+    "save": "保存",
+    "description": "描述",
+    "assignmentGroup": "处理组",
+    "user": "用户"
+  }
+}

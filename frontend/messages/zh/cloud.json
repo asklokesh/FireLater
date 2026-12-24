@@ -1,0 +1,23 @@
+{
+  "list": {
+    "pleaseTryRefreshingThePage": "请尝试刷新页面",
+    "resources": "资源"
+  },
+  "accountsCloudCredentials": {
+    "clientSecret": "客户端密钥"
+  },
+  "resourcesDetail": {
+    "unknown": "未知",
+    "created": "创建时间",
+    "status": "状态",
+    "actions": "操作",
+    "application": "应用程序",
+    "cancel": "取消"
+  },
+  "accountsNew": {
+    "cancel": "取消"
+  },
+  "accountsDetail": {
+    "cancel": "取消"
+  }
+}

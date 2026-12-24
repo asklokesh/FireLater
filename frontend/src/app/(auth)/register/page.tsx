@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -10,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { authApi } from '@/lib/api';
 
 export default function RegisterPage() {
+  const t = useTranslations('auth.register');
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,33 +33,33 @@ export default function RegisterPage() {
     const newErrors: Record<string, string> = {};
 
     if (!formData.tenantName.trim()) {
-      newErrors.tenantName = 'Organization name is required';
+      newErrors.tenantName = t('organizationNameIsRequired');
     }
 
     if (!formData.tenantSlug.trim()) {
-      newErrors.tenantSlug = 'Organization slug is required';
+      newErrors.tenantSlug = t('organizationSlugIsRequired');
     } else if (!/^[a-z0-9-]+$/.test(formData.tenantSlug)) {
-      newErrors.tenantSlug = 'Slug can only contain lowercase letters, numbers, and hyphens';
+      newErrors.tenantSlug = t('slugCanOnlyContainLowercaseLetters');
     }
 
     if (!formData.adminName.trim()) {
-      newErrors.adminName = 'Name is required';
+      newErrors.adminName = t('nameIsRequired');
     }
 
     if (!formData.adminEmail.trim()) {
-      newErrors.adminEmail = 'Email is required';
+      newErrors.adminEmail = t('emailIsRequired');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.adminEmail)) {
-      newErrors.adminEmail = 'Invalid email format';
+      newErrors.adminEmail = t('invalidEmailFormat');
     }
 
     if (!formData.adminPassword) {
-      newErrors.adminPassword = 'Password is required';
+      newErrors.adminPassword = t('passwordIsRequired');
     } else if (formData.adminPassword.length < 8) {
-      newErrors.adminPassword = 'Password must be at least 8 characters';
+      newErrors.adminPassword = t('passwordMustBeAtLeast8');
     }
 
     if (formData.adminPassword !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      newErrors.confirmPassword = t('passwordsDoNotMatch');
     }
 
     setErrors(newErrors);
@@ -87,7 +90,7 @@ export default function RegisterPage() {
         router.push('/login');
       }, 2000);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Registration failed. Please try again.';
+      const message = err instanceof Error ? err.message : t('registrationFailedPleaseTryAgain');
       setError(message);
     } finally {
       setIsLoading(false);
@@ -103,14 +106,15 @@ export default function RegisterPage() {
 
   if (success) {
     return (
+      
       <AuthShell>
         <div className="text-center">
           <div className="flex justify-center mb-4">
             <CheckCircle className="h-16 w-16 text-success" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Registration Successful!</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">{t('registrationSuccessful')}</h1>
           <p className="text-secondary">
-            Your account has been created. Redirecting to login...
+            {t('yourAccountHasBeenCreatedRedirecting')}
           </p>
         </div>
       </AuthShell>
@@ -118,13 +122,15 @@ export default function RegisterPage() {
   }
 
   return (
+    
     <AuthShell>
         <header>
-          <h1>Create your account</h1>
-          <p>Set up your organization’s service workspace and its first administrator.</p>
+          <h1>{t('createYourAccount')}</h1>
+          <p>{t('setUpYourOrganizationsServiceWorkspace')}</p>
         </header>
         <form className="space-y-6" onSubmit={handleSubmit}>
           {error && (
+            
             <div className="flex items-center gap-2 bg-error-subtle border border-error/20 text-error rounded-lg px-4 py-3 text-sm">
               <AlertCircle className="h-4 w-4 flex-shrink-0" />
               {error}
@@ -134,12 +140,12 @@ export default function RegisterPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="tenantName" className="text-sm font-medium text-secondary mb-1.5 block">
-                Organization Name
+                {t('organizationName')}
               </label>
               <Input
                 id="tenantName"
                 type="text"
-                placeholder="My Company Inc."
+                placeholder={t('myCompanyInc')}
                 value={formData.tenantName}
                 onChange={handleChange('tenantName')}
                 error={errors.tenantName}
@@ -149,31 +155,31 @@ export default function RegisterPage() {
 
             <div>
               <label htmlFor="tenantSlug" className="text-sm font-medium text-secondary mb-1.5 block">
-                Organization Slug
+                {t('organizationSlug')}
               </label>
               <Input
                 id="tenantSlug"
                 maxLength={56}
                 type="text"
-                placeholder="my-company"
+                placeholder={t('myCompany')}
                 value={formData.tenantSlug}
                 onChange={handleChange('tenantSlug')}
                 error={errors.tenantSlug}
                 required
               />
               <p className="text-xs text-muted mt-1.5">
-                This will be your unique organization identifier (e.g., my-company)
+                {t('thisWillBeYourUniqueOrganization')}
               </p>
             </div>
 
             <div>
               <label htmlFor="adminName" className="text-sm font-medium text-secondary mb-1.5 block">
-                Your Full Name
+                {t('yourFullName')}
               </label>
               <Input
                 id="adminName"
                 type="text"
-                placeholder="John Doe"
+                placeholder={t('johnDoe')}
                 value={formData.adminName}
                 onChange={handleChange('adminName')}
                 error={errors.adminName}
@@ -183,12 +189,12 @@ export default function RegisterPage() {
 
             <div>
               <label htmlFor="adminEmail" className="text-sm font-medium text-secondary mb-1.5 block">
-                Email address
+                {t('emailAddress')}
               </label>
               <Input
                 id="adminEmail"
                 type="email"
-                placeholder="you@company.com"
+                placeholder={t('youCompanyCom')}
                 value={formData.adminEmail}
                 onChange={handleChange('adminEmail')}
                 error={errors.adminEmail}
@@ -199,12 +205,12 @@ export default function RegisterPage() {
 
             <div>
               <label htmlFor="adminPassword" className="text-sm font-medium text-secondary mb-1.5 block">
-                Password
+                {t('password')}
               </label>
               <Input
                 id="adminPassword"
                 type="password"
-                placeholder="Create a strong password"
+                placeholder={t('createAStrongPassword')}
                 value={formData.adminPassword}
                 onChange={handleChange('adminPassword')}
                 error={errors.adminPassword}
@@ -215,12 +221,12 @@ export default function RegisterPage() {
 
             <div>
               <label htmlFor="confirmPassword" className="text-sm font-medium text-secondary mb-1.5 block">
-                Confirm Password
+                {t('confirmPassword')}
               </label>
               <Input
                 id="confirmPassword"
                 type="password"
-                placeholder="Confirm your password"
+                placeholder={t('confirmYourPassword')}
                 value={formData.confirmPassword}
                 onChange={handleChange('confirmPassword')}
                 error={errors.confirmPassword}
@@ -231,13 +237,13 @@ export default function RegisterPage() {
           </div>
 
           <Button type="submit" className="w-full" isLoading={isLoading}>
-            Create Account
+            {t('createAccount')}
           </Button>
 
           <p className="text-center text-sm text-secondary">
-            Already have an account?{' '}
+            {t('alreadyHaveAnAccount')}{' '}
             <Link href="/login" className="font-medium text-primary hover:text-primary-hover transition-colors">
-              Sign in
+              {t('signIn')}
             </Link>
           </p>
         </form>

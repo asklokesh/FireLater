@@ -1,0 +1,20 @@
+{
+  "errorView": {
+    "applicationError": "Error de la aplicación",
+    "weEncounteredAnUnexpectedErrorOur": "Se ha producido un error inesperado. Hemos avisado a nuestro equipo.",
+    "somethingWentWrong": "Algo ha salido mal",
+    "thereWasAProblemLoadingThis": "No se pudo cargar esta página. Inténtelo de nuevo."
+  },
+  "notFoundView": {
+    "pageNotFound": "Página no encontrada",
+    "thePageYouAreLookingFor": "La página que busca no existe o se ha movido.",
+    "goToDashboard": "Ir al panel",
+    "viewIssues": "Ver incidencias",
+    "needHelp": "¿Necesita ayuda?",
+    "checkTheKnowledgeBase": "Consulte la base de conocimientos"
+  },
+  "metadata": {
+    "title": "FireLater · Operaciones de servicio",
+    "description": "Gestione la prestación de servicios, el estado de la infraestructura y los cambios en un único espacio de operaciones."
+  }
+}

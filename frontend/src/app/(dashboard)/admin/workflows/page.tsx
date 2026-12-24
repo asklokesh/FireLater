@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
+import { useMemo, useState } from 'react';
 import { usePermission } from '@/stores/auth';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { WorkflowRuleEditor } from './rule-editor';
@@ -36,51 +39,52 @@ import {
   WorkflowActionType,
 } from '@/hooks/useApi';
 
-const entityTypeLabels: Record<WorkflowEntityType, string> = {
-  issue: 'Issues',
-  problem: 'Problems',
-  change: 'Changes',
-  request: 'Requests',
-};
+const makeEntityTypeLabels = (t: Translator): Record<WorkflowEntityType, string> => ({
+  issue: t('issues'),
+  problem: t('problems'),
+  change: t('changes'),
+  request: t('requests'),
+});
 
-const triggerTypeLabels: Record<WorkflowTriggerType, { label: string; color: string }> = {
-  on_create: { label: 'On Create', color: 'bg-success-subtle text-success' },
-  on_update: { label: 'On Update', color: 'bg-primary-subtle text-primary' },
-  on_status_change: { label: 'Status Change', color: 'bg-info-subtle text-info' },
-  on_assignment: { label: 'On Assignment', color: 'bg-orange-100 text-orange-800' },
-  scheduled: { label: 'Scheduled', color: 'bg-surface-hover text-foreground' },
-};
+const makeTriggerTypeLabels = (t: Translator): Record<WorkflowTriggerType, { label: string; color: string }> => ({
+  on_create: { label: t('onCreate'), color: 'bg-success-subtle text-success' },
+  on_update: { label: t('onUpdate'), color: 'bg-primary-subtle text-primary' },
+  on_status_change: { label: t('statusChange'), color: 'bg-info-subtle text-info' },
+  on_assignment: { label: t('onAssignment'), color: 'bg-orange-100 text-orange-800' },
+  scheduled: { label: t('scheduled'), color: 'bg-surface-hover text-foreground' },
+});
 
-const operatorLabels: Record<WorkflowConditionOperator, string> = {
-  equals: 'equals',
-  not_equals: 'does not equal',
-  contains: 'contains',
-  not_contains: 'does not contain',
-  starts_with: 'starts with',
-  ends_with: 'ends with',
-  greater_than: 'is greater than',
-  less_than: 'is less than',
-  is_empty: 'is empty',
-  is_not_empty: 'is not empty',
-  in_list: 'is in list',
-  not_in_list: 'is not in list',
-};
+const makeOperatorLabels = (t: Translator): Record<WorkflowConditionOperator, string> => ({
+  equals: t('operatorEquals'),
+  not_equals: t('operatorNotEquals'),
+  contains: t('operatorContains'),
+  not_contains: t('operatorNotContains'),
+  starts_with: t('operatorStartsWith'),
+  ends_with: t('operatorEndsWith'),
+  greater_than: t('operatorGreaterThan'),
+  less_than: t('operatorLessThan'),
+  is_empty: t('operatorIsEmpty'),
+  is_not_empty: t('operatorIsNotEmpty'),
+  in_list: t('operatorInList'),
+  not_in_list: t('operatorNotInList'),
+});
 
-const actionTypeLabels: Record<WorkflowActionType, string> = {
-  set_field: 'Set Field',
-  assign_to_user: 'Assign to User',
-  assign_to_group: 'Assign to Group',
-  change_status: 'Change Status',
-  change_priority: 'Change Priority',
-  add_comment: 'Add Comment',
-  send_notification: 'Send Notification',
-  send_email: 'Send Email',
-  escalate: 'Escalate',
-  link_to_problem: 'Link to Problem',
-  create_task: 'Create Task',
-};
+const makeActionTypeLabels = (t: Translator): Record<WorkflowActionType, string> => ({
+  set_field: t('setField'),
+  assign_to_user: t('assignToUser'),
+  assign_to_group: t('assignToGroup'),
+  change_status: t('changeStatus'),
+  change_priority: t('changePriority'),
+  add_comment: t('addComment'),
+  send_notification: t('sendNotification'),
+  send_email: t('sendEmail'),
+  escalate: t('escalate'),
+  link_to_problem: t('linkToProblem'),
+  create_task: t('createTask'),
+});
 
 export default function WorkflowManagementPage() {
+  const t = useTranslations('admin.workflows');
   const [activeTab, setActiveTab] = useState<'rules' | 'logs'>('rules');
   const [entityTypeFilter, setEntityTypeFilter] = useState<WorkflowEntityType | 'all'>('all');
   const canWrite = usePermission('workflows:write');
@@ -115,7 +119,7 @@ export default function WorkflowManagementPage() {
   }> })?.data || [];
 
   const handleDeleteRule = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this workflow rule?')) return;
+    if (!confirm(t('areYouSureYouWantTo'))) return;
     setActionError('');
     try {
       await deleteRule.mutateAsync(id);
@@ -137,6 +141,7 @@ export default function WorkflowManagementPage() {
 
   if (loadingRules && rules.length === 0) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -144,22 +149,23 @@ export default function WorkflowManagementPage() {
   }
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Workflow Automation</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('workflowAutomation')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Create and manage automation rules for issues, problems, changes, and requests
+            {t('createAndManageAutomationRulesFor')}
           </p>
         </div>
-        {canWrite && <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Create Rule
+        {canWrite &&  <Button onClick={() => setShowCreateModal(true)}>
+          <Plus className="h-4 w-4 me-2" />
+          {t('createRule')}
         </Button>}
       </div>
 
-      {(actionError || (activeTab === 'rules' ? ruleError : logError)) && <p role="alert" className="text-sm text-error">
+      {(actionError || (activeTab === 'rules' ? ruleError : logError)) &&  <p role="alert" className="text-sm text-error">
         {actionError || getErrorMessage(activeTab === 'rules' ? ruleError : logError)}
       </p>}
 
@@ -170,8 +176,8 @@ export default function WorkflowManagementPage() {
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <WorkflowIcon className="h-5 w-5 text-primary" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Total Rules</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('totalRules')}</p>
               <p className="text-2xl font-semibold text-foreground">{rules.length}</p>
             </div>
           </div>
@@ -181,8 +187,8 @@ export default function WorkflowManagementPage() {
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
               <Play className="h-5 w-5 text-success" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Active Rules</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('activeRules')}</p>
               <p className="text-2xl font-semibold text-foreground">{activeCount}</p>
             </div>
           </div>
@@ -192,8 +198,8 @@ export default function WorkflowManagementPage() {
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <Zap className="h-5 w-5 text-info" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Executions Today</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('executionsToday')}</p>
               <p className="text-2xl font-semibold text-foreground">
                 {logs.filter((l) => {
                   const today = new Date().toDateString();
@@ -208,8 +214,8 @@ export default function WorkflowManagementPage() {
             <div className="h-10 w-10 rounded-lg bg-orange-100 flex items-center justify-center">
               <AlertCircle className="h-5 w-5 text-orange-600" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Failed Today</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('failedToday')}</p>
               <p className="text-2xl font-semibold text-foreground">
                 {logs.filter((l) => {
                   const today = new Date().toDateString();
@@ -232,7 +238,7 @@ export default function WorkflowManagementPage() {
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
-            Workflow Rules
+            {t('workflowRules')}
           </button>
           <button
             onClick={() => setActiveTab('logs')}
@@ -242,28 +248,29 @@ export default function WorkflowManagementPage() {
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
-            Execution Logs
+            {t('executionLogs')}
           </button>
         </nav>
       </div>
 
       {activeTab === 'rules' && (
+        
         <>
           {/* Filters */}
           <div className="bg-surface rounded-lg shadow p-4">
             <div className="flex items-center gap-4">
               <Filter className="h-4 w-4 text-muted" />
-              <label className="text-sm font-medium text-secondary">Entity Type:</label>
+              <label className="text-sm font-medium text-secondary">{t('entityType')}</label>
               <select
                 value={entityTypeFilter}
                 onChange={(e) => setEntityTypeFilter(e.target.value as WorkflowEntityType | 'all')}
                 className="px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="all">All Types</option>
-                <option value="issue">Issues</option>
-                <option value="problem">Problems</option>
-                <option value="change">Changes</option>
-                <option value="request">Requests</option>
+                <option value="all">{t('allTypes')}</option>
+                <option value="issue">{t('issues')}</option>
+                <option value="problem">{t('problems')}</option>
+                <option value="change">{t('changes')}</option>
+                <option value="request">{t('requests')}</option>
               </select>
             </div>
           </div>
@@ -271,15 +278,16 @@ export default function WorkflowManagementPage() {
           {/* Rules List */}
           <div className="space-y-4">
             {rules.length === 0 ? (
+              
               <div className="bg-surface rounded-lg shadow p-12 text-center">
                 <WorkflowIcon className="h-12 w-12 text-muted mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-foreground mb-2">No Workflow Rules</h3>
+                <h3 className="text-lg font-medium text-foreground mb-2">{t('noWorkflowRules')}</h3>
                 <p className="text-muted mb-4">
-                  Create your first automation rule to streamline your processes
+                  {t('createYourFirstAutomationRuleTo')}
                 </p>
-                {canWrite && <Button onClick={() => setShowCreateModal(true)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Rule
+                {canWrite &&  <Button onClick={() => setShowCreateModal(true)}>
+                  <Plus className="h-4 w-4 me-2" />
+                  {t('createRule')}
                 </Button>}
               </div>
             ) : (
@@ -355,7 +363,13 @@ function RuleCard({
   onDelete: () => void;
   onToggleActive: () => void;
 }) {
+  const t = useTranslations('admin.workflows');
+  const operatorLabels = makeOperatorLabels(t);
+  const entityTypeLabels = useMemo(() => makeEntityTypeLabels(t), [t]);
+  const triggerTypeLabels = useMemo(() => makeTriggerTypeLabels(t), [t]);
+  const actionTypeLabels = useMemo(() => makeActionTypeLabels(t), [t]);
   return (
+    
     <div className="bg-surface rounded-lg shadow">
       <div className="p-4 cursor-pointer hover:bg-surface-hover" onClick={onToggleExpand}>
         <div className="flex items-center justify-between">
@@ -380,27 +394,27 @@ function RuleCard({
                   {triggerTypeLabels[rule.trigger_type].label}
                 </span>
                 {!rule.is_active && (
+                  
                   <span className="px-2 py-0.5 text-xs font-medium bg-surface-hover text-secondary rounded">
-                    Inactive
+                    {t('inactive')}
                   </span>
                 )}
               </div>
               <p className="text-sm text-muted">
-                {entityTypeLabels[rule.entity_type]} - {rule.conditions?.length || 0} conditions,{' '}
-                {rule.actions?.length || 0} actions
+                {t('valueCountConditionsCount2Actions', { value: entityTypeLabels[rule.entity_type], count: rule.conditions?.length || 0, count2: rule.actions?.length || 0 })}
               </p>
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            {canWrite && <Button
+            {canWrite &&  <Button
               variant="ghost"
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onToggleActive();
               }}
-              aria-label={(rule.is_active ? 'Deactivate ' : 'Activate ') + rule.name}
-              title={rule.is_active ? 'Deactivate' : 'Activate'}
+              aria-label={(rule.is_active ? t('deactivate') : t('activate')) + rule.name}
+              title={rule.is_active ? t('deactivate2') : t('activate2')}
             >
               {rule.is_active ? (
                 <Pause className="h-4 w-4 text-orange-500" />
@@ -408,29 +422,29 @@ function RuleCard({
                 <Play className="h-4 w-4 text-success" />
               )}
             </Button>}
-            {canWrite && <Button
+            {canWrite &&  <Button
               variant="ghost"
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onEdit();
               }}
-              aria-label={'Edit ' + rule.name}
+              aria-label={t('editName', { name: rule.name })}
             >
               <Edit2 className="h-4 w-4" />
             </Button>}
-            {canWrite && <Button
+            {canWrite &&  <Button
               variant="ghost"
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete();
               }}
-              aria-label={'Delete ' + rule.name}
+              aria-label={t('deleteName', { name: rule.name })}
             >
               <Trash2 className="h-4 w-4 text-error" />
             </Button>}
-            <button type="button" aria-label={'Details for ' + rule.name} aria-expanded={isExpanded} className="p-2"
+            <button type="button" aria-label={t('detailsForName', { name: rule.name })} aria-expanded={isExpanded} className="p-2"
               onClick={event => {event.stopPropagation(); onToggleExpand();}}>
             {isExpanded ? (
               <ChevronUp className="h-5 w-5 text-muted" />
@@ -443,26 +457,30 @@ function RuleCard({
       </div>
 
       {isExpanded && (
+        
         <div className="border-t border-border p-4">
-          {rule.description && <p className="text-sm text-secondary mb-4">{rule.description}</p>}
+          {rule.description &&  <p className="text-sm text-secondary mb-4">{rule.description}</p>}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Conditions */}
             <div>
               <h4 className="text-sm font-medium text-foreground mb-3 flex items-center">
-                <Filter className="h-4 w-4 mr-2 text-primary" />
-                Conditions (IF)
+                <Filter className="h-4 w-4 me-2 text-primary" />
+                {t('conditionsIf')}
               </h4>
               {rule.conditions && rule.conditions.length > 0 ? (
+                
                 <div className="space-y-2">
                   {rule.conditions.map((condition, idx) => (
+                    
                     <div
                       key={idx}
                       className="bg-surface-hover rounded-lg p-3 text-sm flex items-center gap-2"
                     >
                       {idx > 0 && (
+                        
                         <span className="text-xs font-medium text-muted">
-                          {condition.logical_operator || 'AND'}
+                          {condition.logical_operator || t('and')}
                         </span>
                       )}
                       <span className="font-medium text-secondary">{condition.field}</span>
@@ -476,21 +494,24 @@ function RuleCard({
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted">No conditions (always matches)</p>
+                
+                <p className="text-sm text-muted">{t('noConditionsAlwaysMatches')}</p>
               )}
             </div>
 
             {/* Actions */}
             <div>
               <h4 className="text-sm font-medium text-foreground mb-3 flex items-center">
-                <Zap className="h-4 w-4 mr-2 text-purple-500" />
-                Actions (THEN)
+                <Zap className="h-4 w-4 me-2 text-purple-500" />
+                {t('actionsThen')}
               </h4>
               {rule.actions && rule.actions.length > 0 ? (
+                
                 <div className="space-y-2">
                   {[...rule.actions]
                     .sort((a, b) => a.order - b.order)
                     .map((action, idx) => (
+                      
                       <div key={idx} className="bg-info-subtle rounded-lg p-3 text-sm">
                         <div className="flex items-center gap-2">
                           <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-purple-200 text-info text-xs font-medium">
@@ -501,9 +522,11 @@ function RuleCard({
                           </span>
                         </div>
                         {Object.keys(action.parameters).length > 0 && (
-                          <div className="mt-1 ml-7 text-xs text-muted">
+                          
+                          <div className="mt-1 ms-7 text-xs text-muted">
                             {Object.entries(action.parameters).map(([key, value]) => (
-                              <span key={key} className="mr-2">
+                              
+                              <span key={key} className="me-2">
                                 {key}: {String(value)}
                               </span>
                             ))}
@@ -513,15 +536,17 @@ function RuleCard({
                     ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted">No actions configured</p>
+                
+                <p className="text-sm text-muted">{t('noActionsConfigured')}</p>
               )}
             </div>
           </div>
 
           {rule.stop_on_match && (
+            
             <div className="mt-4 flex items-center text-sm text-orange-600">
-              <AlertCircle className="h-4 w-4 mr-2" />
-              Stops processing subsequent rules when this rule matches
+              <AlertCircle className="h-4 w-4 me-2" />
+              {t('stopsProcessingSubsequentRulesWhenThis')}
             </div>
           )}
         </div>
@@ -548,8 +573,12 @@ function ExecutionLogsPanel({
   }>;
   isLoading: boolean;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('admin.workflows');
+  const entityTypeLabels = useMemo(() => makeEntityTypeLabels(t), [t]);
   if (isLoading) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -558,43 +587,46 @@ function ExecutionLogsPanel({
 
   if (logs.length === 0) {
     return (
+      
       <div className="bg-surface rounded-lg shadow p-12 text-center">
         <History className="h-12 w-12 text-muted mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-foreground mb-2">No Execution Logs</h3>
+        <h3 className="text-lg font-medium text-foreground mb-2">{t('noExecutionLogs')}</h3>
         <p className="text-muted">
-          Workflow execution logs will appear here once rules start running
+          {t('workflowExecutionLogsWillAppearHere')}
         </p>
       </div>
     );
   }
 
   return (
+    
     <div className="bg-surface rounded-lg shadow overflow-hidden">
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-surface-hover">
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">
-              Executed At
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">
+              {t('executedAt')}
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">
-              Rule
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">
+              {t('rule')}
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">
-              Entity
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">
+              {t('entity')}
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">
-              Status
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">
+              {t('status')}
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase">
-              Duration
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase">
+              {t('duration')}
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {logs.map((log) => (
+            
             <tr key={log.id} className="hover:bg-surface-hover">
               <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
-                {new Date(log.executed_at).toLocaleString()}
+                {new Date(log.executed_at).toLocaleString(locale)}
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 <span className="text-sm font-medium text-foreground">{log.rule_name}</span>
@@ -604,23 +636,26 @@ function ExecutionLogsPanel({
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 {log.error ? (
+                  
                   <div><span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-error-subtle text-error">
-                    <XCircle className="h-3 w-3 mr-1" />
-                    Failed
+                    <XCircle className="h-3 w-3 me-1" />
+                    {t('failed')}
                   </span><p className="mt-1 max-w-sm whitespace-normal text-xs text-error">{log.error}</p></div>
                 ) : log.conditions_matched ? (
+                  
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success-subtle text-success">
-                    <CheckCircle className="h-3 w-3 mr-1" />
-                    Executed
+                    <CheckCircle className="h-3 w-3 me-1" />
+                    {t('executed')}
                   </span>
                 ) : (
+                  
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-surface-hover text-foreground">
-                    Skipped
+                    {t('skipped')}
                   </span>
                 )}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
-                {log.execution_time_ms}ms
+                {t('executiontimemsMs', { executionTimeMs: log.execution_time_ms })}
               </td>
             </tr>
           ))}

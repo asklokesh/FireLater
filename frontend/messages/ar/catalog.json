@@ -1,0 +1,18 @@
+{
+  "catalogOrder": {
+    "serviceCatalog": "كتالوج الخدمات",
+    "description": "الوصف",
+    "retryUpload": "إعادة محاولة الرفع"
+  },
+  "list": {
+    "pending": "قيد الانتظار",
+    "approved": "تمت الموافقة",
+    "inProgress": "قيد التنفيذ",
+    "completed": "مكتمل",
+    "cancelled": "ملغى",
+    "rejected": "مرفوض",
+    "pleaseTryRefreshingThePage": "يُرجى تحديث الصفحة",
+    "serviceCatalog": "كتالوج الخدمات",
+    "knowledgeBase": "قاعدة المعرفة"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "catalogOrder": {
+    "serviceCatalog": "Catálogo de servicios",
+    "description": "Descripción",
+    "retryUpload": "Reintentar carga"
+  },
+  "list": {
+    "pending": "Pendiente",
+    "approved": "Aprobado",
+    "inProgress": "En curso",
+    "completed": "Completada",
+    "cancelled": "Cancelada",
+    "rejected": "Rechazado",
+    "pleaseTryRefreshingThePage": "Actualice la página",
+    "serviceCatalog": "Catálogo de servicios",
+    "knowledgeBase": "Base de conocimientos"
+  }
+}

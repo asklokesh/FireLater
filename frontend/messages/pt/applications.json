@@ -1,0 +1,61 @@
+{
+  "list": {
+    "retry": "Tentar novamente",
+    "active": "Ativo",
+    "inactive": "Inativo",
+    "deprecated": "Descontinuado",
+    "pleaseTryRefreshingThePage": "Atualize a página",
+    "applications": "Aplicativos",
+    "filters": "Filtros",
+    "status": "Status",
+    "allStatuses": "Todos os status",
+    "tier": "Nível",
+    "noDescription": "Sem descrição",
+    "tryAdjustingYourSearchOrFilters": "Tente ajustar a pesquisa ou os filtros",
+    "previous": "Anterior",
+    "next": "Próxima"
+  },
+  "new": {
+    "description": "Descrição",
+    "version": "Versão",
+    "classification": "Classificação",
+    "environment": "Ambiente",
+    "criticality": "Criticidade",
+    "status": "Status",
+    "active": "Ativo",
+    "inactive": "Inativo",
+    "deprecated": "Descontinuado",
+    "supportGroup": "Grupo de suporte",
+    "cancel": "Cancelar"
+  },
+  "detail": {
+    "active": "Ativo",
+    "inactive": "Inativo",
+    "deprecated": "Descontinuado",
+    "edit": "Editar",
+    "description": "Descrição",
+    "details": "Detalhes",
+    "owner": "Proprietário",
+    "supportGroup": "Grupo de suporte",
+    "lastUpdated": "Última atualização",
+    "previous": "Anterior",
+    "next": "Próxima"
+  },
+  "detailEdit": {
+    "delete": "Excluir",
+    "chooseWhichChangesToSave": "Escolha quais alterações salvar",
+    "none": "Nenhum",
+    "description": "Descrição",
+    "version": "Versão",
+    "classification": "Classificação",
+    "environment": "Ambiente",
+    "criticality": "Criticidade",
+    "status": "Status",
+    "active": "Ativo",
+    "inactive": "Inativo",
+    "deprecated": "Descontinuado",
+    "supportGroup": "Grupo de suporte",
+    "cancel": "Cancelar",
+    "saveChanges": "Salvar alterações"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "list": {
+    "issues": "תקלות",
+    "requests": "בקשות",
+    "changes": "שינויים",
+    "myWork": "העבודה שלי",
+    "retry": "ניסיון חוזר",
+    "scheduled": "מתוזמן",
+    "previous": "הקודם",
+    "next": "הבא"
+  },
+  "cabDetail": {
+    "scheduled": "מתוזמן",
+    "completed": "הושלמה",
+    "cancelled": "בוטלה",
+    "myWork": "העבודה שלי"
+  }
+}

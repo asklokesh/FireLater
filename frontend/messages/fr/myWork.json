@@ -1,0 +1,18 @@
+{
+  "list": {
+    "issues": "Incidents",
+    "requests": "Demandes",
+    "changes": "Changements",
+    "myWork": "Mon travail",
+    "retry": "Réessayer",
+    "scheduled": "Planifié",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "cabDetail": {
+    "scheduled": "Planifié",
+    "completed": "Terminé",
+    "cancelled": "Annulé",
+    "myWork": "Mon travail"
+  }
+}

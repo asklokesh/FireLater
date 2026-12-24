@@ -1,0 +1,73 @@
+{
+  "watchButton": {
+    "couldNotUpdate": "Could not update",
+    "unwatch": "Unwatch",
+    "watch": "Watch"
+  },
+  "recordAttachments": {
+    "attachments": " attachments",
+    "attachments2": "Attachments",
+    "uploading": "Uploading…",
+    "addFile": "Add file",
+    "attachFile": "Attach file",
+    "loadingFiles": "Loading files…",
+    "noFilesAttached": "No files attached.",
+    "administrators": " · Administrators",
+    "internal": " · Internal",
+    "valueKb": "{value} KB",
+    "chooseAFileSmallerThan50": "Choose a file smaller than 50 MB."
+  },
+  "problemWorklog": {
+    "analysis": "Analysis",
+    "investigation": "Investigation",
+    "documentation": "Documentation",
+    "testing": "Testing",
+    "implementation": "Implementation",
+    "other": "Other",
+    "workEntrySaved": "Work entry saved.",
+    "problemWorkLog": "Problem work log",
+    "timeSpentMinutes": "Time spent (minutes)",
+    "workType": "Work type",
+    "workPerformed": "Work performed",
+    "saving": "Saving…",
+    "logWork": "Log work",
+    "loadingWorkEntries": "Loading work entries…",
+    "retry": "Retry",
+    "noTimeLoggedYet": "No time logged yet.",
+    "valueMinutesLogged": "{value} minutes logged",
+    "workEntries": "Work entries",
+    "timespentMin": "{timeSpent} min",
+    "workspaceMember": "Workspace member"
+  },
+  "oncallScheduleFields": {
+    "sunday": "Sunday",
+    "monday": "Monday",
+    "tuesday": "Tuesday",
+    "wednesday": "Wednesday",
+    "thursday": "Thursday",
+    "friday": "Friday",
+    "saturday": "Saturday",
+    "repeatRotationAutomatically": "Repeat rotation automatically",
+    "afterTheFirstBookedPrimaryShift": "After the first booked primary shift, coverage passes to the next rotation member at each handoff.",
+    "timezone": "Timezone",
+    "rotationType": "Rotation Type",
+    "rotationLength": "Rotation length",
+    "weeksPerMember": "Weeks per member",
+    "twoWeekPeriodsPerMember": "Two-week periods per member",
+    "daysPerMember": "Days per member",
+    "handoffTime": "Handoff Time",
+    "handoffDay": "Handoff Day",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "everyTwoWeeks": "Every two weeks",
+    "custom": "Custom"
+  },
+  "importedHistory": {
+    "couldNotLoadImportedHistory": "Could not load imported history.",
+    "importedHistory": "Imported history",
+    "administrators": " · Administrators",
+    "internal": " · Internal",
+    "unknownAuthor": "Unknown author",
+    "empty": "Empty"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "filterBuilder": {
+    "field": "字段"
+  },
+  "searchBox": {
+    "search": "搜索"
+  },
+  "savedSearches": {
+    "loading": "加载中..."
+  },
+  "list": {
+    "search": "搜索",
+    "filters": "筛选",
+    "type": "类型",
+    "status": "状态",
+    "priority": "优先级",
+    "searchResults": "搜索结果",
+    "previous": "上一页",
+    "next": "下一页"
+  },
+  "labels": {
+    "entityIssue": "事件",
+    "entityProblem": "问题",
+    "entityChange": "变更",
+    "entityKnowledge": "知识库",
+    "singleIssue": "事件",
+    "singleProblem": "问题",
+    "singleChange": "变更"
+  }
+}

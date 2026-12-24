@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Plus,
@@ -44,11 +47,11 @@ const providerColors: Record<string, { bg: string; text: string }> = {
   gcp: { bg: 'bg-error-subtle', text: 'text-error' },
 };
 
-const providerNames: Record<string, string> = {
+const makeProviderNames = (t: Translator): Record<string, string> => ({
   aws: 'AWS',
-  azure: 'Azure',
+  azure: t('azure'),
   gcp: 'GCP',
-};
+});
 
 const resourceTypeIcons: Record<string, typeof Server> = {
   compute: Server,
@@ -58,6 +61,9 @@ const resourceTypeIcons: Record<string, typeof Server> = {
 };
 
 export default function CloudPage() {
+  const locale = useLocale();
+  const t = useTranslations('cloud.list');
+  const providerNames = useMemo(() => makeProviderNames(t), [t]);
   const [activeTab, setActiveTab] = useState<'accounts' | 'resources' | 'costs'>('accounts');
 
   const { data: accountsData, isLoading: accountsLoading, error: accountsError } = useCloudAccounts();
@@ -86,7 +92,7 @@ export default function CloudPage() {
   }, {});
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'USD',
     }).format(amount);
@@ -94,7 +100,7 @@ export default function CloudPage() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -104,28 +110,30 @@ export default function CloudPage() {
 
   if (accountsError) {
     return (
+      
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <Cloud className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading cloud data</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingCloudData')}</h3>
+        <p className="text-error">{t('pleaseTryRefreshingThePage')}</p>
       </div>
     );
   }
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Cloud Management</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('cloudManagement')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Monitor cloud resources and costs
+            {t('monitorCloudResourcesAndCosts')}
           </p>
         </div>
         <Link href="/cloud/accounts/new">
           <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Account
+            <Plus className="h-4 w-4 me-2" />
+            {t('addAccount')}
           </Button>
         </Link>
       </div>
@@ -137,8 +145,8 @@ export default function CloudPage() {
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <Cloud className="h-5 w-5 text-primary" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Cloud Accounts</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('cloudAccounts')}</p>
               <p className="text-2xl font-semibold text-foreground">
                 {accountsLoading ? '-' : accounts.length}
               </p>
@@ -150,8 +158,8 @@ export default function CloudPage() {
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
               <Server className="h-5 w-5 text-success" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Total Resources</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('totalResources')}</p>
               <p className="text-2xl font-semibold text-foreground">
                 {accountsLoading ? '-' : totalResources}
               </p>
@@ -163,8 +171,8 @@ export default function CloudPage() {
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <DollarSign className="h-5 w-5 text-info" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Monthly Cost</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('monthlyCost')}</p>
               <p className="text-2xl font-semibold text-foreground">
                 {accountsLoading ? '-' : formatCurrency(totalCost)}
               </p>
@@ -176,8 +184,8 @@ export default function CloudPage() {
             <div className="h-10 w-10 rounded-lg bg-warning-subtle flex items-center justify-center">
               <AlertTriangle className="h-5 w-5 text-warning" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Accounts with Issues</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('accountsWithIssues')}</p>
               <p className="text-2xl font-semibold text-foreground">
                 {accountsLoading ? '-' : accounts.filter((a: CloudAccount) => a.status === 'error').length}
               </p>
@@ -197,7 +205,7 @@ export default function CloudPage() {
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
-            Cloud Accounts
+            {t('cloudAccounts')}
           </button>
           <button
             onClick={() => setActiveTab('resources')}
@@ -207,7 +215,7 @@ export default function CloudPage() {
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
-            Resources
+            {t('resources')}
           </button>
           <button
             onClick={() => setActiveTab('costs')}
@@ -217,7 +225,7 @@ export default function CloudPage() {
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
-            Cost Analysis
+            {t('costAnalysis')}
           </button>
         </nav>
       </div>
@@ -225,13 +233,16 @@ export default function CloudPage() {
       {/* Accounts Tab */}
       {activeTab === 'accounts' && (
         accountsLoading ? (
+          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <span className="ml-2 text-muted">Loading cloud accounts...</span>
+            <span className="ms-2 text-muted">{t('loadingCloudAccounts')}</span>
           </div>
         ) : accounts.length > 0 ? (
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {accounts.map((account: CloudAccount) => (
+              
               <Link
                 key={account.id}
                 href={`/cloud/accounts/${account.id}`}
@@ -257,33 +268,34 @@ export default function CloudPage() {
                     account.status === 'error' ? 'bg-error-subtle text-error'
                     : account.has_credentials === false ? 'bg-surface-hover text-secondary' : 'bg-success-subtle text-success'
                   }`}>
-                    {account.status === 'error' ? <><AlertTriangle size={12} />Error</>
-                      : account.has_credentials === false ? 'Awaiting credentials'
-                      : <><CheckCircle size={12} />{account.status.charAt(0).toUpperCase() + account.status.slice(1)}</>}
+                    {account.status === 'error' ?  <><AlertTriangle size={12} />{t('error')}</>
+                      : account.has_credentials === false ? t('awaitingCredentials')
+                      :  <><CheckCircle size={12} />{account.status.charAt(0).toUpperCase() + account.status.slice(1)}</>}
                   </span>
                 </div>
 
                 <div className="mt-4 grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-sm text-muted">Resources</p>
+                    <p className="text-sm text-muted">{t('resources')}</p>
                     <p className="text-lg font-semibold text-foreground">{account.resource_count || 0}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted">Monthly Cost</p>
+                    <p className="text-sm text-muted">{t('monthlyCost')}</p>
                     <div className="flex items-center">
                       <p className="text-lg font-semibold text-foreground">
                         {formatCurrency(account.monthly_cost || 0)}
                       </p>
                       {account.cost_trend !== undefined && account.cost_trend !== 0 && (
+                        
                         <span
-                          className={`ml-2 flex items-center text-xs ${
+                          className={`ms-2 flex items-center text-xs ${
                             account.cost_trend > 0 ? 'text-error' : 'text-success'
                           }`}
                         >
                           {account.cost_trend > 0 ? (
-                            <TrendingUp className="h-3 w-3 mr-0.5" />
+                            <TrendingUp className="h-3 w-3 me-0.5" />
                           ) : (
-                            <TrendingDown className="h-3 w-3 mr-0.5" />
+                            <TrendingDown className="h-3 w-3 me-0.5" />
                           )}
                           {Math.abs(account.cost_trend)}%
                         </span>
@@ -293,22 +305,24 @@ export default function CloudPage() {
                 </div>
 
                 {(account.last_sync_at || account.last_synced_at) && (
+                  
                   <p className="mt-4 text-xs text-muted">
-                    Last synced: {formatDate((account.last_sync_at || account.last_synced_at)!)}
+                    {t('lastSyncedDate', { date: formatDate((account.last_sync_at || account.last_synced_at)!) })}
                   </p>
                 )}
               </Link>
             ))}
           </div>
         ) : (
+          
           <div className="bg-surface rounded-lg shadow p-12 text-center">
             <Cloud className="h-12 w-12 text-muted mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-foreground mb-2">No cloud accounts</h3>
-            <p className="text-muted mb-4">Add a cloud account to start monitoring resources</p>
+            <h3 className="text-lg font-medium text-foreground mb-2">{t('noCloudAccounts')}</h3>
+            <p className="text-muted mb-4">{t('addACloudAccountToStart')}</p>
             <Link href="/cloud/accounts/new">
               <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Account
+                <Plus className="h-4 w-4 me-2" />
+                {t('addAccount')}
               </Button>
             </Link>
           </div>
@@ -318,24 +332,27 @@ export default function CloudPage() {
       {/* Resources Tab */}
       {activeTab === 'resources' && (
         resourcesLoading ? (
+          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <span className="ml-2 text-muted">Loading resources...</span>
+            <span className="ms-2 text-muted">{t('loadingResources')}</span>
           </div>
         ) : (
+          
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               {Object.entries(resourceSummary).map(([type, data]) => {
                 const resource = data as CloudResource;
                 const Icon = resourceTypeIcons[type] || Cloud;
                 return (
+                  
                   <div key={type} className="bg-surface rounded-lg shadow p-4">
                     <div className="flex items-center space-x-3">
                       <Icon className="h-8 w-8 text-primary" />
                       <div>
                         <p className="text-sm text-muted capitalize">{type}</p>
                         <p className="text-xl font-semibold text-foreground">{resource.count}</p>
-                        <p className="text-xs text-muted">{formatCurrency(resource.cost)}/mo</p>
+                        <p className="text-xs text-muted">{t('valueMo', { value: formatCurrency(resource.cost) })}</p>
                       </div>
                     </div>
                   </div>
@@ -344,10 +361,11 @@ export default function CloudPage() {
             </div>
 
             {resources.length === 0 && (
+              
               <div className="bg-surface rounded-lg shadow p-6 text-center">
                 <Server className="h-12 w-12 text-muted mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-foreground mb-2">No resources discovered</h3>
-                <p className="text-muted">Resources will appear after cloud accounts are synced</p>
+                <h3 className="text-lg font-medium text-foreground mb-2">{t('noResourcesDiscovered')}</h3>
+                <p className="text-muted">{t('resourcesWillAppearAfterCloudAccounts')}</p>
               </div>
             )}
           </div>
@@ -357,15 +375,18 @@ export default function CloudPage() {
       {/* Costs Tab */}
       {activeTab === 'costs' && (
         costsLoading ? (
+          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <span className="ml-2 text-muted">Loading cost data...</span>
+            <span className="ms-2 text-muted">{t('loadingCostData')}</span>
           </div>
         ) : (
+          
           <div className="space-y-6">
             <div className="bg-surface rounded-lg shadow p-6">
-              <h3 className="text-lg font-semibold text-foreground mb-4">Cost Breakdown by Account</h3>
+              <h3 className="text-lg font-semibold text-foreground mb-4">{t('costBreakdownByAccount')}</h3>
               {accounts.filter((a: CloudAccount) => (a.monthly_cost || 0) > 0).length > 0 ? (
+                
                 <div className="space-y-4">
                   {accounts
                     .filter((acc: CloudAccount) => (acc.monthly_cost || 0) > 0)
@@ -373,6 +394,7 @@ export default function CloudPage() {
                     .map((account: CloudAccount) => {
                       const percentage = totalCost > 0 ? ((account.monthly_cost || 0) / totalCost) * 100 : 0;
                       return (
+                        
                         <div key={account.id}>
                           <div className="flex items-center justify-between mb-1">
                             <span className="text-sm font-medium text-foreground">{account.name}</span>
@@ -391,14 +413,15 @@ export default function CloudPage() {
                     })}
                 </div>
               ) : (
-                <p className="text-muted text-center py-4">No cost data available</p>
+                
+                <p className="text-muted text-center py-4">{t('noCostDataAvailable')}</p>
               )}
             </div>
 
             <div className="bg-surface rounded-lg shadow p-6">
-              <h3 className="text-lg font-semibold text-foreground mb-4">Cost Trend</h3>
+              <h3 className="text-lg font-semibold text-foreground mb-4">{t('costTrend')}</h3>
               <p className="text-muted text-center py-8">
-                Cost trend chart will be displayed here showing monthly spending over time.
+                {t('costTrendChartWillBeDisplayed')}
               </p>
             </div>
           </div>

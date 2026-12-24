@@ -1,8 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { richTextPreview } from '@/lib/rich-text';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Plus,
@@ -24,17 +27,18 @@ import { Button } from '@/components/ui/button';
 import { useApplications, useHealthDistribution, Application } from '@/hooks/useApi';
 
 function FleetHealth() {
+  const t = useTranslations('applications.list');
   const health = useHealthDistribution();
-  if (health.isLoading) return <p role="status" className="p-4">Loading health scores…</p>;
-  if (health.isError) return <p role="alert" className="p-4">Could not load health scores. <button onClick={() => health.refetch()}>Retry</button></p>;
-  return <HealthDistributionChart data={health.data?.distribution ?? []} title="Health score distribution" />;
+  if (health.isLoading) return  <p role="status" className="p-4">{t('loadingHealthScores')}</p>;
+  if (health.isError) return  <p role="alert" className="p-4">{t('couldNotLoadHealthScores')}{' '}<button onClick={() => health.refetch()}>{t('retry')}</button></p>;
+  return <HealthDistributionChart data={health.data?.distribution ?? []} title={t('healthScoreDistribution')} />;
 }
 
-const statusColors: Record<string, { bg: string; text: string; label: string }> = {
-  active: { bg: 'bg-success-subtle', text: 'text-success', label: 'Active' },
-  inactive: { bg: 'bg-background', text: 'text-secondary', label: 'Inactive' },
-  deprecated: { bg: 'bg-error-subtle', text: 'text-error', label: 'Deprecated' },
-};
+const makeStatusColors = (t: Translator): Record<string, { bg: string; text: string; label: string }> => ({
+  active: { bg: 'bg-success-subtle', text: 'text-success', label: t('active') },
+  inactive: { bg: 'bg-background', text: 'text-secondary', label: t('inactive') },
+  deprecated: { bg: 'bg-error-subtle', text: 'text-error', label: t('deprecated') },
+});
 
 const tierColors: Record<string, { bg: string; text: string; label: string }> = {
   P1: { bg: 'bg-error-subtle', text: 'text-error', label: 'P1 - Critical' },
@@ -43,19 +47,19 @@ const tierColors: Record<string, { bg: string; text: string; label: string }> = 
   P4: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'P4 - Low' },
 };
 
-const criticalityLabels: Record<string, string> = {
-  mission_critical: 'Mission Critical',
-  business_critical: 'Business Critical',
-  business_operational: 'Business Operational',
-  administrative: 'Administrative',
-};
+const makeCriticalityLabels = (t: Translator): Record<string, string> => ({
+  mission_critical: t('missionCritical'),
+  business_critical: t('businessCritical'),
+  business_operational: t('businessOperational'),
+  administrative: t('administrative'),
+});
 
-const lifecycleLabels: Record<string, string> = {
-  development: 'Development',
-  staging: 'Staging',
-  production: 'Production',
-  sunset: 'Sunset',
-};
+const makeLifecycleLabels = (t: Translator): Record<string, string> => ({
+  development: t('development'),
+  staging: t('staging'),
+  production: t('production'),
+  sunset: t('sunset'),
+});
 
 const getHealthScoreColor = (score: number | undefined) => {
   if (score == null) return 'text-muted';
@@ -73,6 +77,10 @@ const getHealthScoreIcon = (score: number | undefined) => {
 };
 
 export default function ApplicationsPage() {
+  const t = useTranslations('applications.list');
+  const statusColors = useMemo(() => makeStatusColors(t), [t]);
+  const criticalityLabels = useMemo(() => makeCriticalityLabels(t), [t]);
+  const lifecycleLabels = useMemo(() => makeLifecycleLabels(t), [t]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [tierFilter, setTierFilter] = useState<string>('all');
@@ -104,47 +112,49 @@ export default function ApplicationsPage() {
 
   if (error) {
     return (
+      
       <div className="bg-error-subtle border border-border rounded-lg p-6 text-center">
         <Server className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading applications</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingApplications')}</h3>
+        <p className="text-error">{t('pleaseTryRefreshingThePage')}</p>
       </div>
     );
   }
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Applications</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('applications')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Manage and monitor your IT applications
+            {t('manageAndMonitorYourItApplications')}
           </p>
         </div>
         <Link href="/applications/new">
           <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            New Application
+            <Plus className="h-4 w-4 me-2" />
+            {t('newApplication')}
           </Button>
         </Link>
       </div>
 
-      {canReadHealth && <details className="rounded-lg border border-border bg-surface p-4" onToggle={event=>setShowHealth(event.currentTarget.open)}>
-        <summary className="cursor-pointer font-medium">Fleet health distribution</summary>
+      {canReadHealth &&  <details className="rounded-lg border border-border bg-surface p-4" onToggle={event=>setShowHealth(event.currentTarget.open)}>
+        <summary className="cursor-pointer font-medium">{t('fleetHealthDistribution')}</summary>
         {showHealth && <FleetHealth/>}
       </details>}
       {/* Search and Filters */}
       <div className="bg-surface rounded-lg shadow-sm p-4">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
             <input
               type="text"
-              placeholder="Search by name, ID or description..."
+              placeholder={t('searchByNameIdOrDescription')}
               value={searchQuery}
               onChange={(e) => {setPage(1); setSearchQuery(e.target.value);}}
-              className="w-full pl-10 pr-4 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full ps-10 pe-4 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <Button
@@ -152,53 +162,54 @@ export default function ApplicationsPage() {
             onClick={() => setShowFilters(!showFilters)}
             className="flex items-center"
           >
-            <Filter className="h-4 w-4 mr-2" />
-            Filters
-            <ChevronDown className={`h-4 w-4 ml-2 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+            <Filter className="h-4 w-4 me-2" />
+            {t('filters')}
+            <ChevronDown className={`h-4 w-4 ms-2 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
           </Button>
         </div>
 
         {showFilters && (
+          
           <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Status</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('status')}</label>
               <select
                 value={statusFilter}
                 onChange={(e) => {setPage(1); setStatusFilter(e.target.value);}}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="all">All Statuses</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="deprecated">Deprecated</option>
+                <option value="all">{t('allStatuses')}</option>
+                <option value="active">{t('active')}</option>
+                <option value="inactive">{t('inactive')}</option>
+                <option value="deprecated">{t('deprecated')}</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Tier</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('tier')}</label>
               <select
                 value={tierFilter}
                 onChange={(e) => {setPage(1); setTierFilter(e.target.value);}}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="all">All Tiers</option>
-                <option value="P1">P1 - Critical</option>
-                <option value="P2">P2 - High</option>
-                <option value="P3">P3 - Medium</option>
-                <option value="P4">P4 - Low</option>
+                <option value="all">{t('allTiers')}</option>
+                <option value="P1">{t('p1Critical')}</option>
+                <option value="P2">{t('p2High')}</option>
+                <option value="P3">{t('p3Medium')}</option>
+                <option value="P4">{t('p4Low')}</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Lifecycle Stage</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('lifecycleStage')}</label>
               <select
                 value={lifecycleFilter}
                 onChange={(e) => {setPage(1); setLifecycleFilter(e.target.value);}}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="all">All Stages</option>
-                <option value="development">Development</option>
-                <option value="staging">Staging</option>
-                <option value="production">Production</option>
-                <option value="sunset">Sunset</option>
+                <option value="all">{t('allStages')}</option>
+                <option value="development">{t('development')}</option>
+                <option value="staging">{t('staging')}</option>
+                <option value="production">{t('production')}</option>
+                <option value="sunset">{t('sunset')}</option>
               </select>
             </div>
           </div>
@@ -207,11 +218,13 @@ export default function ApplicationsPage() {
 
       {/* Applications Grid */}
       {isLoading ? (
+        
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <span className="ml-2 text-muted">Loading applications...</span>
+          <span className="ms-2 text-muted">{t('loadingApplications')}</span>
         </div>
       ) : (
+        
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredApplications.map((app: Application) => {
@@ -219,6 +232,7 @@ export default function ApplicationsPage() {
               const statusStyle = statusColors[app.status] || statusColors.active;
 
               return (
+                
                 <Link
                   key={app.id}
                   href={`/applications/${app.id}`}
@@ -245,7 +259,7 @@ export default function ApplicationsPage() {
                       </button>
                     </div>
 
-                    <p className="mt-3 text-sm text-secondary line-clamp-2">{richTextPreview(app.description) || 'No description'}</p>
+                    <p className="mt-3 text-sm text-secondary line-clamp-2">{richTextPreview(app.description) || t('noDescription')}</p>
 
                     <div className="mt-4 flex items-center justify-between">
                       <div className="flex items-center space-x-2">
@@ -266,11 +280,13 @@ export default function ApplicationsPage() {
                         {tierStyle.label}
                       </span>
                       {app.lifecycle_stage && (
+                        
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-background text-secondary">
                           {lifecycleLabels[app.lifecycle_stage] || app.lifecycle_stage}
                         </span>
                       )}
                       {app.criticality && (
+                        
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-subtle text-primary">
                           {criticalityLabels[app.criticality] || app.criticality}
                         </span>
@@ -279,27 +295,31 @@ export default function ApplicationsPage() {
 
                     <div className="mt-4 pt-4 border-t border-border space-y-2 text-sm">
                       {app.owner_user_name && (
+                        
                         <div className="flex items-center text-secondary">
-                          <Users className="h-4 w-4 mr-2 text-muted" />
-                          Owner: {app.owner_user_name}
+                          <Users className="h-4 w-4 me-2 text-muted" />
+                          {t('ownerOwnerusername', { ownerUserName: app.owner_user_name })}
                         </div>
                       )}
                       {app.owner_group_name && (
+                        
                         <div className="flex items-center text-secondary">
-                          <Building2 className="h-4 w-4 mr-2 text-muted" />
-                          Team: {app.owner_group_name}
+                          <Building2 className="h-4 w-4 me-2 text-muted" />
+                          {t('teamOwnergroupname', { ownerGroupName: app.owner_group_name })}
                         </div>
                       )}
                       {app.support_group_name && (
+                        
                         <div className="flex items-center text-secondary">
-                          <Users className="h-4 w-4 mr-2 text-muted" />
-                          Support: {app.support_group_name}
+                          <Users className="h-4 w-4 me-2 text-muted" />
+                          {t('supportSupportgroupname', { supportGroupName: app.support_group_name })}
                         </div>
                       )}
                       {app.environment_count != null && app.environment_count > 0 && (
+                        
                         <div className="flex items-center text-secondary">
-                          <Server className="h-4 w-4 mr-2 text-muted" />
-                          {app.environment_count} environment{app.environment_count !== 1 ? 's' : ''}
+                          <Server className="h-4 w-4 me-2 text-muted" />
+                          {t('environmentcountEnvironments', { environmentCount: app.environment_count })}
                         </div>
                       )}
                     </div>
@@ -310,18 +330,20 @@ export default function ApplicationsPage() {
           </div>
 
           {filteredApplications.length === 0 && (
+            
             <div className="bg-surface rounded-lg shadow-sm p-12 text-center">
               <Server className="h-12 w-12 text-muted mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">No applications found</h3>
-              <p className="text-muted">Try adjusting your search or filters</p>
+              <h3 className="text-lg font-medium text-foreground mb-2">{t('noApplicationsFound')}</h3>
+              <p className="text-muted">{t('tryAdjustingYourSearchOrFilters')}</p>
             </div>
           )}
 
           {/* Pagination */}
           {pagination.totalPages > 1 && (
+            
             <div className="flex items-center justify-between">
               <div className="text-sm text-muted">
-                Showing {filteredApplications.length} of {pagination.total} applications
+                {t('showingCountOfTotalApplications', { count: filteredApplications.length, total: pagination.total })}
               </div>
               <div className="flex space-x-2">
                 <Button
@@ -330,7 +352,7 @@ export default function ApplicationsPage() {
                   disabled={page <= 1}
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                 >
-                  Previous
+                  {t('previous')}
                 </Button>
                 <Button
                   variant="outline"
@@ -338,7 +360,7 @@ export default function ApplicationsPage() {
                   disabled={page >= pagination.totalPages}
                   onClick={() => setPage(p => p + 1)}
                 >
-                  Next
+                  {t('next')}
                 </Button>
               </div>
             </div>

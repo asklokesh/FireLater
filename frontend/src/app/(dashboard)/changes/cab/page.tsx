@@ -1,8 +1,11 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { localDateTimeInput } from '@/lib/local-date-time';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Calendar,
@@ -63,12 +66,12 @@ import {
   CabActionItem,
 } from '@/hooks/useApi';
 
-const statusColors: Record<CabMeetingStatus, { bg: string; text: string; label: string }> = {
-  scheduled: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Scheduled' },
-  in_progress: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'In Progress' },
-  completed: { bg: 'bg-success-subtle', text: 'text-success', label: 'Completed' },
-  cancelled: { bg: 'bg-surface-hover', text: 'text-foreground', label: 'Cancelled' },
-};
+const makeStatusColors = (t: Translator): Record<CabMeetingStatus, { bg: string; text: string; label: string }> => ({
+  scheduled: { bg: 'bg-primary-subtle', text: 'text-primary', label: t('scheduled') },
+  in_progress: { bg: 'bg-warning-subtle', text: 'text-warning', label: t('inProgress') },
+  completed: { bg: 'bg-success-subtle', text: 'text-success', label: t('completed') },
+  cancelled: { bg: 'bg-surface-hover', text: 'text-foreground', label: t('cancelled') },
+});
 
 const riskColors: Record<string, { bg: string; text: string }> = {
   low: { bg: 'bg-success-subtle', text: 'text-success' },
@@ -77,21 +80,24 @@ const riskColors: Record<string, { bg: string; text: string }> = {
   critical: { bg: 'bg-error-subtle', text: 'text-error' },
 };
 
-const roleLabels: Record<CabAttendeeRole, string> = {
-  chair: 'Chair',
-  member: 'Member',
-  guest: 'Guest',
-};
+const makeRoleLabels = (t: Translator): Record<CabAttendeeRole, string> => ({
+  chair: t('chair'),
+  member: t('member'),
+  guest: t('guest'),
+});
 
-const decisionColors: Record<CabDecision, { bg: string; text: string; label: string }> = {
-  approved: { bg: 'bg-success-subtle', text: 'text-success', label: 'Approved' },
-  rejected: { bg: 'bg-error-subtle', text: 'text-error', label: 'Rejected' },
-  deferred: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Deferred' },
-};
+const makeDecisionColors = (t: Translator): Record<CabDecision, { bg: string; text: string; label: string }> => ({
+  approved: { bg: 'bg-success-subtle', text: 'text-success', label: t('approved') },
+  rejected: { bg: 'bg-error-subtle', text: 'text-error', label: t('rejected') },
+  deferred: { bg: 'bg-warning-subtle', text: 'text-warning', label: t('deferred') },
+});
 
 type TabType = 'overview' | 'attendees' | 'agenda' | 'decisions' | 'action-items' | 'minutes';
 
 export default function CabMeetingsPage() {
+  const locale = useLocale();
+  const t = useTranslations('changes.cab');
+  const statusColors = useMemo(() => makeStatusColors(t), [t]);
   // Filters state
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [startDate, setStartDate] = useState('');
@@ -133,7 +139,7 @@ export default function CabMeetingsPage() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -180,7 +186,7 @@ export default function CabMeetingsPage() {
   };
 
   const handleDeleteMeeting = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this meeting?')) return;
+    if (!window.confirm(t('areYouSureYouWantTo'))) return;
     try {
       await deleteMeeting.mutateAsync(id);
       setShowDetailModal(false);
@@ -233,23 +239,24 @@ export default function CabMeetingsPage() {
   };
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center space-x-2 text-sm text-muted mb-1">
-            <Link href="/changes" className="hover:text-secondary">Changes</Link>
+            <Link href="/changes" className="hover:text-secondary">{t('changes')}</Link>
             <ChevronRight className="h-4 w-4" />
-            <span>CAB Meetings</span>
+            <span>{t('cabMeetings')}</span>
           </div>
-          <h1 className="text-2xl font-bold text-foreground">CAB Meetings</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('cabMeetings')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Manage Change Advisory Board meetings, agendas, and decisions
+            {t('manageChangeAdvisoryBoardMeetingsAgendas')}
           </p>
         </div>
         <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Schedule Meeting
+          <Plus className="h-4 w-4 me-2" />
+          {t('scheduleMeeting')}
         </Button>
       </div>
 
@@ -262,23 +269,24 @@ export default function CabMeetingsPage() {
               onChange={(e) => setStatusFilter(e.target.value)}
               className="px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             >
-              <option value="all">All Statuses</option>
-              <option value="scheduled">Scheduled</option>
-              <option value="in_progress">In Progress</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="all">{t('allStatuses')}</option>
+              <option value="scheduled">{t('scheduled')}</option>
+              <option value="in_progress">{t('inProgress')}</option>
+              <option value="completed">{t('completed')}</option>
+              <option value="cancelled">{t('cancelled')}</option>
             </select>
           </div>
           <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)}>
-            <Filter className="h-4 w-4 mr-2" />
-            {showFilters ? 'Hide Filters' : 'More Filters'}
+            <Filter className="h-4 w-4 me-2" />
+            {showFilters ? t('hideFilters') : t('moreFilters')}
           </Button>
         </div>
 
         {showFilters && (
+          
           <div className="px-6 py-3 border-b border-border bg-surface-hover flex items-center space-x-4">
             <div className="flex items-center space-x-2">
-              <label className="text-sm text-secondary">From:</label>
+              <label className="text-sm text-secondary">{t('from')}</label>
               <input
                 type="date"
                 value={startDate}
@@ -287,7 +295,7 @@ export default function CabMeetingsPage() {
               />
             </div>
             <div className="flex items-center space-x-2">
-              <label className="text-sm text-secondary">To:</label>
+              <label className="text-sm text-secondary">{t('to')}</label>
               <input
                 type="date"
                 value={endDate}
@@ -304,56 +312,60 @@ export default function CabMeetingsPage() {
                 setStatusFilter('all');
               }}
             >
-              Clear Filters
+              {t('clearFilters')}
             </Button>
           </div>
         )}
 
         {/* Meetings Table */}
         {isLoading ? (
+          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : error ? (
+          
           <div className="flex flex-col items-center justify-center h-64">
             <AlertCircle className="h-12 w-12 text-error mb-4" />
-            <p className="text-muted">Failed to load meetings</p>
+            <p className="text-muted">{t('failedToLoadMeetings')}</p>
           </div>
         ) : meetings.length === 0 ? (
+          
           <div className="flex flex-col items-center justify-center h-64">
             <Calendar className="h-12 w-12 text-muted mb-4" />
-            <h3 className="text-lg font-medium text-foreground">No meetings found</h3>
-            <p className="text-muted mt-1">Schedule a CAB meeting to get started</p>
+            <h3 className="text-lg font-medium text-foreground">{t('noMeetingsFound')}</h3>
+            <p className="text-muted mt-1">{t('scheduleACabMeetingToGet')}</p>
             <Button className="mt-4" onClick={() => setShowCreateModal(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Schedule Meeting
+              <Plus className="h-4 w-4 me-2" />
+              {t('scheduleMeeting')}
             </Button>
           </div>
         ) : (
+          
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-surface-hover">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Meeting
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('meeting')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Date/Time
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('dateTime')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Status
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('status')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Organizer
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('organizer')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Attendees
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('attendees')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Changes
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('changes')}
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                    Actions
+                  <th className="px-6 py-3 text-end text-xs font-medium text-muted uppercase tracking-wider">
+                    {t('actions')}
                   </th>
                 </tr>
               </thead>
@@ -361,6 +373,7 @@ export default function CabMeetingsPage() {
                 {meetings.map((meeting: CabMeeting) => {
                   const status = statusColors[meeting.status] || statusColors.scheduled;
                   return (
+                    
                     <tr
                       key={meeting.id}
                       className="hover:bg-surface-hover cursor-pointer"
@@ -368,21 +381,24 @@ export default function CabMeetingsPage() {
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center">
-                          <Calendar className="h-5 w-5 text-muted mr-3" />
+                          <Calendar className="h-5 w-5 text-muted me-3" />
                           <div>
                             <div className="text-sm font-medium text-foreground">{meeting.title}</div>
                             {(meeting.location || meeting.meeting_link) && (
+                              
                               <div className="text-xs text-muted flex items-center mt-1">
                                 {meeting.location && (
-                                  <span className="flex items-center mr-3">
-                                    <MapPin className="h-3 w-3 mr-1" />
+                                  
+                                  <span className="flex items-center me-3">
+                                    <MapPin className="h-3 w-3 me-1" />
                                     {meeting.location}
                                   </span>
                                 )}
                                 {meeting.meeting_link && (
+                                  
                                   <span className="flex items-center">
-                                    <Video className="h-3 w-3 mr-1" />
-                                    Virtual
+                                    <Video className="h-3 w-3 me-1" />
+                                    {t('virtual')}
                                   </span>
                                 )}
                               </div>
@@ -403,17 +419,17 @@ export default function CabMeetingsPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center text-sm text-muted">
-                          <Users className="h-4 w-4 mr-1" />
+                          <Users className="h-4 w-4 me-1" />
                           {meeting.attendee_count || 0}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center text-sm text-muted">
-                          <FileText className="h-4 w-4 mr-1" />
+                          <FileText className="h-4 w-4 me-1" />
                           {meeting.changes_count || 0}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <td className="px-6 py-4 whitespace-nowrap text-end text-sm font-medium">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -421,7 +437,7 @@ export default function CabMeetingsPage() {
                           }}
                           className="text-primary hover:text-primary"
                         >
-                          View
+                          {t('view')}
                         </button>
                       </td>
                     </tr>
@@ -435,10 +451,11 @@ export default function CabMeetingsPage() {
 
       {/* Create Meeting Modal */}
       {showCreateModal && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-xl shadow-sm-xl max-w-lg w-full mx-4 p-6">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-semibold text-foreground">Schedule CAB Meeting</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('scheduleCabMeeting')}</h2>
               <button
                 onClick={() => {
                   setShowCreateModal(false);
@@ -453,41 +470,41 @@ export default function CabMeetingsPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  Title <span className="text-error">*</span>
+                  {t('title')}{' '}<span className="text-error">*</span>
                 </label>
                 <Input
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder="e.g., Weekly CAB Meeting"
+                  placeholder={t('eGWeeklyCabMeeting')}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Description</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('description')}</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   rows={3}
-                  placeholder="Meeting description..."
+                  placeholder={t('meetingDescription')}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-secondary mb-1">
-                    Start Date/Time <span className="text-error">*</span>
+                    {t('startDateTime')}{' '}<span className="text-error">*</span>
                   </label>
                   <input
                     type="datetime-local"
-                    aria-label="Start date and time"
+                    aria-label={t('startDateAndTime')}
                     value={formData.meetingDate}
                     onChange={(e) => setFormData({ ...formData, meetingDate: e.target.value })}
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">End Date/Time</label>
+                  <label className="block text-sm font-medium text-secondary mb-1">{t('endDateTime')}</label>
                   <input
                     type="datetime-local"
                     value={formData.endDate}
@@ -498,42 +515,42 @@ export default function CabMeetingsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Location</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('location')}</label>
                 <Input
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  placeholder="e.g., Conference Room A"
+                  placeholder={t('eGConferenceRoomA')}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Meeting Link</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('meetingLink')}</label>
                 <Input
                   value={formData.meetingLink}
                   onChange={(e) => setFormData({ ...formData, meetingLink: e.target.value })}
-                  placeholder="e.g., https://meet.google.com/..."
+                  placeholder={t('eGHttpsMeetGoogleCom')}
                 />
               </div>
             </div>
 
-            {createMeeting.isError && <p role="alert" className="text-error">Could not schedule the meeting. Check its title, dates and meeting link.</p>}
+            {createMeeting.isError &&  <p role="alert" className="text-error">{t('couldNotScheduleTheMeetingCheck')}</p>}
             <div className="mt-6 flex justify-end space-x-3">
               <Button variant="outline" onClick={() => {
                 setShowCreateModal(false);
                 resetForm();
               }}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button
                 onClick={handleCreateMeeting}
                 disabled={!formData.title || !formData.meetingDate || createMeeting.isPending}
               >
                 {createMeeting.isPending ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 ) : (
-                  <Plus className="h-4 w-4 mr-2" />
+                  <Plus className="h-4 w-4 me-2" />
                 )}
-                Create Meeting
+                {t('createMeeting')}
               </Button>
             </div>
           </div>
@@ -611,10 +628,13 @@ function MeetingDetailModal({
   onComplete,
   isUpdating,
 }: MeetingDetailModalProps) {
+  const t = useTranslations('changes.cab');
+  const statusColors = useMemo(() => makeStatusColors(t), [t]);
   const { data: meeting, isLoading } = useCabMeeting(meetingId);
 
   if (isLoading) {
     return (
+      
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
         <div className="bg-surface rounded-xl shadow-sm-xl p-8">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -628,15 +648,16 @@ function MeetingDetailModal({
   const status = statusColors[meeting.status] || statusColors.scheduled;
 
   const tabs = [
-    { id: 'overview' as TabType, label: 'Overview', icon: Calendar },
-    { id: 'attendees' as TabType, label: 'Attendees', icon: Users },
-    { id: 'agenda' as TabType, label: 'Agenda', icon: ClipboardList },
-    { id: 'decisions' as TabType, label: 'Decisions', icon: CheckCircle },
-    { id: 'action-items' as TabType, label: 'Action Items', icon: ListTodo },
-    { id: 'minutes' as TabType, label: 'Minutes', icon: MessageSquare },
+    { id: 'overview' as TabType, label: t('overview'), icon: Calendar },
+    { id: 'attendees' as TabType, label: t('attendees'), icon: Users },
+    { id: 'agenda' as TabType, label: t('agenda'), icon: ClipboardList },
+    { id: 'decisions' as TabType, label: t('decisions'), icon: CheckCircle },
+    { id: 'action-items' as TabType, label: t('actionItems'), icon: ListTodo },
+    { id: 'minutes' as TabType, label: t('minutes'), icon: MessageSquare },
   ];
 
   return (
+    
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-xl shadow-sm-xl max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col">
         {/* Header */}
@@ -652,30 +673,34 @@ function MeetingDetailModal({
           </div>
           <div className="flex items-center space-x-2">
             {meeting.status === 'scheduled' && (
+              
               <Button size="sm" onClick={onStart}>
-                <Play className="h-4 w-4 mr-1" />
-                Start
+                <Play className="h-4 w-4 me-1" />
+                {t('start')}
               </Button>
             )}
             {meeting.status === 'in_progress' && (
+              
               <Button size="sm" onClick={onComplete}>
-                <CheckCircle className="h-4 w-4 mr-1" />
-                Complete
+                <CheckCircle className="h-4 w-4 me-1" />
+                {t('complete')}
               </Button>
             )}
             {!isEditing && meeting.status !== 'completed' && meeting.status !== 'cancelled' && (
+              
               <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-                <Edit className="h-4 w-4 mr-1" />
-                Edit
+                <Edit className="h-4 w-4 me-1" />
+                {t('edit')}
               </Button>
             )}
             {isEditing && (
+              
               <>
                 <Button variant="outline" size="sm" onClick={() => setIsEditing(false)}>
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button size="sm" onClick={onUpdate} disabled={isUpdating}>
-                  {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+                  {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : t('save')}
                 </Button>
               </>
             )}
@@ -689,6 +714,7 @@ function MeetingDetailModal({
         <div className="border-b border-border flex-shrink-0">
           <nav className="flex px-6 -mb-px overflow-x-auto">
             {tabs.map((tab) => (
+              
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
@@ -698,7 +724,7 @@ function MeetingDetailModal({
                     : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                 }`}
               >
-                <tab.icon className="h-4 w-4 mr-2" />
+                <tab.icon className="h-4 w-4 me-2" />
                 {tab.label}
               </button>
             ))}
@@ -725,11 +751,11 @@ function MeetingDetailModal({
         {/* Footer */}
         <div className="px-6 py-4 border-t border-border flex justify-between flex-shrink-0">
           <Button variant="danger" size="sm" onClick={onDelete}>
-            <Trash2 className="h-4 w-4 mr-1" />
-            Delete Meeting
+            <Trash2 className="h-4 w-4 me-1" />
+            {t('deleteMeeting')}
           </Button>
           <Button variant="outline" onClick={onClose}>
-            Close
+            {t('close')}
           </Button>
         </div>
       </div>
@@ -756,9 +782,11 @@ function OverviewTab({
   };
   setFormData: (data: typeof formData) => void;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('changes.cab');
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       weekday: 'long',
       month: 'long',
       day: 'numeric',
@@ -770,16 +798,17 @@ function OverviewTab({
 
   if (isEditing) {
     return (
+      
       <div className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-secondary mb-1">Title</label>
+          <label className="block text-sm font-medium text-secondary mb-1">{t('title')}</label>
           <Input
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-secondary mb-1">Description</label>
+          <label className="block text-sm font-medium text-secondary mb-1">{t('description')}</label>
           <textarea
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -789,17 +818,17 @@ function OverviewTab({
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1">Start Date/Time</label>
+            <label className="block text-sm font-medium text-secondary mb-1">{t('startDateTime')}</label>
             <input
               type="datetime-local"
-              aria-label="Start date and time"
+              aria-label={t('startDateAndTime')}
                     value={formData.meetingDate}
               onChange={(e) => setFormData({ ...formData, meetingDate: e.target.value })}
               className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1">End Date/Time</label>
+            <label className="block text-sm font-medium text-secondary mb-1">{t('endDateTime')}</label>
             <input
               type="datetime-local"
               value={formData.endDate}
@@ -809,14 +838,14 @@ function OverviewTab({
           </div>
         </div>
         <div>
-          <label className="block text-sm font-medium text-secondary mb-1">Location</label>
+          <label className="block text-sm font-medium text-secondary mb-1">{t('location')}</label>
           <Input
             value={formData.location}
             onChange={(e) => setFormData({ ...formData, location: e.target.value })}
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-secondary mb-1">Meeting Link</label>
+          <label className="block text-sm font-medium text-secondary mb-1">{t('meetingLink')}</label>
           <Input
             value={formData.meetingLink}
             onChange={(e) => setFormData({ ...formData, meetingLink: e.target.value })}
@@ -827,71 +856,75 @@ function OverviewTab({
   }
 
   return (
+    
     <div className="space-y-6">
       {/* Quick Stats */}
       <div className="grid grid-cols-4 gap-4">
         <div className="bg-primary-subtle rounded-lg p-4">
           <div className="text-2xl font-bold text-primary">{meeting.changes_count || 0}</div>
-          <div className="text-sm text-primary">Total Changes</div>
+          <div className="text-sm text-primary">{t('totalChanges')}</div>
         </div>
         <div className="bg-success-subtle rounded-lg p-4">
           <div className="text-2xl font-bold text-success">{meeting.attendee_count || 0}</div>
-          <div className="text-sm text-success">Attendees</div>
+          <div className="text-sm text-success">{t('attendees')}</div>
         </div>
         <div className="bg-warning-subtle rounded-lg p-4">
           <div className="text-2xl font-bold text-warning">-</div>
-          <div className="text-sm text-warning">Pending</div>
+          <div className="text-sm text-warning">{t('pending')}</div>
         </div>
         <div className="bg-info-subtle rounded-lg p-4">
           <div className="text-2xl font-bold text-info">-</div>
-          <div className="text-sm text-info">Action Items</div>
+          <div className="text-sm text-info">{t('actionItems')}</div>
         </div>
       </div>
 
       {/* Meeting Details */}
       <div className="bg-surface-hover rounded-lg p-4">
-        <h3 className="text-sm font-medium text-foreground mb-4">Meeting Details</h3>
+        <h3 className="text-sm font-medium text-foreground mb-4">{t('meetingDetails')}</h3>
         <dl className="grid grid-cols-2 gap-4">
           <div>
-            <dt className="text-sm text-muted">Date & Time</dt>
+            <dt className="text-sm text-muted">{t('dateTime2')}</dt>
             <dd className="mt-1 flex items-center text-sm text-foreground">
-              <Calendar className="h-4 w-4 mr-2 text-muted" />
+              <Calendar className="h-4 w-4 me-2 text-muted" />
               {formatDate(meeting.meeting_date)}
             </dd>
           </div>
           {(meeting.meeting_end || meeting.end_date) && (
+            
             <div>
-              <dt className="text-sm text-muted">End Time</dt>
+              <dt className="text-sm text-muted">{t('endTime')}</dt>
               <dd className="mt-1 flex items-center text-sm text-foreground">
-                <Clock className="h-4 w-4 mr-2 text-muted" />
+                <Clock className="h-4 w-4 me-2 text-muted" />
                 {formatDate((meeting.meeting_end || meeting.end_date)!)}
               </dd>
             </div>
           )}
           {meeting.location && (
+            
             <div>
-              <dt className="text-sm text-muted">Location</dt>
+              <dt className="text-sm text-muted">{t('location')}</dt>
               <dd className="mt-1 flex items-center text-sm text-foreground">
-                <MapPin className="h-4 w-4 mr-2 text-muted" />
+                <MapPin className="h-4 w-4 me-2 text-muted" />
                 {meeting.location}
               </dd>
             </div>
           )}
           {meeting.meeting_link && (
+            
             <div>
-              <dt className="text-sm text-muted">Meeting Link</dt>
+              <dt className="text-sm text-muted">{t('meetingLink')}</dt>
               <dd className="mt-1 flex items-center text-sm text-primary">
-                <Video className="h-4 w-4 mr-2 text-muted" />
+                <Video className="h-4 w-4 me-2 text-muted" />
                 <a href={meeting.meeting_link} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                  Join Meeting
+                  {t('joinMeeting')}
                 </a>
               </dd>
             </div>
           )}
           <div>
-            <dt className="text-sm text-muted">Organizer</dt>
+            <dt className="text-sm text-muted">{t('organizer')}</dt>
             <dd className="mt-1 flex items-center text-sm text-foreground">
-              <Users className="h-4 w-4 mr-2 text-muted" />
+              <Users className="h-4 w-4 me-2 text-muted" />
               {meeting.organizer_name || '-'}
             </dd>
           </div>
@@ -900,8 +933,9 @@ function OverviewTab({
 
       {/* Description */}
       {meeting.description && (
+        
         <div>
-          <h3 className="text-sm font-medium text-foreground mb-2">Description</h3>
+          <h3 className="text-sm font-medium text-foreground mb-2">{t('description')}</h3>
           <p className="text-sm text-secondary whitespace-pre-wrap">{meeting.description}</p>
         </div>
       )}
@@ -911,6 +945,8 @@ function OverviewTab({
 
 // Attendees Tab
 function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeeting }) {
+  const t = useTranslations('changes.cab');
+  const roleLabels = useMemo(() => makeRoleLabels(t), [t]);
   const [showAddUser, setShowAddUser] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState('');
   const [selectedRole, setSelectedRole] = useState<CabAttendeeRole>('member');
@@ -949,72 +985,80 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
   const canEdit = meeting.status !== 'completed' && meeting.status !== 'cancelled';
 
   return (
+    
     <div className="space-y-4">
       {canEdit && (
+        
         <div className="flex justify-end">
           <Button size="sm" onClick={() => setShowAddUser(true)}>
-            <Plus className="h-4 w-4 mr-1" />
-            Add Attendee
+            <Plus className="h-4 w-4 me-1" />
+            {t('addAttendee')}
           </Button>
         </div>
       )}
 
-      {(addAttendee.isError || removeAttendee.isError) && <p role="alert" className="text-error">Could not update the attendee list. Check the selected user and try again.</p>}
+      {(addAttendee.isError || removeAttendee.isError) &&  <p role="alert" className="text-error">{t('couldNotUpdateTheAttendeeList')}</p>}
       {showAddUser && (
+        
         <div className="bg-surface-hover rounded-lg p-4">
           <div className="flex items-end space-x-4">
             <div className="flex-1">
-              <label className="block text-sm font-medium text-secondary mb-1">User</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('user')}</label>
               <select
-                aria-label="Attendee"
+                aria-label={t('attendee')}
                 value={selectedUserId}
                 onChange={(e) => setSelectedUserId(e.target.value)}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="">Select a user...</option>
+                <option value="">{t('selectAUser')}</option>
                 {users.map((user: { id: string; name: string }) => (
+                  
                   <option key={user.id} value={user.id}>{user.name}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Role</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('role')}</label>
               <select
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value as CabAttendeeRole)}
                 className="px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="chair">Chair</option>
-                <option value="member">Member</option>
-                <option value="guest">Guest</option>
+                <option value="chair">{t('chair')}</option>
+                <option value="member">{t('member')}</option>
+                <option value="guest">{t('guest')}</option>
               </select>
             </div>
             <Button onClick={handleAddAttendee} disabled={!selectedUserId || addAttendee.isPending}>
-              {addAttendee.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Add'}
+              {addAttendee.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('add')}
             </Button>
-            <Button variant="outline" onClick={() => setShowAddUser(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setShowAddUser(false)}>{t('cancel')}</Button>
           </div>
         </div>
       )}
 
       {isLoading ? (
+        
         <div className="flex justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : attendees.length === 0 ? (
+        
         <div className="text-center py-8 text-muted">
-          No attendees added yet
+          {t('noAttendeesAddedYet')}
         </div>
       ) : (
+        
         <div className="space-y-2">
           {attendees.map((attendee) => (
+            
             <div key={attendee.id} className="flex items-center justify-between p-3 bg-surface-hover rounded-lg">
               <div className="flex items-center space-x-3">
                 <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-medium">
                   {attendee.user_name?.charAt(0) || 'U'}
                 </div>
                 <div>
-                  <div className="text-sm font-medium text-foreground">{attendee.user_name || 'Unknown'}</div>
+                  <div className="text-sm font-medium text-foreground">{attendee.user_name || t('unknown')}</div>
                   <div className="text-xs text-muted">{attendee.user_email || ''}</div>
                 </div>
                 <span className="px-2 py-1 rounded-full text-xs font-medium bg-surface-hover text-secondary">
@@ -1022,8 +1066,9 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
                 </span>
               </div>
               {canEdit && (
+                
                 <button
-                  aria-label={'Remove '+attendee.user_name}
+                  aria-label={t('remove')+attendee.user_name}
                   onClick={() => handleRemoveAttendee(attendee.user_id)}
                   className="text-error hover:text-error"
                 >
@@ -1040,6 +1085,8 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
 
 // Agenda Tab
 function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeeting }) {
+  const t = useTranslations('changes.cab');
+  const decisionColors = useMemo(() => makeDecisionColors(t), [t]);
   const [showAddChange, setShowAddChange] = useState(false);
   const [selectedChangeId, setSelectedChangeId] = useState('');
   const [editingAgenda, setEditingAgenda] = useState(false);
@@ -1094,31 +1141,35 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
   };
 
   return (
+    
     <div className="space-y-6">
       {/* Changes to Review */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-medium text-foreground">Changes to Review</h3>
+          <h3 className="text-sm font-medium text-foreground">{t('changesToReview')}</h3>
           {canEdit && (
+            
             <Button size="sm" onClick={() => setShowAddChange(true)}>
-              <Plus className="h-4 w-4 mr-1" />
-              Add Change
+              <Plus className="h-4 w-4 me-1" />
+              {t('addChange')}
             </Button>
           )}
         </div>
 
         {showAddChange && (
+          
           <div className="bg-surface-hover rounded-lg p-4 mb-4">
             <div className="flex items-end space-x-4">
               <div className="flex-1">
-                <label className="block text-sm font-medium text-secondary mb-1">Change</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('change')}</label>
                 <select
                   value={selectedChangeId}
                   onChange={(e) => setSelectedChangeId(e.target.value)}
                   className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="">Select a change...</option>
+                  <option value="">{t('selectAChange')}</option>
                   {availableChanges.map((change: { id: string; change_number?: string; title: string }) => (
+                    
                     <option key={change.id} value={change.id}>
                       {change.change_number || change.id} - {change.title}
                     </option>
@@ -1126,26 +1177,30 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
                 </select>
               </div>
               <Button onClick={handleAddChange} disabled={!selectedChangeId || addChange.isPending}>
-                {addChange.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Add'}
+                {addChange.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('add')}
               </Button>
-              <Button variant="outline" onClick={() => setShowAddChange(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setShowAddChange(false)}>{t('cancel')}</Button>
             </div>
           </div>
         )}
 
         {isLoading ? (
+          
           <div className="flex justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : changes.length === 0 ? (
+          
           <div className="text-center py-8 text-muted">
-            No changes added to this meeting
+            {t('noChangesAddedToThisMeeting')}
           </div>
         ) : (
+          
           <div className="space-y-2">
             {changes.map((change, index) => {
               const risk = riskColors[change.change_risk_level || 'medium'] || riskColors.medium;
               return (
+                
                 <div key={change.id} className="flex items-center justify-between p-3 bg-surface-hover rounded-lg">
                   <div className="flex items-center space-x-3">
                     <span className="text-sm text-muted w-6">{index + 1}.</span>
@@ -1153,19 +1208,21 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
                       <div className="flex items-center space-x-2">
                         <span className="text-sm font-medium text-primary">{change.change_number}</span>
                         <span className={`px-2 py-0.5 rounded text-xs font-medium ${risk.bg} ${risk.text}`}>
-                          {change.change_risk_level || 'medium'}
+                          {change.change_risk_level || t('medium')}
                         </span>
                         {change.decision && (
+                          
                           <span className={`px-2 py-0.5 rounded text-xs font-medium ${decisionColors[change.decision].bg} ${decisionColors[change.decision].text}`}>
                             {decisionColors[change.decision].label}
                           </span>
                         )}
                       </div>
                       <div className="text-sm text-foreground">{change.change_title}</div>
-                      <div className="text-xs text-muted">Requester: {change.requester_name || '-'}</div>
+                      <div className="text-xs text-muted">{t('requesterRequestername', { requesterName: change.requester_name || '-' })}</div>
                     </div>
                   </div>
                   {canEdit && !change.decision && (
+                    
                     <button
                       onClick={() => handleRemoveChange(change.change_id)}
                       className="text-error hover:text-error"
@@ -1183,25 +1240,27 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
       {/* Agenda Text */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-medium text-foreground">Meeting Agenda</h3>
+          <h3 className="text-sm font-medium text-foreground">{t('meetingAgenda')}</h3>
           <div className="flex space-x-2">
             {canEdit && !editingAgenda && (
+              
               <>
                 <Button variant="outline" size="sm" onClick={handleGenerateAgenda} disabled={generateAgenda.isPending}>
-                  {generateAgenda.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <FileText className="h-4 w-4 mr-1" />}
-                  Generate
+                  {generateAgenda.isPending ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : <FileText className="h-4 w-4 me-1" />}
+                  {t('generate')}
                 </Button>
                 <Button size="sm" onClick={() => setEditingAgenda(true)}>
-                  <Edit className="h-4 w-4 mr-1" />
-                  Edit
+                  <Edit className="h-4 w-4 me-1" />
+                  {t('edit')}
                 </Button>
               </>
             )}
             {editingAgenda && (
+              
               <>
-                <Button variant="outline" size="sm" onClick={() => setEditingAgenda(false)}>Cancel</Button>
+                <Button variant="outline" size="sm" onClick={() => setEditingAgenda(false)}>{t('cancel')}</Button>
                 <Button size="sm" onClick={handleSaveAgenda} disabled={updateAgenda.isPending}>
-                  {updateAgenda.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+                  {updateAgenda.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('save')}
                 </Button>
               </>
             )}
@@ -1214,14 +1273,16 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
             onChange={(e) => setAgendaText(e.target.value)}
             className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary font-mono"
             rows={15}
-            placeholder="Enter meeting agenda..."
+            placeholder={t('enterMeetingAgenda')}
           />
         ) : (
+          
           <div className="bg-surface-hover rounded-lg p-4 min-h-[200px]">
             {meeting.agenda ? (
               <pre className="text-sm text-secondary whitespace-pre-wrap font-sans">{meeting.agenda}</pre>
             ) : (
-              <p className="text-sm text-muted italic">No agenda generated yet. Click &quot;Generate&quot; to create one from the changes list.</p>
+              
+              <p className="text-sm text-muted italic">{t('noAgendaGeneratedYetClickGenerate')}</p>
             )}
           </div>
         )}
@@ -1232,6 +1293,8 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
 
 // Decisions Tab
 function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeeting }) {
+  const t = useTranslations('changes.cab');
+  const decisionColors = useMemo(() => makeDecisionColors(t), [t]);
   const [selectedChange, setSelectedChange] = useState<CabMeetingChange | null>(null);
   const [decision, setDecision] = useState<CabDecision | ''>('');
   const [notes, setNotes] = useState('');
@@ -1260,30 +1323,36 @@ function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
   };
 
   return (
+    
     <div className="space-y-4">
       {!canEdit && meeting.status !== 'completed' && (
+        
         <div className="bg-warning-subtle border border-yellow-200 rounded-lg p-4">
           <p className="text-sm text-warning">
-            Start the meeting to record decisions.
+            {t('startTheMeetingToRecordDecisions')}
           </p>
         </div>
       )}
 
       {isLoading ? (
+        
         <div className="flex justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : changes.length === 0 ? (
+        
         <div className="text-center py-8 text-muted">
-          No changes to review. Add changes in the Agenda tab.
+          {t('noChangesToReviewAddChanges')}
         </div>
       ) : (
+        
         <div className="space-y-4">
           {changes.map((change) => {
             const risk = riskColors[change.change_risk_level || 'medium'] || riskColors.medium;
             const isSelected = selectedChange?.id === change.id;
 
             return (
+              
               <div
                 key={change.id}
                 className={`p-4 border rounded-lg ${isSelected ? 'border-blue-500 bg-primary-subtle' : 'border-border'}`}
@@ -1293,29 +1362,33 @@ function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
                     <div className="flex items-center space-x-2">
                       <span className="text-sm font-medium text-primary">{change.change_number}</span>
                       <span className={`px-2 py-0.5 rounded text-xs font-medium ${risk.bg} ${risk.text}`}>
-                        {change.change_risk_level || 'medium'} risk
+                        {t('changerisklevelRisk', { changeRiskLevel: change.change_risk_level || t('medium') })}
                       </span>
                     </div>
                     <h4 className="text-sm font-medium text-foreground mt-1">{change.change_title}</h4>
-                    <p className="text-xs text-muted mt-1">Requester: {change.requester_name || '-'}</p>
+                    <p className="text-xs text-muted mt-1">{t('requesterRequestername', { requesterName: change.requester_name || '-' })}</p>
                   </div>
 
                   {change.decision ? (
-                    <div className="text-right">
+                    
+                    <div className="text-end">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${decisionColors[change.decision].bg} ${decisionColors[change.decision].text}`}>
-                        {change.decision === 'approved' && <CheckCircle className="h-3 w-3 mr-1" />}
-                        {change.decision === 'rejected' && <XCircle className="h-3 w-3 mr-1" />}
-                        {change.decision === 'deferred' && <Clock className="h-3 w-3 mr-1" />}
+                        {change.decision === 'approved' && <CheckCircle className="h-3 w-3 me-1" />}
+                        {change.decision === 'rejected' && <XCircle className="h-3 w-3 me-1" />}
+                        {change.decision === 'deferred' && <Clock className="h-3 w-3 me-1" />}
                         {decisionColors[change.decision].label}
                       </span>
                       {change.decided_by_name && (
-                        <p className="text-xs text-muted mt-1">by {change.decided_by_name}</p>
+                        
+                        <p className="text-xs text-muted mt-1">{t('byDecidedbyname', { decidedByName: change.decided_by_name })}</p>
                       )}
                       {change.decision_notes && (
+                        
                         <p className="text-xs text-muted mt-1 italic">&quot;{change.decision_notes}&quot;</p>
                       )}
                     </div>
                   ) : canEdit ? (
+                    
                     <Button
                       variant="outline"
                       size="sm"
@@ -1325,58 +1398,60 @@ function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
                         setNotes('');
                       }}
                     >
-                      Record Decision
+                      {t('recordDecision')}
                     </Button>
                   ) : (
-                    <span className="text-sm text-muted">Pending</span>
+                    
+                    <span className="text-sm text-muted">{t('pending')}</span>
                   )}
                 </div>
 
                 {isSelected && (
+                  
                   <div className="mt-4 pt-4 border-t border-border">
                     <div className="space-y-3">
                       <div>
-                        <label className="block text-sm font-medium text-secondary mb-2">Decision</label>
+                        <label className="block text-sm font-medium text-secondary mb-2">{t('decision')}</label>
                         <div className="flex space-x-2">
                           <Button
                             variant={decision === 'approved' ? 'primary' : 'outline'}
                             size="sm"
                             onClick={() => setDecision('approved')}
                           >
-                            <CheckCircle className="h-4 w-4 mr-1" />
-                            Approve
+                            <CheckCircle className="h-4 w-4 me-1" />
+                            {t('approve')}
                           </Button>
                           <Button
                             variant={decision === 'rejected' ? 'danger' : 'outline'}
                             size="sm"
                             onClick={() => setDecision('rejected')}
                           >
-                            <XCircle className="h-4 w-4 mr-1" />
-                            Reject
+                            <XCircle className="h-4 w-4 me-1" />
+                            {t('reject')}
                           </Button>
                           <Button
                             variant={decision === 'deferred' ? 'secondary' : 'outline'}
                             size="sm"
                             onClick={() => setDecision('deferred')}
                           >
-                            <Clock className="h-4 w-4 mr-1" />
-                            Defer
+                            <Clock className="h-4 w-4 me-1" />
+                            {t('defer')}
                           </Button>
                         </div>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-secondary mb-1">Notes</label>
+                        <label className="block text-sm font-medium text-secondary mb-1">{t('notes')}</label>
                         <textarea
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
                           className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                           rows={2}
-                          placeholder="Add notes about the decision..."
+                          placeholder={t('addNotesAboutTheDecision')}
                         />
                       </div>
                       <div className="flex justify-end space-x-2">
                         <Button variant="outline" size="sm" onClick={() => setSelectedChange(null)}>
-                          Cancel
+                          {t('cancel')}
                         </Button>
                         <Button
                           size="sm"
@@ -1384,9 +1459,9 @@ function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
                           disabled={!decision || recordDecision.isPending}
                         >
                           {recordDecision.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                            <Loader2 className="h-4 w-4 animate-spin me-1" />
                           ) : null}
-                          Save Decision
+                          {t('saveDecision')}
                         </Button>
                       </div>
                     </div>
@@ -1403,6 +1478,8 @@ function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
 
 // Action Items Tab
 function ActionItemsTab({ meetingId }: { meetingId: string }) {
+  const locale = useLocale();
+  const t = useTranslations('changes.cab');
   const [showAddForm, setShowAddForm] = useState(false);
   const [description, setDescription] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
@@ -1456,41 +1533,44 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
   };
 
   return (
+    
     <div className="space-y-4">
       <div className="flex justify-end">
         <Button size="sm" onClick={() => setShowAddForm(true)}>
-          <Plus className="h-4 w-4 mr-1" />
-          Add Action Item
+          <Plus className="h-4 w-4 me-1" />
+          {t('addActionItem')}
         </Button>
       </div>
 
       {showAddForm && (
+        
         <div className="bg-surface-hover rounded-lg p-4">
           <div className="space-y-3">
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Description</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('description')}</label>
               <Input
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="What needs to be done?"
+                placeholder={t('whatNeedsToBeDone')}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Assignee</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('assignee')}</label>
                 <select
                   value={assigneeId}
                   onChange={(e) => setAssigneeId(e.target.value)}
                   className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="">Unassigned</option>
+                  <option value="">{t('unassigned')}</option>
                   {users.map((user: { id: string; name: string }) => (
+                    
                     <option key={user.id} value={user.id}>{user.name}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Due Date</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('dueDate')}</label>
                 <input
                   type="date"
                   value={dueDate}
@@ -1500,10 +1580,10 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
               </div>
             </div>
             <div className="flex justify-end space-x-2">
-              <Button variant="outline" size="sm" onClick={() => setShowAddForm(false)}>Cancel</Button>
+              <Button variant="outline" size="sm" onClick={() => setShowAddForm(false)}>{t('cancel')}</Button>
               <Button size="sm" onClick={handleAddItem} disabled={!description || addActionItem.isPending}>
-                {addActionItem.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-                Add
+                {addActionItem.isPending ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : null}
+                {t('add')}
               </Button>
             </div>
           </div>
@@ -1511,16 +1591,20 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
       )}
 
       {isLoading ? (
+        
         <div className="flex justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : actionItems.length === 0 ? (
+        
         <div className="text-center py-8 text-muted">
-          No action items yet
+          {t('noActionItemsYet')}
         </div>
       ) : (
+        
         <div className="space-y-2">
           {actionItems.map((item) => (
+            
             <div key={item.id} className="flex items-start space-x-3 p-3 bg-surface-hover rounded-lg">
               <button
                 onClick={() => handleToggleStatus(item)}
@@ -1534,15 +1618,17 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
                 </p>
                 <div className="flex items-center space-x-4 mt-1 text-xs text-muted">
                   {item.assignee_name && (
+                    
                     <span className="flex items-center">
-                      <Users className="h-3 w-3 mr-1" />
+                      <Users className="h-3 w-3 me-1" />
                       {item.assignee_name}
                     </span>
                   )}
                   {item.due_date && (
+                    
                     <span className="flex items-center">
-                      <Calendar className="h-3 w-3 mr-1" />
-                      {new Date(item.due_date).toLocaleDateString()}
+                      <Calendar className="h-3 w-3 me-1" />
+                      {new Date(item.due_date).toLocaleDateString(locale)}
                     </span>
                   )}
                 </div>
@@ -1563,6 +1649,7 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
 
 // Minutes Tab
 function MinutesTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeeting }) {
+  const t = useTranslations('changes.cab');
   const [isEditing, setIsEditing] = useState(false);
   const [minutesText, setMinutesText] = useState(meeting.minutes || '');
 
@@ -1587,28 +1674,32 @@ function MinutesTab({ meetingId, meeting }: { meetingId: string; meeting: CabMee
   };
 
   return (
+    
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-foreground">Meeting Minutes</h3>
+        <h3 className="text-sm font-medium text-foreground">{t('meetingMinutes')}</h3>
         <div className="flex space-x-2">
           {!isEditing ? (
+            
             <>
               <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-                <Edit className="h-4 w-4 mr-1" />
-                Edit
+                <Edit className="h-4 w-4 me-1" />
+                {t('edit')}
               </Button>
               {meeting.minutes && (
+                
                 <Button size="sm" onClick={handleDistribute} disabled={distributeMinutes.isPending}>
-                  {distributeMinutes.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
-                  Distribute
+                  {distributeMinutes.isPending ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : <Send className="h-4 w-4 me-1" />}
+                  {t('distribute')}
                 </Button>
               )}
             </>
           ) : (
+            
             <>
-              <Button variant="outline" size="sm" onClick={() => setIsEditing(false)}>Cancel</Button>
+              <Button variant="outline" size="sm" onClick={() => setIsEditing(false)}>{t('cancel')}</Button>
               <Button size="sm" onClick={handleSave} disabled={saveMinutes.isPending}>
-                {saveMinutes.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+                {saveMinutes.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('save')}
               </Button>
             </>
           )}
@@ -1621,14 +1712,16 @@ function MinutesTab({ meetingId, meeting }: { meetingId: string; meeting: CabMee
           onChange={(e) => setMinutesText(e.target.value)}
           className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary font-mono"
           rows={20}
-          placeholder="Enter meeting minutes..."
+          placeholder={t('enterMeetingMinutes')}
         />
       ) : (
+        
         <div className="bg-surface-hover rounded-lg p-4 min-h-[300px]">
           {meeting.minutes ? (
             <pre className="text-sm text-secondary whitespace-pre-wrap font-sans">{meeting.minutes}</pre>
           ) : (
-            <p className="text-sm text-muted italic">No minutes recorded yet. Click &quot;Edit&quot; to add minutes.</p>
+            
+            <p className="text-sm text-muted italic">{t('noMinutesRecordedYetClickEdit')}</p>
           )}
         </div>
       )}

@@ -1,0 +1,21 @@
+{
+  "workFeed": {
+    "issues": "Incidentes",
+    "changes": "Mudanças",
+    "requests": "Solicitações"
+  },
+  "dashboardViews": {
+    "issues": "Incidentes",
+    "changes": "Mudanças",
+    "requests": "Solicitações",
+    "cancel": "Cancelar"
+  },
+  "issueVolume": {
+    "resolved": "Resolvido",
+    "created": "Criado"
+  },
+  "list": {
+    "retry": "Tentar novamente",
+    "loading": "Carregando…"
+  }
+}

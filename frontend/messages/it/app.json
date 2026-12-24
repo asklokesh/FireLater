@@ -1,0 +1,20 @@
+{
+  "errorView": {
+    "applicationError": "Errore dell’applicazione",
+    "weEncounteredAnUnexpectedErrorOur": "Si è verificato un errore imprevisto. Il nostro team è stato avvisato.",
+    "somethingWentWrong": "Qualcosa è andato storto",
+    "thereWasAProblemLoadingThis": "Impossibile caricare questa pagina. Riprova."
+  },
+  "notFoundView": {
+    "pageNotFound": "Pagina non trovata",
+    "thePageYouAreLookingFor": "La pagina che cerchi non esiste o è stata spostata.",
+    "goToDashboard": "Vai alla dashboard",
+    "viewIssues": "Vedi incidenti",
+    "needHelp": "Serve aiuto?",
+    "checkTheKnowledgeBase": "Consulta la knowledge base"
+  },
+  "metadata": {
+    "title": "FireLater · Gestione dei servizi",
+    "description": "Gestisci erogazione dei servizi, stato dell’infrastruttura e cambiamenti in un unico spazio operativo."
+  }
+}

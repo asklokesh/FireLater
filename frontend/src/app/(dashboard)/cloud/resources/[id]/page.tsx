@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
 
 import { useState, useEffect } from 'react';
@@ -90,6 +92,8 @@ export default function ResourceDetailPage() {
 }
 
 function ResourceDetails({ resourceId }: { resourceId: string }) {
+  const locale = useLocale();
+  const t = useTranslations('cloud.resourcesDetail');
   const [resource, setResource] = useState<ResourceData | null>(null);
   const [applications, setApplications] = useState<ApplicationData[]>([]);
   const [revision, setRevision] = useState(0);
@@ -107,10 +111,10 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
     cloudApi.getResource(resourceId).then(data => {
       if (active) { setResource(data); setError(null); }
     }).catch(() => {
-      if (active) setError('Failed to load resource details');
+      if (active) setError(t('failedToLoadResourceDetails'));
     }).finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [resourceId, revision]);
+  }, [resourceId, revision, t]);
 
   useEffect(() => {
     let active = true;
@@ -138,7 +142,7 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
   };
 
   const handleUnmap = async () => {
-    if (!confirm('Are you sure you want to unmap this resource from the application?')) return;
+    if (!confirm(t('areYouSureYouWantTo'))) return;
 
     try {
       setActionError('');
@@ -154,7 +158,7 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -165,7 +169,7 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
 
   const formatCost = (cost: string | number | null) => {
     if (cost === null) return 'N/A';
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'USD',
     }).format(Number(cost));
@@ -173,6 +177,7 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
 
   if (isLoading) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -181,11 +186,12 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
 
   if (error || !resource) {
     return (
+      
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">{error || 'Resource not found'}</h3>
+        <h3 className="text-lg font-medium text-error mb-2">{error || t('resourceNotFound')}</h3>
         <Link href="/cloud">
-          <Button variant="outline">Back to Cloud Resources</Button>
+          <Button variant="outline">{t('backToCloudResources')}</Button>
         </Link>
       </div>
     );
@@ -193,7 +199,7 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
 
   const type = resource.resource_type.toLowerCase().split(':').pop() || 'default';
   const ResourceIcon = resourceTypeIcons[type] || resourceTypeIcons.default;
-  const status = resource.status || 'Unknown';
+  const status = resource.status || t('unknown');
   const consoleUrl = resource.provider === 'azure' ? 'https://portal.azure.com/#resource' + (resource.resource_id.startsWith('/') ? resource.resource_id : '')
     : resource.provider === 'gcp' ? 'https://console.cloud.google.com/'
     : resource.provider === 'aws' ? 'https://console.aws.amazon.com/console/home?region=' + encodeURIComponent(resource.region || '') : null;
@@ -202,12 +208,13 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
   const StatusIcon = statusCfg.icon;
 
   return (
+    
     <div className="space-y-6">
-      {actionError && <p className="rounded-md bg-error-subtle p-3 text-sm text-error" role="alert">{actionError}</p>}
+      {actionError &&  <p className="rounded-md bg-error-subtle p-3 text-sm text-error" role="alert">{actionError}</p>}
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="flex items-start space-x-4">
-          <Link href="/cloud" aria-label="Back to cloud inventory" className="mt-1">
+          <Link href="/cloud" aria-label={t('backToCloudInventory')} className="mt-1">
             <Button variant="ghost" size="sm">
               <ArrowLeft className="h-4 w-4" />
             </Button>
@@ -229,7 +236,7 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
             {resource.provider.toUpperCase()}
           </span>
           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusCfg.bg} ${statusCfg.text}`}>
-            <StatusIcon className="h-3 w-3 mr-1" />
+            <StatusIcon className="h-3 w-3 me-1" />
             {status}
           </span>
         </div>
@@ -242,41 +249,41 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
           {/* Resource Details */}
           <div className="bg-surface rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-medium text-foreground">Resource Details</h2>
+              <h2 className="text-lg font-medium text-foreground">{t('resourceDetails')}</h2>
             </div>
             <div className="p-6">
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                 <div>
-                  <dt className="text-sm text-muted">Resource Type</dt>
+                  <dt className="text-sm text-muted">{t('resourceType')}</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground">{resource.resource_type}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-muted">Region</dt>
+                  <dt className="text-sm text-muted">{t('region')}</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground flex items-center">
-                    <Globe className="h-4 w-4 text-muted mr-1" />
+                    <Globe className="h-4 w-4 text-muted me-1" />
                     {resource.region}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-muted">Cloud Account</dt>
+                  <dt className="text-sm text-muted">{t('cloudAccount')}</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground">{resource.account_name}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-muted">Monthly Cost</dt>
+                  <dt className="text-sm text-muted">{t('monthlyCost')}</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground flex items-center">
-                    <DollarSign className="h-4 w-4 text-success mr-1" />
+                    <DollarSign className="h-4 w-4 text-success me-1" />
                     {formatCost(resource.monthly_cost)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-muted">Last Synced</dt>
+                  <dt className="text-sm text-muted">{t('lastSynced')}</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground flex items-center">
-                    <Clock className="h-4 w-4 text-muted mr-1" />
+                    <Clock className="h-4 w-4 text-muted me-1" />
                     {formatDate(resource.last_seen)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-muted">Created</dt>
+                  <dt className="text-sm text-muted">{t('created')}</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground">{formatDate(resource.created_at)}</dd>
                 </div>
               </dl>
@@ -287,25 +294,28 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
           <div className="bg-surface rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
               <h2 className="text-lg font-medium text-foreground flex items-center">
-                <Tag className="h-5 w-5 mr-2 text-muted" />
-                Tags
+                <Tag className="h-5 w-5 me-2 text-muted" />
+                {t('tags')}
               </h2>
             </div>
             <div className="p-6">
               {Object.keys(resource.tags || {}).length > 0 ? (
+                
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(resource.tags).map(([key, value]) => (
+                    
                     <span
                       key={key}
                       className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-background text-secondary"
                     >
                       <span className="font-medium">{key}:</span>
-                      <span className="ml-1">{value}</span>
+                      <span className="ms-1">{value}</span>
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted">No tags defined</p>
+                
+                <p className="text-sm text-muted">{t('noTagsDefined')}</p>
               )}
             </div>
           </div>
@@ -313,17 +323,19 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
           {/* Metadata */}
           <div className="bg-surface rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-medium text-foreground">Metadata</h2>
+              <h2 className="text-lg font-medium text-foreground">{t('metadata')}</h2>
             </div>
             <div className="p-6">
               {Object.keys(resource.metadata || {}).length > 0 ? (
+                
                 <div className="bg-background rounded-lg p-4 overflow-x-auto">
                   <pre className="text-sm text-secondary">
                     {JSON.stringify(resource.metadata, null, 2)}
                   </pre>
                 </div>
               ) : (
-                <p className="text-sm text-muted">No metadata available</p>
+                
+                <p className="text-sm text-muted">{t('noMetadataAvailable')}</p>
               )}
             </div>
           </div>
@@ -334,16 +346,17 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
           {/* Application Mapping */}
           <div className="bg-surface rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-medium text-foreground">Application Mapping</h2>
+              <h2 className="text-lg font-medium text-foreground">{t('applicationMapping')}</h2>
             </div>
             <div className="p-6">
               {resource.application_id ? (
+                
                 <div className="space-y-4">
                   <div className="flex items-center">
                     <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
                       <Server className="h-5 w-5 text-primary" />
                     </div>
-                    <div className="ml-3">
+                    <div className="ms-3">
                       <Link
                         href={`/applications/${resource.application_id}`}
                         className="text-sm font-medium text-primary hover:text-primary"
@@ -351,6 +364,7 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
                         {resource.application_name}
                       </Link>
                       {resource.environment_name && (
+                        
                         <p className="text-xs text-muted">{resource.environment_name}</p>
                       )}
                     </div>
@@ -361,21 +375,22 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
                     disabled={isMapping}
                     className="w-full text-error border-red-300 hover:bg-error-subtle"
                   >
-                    <Unlink className="h-4 w-4 mr-2" />
-                    Unmap from Application
+                    <Unlink className="h-4 w-4 me-2" />
+                    {t('unmapFromApplication')}
                   </Button>
                 </div>
               ) : (
+                
                 <div className="space-y-4">
                   <p className="text-sm text-muted">
-                    This resource is not mapped to any application.
+                    {t('thisResourceIsNotMappedTo')}
                   </p>
                   <Button
                     onClick={() => setShowMapModal(true)}
                     className="w-full"
                   >
-                    <LinkIcon className="h-4 w-4 mr-2" />
-                    Map to Application
+                    <LinkIcon className="h-4 w-4 me-2" />
+                    {t('mapToApplication')}
                   </Button>
                 </div>
               )}
@@ -385,27 +400,27 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
           {/* Quick Stats */}
           <div className="bg-surface rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-medium text-foreground">Quick Stats</h2>
+              <h2 className="text-lg font-medium text-foreground">{t('quickStats')}</h2>
             </div>
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-muted">Provider</span>
+                <span className="text-sm text-muted">{t('provider')}</span>
                 <span className={`px-2 py-1 rounded text-xs font-medium ${providerCfg.bg} ${providerCfg.text}`}>
                   {resource.provider.toUpperCase()}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-muted">Status</span>
+                <span className="text-sm text-muted">{t('status')}</span>
                 <span className={`px-2 py-1 rounded text-xs font-medium ${statusCfg.bg} ${statusCfg.text}`}>
                   {status}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-muted">Region</span>
+                <span className="text-sm text-muted">{t('region')}</span>
                 <span className="text-sm font-medium text-foreground">{resource.region}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-muted">Monthly Cost</span>
+                <span className="text-sm text-muted">{t('monthlyCost')}</span>
                 <span className="text-sm font-medium text-success">{formatCost(resource.monthly_cost)}</span>
               </div>
             </div>
@@ -414,14 +429,14 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
           {/* Resource Actions */}
           <div className="bg-surface rounded-lg shadow">
             <div className="px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-medium text-foreground">Actions</h2>
+              <h2 className="text-lg font-medium text-foreground">{t('actions')}</h2>
             </div>
             <div className="p-6 space-y-3">
               <Link className="block rounded-md border border-border p-2 text-sm text-primary hover:bg-surface-hover" href={`/cloud/accounts/${resource.cloud_account_id}`}>
-                View cloud account
+                {t('viewCloudAccount')}
               </Link>
-              {consoleUrl && <a className="flex items-center rounded-md border border-border p-2 text-sm text-primary hover:bg-surface-hover" href={consoleUrl} target="_blank" rel="noopener noreferrer">
-                <Globe className="mr-2 h-4 w-4" />Open in Cloud Console
+              {consoleUrl &&  <a className="flex items-center rounded-md border border-border p-2 text-sm text-primary hover:bg-surface-hover" href={consoleUrl} target="_blank" rel="noopener noreferrer">
+                <Globe className="me-2 h-4 w-4" />{t('openInCloudConsole')}
               </a>}
             </div>
           </div>
@@ -430,22 +445,23 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
 
       {/* Map to Application Modal */}
       {showMapModal && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Map to Application</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-4">{t('mapToApplication')}</h2>
             <p className="text-sm text-secondary mb-4">
-              Select an application to map this resource to. This helps track cloud resources
-              associated with your applications.
+              {t('selectAnApplicationToMapThis')}
             </p>
             <div className="mb-4">
-              <label className="block text-sm font-medium text-secondary mb-1">Application</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('application')}</label>
               <select
                 value={selectedAppId}
                 onChange={(e) => setSelectedAppId(e.target.value)}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
-                <option value="">Select an application...</option>
+                <option value="">{t('selectAnApplication')}</option>
                 {applications.map((app) => (
+                  
                   <option key={app.id} value={app.id}>
                     {app.name} ({app.short_name})
                   </option>
@@ -454,18 +470,18 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
             </div>
             <div className="flex justify-end space-x-3">
               <Button variant="outline" onClick={() => setShowMapModal(false)}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button
                 onClick={handleMapToApplication}
                 disabled={!selectedAppId || isMapping}
               >
                 {isMapping ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 ) : (
-                  <LinkIcon className="h-4 w-4 mr-2" />
+                  <LinkIcon className="h-4 w-4 me-2" />
                 )}
-                Map Resource
+                {t('mapResource')}
               </Button>
             </div>
           </div>

@@ -1,8 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { useAdminLoad } from '../use-admin-load';
 
-import { useState, useCallback } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import {
   Plus,
   Shield,
@@ -41,32 +44,35 @@ interface RoleWithPermissions extends RoleData {
   permissions: PermissionData[];
 }
 
-const resourceLabels: Record<string, string> = {
-  users: 'Users',
-  groups: 'Groups',
-  applications: 'Applications',
-  issues: 'Issues',
-  changes: 'Changes',
-  catalog: 'Service Catalog',
-  requests: 'Service Requests',
-  oncall: 'On-Call',
-  reports: 'Reports',
-  audit: 'Audit Logs',
-  settings: 'Settings',
-  approvals: 'Approvals',
-};
+const makeResourceLabels = (t: Translator): Record<string, string> => ({
+  users: t('users'),
+  groups: t('groups'),
+  applications: t('applications'),
+  issues: t('issues'),
+  changes: t('changes'),
+  catalog: t('serviceCatalog'),
+  requests: t('serviceRequests'),
+  oncall: t('onCall'),
+  reports: t('reports'),
+  audit: t('auditLogs'),
+  settings: t('settings'),
+  approvals: t('approvals'),
+});
 
-const actionLabels: Record<string, string> = {
-  create: 'Create',
-  read: 'View',
-  update: 'Update',
-  delete: 'Delete',
-  assign: 'Assign',
-  resolve: 'Resolve',
-  approve: 'Approve',
-};
+const makeActionLabels = (t: Translator): Record<string, string> => ({
+  create: t('create'),
+  read: t('view'),
+  update: t('update'),
+  delete: t('delete'),
+  assign: t('assign'),
+  resolve: t('resolve'),
+  approve: t('approve'),
+});
 
 export default function RolesPage() {
+  const t = useTranslations('admin.roles');
+  const resourceLabels = useMemo(() => makeResourceLabels(t), [t]);
+  const actionLabels = useMemo(() => makeActionLabels(t), [t]);
   const [roles, setRoles] = useState<RoleData[]>([]);
   const [_permissions, setPermissions] = useState<PermissionData[]>([]);
   const [groupedPermissions, setGroupedPermissions] = useState<Record<string, PermissionData[]>>({});
@@ -136,7 +142,7 @@ export default function RolesPage() {
       setFormData({ name: '', displayName: '', description: '', permissionIds: [] });
       loadRoles();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to create role';
+      const message = err instanceof Error ? err.message : t('failedToCreateRole');
       setFormError(message);
     } finally {
       setIsSubmitting(false);
@@ -159,7 +165,7 @@ export default function RolesPage() {
       loadRoles();
       loadRoleDetails(selectedRole.id);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to update role';
+      const message = err instanceof Error ? err.message : t('failedToUpdateRole');
       setFormError(message);
     } finally {
       setIsSubmitting(false);
@@ -208,6 +214,7 @@ export default function RolesPage() {
 
   if (isLoading) {
     return (
+      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -215,18 +222,19 @@ export default function RolesPage() {
   }
 
   return (
+    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Roles & Permissions</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('rolesPermissions')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Manage user roles and their associated permissions
+            {t('manageUserRolesAndTheirAssociated')}
           </p>
         </div>
         <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Role
+          <Plus className="h-4 w-4 me-2" />
+          {t('addRole')}
         </Button>
       </div>
 
@@ -237,8 +245,8 @@ export default function RolesPage() {
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <Shield className="h-5 w-5 text-primary" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Total Roles</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('totalRoles')}</p>
               <p className="text-2xl font-semibold text-foreground">{roles.length}</p>
             </div>
           </div>
@@ -248,8 +256,8 @@ export default function RolesPage() {
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <Lock className="h-5 w-5 text-info" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">System Roles</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('systemRoles')}</p>
               <p className="text-2xl font-semibold text-foreground">{systemRoleCount}</p>
             </div>
           </div>
@@ -259,8 +267,8 @@ export default function RolesPage() {
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
               <Shield className="h-5 w-5 text-success" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Custom Roles</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('customRoles')}</p>
               <p className="text-2xl font-semibold text-foreground">{customRoleCount}</p>
             </div>
           </div>
@@ -272,10 +280,11 @@ export default function RolesPage() {
         <div className="lg:col-span-1">
           <div className="bg-surface rounded-lg shadow">
             <div className="px-4 py-3 border-b border-border">
-              <h2 className="text-lg font-medium text-foreground">Roles</h2>
+              <h2 className="text-lg font-medium text-foreground">{t('roles')}</h2>
             </div>
             <div className="divide-y divide-border">
               {roles.map((role) => (
+                
                 <div
                   key={role.id}
                   className={`p-4 cursor-pointer hover:bg-surface-hover ${
@@ -294,19 +303,20 @@ export default function RolesPage() {
                           <Shield className="h-4 w-4 text-primary" />
                         )}
                       </div>
-                      <div className="ml-3">
+                      <div className="ms-3">
                         <p className="text-sm font-medium text-foreground">{role.display_name}</p>
                         <p className="text-xs text-muted">{role.name}</p>
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
                       <span className="text-xs text-muted">
-                        <Users className="h-3 w-3 inline mr-1" />
+                        <Users className="h-3 w-3 inline me-1" />
                         {role.user_count}
                       </span>
                       {role.is_system && (
+                        
                         <span className="px-2 py-0.5 text-xs font-medium bg-info-subtle text-info rounded-full">
-                          System
+                          {t('system')}
                         </span>
                       )}
                     </div>
@@ -321,15 +331,17 @@ export default function RolesPage() {
         <div className="lg:col-span-2">
           <div className="bg-surface rounded-lg shadow">
             {isLoadingRole ? (
+              
               <div className="flex items-center justify-center h-64">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
             ) : selectedRole ? (
+              
               <>
                 <div className="px-6 py-4 border-b border-border flex items-center justify-between">
                   <div>
                     <h2 className="text-lg font-semibold text-foreground">{selectedRole.display_name}</h2>
-                    <p className="text-sm text-muted">{selectedRole.description || 'No description'}</p>
+                    <p className="text-sm text-muted">{selectedRole.description || t('noDescription')}</p>
                   </div>
                   <div className="relative">
                     <button
@@ -339,14 +351,15 @@ export default function RolesPage() {
                       <MoreHorizontal className="h-5 w-5" />
                     </button>
                     {showDropdown === selectedRole.id && (
-                      <div className="absolute right-0 mt-2 w-48 bg-surface rounded-md shadow-lg border border-border z-10">
+                      
+                      <div className="absolute end-0 mt-2 w-48 bg-surface rounded-md shadow-lg border border-border z-10">
                         <div className="py-1">
                           <button
                             onClick={() => openEditModal(selectedRole)}
-                            className="w-full text-left px-4 py-2 text-sm text-secondary hover:bg-surface-hover flex items-center"
+                            className="w-full text-start px-4 py-2 text-sm text-secondary hover:bg-surface-hover flex items-center"
                           >
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit Role
+                            <Edit className="h-4 w-4 me-2" />
+                            {t('editRole')}
                           </button>
                         </div>
                       </div>
@@ -355,7 +368,7 @@ export default function RolesPage() {
                 </div>
 
                 <div className="p-6">
-                  <h3 className="text-sm font-medium text-foreground mb-4">Permissions ({selectedRole.permissions.length})</h3>
+                  <h3 className="text-sm font-medium text-foreground mb-4">{t('permissionsCount', { count: selectedRole.permissions.length })}</h3>
 
                   <div className="space-y-2">
                     {Object.keys(groupedPermissions).map((resource) => {
@@ -365,6 +378,7 @@ export default function RolesPage() {
                       const isExpanded = expandedResources[resource];
 
                       return (
+                        
                         <div key={resource} className="border border-border rounded-lg overflow-hidden">
                           <button
                             onClick={() => setExpandedResources((prev) => ({
@@ -375,9 +389,9 @@ export default function RolesPage() {
                           >
                             <div className="flex items-center">
                               {isExpanded ? (
-                                <ChevronDown className="h-4 w-4 text-muted mr-2" />
+                                <ChevronDown className="h-4 w-4 text-muted me-2" />
                               ) : (
-                                <ChevronRight className="h-4 w-4 text-muted mr-2" />
+                                <ChevronRight className="h-4 w-4 text-muted me-2" />
                               )}
                               <span className="font-medium text-foreground">
                                 {resourceLabels[resource] || resource}
@@ -385,23 +399,27 @@ export default function RolesPage() {
                             </div>
                             <div className="flex items-center">
                               {hasAny ? (
+                                
                                 <span className="px-2 py-0.5 text-xs font-medium bg-success-subtle text-success rounded-full">
                                   {rolePerms.length}/{resourcePerms.length}
                                 </span>
                               ) : (
+                                
                                 <span className="px-2 py-0.5 text-xs font-medium bg-surface-hover text-secondary rounded-full">
-                                  None
+                                  {t('none')}
                                 </span>
                               )}
                             </div>
                           </button>
 
                           {isExpanded && (
+                            
                             <div className="px-4 py-3 bg-surface">
                               <div className="flex flex-wrap gap-2">
                                 {resourcePerms.map((perm) => {
                                   const hasPermission = rolePerms.some((p) => p.id === perm.id);
                                   return (
+                                    
                                     <span
                                       key={perm.id}
                                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -410,7 +428,7 @@ export default function RolesPage() {
                                           : 'bg-surface-hover text-muted'
                                       }`}
                                     >
-                                      {hasPermission && <Check className="h-3 w-3 mr-1" />}
+                                      {hasPermission && <Check className="h-3 w-3 me-1" />}
                                       {actionLabels[perm.action] || perm.action}
                                     </span>
                                   );
@@ -425,9 +443,10 @@ export default function RolesPage() {
                 </div>
               </>
             ) : (
+              
               <div className="flex flex-col items-center justify-center h-64 text-muted">
                 <Shield className="h-12 w-12 mb-4" />
-                <p>Select a role to view its permissions</p>
+                <p>{t('selectARoleToViewIts')}</p>
               </div>
             )}
           </div>
@@ -436,10 +455,11 @@ export default function RolesPage() {
 
       {/* Create Role Modal */}
       {showCreateModal && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground">Create Role</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('createRole')}</h2>
               <button onClick={() => setShowCreateModal(false)} className="text-muted hover:text-secondary">
                 <X className="h-5 w-5" />
               </button>
@@ -447,40 +467,41 @@ export default function RolesPage() {
             <form onSubmit={handleCreate} className="flex flex-col flex-1 overflow-hidden">
               <div className="flex-1 overflow-auto p-6 space-y-4">
                 {formError && (
+                  
                   <div className="p-3 text-sm text-error bg-error-subtle rounded-md">
                     {formError}
                   </div>
                 )}
 
                 <Input
-                  label="Name (lowercase, underscores only)"
+                  label={t('nameLowercaseUnderscoresOnly')}
                   value={formData.name}
                   onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value.toLowerCase().replace(/[^a-z_]/g, '') }))}
-                  placeholder="custom_role"
+                  placeholder={t('customRole')}
                   required
                 />
 
                 <Input
-                  label="Display Name"
+                  label={t('displayName')}
                   value={formData.displayName}
                   onChange={(e) => setFormData((p) => ({ ...p, displayName: e.target.value }))}
-                  placeholder="Custom Role"
+                  placeholder={t('customRole2')}
                   required
                 />
 
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Description</label>
+                  <label className="block text-sm font-medium text-secondary mb-1">{t('description')}</label>
                   <textarea
                     value={formData.description}
                     onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
-                    placeholder="Optional description..."
+                    placeholder={t('optionalDescription')}
                     rows={2}
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-2">Permissions</label>
+                  <label className="block text-sm font-medium text-secondary mb-2">{t('permissions')}</label>
                   <div className="space-y-2 max-h-64 overflow-auto border border-border rounded-lg p-3">
                     {Object.keys(groupedPermissions).map((resource) => {
                       const resourcePerms = groupedPermissions[resource];
@@ -488,6 +509,7 @@ export default function RolesPage() {
                       const allSelected = selectedCount === resourcePerms.length;
 
                       return (
+                        
                         <div key={resource} className="border border-border rounded-lg overflow-hidden">
                           <button
                             type="button"
@@ -499,7 +521,7 @@ export default function RolesPage() {
                                 type="checkbox"
                                 checked={allSelected}
                                 onChange={() => toggleResource(resource)}
-                                className="h-4 w-4 text-primary rounded mr-2"
+                                className="h-4 w-4 text-primary rounded me-2"
                               />
                               <span className="font-medium text-sm text-foreground">
                                 {resourceLabels[resource] || resource}
@@ -509,6 +531,7 @@ export default function RolesPage() {
                           </button>
                           <div className="px-3 py-2 bg-surface flex flex-wrap gap-2">
                             {resourcePerms.map((perm) => (
+                              
                               <label
                                 key={perm.id}
                                 className={`inline-flex items-center px-2.5 py-1 rounded text-xs cursor-pointer ${
@@ -523,7 +546,7 @@ export default function RolesPage() {
                                   onChange={() => togglePermission(perm.id)}
                                   className="sr-only"
                                 />
-                                {formData.permissionIds.includes(perm.id) && <Check className="h-3 w-3 mr-1" />}
+                                {formData.permissionIds.includes(perm.id) && <Check className="h-3 w-3 me-1" />}
                                 {actionLabels[perm.action] || perm.action}
                               </label>
                             ))}
@@ -537,10 +560,10 @@ export default function RolesPage() {
 
               <div className="px-6 py-4 border-t border-border flex justify-end space-x-3">
                 <Button type="button" variant="outline" onClick={() => setShowCreateModal(false)}>
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button type="submit" isLoading={isSubmitting}>
-                  Create Role
+                  {t('createRole')}
                 </Button>
               </div>
             </form>
@@ -550,10 +573,11 @@ export default function RolesPage() {
 
       {/* Edit Role Modal */}
       {showEditModal && selectedRole && (
+        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground">Edit Role: {selectedRole.display_name}</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('editRoleDisplayname', { displayName: selectedRole.display_name })}</h2>
               <button onClick={() => setShowEditModal(false)} className="text-muted hover:text-secondary">
                 <X className="h-5 w-5" />
               </button>
@@ -561,39 +585,42 @@ export default function RolesPage() {
             <form onSubmit={handleUpdate} className="flex flex-col flex-1 overflow-hidden">
               <div className="flex-1 overflow-auto p-6 space-y-4">
                 {formError && (
+                  
                   <div className="p-3 text-sm text-error bg-error-subtle rounded-md">
                     {formError}
                   </div>
                 )}
 
                 {selectedRole.is_system && (
+                  
                   <div className="p-3 text-sm text-amber-800 bg-warning-subtle rounded-md flex items-center">
-                    <Lock className="h-4 w-4 mr-2" />
-                    System role permissions cannot be modified
+                    <Lock className="h-4 w-4 me-2" />
+                    {t('systemRolePermissionsCannotBeModified')}
                   </div>
                 )}
 
                 <Input
-                  label="Display Name"
+                  label={t('displayName')}
                   value={formData.displayName}
                   onChange={(e) => setFormData((p) => ({ ...p, displayName: e.target.value }))}
                   required
                 />
 
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Description</label>
+                  <label className="block text-sm font-medium text-secondary mb-1">{t('description')}</label>
                   <textarea
                     value={formData.description}
                     onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
-                    placeholder="Optional description..."
+                    placeholder={t('optionalDescription')}
                     rows={2}
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 {!selectedRole.is_system && (
+                  
                   <div>
-                    <label className="block text-sm font-medium text-secondary mb-2">Permissions</label>
+                    <label className="block text-sm font-medium text-secondary mb-2">{t('permissions')}</label>
                     <div className="space-y-2 max-h-64 overflow-auto border border-border rounded-lg p-3">
                       {Object.keys(groupedPermissions).map((resource) => {
                         const resourcePerms = groupedPermissions[resource];
@@ -601,6 +628,7 @@ export default function RolesPage() {
                         const allSelected = selectedCount === resourcePerms.length;
 
                         return (
+                          
                           <div key={resource} className="border border-border rounded-lg overflow-hidden">
                             <button
                               type="button"
@@ -612,7 +640,7 @@ export default function RolesPage() {
                                   type="checkbox"
                                   checked={allSelected}
                                   onChange={() => toggleResource(resource)}
-                                  className="h-4 w-4 text-primary rounded mr-2"
+                                  className="h-4 w-4 text-primary rounded me-2"
                                 />
                                 <span className="font-medium text-sm text-foreground">
                                   {resourceLabels[resource] || resource}
@@ -622,6 +650,7 @@ export default function RolesPage() {
                             </button>
                             <div className="px-3 py-2 bg-surface flex flex-wrap gap-2">
                               {resourcePerms.map((perm) => (
+                                
                                 <label
                                   key={perm.id}
                                   className={`inline-flex items-center px-2.5 py-1 rounded text-xs cursor-pointer ${
@@ -636,7 +665,7 @@ export default function RolesPage() {
                                     onChange={() => togglePermission(perm.id)}
                                     className="sr-only"
                                   />
-                                  {formData.permissionIds.includes(perm.id) && <Check className="h-3 w-3 mr-1" />}
+                                  {formData.permissionIds.includes(perm.id) && <Check className="h-3 w-3 me-1" />}
                                   {actionLabels[perm.action] || perm.action}
                                 </label>
                               ))}
@@ -651,10 +680,10 @@ export default function RolesPage() {
 
               <div className="px-6 py-4 border-t border-border flex justify-end space-x-3">
                 <Button type="button" variant="outline" onClick={() => setShowEditModal(false)}>
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button type="submit" isLoading={isSubmitting}>
-                  Save Changes
+                  {t('saveChanges')}
                 </Button>
               </div>
             </form>

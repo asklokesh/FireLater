@@ -1,0 +1,23 @@
+{
+  "client": {
+    "loginFailed": "Anmeldung fehlgeschlagen"
+  },
+  "codes": {
+    "BAD_REQUEST": "Die Anfrage konnte nicht verarbeitet werden. Prüfen Sie Ihre Eingaben und versuchen Sie es erneut.",
+    "VALIDATION_ERROR": "Einige Angaben sind ungültig. Bitte prüfen Sie sie und versuchen Sie es erneut.",
+    "UNAUTHORIZED": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "FORBIDDEN": "Sie haben keine Berechtigung für diese Aktion.",
+    "NOT_FOUND": "Das angeforderte Element wurde nicht gefunden.",
+    "CONFLICT": "Diese Aktion steht im Konflikt mit dem aktuellen Stand. Bitte neu laden und erneut versuchen.",
+    "RATE_LIMITED": "Zu viele Anfragen. Bitte warten Sie kurz und versuchen Sie es erneut.",
+    "TENANT_ERROR": "Ihre Organisation konnte nicht ermittelt werden. Bitte melden Sie sich erneut an.",
+    "TIMEOUT": "Die Anfrage hat zu lange gedauert. Bitte versuchen Sie es erneut.",
+    "SERVICE_UNAVAILABLE": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuchen Sie es gleich erneut.",
+    "DATABASE_ERROR": "Beim Zugriff auf Ihre Daten ist ein Problem aufgetreten. Bitte versuchen Sie es erneut.",
+    "CACHE_ERROR": "Ein vorübergehendes Problem ist aufgetreten. Bitte versuchen Sie es erneut.",
+    "EXTERNAL_SERVICE_ERROR": "Ein externer Dienst hat nicht korrekt geantwortet. Bitte versuchen Sie es später erneut.",
+    "INTERNAL_ERROR": "Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "NETWORK_ERROR": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "UNEXPECTED": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
+  }
+}

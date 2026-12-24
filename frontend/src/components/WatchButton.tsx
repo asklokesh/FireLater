@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,6 +9,7 @@ import { watchApi, type WatchState } from '@/lib/api';
 
 /** Watch or unwatch a ticket. Watchers are notified of public comments and status changes. */
 export function WatchButton({ resource, id }: { resource: 'issues' | 'requests'; id: string }) {
+  const t = useTranslations('shared.watchButton');
   const [state, setState] = useState<WatchState | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -45,15 +48,17 @@ export function WatchButton({ resource, id }: { resource: 'issues' | 'requests';
   const Icon = state.watching ? EyeOff : Eye;
 
   return (
+    
     <div className="flex items-center space-x-2">
       {failed && (
+        
         <span role="alert" className="text-sm text-error">
-          Could not update
+          {t('couldNotUpdate')}
         </span>
       )}
       <Button variant="outline" onClick={toggle} disabled={saving} aria-pressed={state.watching}>
-        <Icon className="h-4 w-4 mr-2" />
-        {state.watching ? 'Unwatch' : 'Watch'} ({state.watcherCount})
+        <Icon className="h-4 w-4 me-2" />
+        {state.watching ? t('unwatch') : t('watch')} ({state.watcherCount})
       </Button>
     </div>
   );

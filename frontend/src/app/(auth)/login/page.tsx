@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -38,6 +40,7 @@ function parseIdentity(raw: string | null): { tenant: string; email: string } | 
 }
 
 export default function LoginPage() {
+  const t = useTranslations('auth.login');
   const router = useRouter();
   const { login, isLoading, error, clearError } = useAuthStore();
   const saved = parseIdentity(useSyncExternalStore(subscribeIdentity, readIdentity, () => null));
@@ -70,13 +73,15 @@ export default function LoginPage() {
   }
 
   return (
+    
     <AuthShell>
       <header>
-        <h1>Sign in to your account</h1>
-        <p>Use your organization and work email to open your workspace.</p>
+        <h1>{t('signInToYourAccount')}</h1>
+        <p>{t('useYourOrganizationAndWorkEmail')}</p>
       </header>
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && (
+          
           <div
             role="alert"
             className="flex items-center gap-2 rounded-md bg-error-subtle p-3 text-sm text-error"
@@ -87,9 +92,9 @@ export default function LoginPage() {
         )}
         <div>
           <Input
-            label="Organization"
+            label={t('organization')}
             id="tenant"
-            placeholder="your-organization"
+            placeholder={t('yourOrganization')}
             autoCapitalize="none"
             spellCheck={false}
             value={tenant}
@@ -98,14 +103,14 @@ export default function LoginPage() {
             aria-describedby="organization-help"
           />
           <p id="organization-help" className="mt-1.5 text-xs text-secondary">
-            Enter your organization slug.
+            {t('enterYourOrganizationSlug')}
           </p>
         </div>
         <Input
-          label="Email address"
+          label={t('emailAddress')}
           id="email"
           type="email"
-          placeholder="you@company.com"
+          placeholder={t('youCompanyCom')}
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -113,11 +118,11 @@ export default function LoginPage() {
         />
         <div className="relative">
           <Input
-            label="Password"
+            label={t('password')}
             id="password"
-            className="pr-12"
+            className="pe-12"
             type={visible ? 'text' : 'password'}
-            placeholder="Enter your password"
+            placeholder={t('enterYourPassword')}
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -125,8 +130,8 @@ export default function LoginPage() {
           />
           <button
             type="button"
-            className="absolute right-2 bottom-1.5 grid size-8 place-items-center rounded text-secondary hover:bg-surface-hover"
-            aria-label={visible ? 'Hide password' : 'Show password'}
+            className="absolute end-2 bottom-1.5 grid size-8 place-items-center rounded text-secondary hover:bg-surface-hover"
+            aria-label={visible ? t('hidePassword') : t('showPassword')}
             aria-pressed={visible}
             onClick={() => setVisible(!visible)}
           >
@@ -148,21 +153,21 @@ export default function LoginPage() {
                 }
               }}
             />
-            Remember me
+            {t('rememberMe')}
           </label>
           <Link href="/forgot-password" className={styles.link}>
-            Forgot your password?
+            {t('forgotYourPassword')}
           </Link>
         </div>
         <Button type="submit" className="w-full" isLoading={isLoading}>
-          Sign in <ArrowRight aria-hidden size={16} />
+          {t('signIn')}{' '}<ArrowRight aria-hidden size={16} />
         </Button>
       </form>
       <EnterpriseSignIn organization={tenant} />
       <p className="mt-8 border-t border-border pt-6 text-sm text-secondary">
-        New to FireLater?{' '}
+        {t('newToFirelater')}{' '}
         <Link href="/register" className={styles.link}>
-          Sign up
+          {t('signUp')}
         </Link>
       </p>
     </AuthShell>
