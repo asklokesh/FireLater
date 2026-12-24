@@ -17,7 +17,7 @@ type NavItem = readonly [name: string, href: string, Icon: LucideIcon];
 const operations: NavItem[] = [
   ['Overview', '/dashboard', LayoutDashboard], ['My work', '/my-work', ListChecks], ['Issues', '/issues', CircleAlert],
   ['Problems', '/problems', AlertTriangle], ['Changes', '/changes', GitBranch],
-  ['Requests', '/requests', Inbox], ['On-call', '/oncall', Phone],
+  ['Requests', '/requests', Inbox], ['My tasks', '/my-tasks', CheckSquare], ['On-call', '/oncall', Phone],
 ];
 const resources: NavItem[] = [
   ['Service catalog', '/catalog', ShoppingBag], ['Applications', '/applications', AppWindow],

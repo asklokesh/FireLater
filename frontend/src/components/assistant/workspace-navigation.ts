@@ -3,6 +3,7 @@ import type { WorkspaceLink } from './assistant-api';
 const destinations: Array<[string, string, ...string[]]> = [
   ['/dashboard', 'Dashboard', 'overview', 'workspace'],
   ['/my-work', 'My work', 'assigned work', 'my assignments'],
+  ['/my-tasks', 'My tasks', 'fulfillment tasks'],
   ['/issues', 'Issues', 'incidents', 'issue queue'],
   ['/issues/new', 'New issue', 'new incident'],
   ['/problems', 'Problems'], ['/problems/new', 'New problem'],
@@ -36,7 +37,8 @@ export function allowedDestination(href: string, isAdmin: boolean): boolean {
   return destinations.some(([target]) => target === path) || detailPath.test(path)
     || /^\/my-work\/cab\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(path)
     || /^\/reports\/[a-z0-9_-]+\/schedule(?:\/[a-z0-9_-]+)?$/i.test(path)
-    || /^\/(?:issues|applications)\/[a-z0-9_-]+\/edit$/i.test(path);
+    || /^\/(?:issues|applications)\/[a-z0-9_-]+\/edit$/i.test(path)
+    || /^\/catalog\/[a-z0-9_-]+\/builder$/i.test(path);
 }
 
 export function pageTitle(pathname: string): string {

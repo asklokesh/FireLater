@@ -2,7 +2,7 @@
 
 import { useAdminLoad } from '../use-admin-load';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   Settings,
   Bell,
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { settingsApi } from '@/lib/api';
+import { settingsApi, groupsApi } from '@/lib/api';
 
 const settingsSections = [
   { id: 'general', name: 'General', icon: Settings },
@@ -28,7 +28,32 @@ const settingsSections = [
   { id: 'appearance', name: 'Appearance', icon: Palette },
 ];
 
+/** The group that decides a catalog approval step whose approver cannot be found. */
+function FallbackGroup({ value, onChange }: { value: string; onChange: (groupId: string | null) => void }) {
+  const [groups, setGroups] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    Promise.resolve().then(() => groupsApi.list({ limit: 100 }))
+      .then((response) => setGroups(response.data ?? []))
+      .catch((err) => console.error('Failed to load groups:', err));
+  }, []);
+  return (
+    <label className="block text-sm font-medium text-secondary">
+      Fallback approval group
+      <select
+        className="mt-1 w-full px-3 py-2 border border-border-strong rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+        value={value}
+        onChange={(e) => onChange(e.target.value || null)}
+      >
+        <option value="">None</option>
+        {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+      </select>
+      <span className="mt-1 block text-xs text-muted">Decides catalog approvals when the named approver cannot be found.</span>
+    </label>
+  );
+}
+
 interface TenantSettings {
+  approvals?: { fallbackGroupId?: string | null };
   timezone?: string;
   dateFormat?: string;
   theme?: 'light' | 'dark' | 'system';
@@ -205,6 +230,10 @@ export default function SettingsPage() {
                       <option value="YYYY-MM-DD">YYYY-MM-DD</option>
                     </select>
                   </div>
+                  <FallbackGroup
+                    value={settings.approvals?.fallbackGroupId ?? ''}
+                    onChange={(groupId) => updateSetting('approvals.fallbackGroupId', groupId)}
+                  />
                 </div>
               </div>
             </div>

@@ -8,6 +8,7 @@ import type { PaginationParams } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
 
 interface CreateUserParams {
+  managerId?: string | null;
   email: string;
   name: string;
   password?: string;
@@ -20,6 +21,7 @@ interface CreateUserParams {
 }
 
 interface UpdateUserParams {
+  managerId?: string | null;
   name?: string;
   phone?: string;
   timezone?: string;
@@ -82,7 +84,7 @@ export class UserService {
 
         const result = await pool.query(
           `SELECT u.id, u.email, u.name, u.avatar_url, u.phone, u.timezone, u.status,
-                  u.auth_provider, u.last_login_at, u.settings, u.created_at, u.updated_at,
+                  u.auth_provider, u.last_login_at, u.settings, u.created_at, u.updated_at, u.manager_id,
                   array_agg(r.name) FILTER (WHERE r.name IS NOT NULL) as roles
            FROM ${schema}.users u
            LEFT JOIN ${schema}.user_roles ur ON u.id = ur.user_id
@@ -110,7 +112,7 @@ export class UserService {
 
         const result = await pool.query(
           `SELECT u.id, u.email, u.name, u.avatar_url, u.phone, u.timezone, u.status,
-                  u.auth_provider, u.last_login_at, u.settings, u.created_at, u.updated_at,
+                  u.auth_provider, u.last_login_at, u.settings, u.created_at, u.updated_at, u.manager_id,
                   array_agg(r.name) FILTER (WHERE r.name IS NOT NULL) as roles
            FROM ${schema}.users u
            LEFT JOIN ${schema}.user_roles ur ON u.id = ur.user_id
@@ -135,6 +137,13 @@ export class UserService {
     );
 
     return result.rows[0] || null;
+  }
+
+  private async requireManager(tenantSlug: string, managerId: string, userId?: string): Promise<void> {
+    if (managerId === userId) throw new BadRequestError('A user cannot be their own manager.');
+    const schema = tenantService.getSchemaName(tenantSlug);
+    const manager = await pool.query(`SELECT 1 FROM ${schema}.users WHERE id = $1`, [managerId]);
+    if (!manager.rows.length) throw new NotFoundError('Manager', managerId);
   }
 
   async create(tenantSlug: string, params: CreateUserParams, createdBy?: string): Promise<User> {
@@ -177,6 +186,11 @@ export class UserService {
       );
 
       const user = result.rows[0];
+
+      if (params.managerId) {
+        await this.requireManager(tenantSlug, params.managerId, user.id);
+        await client.query(`UPDATE ${schema}.users SET manager_id = $2 WHERE id = $1`, [user.id, params.managerId]);
+      }
 
       // Assign roles
       if (params.roleIds && params.roleIds.length > 0) {
@@ -270,6 +284,11 @@ export class UserService {
     if (params.settings !== undefined) {
       updates.push(`settings = $${paramIndex++}`);
       values.push(JSON.stringify(params.settings));
+    }
+    if (params.managerId !== undefined) {
+      if (params.managerId) await this.requireManager(tenantSlug, params.managerId, userId);
+      updates.push(`manager_id = $${paramIndex++}`);
+      values.push(params.managerId);
     }
 
     if (updates.length === 0) {

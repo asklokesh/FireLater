@@ -105,6 +105,12 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
           <option value="saml">SAML 2.0</option>
         </select>
       </label>
+      <Input
+        label="Manager email attribute (optional)"
+        value={fields.managerAttribute ?? ''}
+        onChange={(e) => field('managerAttribute', e.target.value)}
+        placeholder="manager"
+      />
       {type === 'oidc' ? (
         <>
           <Input

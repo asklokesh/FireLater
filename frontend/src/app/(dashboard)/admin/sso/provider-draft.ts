@@ -11,13 +11,14 @@ export const formLabels = {
   idpIssuer: 'Identity provider issuer',
   entryPoint: 'Sign-in URL',
   emailAttribute: 'Email attribute',
+  managerAttribute: 'Manager email attribute',
   cert: 'Signing certificate',
 } as const;
 export const credentialField = (type: Protocol) => (type === 'oidc' ? 'clientSecret' : 'cert');
 const protocolKeys = (type: Protocol) =>
   type === 'oidc'
-    ? ['issuer', 'clientID', 'clientSecret']
-    : ['idpIssuer', 'entryPoint', 'emailAttribute', 'cert'];
+    ? ['issuer', 'clientID', 'clientSecret', 'managerAttribute']
+    : ['idpIssuer', 'entryPoint', 'emailAttribute', 'cert', 'managerAttribute'];
 export type ProviderValues = Record<string, string | boolean>;
 export function providerValues(
   type: Protocol,
@@ -54,7 +55,8 @@ export function providerUpdate(type: Protocol, draft: ProviderValues, base?: Pro
   const changed = (key: string) => !original || original[key] !== draft[key];
   const config = Object.fromEntries(
     protocolKeys(type)
-      .filter((key) => changed(key) && draft[key])
+      // An emptied manager attribute is sent, so the mapping can be switched off.
+      .filter((key) => changed(key) && (draft[key] || (original && key === 'managerAttribute')))
       .map((key) => [key, draft[key]]),
   );
   const payload: Record<string, unknown> = Object.fromEntries(

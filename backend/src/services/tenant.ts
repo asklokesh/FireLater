@@ -314,6 +314,15 @@ export class TenantService {
       throw new NotFoundError('Tenant', slug);
     }
 
+    const approvals = updates.settings?.approvals as { fallbackGroupId?: string | null } | undefined;
+    if (approvals?.fallbackGroupId) {
+      const group = await pool.query(
+        format('SELECT 1 FROM %I.groups WHERE id = $1', this.getSchemaName(slug)),
+        [approvals.fallbackGroupId]
+      );
+      if (!group.rows.length) throw new NotFoundError('Group', approvals.fallbackGroupId);
+    }
+
     const setClauses: string[] = ['updated_at = NOW()'];
     const values: unknown[] = [];
     let paramIndex = 1;

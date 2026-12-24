@@ -8,6 +8,7 @@ export const createUserSchema = z.object({
   timezone: z.string().max(100).optional(),
   status: z.enum(['active', 'inactive', 'pending']).optional(),
   roleIds: z.array(z.guid()).optional(),
+  managerId: z.guid().optional().nullable(),
 });
 
 export const updateUserSchema = z.object({
@@ -17,6 +18,7 @@ export const updateUserSchema = z.object({
   status: z.enum(['active', 'inactive', 'pending']).optional(),
   avatarUrl: z.string().url().optional(),
   settings: z.record(z.string(), z.unknown()).optional(),
+  managerId: z.guid().optional().nullable(),
 });
 
 export const assignRolesSchema = z.object({

@@ -29,6 +29,7 @@ export interface SAMLConfig {
   entryPoint: string;
   idpIssuer?: string;
   emailAttribute?: string;
+  managerAttribute?: string;
   issuer?: string;
   callbackUrl?: string;
   cert: string;
@@ -44,6 +45,7 @@ export interface SAMLConfig {
 
 export interface OIDCConfig {
   issuer: string;
+  managerAttribute?: string;
   authorizationURL?: string;
   tokenURL?: string;
   userInfoURL?: string;

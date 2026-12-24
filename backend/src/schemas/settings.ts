@@ -19,6 +19,10 @@ export const updateSettingsSchema = z.object({
       sessionTimeoutMinutes: z.number().int().min(5).max(1440).optional(),
       passwordPolicy: z.enum(['standard', 'strong', 'strict']).optional(),
     }).optional(),
+    approvals: z.object({
+      /** Decides a catalog approval step whose approver cannot be resolved. */
+      fallbackGroupId: z.guid().nullable(),
+    }).optional(),
     email: z.object({
       senderEmail: z.string().email().optional(),
       senderName: z.string().max(255).optional(),

@@ -10,7 +10,7 @@ import { UnauthorizedError, BadRequestError } from '../../utils/errors.js';
 import { callbackUrl, endpoint, entityId, trustedPrivateOrigin } from './configuration.js';
 import type { SSOProvider, OIDCConfig, SAMLConfig } from './types.js';
 
-export interface Identity { subject: string; issuer: string; email: string; name: string }
+export interface Identity { subject: string; issuer: string; email: string; name: string; managerEmail?: string }
 
 // Pin the resolved IP at connection time, retain TLS verification against the issuer hostname,
 // and validate each endpoint discovered by OIDC (including the signing-key endpoint).
@@ -86,7 +86,10 @@ export async function oidcFinish(tenant: string, provider: SSOProvider, query: U
   if (!claims?.sub) throw new UnauthorizedError('The identity provider did not identify the user.');
   const profile = claims.email_verified === true && claims.email ? claims : await oidc.fetchUserInfo(config, tokens.access_token, claims.sub);
   if (profile.email_verified !== true || typeof profile.email !== 'string') throw new UnauthorizedError('A verified email address is required.');
-  return { subject: claims.sub, issuer: claims.iss, email: profile.email, name: typeof profile.name === 'string' ? profile.name : profile.email };
+  const attribute = (provider.configuration as OIDCConfig).managerAttribute;
+  const manager = attribute ? claims[attribute] ?? profile[attribute] : undefined;
+  return { subject: claims.sub, issuer: claims.iss, email: profile.email, name: typeof profile.name === 'string' ? profile.name : profile.email,
+    ...(typeof manager === 'string' ? { managerEmail: manager } : {}) };
 }
 
 export function samlClient(tenant: string, provider: SSOProvider, state: string) {
@@ -122,5 +125,7 @@ export async function samlFinish(tenant: string, provider: SSOProvider, state: s
   const attributes = profile.attributes as Record<string, unknown> | undefined;
   const email = attributes?.[attribute] ?? (attribute === 'email' ? profile.email : undefined);
   if (typeof email !== 'string') throw new UnauthorizedError('Email attribute missing from signed assertion.');
-  return { subject: profile.nameID, issuer: profile.issuer, email, name: typeof attributes?.displayName === 'string' ? attributes.displayName : email };
+  const manager = cfg.managerAttribute ? attributes?.[cfg.managerAttribute] : undefined;
+  return { subject: profile.nameID, issuer: profile.issuer, email, name: typeof attributes?.displayName === 'string' ? attributes.displayName : email,
+    ...(typeof manager === 'string' ? { managerEmail: manager } : {}) };
 }

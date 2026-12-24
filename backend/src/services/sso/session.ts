@@ -42,6 +42,12 @@ export async function issueSSOSession(tenantSlug: string, providerId: string, id
       if (!binding.rowCount) throw new UnauthorizedError('An existing identity binding requires administrator review.');
     }
     if (user.status !== 'active') throw new UnauthorizedError('Account is not active.');
+    // The mapped manager is applied when it names another active account; otherwise it is left as it was.
+    if (identity.managerEmail) {
+      await db.query(`UPDATE ${schema}.users SET manager_id = m.id FROM (
+          SELECT id FROM ${schema}.users WHERE lower(email) = $2 AND status = 'active' AND id <> $1 LIMIT 1) m
+        WHERE users.id = $1`, [user.id, identity.managerEmail.trim().toLowerCase()]);
+    }
     const assigned = await db.query(`SELECT r.name, (SELECT session_version FROM ${schema}.directory_users WHERE user_id=$1) AS directory_version FROM ${schema}.user_roles ur JOIN ${schema}.roles r ON r.id=ur.role_id WHERE ur.user_id=$1`, [user.id]);
     const roles = assigned.rows.map(r => r.name as string);
     const session = await db.query(`INSERT INTO ${schema}.sso_sessions (user_id,provider_id,expires_at)

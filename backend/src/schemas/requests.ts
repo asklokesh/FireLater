@@ -40,6 +40,10 @@ export const addCommentSchema = z.object({
   isInternal: z.boolean().optional(),
 });
 
+export const taskIdParamSchema = z.object({ taskId: z.guid() });
+export const assignTaskSchema = z.object({ assignedTo: z.guid() });
+export const completeTaskSchema = z.object({ notes: z.string().max(2000).optional() });
+
 export const requestIdParamSchema = z.object({
   id: z.guid(),
 });

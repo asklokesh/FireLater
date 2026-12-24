@@ -8,6 +8,8 @@ import { RichText } from '@/components/ui/rich-text';
 import { RecordAttachments } from '@/components/RecordAttachments';
 import { ImportedHistory } from '@/components/ImportedHistory';
 import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
+import { RequestProgressTimeline } from '@/components/requests/request-progress';
+import type { RequestProgress } from '@/lib/api';
 
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -83,6 +85,7 @@ interface ApprovalData {
   rejected_at: string | null;
   delegated_to_id: string | null;
   delegated_to_name: string | null;
+  approver_group_name?: string | null;
   created_at: string;
 }
 
@@ -101,6 +104,7 @@ interface HistoryData {
   from_status: string | null;
   to_status: string;
   changed_by_name: string;
+  reason?: string | null;
   notes: string | null;
   created_at: string;
 }
@@ -137,6 +141,7 @@ export default function RequestDetailPage() {
   const [approvals, setApprovals] = useState<ApprovalData[]>([]);
   const [comments, setComments] = useState<CommentData[]>([]);
   const [history, setHistory] = useState<HistoryData[]>([]);
+  const [progress, setProgress] = useState<RequestProgress | null>(null);
   const [users, setUsers] = useState<UserData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -173,6 +178,16 @@ export default function RequestDetailPage() {
     }).finally(() => {
       if (signal?.aborted) return;
       setIsLoading(false);
+    });
+  }, [requestId]);
+
+  const loadProgress = useCallback((signal?: AbortSignal) => {
+    return Promise.resolve().then(() => requestsApi.getProgress(requestId)).then((data) => {
+      if (signal?.aborted) return;
+      setProgress(data);
+    }).catch((err) => {
+      if (signal?.aborted) return;
+      console.error('Failed to load progress:', err);
     });
   }, [requestId]);
 
@@ -223,8 +238,9 @@ export default function RequestDetailPage() {
     loadComments(controller.signal);
     loadHistory(controller.signal);
     loadUsers(controller.signal);
+    loadProgress(controller.signal);
     return () => controller.abort();
-  }, [loadRequest, loadApprovals, loadComments, loadHistory, loadUsers]);
+  }, [loadRequest, loadApprovals, loadComments, loadHistory, loadUsers, loadProgress]);
 
 
 
@@ -240,6 +256,7 @@ export default function RequestDetailPage() {
       setIsEditing(false);
       loadRequest();
       loadHistory();
+      loadProgress();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to update request';
       setActionError(message);
@@ -269,6 +286,7 @@ export default function RequestDetailPage() {
       loadRequest();
       loadApprovals();
       loadHistory();
+      loadProgress();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to approve request';
       setActionError(message);
@@ -286,6 +304,7 @@ export default function RequestDetailPage() {
       loadRequest();
       loadApprovals();
       loadHistory();
+      loadProgress();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to reject request';
       setActionError(message);
@@ -322,6 +341,7 @@ export default function RequestDetailPage() {
       setSelectedAssignee('');
       loadRequest();
       loadHistory();
+      loadProgress();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to assign request';
       setActionError(message);
@@ -337,6 +357,7 @@ export default function RequestDetailPage() {
       await requestsApi.start(requestId);
       loadRequest();
       loadHistory();
+      loadProgress();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to start request';
       setActionError(message);
@@ -352,6 +373,7 @@ export default function RequestDetailPage() {
       await requestsApi.complete(requestId);
       loadRequest();
       loadHistory();
+      loadProgress();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to complete request';
       setActionError(message);
@@ -371,6 +393,7 @@ export default function RequestDetailPage() {
       setCancelReason('');
       loadRequest();
       loadHistory();
+      loadProgress();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to cancel request';
       setActionError(message);
@@ -414,8 +437,11 @@ export default function RequestDetailPage() {
   const priorityCfg = priorityConfig[request.priority] || priorityConfig.medium;
   const StatusIcon = statusCfg.icon;
 
-  const canStart = request.status === 'approved' && request.assigned_to;
-  const canComplete = request.status === 'in_progress';
+  const hasPlan = Boolean(progress?.steps?.length || progress?.tasks?.length);
+  // A request with tasks completes through them.
+  const hasTasks = Boolean(progress?.tasks?.length);
+  const canStart = !hasTasks && request.status === 'approved' && request.assigned_to;
+  const canComplete = !hasTasks && request.status === 'in_progress';
   const canCancel = !['completed', 'cancelled'].includes(request.status);
   const canEdit = !['completed', 'cancelled', 'rejected'].includes(request.status);
 
@@ -624,7 +650,9 @@ export default function RequestDetailPage() {
                           <div>
                             <h4 className="font-medium text-foreground">{approval.step_name}</h4>
                             <p className="text-sm text-muted">
-                              {approval.approver_name || 'Pending assignment'}
+                              {approval.approver_name || approval.approver_group_name || 'Pending assignment'}
+                              {approval.status === 'delegated' && approval.delegated_to_name
+                                && ` · delegated to ${approval.delegated_to_name}`}
                             </p>
                           </div>
                           <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -773,17 +801,18 @@ export default function RequestDetailPage() {
                                 <div className="flex-1 min-w-0">
                                   <div className="text-sm text-muted">
                                     <span className="font-medium text-foreground">{item.changed_by_name}</span>
-                                    {' changed status '}
-                                    {item.from_status && (
+                                    {item.from_status === item.to_status ? ' updated the request while ' : ' changed status '}
+                                    {item.from_status && item.from_status !== item.to_status && (
                                       <>
                                         from{' '}
                                         <span className="font-medium">{item.from_status.replace('_', ' ')}</span>
                                         {' '}
                                       </>
                                     )}
-                                    to{' '}
+                                    {item.from_status === item.to_status ? '' : 'to '}
                                     <span className="font-medium">{item.to_status.replace('_', ' ')}</span>
                                   </div>
+                                  {item.reason && <p className="mt-1 text-sm text-secondary">{item.reason}</p>}
                                   {item.notes && (
                                     <RichText className="mt-1 text-sm text-secondary" value={item.notes} />
                                   )}
@@ -912,7 +941,7 @@ export default function RequestDetailPage() {
           {/* Timeline Summary */}
           <div className="bg-surface rounded-lg shadow p-6">
             <h3 className="text-lg font-medium text-foreground mb-4">Progress</h3>
-            <div className="space-y-3">
+            {hasPlan && progress ? <RequestProgressTimeline progress={progress} /> : <div className="space-y-3">
               {['submitted', 'pending_approval', 'approved', 'in_progress', 'completed'].map((status, _idx) => {
                 const isActive = request.status === status;
                 const isPast = [
@@ -948,7 +977,7 @@ export default function RequestDetailPage() {
                   <span className="ml-3 text-sm text-error font-medium">Rejected</span>
                 </div>
               )}
-            </div>
+            </div>}
           </div>
         </div>
       </div>

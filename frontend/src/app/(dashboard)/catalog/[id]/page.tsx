@@ -18,12 +18,14 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { api, getErrorMessage } from '@/lib/api';
+import { usePermission } from '@/stores/auth';
 import CatalogField, { type CatalogValue } from '@/components/catalog/catalog-field';
 import { useCatalogItem, useSubmitCatalogRequest, CatalogItemOption } from '@/hooks/useApi';
 
 export default function CatalogItemPage() {
   const { id } = useParams();
   const router = useRouter();
+  const canManage = usePermission('catalog:update');
   const [submitted, setSubmitted] = useState(false);
   const [requestNumber, setRequestNumber] = useState<string | null>(null);
   const [formData, setFormData] = useState<Record<string, CatalogValue>>({});
@@ -152,6 +154,11 @@ export default function CatalogItemPage() {
             </Link>
           </div>
           <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={item.name} />{item.name}</h1>
+          {canManage && (
+            <Link href={`/catalog/${id}/builder`} className="mt-1 inline-block text-sm font-medium text-primary">
+              Edit approvals and tasks
+            </Link>
+          )}
         </div>
       </div>
 

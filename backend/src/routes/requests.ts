@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { requestService } from '../services/requests.js';
+import { requestTaskService } from '../services/request-tasks.js';
 import { getImportedHistory } from '../services/migration/record-items.js';
 import { requirePermission, userHasPermission } from '../middleware/auth.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
@@ -18,6 +19,9 @@ import {
   requestApprovalParamSchema,
   requestIdParamSchema,
   updateRequestSchema,
+  assignTaskSchema,
+  completeTaskSchema,
+  taskIdParamSchema,
   type AddCommentInput,
   type ApprovalActionInput,
   type AssignRequestInput,
@@ -205,6 +209,40 @@ export default async function requestRoutes(app: FastifyInstance) {
     const serviceRequest = await requestService.cancel(tenantSlug, id, body.reason, userId);
     reply.send(serviceRequest);
   });
+
+  // Fulfillment tasks
+  const taskActor = (request: { user: { userId: string; roles: string[] } }) =>
+    ({ userId: request.user.userId, isAdmin: request.user.roles.includes('admin') });
+
+  app.get('/my-tasks', {
+    preHandler: [requirePermission('requests:read')],
+  }, async (request) => ({
+    data: await requestTaskService.listMine(request.user.tenantSlug, request.user.userId, taskActor(request).isAdmin),
+  }));
+
+  app.get<{ Params: { taskId: string } }>('/tasks/:taskId/assignees', {
+    preHandler: [requirePermission('requests:update'), validate({ params: taskIdParamSchema })],
+  }, async (request) => ({ data: await requestTaskService.listAssignees(request.user.tenantSlug, request.params.taskId) }));
+
+  app.post<{ Params: { taskId: string }; Body: { assignedTo: string } }>('/tasks/:taskId/assign', {
+    preHandler: [requirePermission('requests:update'), validate({ params: taskIdParamSchema, body: assignTaskSchema })],
+  }, async (request) => requestTaskService.act(request.user.tenantSlug, request.params.taskId, taskActor(request),
+    { action: 'assign', assignedTo: request.body.assignedTo }));
+
+  app.post<{ Params: { taskId: string } }>('/tasks/:taskId/start', {
+    preHandler: [requirePermission('requests:update'), validate({ params: taskIdParamSchema })],
+  }, async (request) => requestTaskService.act(request.user.tenantSlug, request.params.taskId, taskActor(request),
+    { action: 'start' }));
+
+  app.post<{ Params: { taskId: string }; Body: { notes?: string } }>('/tasks/:taskId/complete', {
+    preHandler: [requirePermission('requests:update'), validate({ params: taskIdParamSchema, body: completeTaskSchema })],
+  }, async (request) => requestTaskService.act(request.user.tenantSlug, request.params.taskId, taskActor(request),
+    { action: 'complete', notes: request.body.notes }));
+
+  // Approval steps and tasks, completed, current and upcoming
+  app.get<{ Params: { id: string } }>('/:id/progress', {
+    preHandler: [requirePermission('requests:read'), validate({ params: requestIdParamSchema })],
+  }, async (request) => requestTaskService.getProgress(request.user.tenantSlug, request.params.id));
 
   // Get request approvals
   app.get<{ Params: { id: string } }>('/:id/approvals', {

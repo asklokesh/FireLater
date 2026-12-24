@@ -45,7 +45,7 @@ export function workspaceBreadcrumbItems(pathname: string, record: string) {
     const entity = entities[parts[index - 1]];
     const label = uuid.test(part) || (entity && /^\d+$/.test(part))
       ? record || entity || 'Record'
-      : labels[part] || routeTitle(path);
+      : part === 'builder' && parts[0] === 'catalog' ? 'Approvals and tasks' : labels[part] || routeTitle(path);
     items.push({ label, href: path === '/admin' ? undefined : path });
   }
   return items;

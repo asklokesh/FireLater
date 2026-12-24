@@ -9,32 +9,42 @@ import { getOffset } from '../utils/pagination.js';
 import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { emitTicketEvents, assignmentChange, statusChange } from './ticket-events.js';
+import {
+  activateNextStep, buildPlan, closeSteps, createTasks, eligibleApprover, resolveLaterSteps, savePlan,
+  type ApprovalTarget, type RequestPlan,
+} from './request-plan.js';
 
 type RequestStatus = 'submitted' | 'pending_approval' | 'approved' | 'rejected' | 'in_progress' | 'completed' | 'cancelled';
 
+// A row that names a person belongs to that person, even when it came from a
+// group ("all" creates one row per member). Once decided, the group may read it.
 function assignedApproval(schema: string, actor: '$1' | '$2' | '$3') {
-  return `(ra.approver_id = ${actor} OR EXISTS (SELECT 1 FROM ${schema}.group_members gm
-    WHERE gm.group_id = ra.approver_group_id AND gm.user_id = ${actor}))`;
-}
-
-function eligibleApprover(schema: string) {
-  return `u.status='active' AND EXISTS (SELECT 1 FROM ${schema}.user_roles ur
-    JOIN ${schema}.roles r ON r.id=ur.role_id LEFT JOIN ${schema}.role_permissions rp ON rp.role_id=r.id
-    LEFT JOIN ${schema}.permissions p ON p.id=rp.permission_id
-    WHERE ur.user_id=u.id AND (r.name='admin' OR (p.resource='approvals' AND p.action='approve')))`;
+  return `(ra.approver_id = ${actor} OR ((ra.approver_id IS NULL OR ra.status <> 'pending') AND EXISTS (SELECT 1
+    FROM ${schema}.group_members gm WHERE gm.group_id = ra.approver_group_id AND gm.user_id = ${actor})))`;
 }
 
 async function lockPendingApproval(client: PoolClient, schema: string, requestId: string, approvalId: string, actor: string) {
-  const parent = await client.query(`SELECT id,status FROM ${schema}.service_requests WHERE id=$1 FOR UPDATE`, [requestId]);
+  const parent = await client.query(`SELECT id,status,plan FROM ${schema}.service_requests WHERE id=$1 FOR UPDATE`, [requestId]);
   if (!parent.rows.length) throw new NotFoundError('Service request', requestId);
-  if (parent.rows[0].status !== 'pending_approval') throw new BadRequestError('Request is not pending approval');
-  const result = await client.query(`SELECT ra.status, ${assignedApproval(schema, '$3')} AS assigned
+  const find = () => client.query(`SELECT ra.status, ra.step_number, ${assignedApproval(schema, '$3')} AS assigned
     FROM ${schema}.request_approvals ra WHERE ra.id=$1 AND ra.request_id=$2 FOR UPDATE OF ra`, [approvalId, requestId, actor]);
-  const approval = result.rows[0];
+  const forbidden = () => new ForbiddenError('This approval is assigned to a different approver.');
+  if (parent.rows[0].status !== 'pending_approval') {
+    // Someone who is not the approver gets 403 whatever state the request is in.
+    const other = await find();
+    if (other?.rows[0]?.assigned === false) throw forbidden();
+    throw new BadRequestError('Request is not pending approval');
+  }
+  const approval = (await find()).rows[0];
   if (!approval) throw new NotFoundError('Approval', approvalId);
-  if (!approval.assigned) throw new ForbiddenError('This approval is assigned to a different approver.');
+  if (!approval.assigned) throw forbidden();
   if (approval.status !== 'pending') throw new BadRequestError('Approval has already been processed');
+  return { stepNumber: approval.step_number as number, plan: (parent.rows[0].plan ?? null) as RequestPlan | null };
 }
+
+const approvalEvents = (requestId: string, targets: ApprovalTarget[]) => targets.map((target) => ({
+  ticketType: 'request' as const, ticketId: requestId, event: 'approval_pending' as const, ...target,
+}));
 
 interface CreateRequestParams {
   catalogItemId: string;
@@ -74,6 +84,7 @@ interface ServiceRequest {
   cancelled_by: string | null;
   cancellation_reason: string | null;
   metadata: Record<string, unknown>;
+  plan?: RequestPlan | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -216,7 +227,12 @@ export class RequestService {
 
       // Get catalog item
       const itemResult = await client.query(
-        `SELECT * FROM ${schema}.catalog_items WHERE id = $1 AND is_active = true`,
+        `SELECT i.*,
+                (SELECT json_agg(s ORDER BY s.step_number) FROM ${schema}.catalog_item_approval_steps s
+                  WHERE s.item_id = i.id) AS approval_steps,
+                (SELECT json_agg(t ORDER BY t.sort_order) FROM ${schema}.catalog_item_tasks t
+                  WHERE t.item_id = i.id) AS task_plan
+           FROM ${schema}.catalog_items i WHERE i.id = $1 AND i.is_active = true`,
         [params.catalogItemId]
       );
 
@@ -225,10 +241,6 @@ export class RequestService {
       }
 
       const catalogItem = itemResult.rows[0];
-      if (catalogItem.approval_required && !catalogItem.approval_group_id) {
-        throw new BadRequestError('This catalog item requires an approval group before it can receive requests.');
-      }
-
       // Generate request_number
       const requestNumberResult = await client.query(
         `SELECT ${schema}.next_id('request') as request_number`
@@ -243,17 +255,26 @@ export class RequestService {
       const completionDays = catalogItem.expected_completion_days ?? 5;
       dueDate.setDate(dueDate.getDate() + completionDays);
 
-      // Determine initial status
+      // Copy the plan onto the request and determine the initial status
+      const plan = buildPlan(catalogItem, params.formData);
+      if (plan?.steps.some((s) => s.approverType === 'manager')) {
+        const manager = await client.query(`SELECT manager_id FROM ${schema}.users WHERE id = $1`, [requesterId]);
+        const managerId = manager.rows[0]?.manager_id;
+        for (const step of plan.steps) {
+          if (step.approverType === 'manager') step.approverUserId = managerId === requesterId ? null : managerId ?? null;
+        }
+      }
       let status: RequestStatus = 'submitted';
       if (catalogItem.approval_required) {
-        status = 'pending_approval';
+        status = plan?.steps.some((s) => s.state === 'upcoming') ? 'pending_approval' : 'approved';
       }
+      if (plan) await resolveLaterSteps(client, schema, tenantSlug, plan);
 
       const result = await client.query(
         `INSERT INTO ${schema}.service_requests
          (request_number, catalog_item_id, requester_id, requested_for_id, status, priority,
-          form_data, notes, cost_center, total_cost, fulfillment_group_id, due_date)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          form_data, notes, cost_center, total_cost, fulfillment_group_id, due_date, plan)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING *`,
         [
           requestNumber,
@@ -268,18 +289,19 @@ export class RequestService {
           catalogItem.price,
           catalogItem.fulfillment_group_id,
           dueDate,
+          plan ? JSON.stringify(plan) : null,
         ]
       );
 
       const request = result.rows[0];
 
-      // Create approval records if needed
-      if (catalogItem.approval_required && catalogItem.approval_group_id) {
-        await client.query(
-          `INSERT INTO ${schema}.request_approvals (request_id, step_number, approver_group_id, status)
-           VALUES ($1, 1, $2, 'pending')`,
-          [request.id, catalogItem.approval_group_id]
-        );
+      // Ask the first step's approvers, or create the tasks when nothing has to be approved.
+      let targets: ApprovalTarget[] = [];
+      if (plan) {
+        const next = await activateNextStep(client, schema, tenantSlug, request.id, plan);
+        targets = next.targets;
+        if (next.done) await createTasks(client, schema, request.id, plan);
+        else await savePlan(client, schema, request.id, plan);
       }
 
       // Record initial status
@@ -288,6 +310,13 @@ export class RequestService {
          VALUES ($1, $2, $3)`,
         [request.id, status, requesterId]
       );
+      for (const step of plan?.steps.filter((s) => s.state === 'skipped') ?? []) {
+        await client.query(
+          `INSERT INTO ${schema}.request_status_history (request_id, from_status, to_status, changed_by, reason)
+           VALUES ($1, $2, $2, $3, $4)`,
+          [request.id, status, requesterId, `Skipped approval step "${step.name}". ${step.skipReason}`]
+        );
+      }
 
       // Log audit
       await client.query(
@@ -301,9 +330,7 @@ export class RequestService {
       logger.info({ requestId: request.id, requestNumber }, 'Service request created');
       emitTicketEvents(tenantSlug, requesterId, [
         { ticketType: 'request', ticketId: request.id, event: 'created', groupId: catalogItem.fulfillment_group_id },
-        catalogItem.approval_required && catalogItem.approval_group_id
-          ? { ticketType: 'request', ticketId: request.id, event: 'approval_pending', approverGroupId: catalogItem.approval_group_id }
-          : null,
+        ...approvalEvents(request.id, targets),
       ]);
 
       await invalidateOperationalData(tenantSlug, 'requests');
@@ -327,6 +354,10 @@ export class RequestService {
 
     if (['completed', 'cancelled', 'rejected'].includes(existing.status)) {
       throw new BadRequestError('Cannot update a completed, cancelled, or rejected request');
+    }
+    // Conditions were evaluated on these answers; changing them would dodge an approval.
+    if (params.formData !== undefined && existing.plan?.steps.some((s) => s.condition?.source === 'field')) {
+      throw new BadRequestError('These answers decide the approval steps. Cancel this request and submit a new one.');
     }
 
     const updates: string[] = [];
@@ -405,17 +436,41 @@ export class RequestService {
     const schema = tenantService.getSchemaName(tenantSlug);
     const client = await pool.connect();
     let decidedStatus: RequestStatus = decision;
+    let targets: ApprovalTarget[] = [];
     try {
       await client.query('BEGIN');
-      await lockPendingApproval(client, schema, requestId, approvalId, actor);
+      const { stepNumber, plan } = await lockPendingApproval(client, schema, requestId, approvalId, actor);
       await client.query(`UPDATE ${schema}.request_approvals SET status=$1, decision=$1, comments=$2,
-        decided_at=now(), approver_id=$4 WHERE id=$3`, [decision, comments, approvalId, actor]);
+        decided_at=now(), approver_id=$4, updated_at=now() WHERE id=$3`, [decision, comments, approvalId, actor]);
+      const step = plan?.steps.find((s) => s.stepNumber === stepNumber);
+      const cancelPending = () => client.query(
+        `UPDATE ${schema}.request_approvals SET status='cancelled', updated_at=now() WHERE request_id=$1 AND status='pending'`, [requestId]);
       let next: RequestStatus = decision;
       if (decision === 'approved') {
+        // "Any one" closes the rest of the step; "all" (and requests without a plan) wait.
+        if (step?.mode === 'any') await cancelPending();
         const pending = await client.query(`SELECT COUNT(*) AS count FROM ${schema}.request_approvals WHERE request_id=$1 AND status='pending'`, [requestId]);
         if (Number(pending.rows[0].count) > 0) next = 'pending_approval';
+        else if (plan && step) {
+          step.state = 'approved';
+          step.completedAt = new Date().toISOString();
+          const following = await activateNextStep(client, schema, tenantSlug, requestId, plan);
+          targets = following.targets;
+          if (following.done) await createTasks(client, schema, requestId, plan);
+          else {
+            next = 'pending_approval';
+            await client.query(`INSERT INTO ${schema}.request_status_history(request_id,from_status,to_status,changed_by,reason)
+              VALUES ($1,'pending_approval','pending_approval',$2,$3)`, [requestId, actor, `Approval step "${step.name}" approved`]);
+          }
+          await savePlan(client, schema, requestId, plan);
+        }
       } else {
-        await client.query(`UPDATE ${schema}.request_approvals SET status='cancelled' WHERE request_id=$1 AND status='pending'`, [requestId]);
+        await cancelPending();
+        if (plan) {
+          if (step) step.state = 'rejected';
+          closeSteps(plan);
+          await savePlan(client, schema, requestId, plan);
+        }
       }
       decidedStatus = next;
       await client.query(`UPDATE ${schema}.service_requests SET status=$1,updated_at=now() WHERE id=$2`, [next, requestId]);
@@ -428,7 +483,9 @@ export class RequestService {
       await client.query('ROLLBACK');
       throw error;
     } finally { client.release(); }
-    emitTicketEvents(tenantSlug, actor, [statusChange('request', requestId, 'pending_approval', decidedStatus)]);
+    emitTicketEvents(tenantSlug, actor, [
+      statusChange('request', requestId, 'pending_approval', decidedStatus), ...approvalEvents(requestId, targets),
+    ]);
     await invalidateOperationalData(tenantSlug, 'requests');
     return this.findById(tenantSlug, requestId) as Promise<ServiceRequest>;
   }
@@ -471,8 +528,8 @@ export class RequestService {
   ): Promise<{ id: string; from: RequestStatus }> {
     const schema = tenantService.getSchemaName(tenant);
     const key = id.startsWith('REQ-') ? 'request_number' : 'id';
-    const { rows: [record] } = await client.query<{ id: string; status: RequestStatus }>(
-      `SELECT id, status FROM ${schema}.service_requests WHERE ${key} = $1 FOR UPDATE`, [id],
+    const { rows: [record] } = await client.query<{ id: string; status: RequestStatus; plan?: RequestPlan | null }>(
+      `SELECT id, status, plan FROM ${schema}.service_requests WHERE ${key} = $1 FOR UPDATE`, [id],
     );
     if (!record) throw new NotFoundError('Service request', id);
     if (!VALID_STATUS_TRANSITIONS[record.status]?.includes(next)) {
@@ -482,6 +539,18 @@ export class RequestService {
     const fields = ['status = $1', 'updated_at = NOW()'];
     const values: unknown[] = [next, record.id];
     if (next === 'completed') {
+      const open = await client.query(
+        `SELECT 1 FROM ${schema}.request_tasks WHERE request_id = $1 AND required AND status <> 'completed' LIMIT 1`,
+        [record.id],
+      );
+      if (open.rows.length) {
+        throw new BadRequestError('This request completes when its required tasks are completed.');
+      }
+      await client.query(
+        `UPDATE ${schema}.request_tasks SET status = 'cancelled', updated_at = NOW()
+          WHERE request_id = $1 AND status IN ('waiting', 'open', 'in_progress')`,
+        [record.id],
+      );
       fields.push('completed_at = NOW()', 'completed_by = $3');
       values.push(actor);
     } else if (next === 'cancelled') {
@@ -491,6 +560,15 @@ export class RequestService {
         `UPDATE ${schema}.request_approvals SET status = 'cancelled' WHERE request_id = $1 AND status = 'pending'`,
         [record.id],
       );
+      await client.query(
+        `UPDATE ${schema}.request_tasks SET status = 'cancelled', updated_at = NOW()
+          WHERE request_id = $1 AND status IN ('waiting', 'open', 'in_progress')`,
+        [record.id],
+      );
+      if (record.plan) {
+        closeSteps(record.plan);
+        await savePlan(client, schema, record.id, record.plan);
+      }
     }
     await client.query(`UPDATE ${schema}.service_requests SET ${fields.join(', ')} WHERE id = $2`, values);
     await client.query(
@@ -532,7 +610,9 @@ export class RequestService {
     const result = await pool.query(
       `SELECT ra.*, (ra.status='pending' AND $3::text='pending_approval' AND ${assignedApproval(schema, '$2')}) IS TRUE AS can_decide,
               u.name as approver_name, g.name as approver_group_name,
-              du.name as delegated_to_name
+              du.name as delegated_to_name,
+              (SELECT step->>'name' FROM ${schema}.service_requests sr, jsonb_array_elements(sr.plan->'steps') step
+                WHERE sr.id = ra.request_id AND (step->>'stepNumber')::int = ra.step_number) as step_name
        FROM ${schema}.request_approvals ra
        LEFT JOIN ${schema}.users u ON ra.approver_id = u.id
        LEFT JOIN ${schema}.groups g ON ra.approver_group_id = g.id
@@ -616,11 +696,14 @@ export class RequestService {
       const recipient = users.rows[0];
       if (!recipient) throw new NotFoundError('Eligible approver', target);
       const delegated = await client.query(`UPDATE ${schema}.request_approvals SET status='delegated',delegated_to=$1,
-        delegated_at=now(),comments=$2,approver_id=$4 WHERE id=$3 RETURNING *`, [target, comments, approvalId, actor]);
+        delegated_at=now(),comments=$2,approver_id=$4,updated_at=now() WHERE id=$3 RETURNING *`, [target, comments, approvalId, actor]);
+      // A delegate who already has to approve this step decides it once.
       await client.query(`INSERT INTO ${schema}.request_approvals(request_id,approver_id,step_number,due_date,status)
-        SELECT request_id,$1,step_number,due_date,'pending' FROM ${schema}.request_approvals WHERE id=$2`, [target, approvalId]);
-      await client.query(`INSERT INTO ${schema}.request_status_history(request_id,from_status,to_status,changed_by,reason)
-        VALUES($1,'pending_approval','pending_approval',$2,$3)`, [requestId, actor, 'Approval delegated to ' + recipient.name]);
+        SELECT a.request_id,$1::uuid,a.step_number,a.due_date,'pending' FROM ${schema}.request_approvals a WHERE a.id=$2
+          AND NOT EXISTS (SELECT 1 FROM ${schema}.request_approvals p WHERE p.request_id=a.request_id
+            AND p.step_number=a.step_number AND p.status='pending' AND p.approver_id=$1::uuid)`, [target, approvalId]);
+      await client.query(`INSERT INTO ${schema}.request_status_history(request_id,from_status,to_status,changed_by,reason,notes)
+        VALUES($1,'pending_approval','pending_approval',$2,$3,$4)`, [requestId, actor, 'Approval delegated to ' + recipient.name, comments || null]);
       await client.query('COMMIT');
       emitTicketEvents(tenant, actor, [
         { ticketType: 'request', ticketId: requestId, event: 'approval_pending', approverId: target },

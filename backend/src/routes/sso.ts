@@ -108,7 +108,8 @@ export default async function ssoRoutes(app: FastifyInstance) {
       const source = current.configuration;
       const previous = 'clientID' in source ? { issuer: source.issuer, clientID: source.clientID, clientSecret: source.clientSecret }
         : { idpIssuer: source.idpIssuer, entryPoint: source.entryPoint, cert: source.cert, emailAttribute: source.emailAttribute || 'email' };
-      configuration = checkedConfiguration(current.providerType,{ ...previous, ...fields });
+      const manager = source.managerAttribute ? { managerAttribute: source.managerAttribute } : {};
+      configuration = checkedConfiguration(current.providerType,{ ...previous, ...manager, ...fields });
     }
     return presentProvider(tenant,await ssoService.updateProvider(tenant,current.id,{ ...changes, configuration },current.revision));
   });

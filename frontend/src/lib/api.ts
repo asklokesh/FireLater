@@ -871,8 +871,59 @@ export const applicationsApi = {
   },
 };
 
+// Catalog approval plan and fulfillment tasks
+export interface CatalogPlan {
+  id: string;
+  name: string;
+  approval_required: boolean;
+  approval_group_id: string | null;
+  fallback_group_id: string | null;
+  form_schema?: { fields?: { name: string; label: string }[] };
+  approval_steps?: {
+    name: string; approver_type: 'user' | 'group' | 'manager'; approver_user_id: string | null;
+    approver_group_id: string | null; mode: 'any' | 'all';
+    condition: { source: 'field' | 'cost'; field?: string; operator: string; value: string | number | boolean } | null;
+  }[];
+  tasks?: {
+    task_key: string; name: string; description: string | null; group_id: string | null;
+    due_offset_days: number | null; required: boolean; depends_on: string[] | null;
+  }[];
+}
+
+export type ProgressState = 'completed' | 'current' | 'upcoming' | 'skipped' | 'rejected' | 'cancelled';
+
+export interface RequestProgress {
+  steps: {
+    stepNumber: number; name: string; mode: 'any' | 'all'; state: ProgressState; approver: string | null;
+    fallback: boolean; skipReason: string | null;
+    approvals: { status: string; approver_name: string | null; approver_group_name: string | null; delegated_to_name: string | null }[];
+  }[];
+  tasks: {
+    task_key: string; name: string; state: ProgressState; status: string; required: boolean;
+    group_name: string | null; assigned_to_name: string | null; due_date: string | null;
+  }[];
+}
+
+export interface MyTask {
+  id: string;
+  request_id: string;
+  request_number: string;
+  catalog_item_name: string | null;
+  requested_for_name: string | null;
+  name: string;
+  group_name: string | null;
+  status: 'open' | 'in_progress';
+  assigned_to: string | null;
+  assigned_to_name: string | null;
+  due_date: string | null;
+}
+
 // Catalog API
 export const catalogApi = {
+  getPlan: async (id: string) => (await api.get<CatalogPlan>(`/v1/catalog/items/${id}`)).data,
+
+  savePlan: async (id: string, plan: Record<string, unknown>) => (await api.put(`/v1/catalog/items/${id}`, plan)).data,
+
   listItems: async (params?: { page?: number; limit?: number; category?: string }) => {
     const response = await api.get('/v1/catalog/items', { params });
     return response.data;
@@ -979,6 +1030,21 @@ export const requestsApi = {
     const response = await api.post(`/v1/requests/${id}/cancel`, { reason });
     return response.data;
   },
+
+  getProgress: async (id: string) => (await api.get<RequestProgress>(`/v1/requests/${id}/progress`)).data,
+
+  getMyTasks: async () => (await api.get<{ data: MyTask[] }>('/v1/requests/my-tasks')).data,
+
+  taskAssignees: async (taskId: string) =>
+    (await api.get<{ data: { id: string; name: string }[] }>(`/v1/requests/tasks/${taskId}/assignees`)).data,
+
+  assignTask: async (taskId: string, assignedTo: string) =>
+    (await api.post(`/v1/requests/tasks/${taskId}/assign`, { assignedTo })).data,
+
+  startTask: async (taskId: string) => (await api.post(`/v1/requests/tasks/${taskId}/start`)).data,
+
+  completeTask: async (taskId: string, notes?: string) =>
+    (await api.post(`/v1/requests/tasks/${taskId}/complete`, { notes })).data,
 
   getPendingApprovals: async () => {
     const response = await api.get<{ data: PendingRequestApproval[] }>('/v1/requests/pending-approvals');

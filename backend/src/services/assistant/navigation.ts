@@ -18,6 +18,7 @@ export const destinations = {
   'problem-detail': '/problems/:id', 'new-problem': '/problems/new',
   'change-detail': '/changes/:id', 'new-change': '/changes/new', 'change-calendar': '/changes/calendar', 'cab-meetings': '/changes/cab',
   'cab-invitation': '/my-work/cab/:id',
+  'my-tasks': '/my-tasks', 'catalog-builder': '/catalog/:id/builder',
   'request-detail': '/requests/:id', approvals: '/requests/approvals', 'catalog-item': '/catalog/:id',
   'application-detail': '/applications/:id', 'application-edit': '/applications/:id/edit', 'new-application': '/applications/new',
   article: '/knowledge-base/:id', 'new-article': '/knowledge-base/new', 'oncall-schedule': '/oncall/schedules/:id', 'new-oncall-schedule': '/oncall/schedules/new',

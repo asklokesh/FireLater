@@ -5,9 +5,12 @@ import { encrypt, decrypt } from '../../utils/encryption.js';
 import type { SSOProvider } from './types.js';
 
 const text = z.string().trim().min(1).max(2048);
-export const oidcFields = z.object({ issuer: text, clientID: text, clientSecret: z.string().min(1).max(8192) }).strict();
+// The claim or attribute that carries the manager's email address.
+const managerAttribute = z.string().trim().max(2048).optional();
+export const oidcFields = z.object({ issuer: text, clientID: text, clientSecret: z.string().min(1).max(8192), managerAttribute }).strict();
 export const samlFields = z.object({
   entryPoint: text, idpIssuer: text, emailAttribute: text.default('email'), cert: z.string().max(32768).min(1),
+  managerAttribute,
 }).strict();
 
 const common = { name: z.string().trim().min(1).max(100), enabled: z.boolean().optional(), autoCreateUsers: z.boolean().optional() };
@@ -49,8 +52,11 @@ export function presentProvider(tenant: string, provider: SSOProvider) {
   const oidc = 'clientID' in config;
   return {
     id: provider.id, revision: provider.revision, name: provider.name, providerType: provider.providerType, enabled: provider.enabled, autoCreateUsers: provider.autoCreateUsers,
-    configuration: oidc ? { issuer: config.issuer, clientID: config.clientID }
-      : { idpIssuer: config.idpIssuer || '', entryPoint: config.entryPoint, emailAttribute: config.emailAttribute || provider.attributeMappings?.email || 'email' },
+    configuration: {
+      ...(oidc ? { issuer: config.issuer, clientID: config.clientID }
+        : { idpIssuer: config.idpIssuer || '', entryPoint: config.entryPoint, emailAttribute: config.emailAttribute || provider.attributeMappings?.email || 'email' }),
+      ...(config.managerAttribute ? { managerAttribute: config.managerAttribute } : {}),
+    },
     hasSecret: Boolean(oidc ? config.clientSecret : config.cert),
     callbackUrl: callbackUrl(tenant, provider.id), entityId: entityId(tenant, provider.id),
     metadataUrl: oidc ? null : entityId(tenant, provider.id),

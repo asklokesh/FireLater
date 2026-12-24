@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { conditionOperators } from '../services/request-plan.js';
 
 export const createCategorySchema = z.object({
   name: z.string().min(2).max(255),
@@ -69,7 +70,48 @@ export const formSchemaSchema = z.object({
   })).max(50).optional(), // Max 50 sections
 }).strict();
 
+const stepConditionSchema = z.object({
+  source: z.enum(['field', 'cost']),
+  field: z.string().min(1).max(255).optional(),
+  operator: z.enum(conditionOperators),
+  value: z.union([z.string().max(1000), z.number(), z.boolean()]),
+}).strict().refine((c) => c.source === 'cost' || c.field !== undefined, {
+  message: 'Choose the form field the condition reads', path: ['field'],
+});
+
+export const approvalStepSchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  approverType: z.enum(['user', 'group', 'manager']),
+  approverUserId: z.guid().optional().nullable(),
+  approverGroupId: z.guid().optional().nullable(),
+  mode: z.enum(['any', 'all']).optional(),
+  condition: stepConditionSchema.optional().nullable(),
+}).strict()
+  .refine((step) => step.approverType !== 'user' || !!step.approverUserId, {
+    message: 'Choose the approver', path: ['approverUserId'],
+  })
+  .refine((step) => step.approverType !== 'group' || !!step.approverGroupId, {
+    message: 'Choose the approval group', path: ['approverGroupId'],
+  });
+
+export const itemTaskSchema = z.object({
+  key: z.string().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/),
+  name: z.string().trim().min(1).max(255),
+  description: z.string().max(2000).optional().nullable(),
+  groupId: z.guid(),
+  dueOffsetDays: z.number().int().min(0).max(365).optional().nullable(),
+  required: z.boolean().optional(),
+  dependsOn: z.array(z.string().max(64)).max(50).optional(),
+}).strict();
+
+const planFields = {
+  approvalSteps: z.array(approvalStepSchema).max(20).optional(),
+  tasks: z.array(itemTaskSchema).max(50).optional(),
+  fallbackGroupId: z.guid().optional().nullable(),
+};
+
 export const createItemSchema = z.object({
+  ...planFields,
   name: z.string().min(2).max(255),
   shortDescription: z.string().max(500).optional(),
   description: z.string().max(5000).optional(),
@@ -88,6 +130,7 @@ export const createItemSchema = z.object({
 });
 
 export const updateItemSchema = z.object({
+  ...planFields,
   name: z.string().min(2).max(255).optional(),
   shortDescription: z.string().max(500).optional(),
   description: z.string().max(5000).optional(),
@@ -140,5 +183,7 @@ export type CreateItemInput = z.infer<typeof createItemSchema>;
 export type UpdateItemInput = z.infer<typeof updateItemSchema>;
 export type CategoryIdParamInput = z.infer<typeof categoryIdParamSchema>;
 export type ItemIdParamInput = z.infer<typeof itemIdParamSchema>;
+export type ApprovalStepInput = z.infer<typeof approvalStepSchema>;
+export type ItemTaskInput = z.infer<typeof itemTaskSchema>;
 export type ListCategoriesQueryInput = z.infer<typeof listCategoriesQuerySchema>;
 export type ListItemsQueryInput = z.infer<typeof listItemsQuerySchema>;
