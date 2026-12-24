@@ -54,12 +54,13 @@ describe('messages', () => {
 });
 
 describe('API responses', () => {
-  async function server() {
+  async function server(lang?: string) {
     const app = Fastify();
     await app.register(errorHandlerPlugin);
     await app.register(i18nPlugin);
     app.get('/missing', async () => { throw new NotFoundError('Issue', '42'); });
-    const signIn = async (request: { user?: unknown }) => { request.user = { userId: 'u1', tenantSlug: 'acme' }; };
+    // What authentication leaves behind: the token's claims.
+    const signIn = async (request: { user?: unknown }) => { request.user = { userId: 'u1', tenantSlug: 'acme', lang }; };
     app.get('/private', { preHandler: [signIn] }, async () => { throw new UnauthorizedError('Invalid email or password'); });
     // Written like most routes here: an async handler that sends without returning the reply.
     app.post('/members', { preHandler: [signIn] }, async (_request, reply) => {
@@ -94,18 +95,19 @@ describe('API responses', () => {
     });
   });
 
-  it("uses the signed-in user's saved language when the request names none", async () => {
-    mockQuery.mockResolvedValue({ rows: [{ preferred_language: 'ar' }] });
-    const res = await (await server()).inject({ url: '/private' });
+  it("uses the signed-in user's saved language when the request names none, without a query", async () => {
+    const res = await (await server('ar')).inject({ url: '/private' });
     expect(res.json().message).toBe('البريد الإلكتروني أو كلمة المرور غير صحيحة');
-    expect(mockQuery.mock.calls[0][0]).toContain('preferred_language');
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 
-  it('sends the whole body even when the preference lookup is slow', async () => {
-    mockQuery.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve({ rows: [{ preferred_language: 'es' }] }), 25)));
-    const res = await (await server()).inject({ method: 'POST', url: '/members' });
-    expect(res.statusCode).toBe(201);
-    expect(res.json()).toEqual({ message: 'Contraseña cambiada correctamente' });
+  it('lets the request override the saved language, on async handlers that do not return the reply', async () => {
+    const app = await server('es');
+    const saved = await app.inject({ method: 'POST', url: '/members' });
+    expect(saved.statusCode).toBe(201);
+    expect(saved.json()).toEqual({ message: 'Contraseña cambiada correctamente' });
+    const asked = await app.inject({ method: 'POST', url: '/members', headers: { 'accept-language': 'it' } });
+    expect(asked.headers['content-language']).toBe('it');
   });
 
   it('stays English without a preference, and never rewrites records', async () => {

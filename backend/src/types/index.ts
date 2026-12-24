@@ -47,6 +47,8 @@ export type KnownErrorStatus = 'active' | 'workaround_available' | 'permanent_fi
 
 export interface JwtPayload {
   directoryVersion?: number;
+  /** Saved interface language, as of when the token was issued. */
+  lang?: string;
   userId: string;
   tenantId: string;
   tenantSlug: string;

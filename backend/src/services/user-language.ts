@@ -9,20 +9,12 @@ class UserLanguageService {
     await pool.query(`UPDATE ${schema}.users SET preferred_language = $1, updated_at = NOW() WHERE id = $2`, [language, userId]);
   }
 
-  async get(tenantSlug: string, userId: string): Promise<string | null> {
-    return this.lookup(tenantSlug, 'id', userId);
-  }
-
+  /** A preference only changes wording, so a failed lookup never fails the email. */
   async forEmail(tenantSlug: string, email: string): Promise<string | null> {
-    return this.lookup(tenantSlug, 'email', email);
-  }
-
-  /** A preference only changes wording, so a failed lookup never fails the request or the email. */
-  private async lookup(tenantSlug: string, column: 'id' | 'email', value: string): Promise<string | null> {
     try {
       const schema = tenantService.getSchemaName(tenantSlug);
-      const where = column === 'id' ? 'id = $1' : 'LOWER(email) = LOWER($1)';
-      const result = await pool.query(`SELECT preferred_language FROM ${schema}.users WHERE ${where} LIMIT 1`, [value]);
+      const result = await pool.query(
+        `SELECT preferred_language FROM ${schema}.users WHERE LOWER(email) = LOWER($1) LIMIT 1`, [email]);
       return result.rows[0]?.preferred_language ?? null;
     } catch (error) {
       logger.warn({ err: error }, 'Could not read the language preference');

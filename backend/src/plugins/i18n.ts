@@ -1,29 +1,15 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DEFAULT_LANGUAGE, fromAcceptLanguage, languageOf, translate, translateMessage, type Language } from '../i18n/index.js';
-import { userLanguageService } from '../services/user-language.js';
 import { ErrorCode } from '../lib/errors.js';
-
-declare module 'fastify' {
-  interface FastifyRequest {
-    /** The signed-in user's saved language; loaded only when the request asks for none. */
-    savedLanguage?: Language | null;
-  }
-}
-
-/** Runs once the user is known, and only for requests that name no language themselves. */
-async function loadSavedLanguage(request: FastifyRequest): Promise<void> {
-  if (request.savedLanguage !== undefined || fromAcceptLanguage(request.headers['accept-language'])) return;
-  const user = request.user as { userId?: string; tenantSlug?: string } | undefined;
-  if (!user?.userId || !user.tenantSlug) return;
-  request.savedLanguage = languageOf(await userLanguageService.get(user.tenantSlug, user.userId)) ?? null;
-}
 
 /**
  * The language to answer a request in: what the request asks for (the web app sends the user's
- * choice as Accept-Language), else the signed-in user's saved preference, else English.
+ * choice as Accept-Language), else the signed-in user's saved preference (carried in the access
+ * token, so a change applies when the token is next refreshed), else English.
  */
 export function requestLanguage(request: FastifyRequest): Language {
-  return fromAcceptLanguage(request.headers['accept-language']) ?? request.savedLanguage ?? DEFAULT_LANGUAGE;
+  const user = request.user as { lang?: string } | undefined;
+  return fromAcceptLanguage(request.headers['accept-language']) ?? languageOf(user?.lang) ?? DEFAULT_LANGUAGE;
 }
 
 /** Success bodies that are only an acknowledgement, never records that merely have a `message`. */
@@ -71,18 +57,13 @@ function localizePayload(request: FastifyRequest, reply: FastifyReply, payload: 
 
 /** Register after the error handler, so inline error bodies already carry `code` and `userMessage`. */
 export async function i18nPlugin(app: FastifyInstance): Promise<void> {
-  // Before and after each of a route's own hooks, so the user is known as early as possible.
-  app.addHook('onRoute', (route) => {
-    const own = route.preHandler ? [route.preHandler].flat() : [];
-    route.preHandler = [loadSavedLanguage, ...own.flatMap((hook) => [hook, loadSavedLanguage])];
-  });
   // Synchronous on purpose: many handlers call reply.send() without returning the reply, and a
   // hook that waits here would let Fastify answer first with an empty body.
   app.addHook('onSend', (request, reply, payload, done) => {
     done(null, localizePayload(request, reply, payload));
   });
 }
-// Equivalent of fastify-plugin: share the hooks with the parent scope
+// Equivalent of fastify-plugin: share the hook with the parent scope
 (i18nPlugin as unknown as Record<symbol, unknown>)[Symbol.for('skip-override')] = true;
 
 export default i18nPlugin;
