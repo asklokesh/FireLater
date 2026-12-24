@@ -36,7 +36,16 @@
     "invalidUuid": "معرّف UUID غير صالح",
     "userNotFound": "المستخدم غير موجود",
     "accessDenied": "تم رفض الوصول",
-    "unauthorized": "غير مصرّح"
+    "unauthorized": "غير مصرّح",
+    "invalidInputExpectedReceived": "إدخال غير صالح: المتوقع {type} والمستلم {received}",
+    "invalidOptionExpectedOneOf": "خيار غير صالح: المتوقع أحد {options}",
+    "tooSmallExpectedStringToHaveCharacters": "قصير جدًا: يلزم {minimum} أحرف على الأقل",
+    "tooBigExpectedStringToHaveCharacters": "طويل جدًا: الحد الأقصى {maximum} حرفًا",
+    "tooSmallExpectedNumberToBe": "صغير جدًا: الحد الأدنى {minimum}",
+    "tooBigExpectedNumberToBe": "كبير جدًا: الحد الأقصى {maximum}",
+    "accountIsTemporarilyLockedDueToMultipleFailed": "الحساب مقفل مؤقتًا بسبب محاولات فاشلة متعددة. حاول بعد {p0} دقيقة.",
+    "accountHasBeenTemporarilyLockedDueToToo": "تم قفل الحساب مؤقتًا بسبب كثرة المحاولات الفاشلة. حاول بعد 30 دقيقة.",
+    "invalidEmailOrPasswordAttemptSRemainingBefore": "البريد أو كلمة المرور غير صحيحة. المحاولات المتبقية قبل قفل الحساب: {p0}."
   },
   "resources": {
     "role": "الدور",

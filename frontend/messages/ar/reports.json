@@ -11,7 +11,8 @@
     "schedule": "الجدولة",
     "active": "نشط",
     "activate": "تفعيل",
-    "cancel": "إلغاء"
+    "cancel": "إلغاء",
+    "paused": "متوقف مؤقتًا"
   },
   "detail": {
     "close": "إغلاق"

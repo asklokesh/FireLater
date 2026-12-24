@@ -94,7 +94,6 @@ export default function ApplicationDetailPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -103,7 +102,6 @@ export default function ApplicationDetailPage() {
 
   if (error || !app) {
     return (
-      
       <div className="flex flex-col items-center justify-center h-64">
         <AlertCircle className="h-12 w-12 text-error mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">{t('applicationNotFound')}</h2>
@@ -119,7 +117,6 @@ export default function ApplicationDetailPage() {
   const status: string = app.status || 'active';
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -138,7 +135,6 @@ export default function ApplicationDetailPage() {
             <div className="flex items-center space-x-3">
               <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={app.name} />{app.name}</h1>
               {app.criticality && (
-                
                 <span
                   className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                     criticalityColors[app.criticality]?.bg || 'bg-background'
@@ -183,7 +179,6 @@ export default function ApplicationDetailPage() {
                   {healthScore}%
                 </span>
                 {healthTrend !== 0 && (
-                  
                   <span
                     className={`ms-2 flex items-center text-sm ${
                       healthTrend > 0 ? 'text-success' : 'text-error'
@@ -226,7 +221,6 @@ export default function ApplicationDetailPage() {
       <div className="border-b border-border">
         <nav className="-mb-px flex space-x-8">
           {['overview', 'issues', 'changes', 'health'].map((tab) => (
-            
             <button
               key={tab}
               onClick={() => setActiveTab(tab as typeof activeTab)}
@@ -244,7 +238,6 @@ export default function ApplicationDetailPage() {
 
       {/* Tab Content */}
       {activeTab === 'overview' && (
-        
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-surface rounded-lg shadow-sm p-6">
@@ -253,7 +246,6 @@ export default function ApplicationDetailPage() {
             </div>
 
             {app.metadata && (app.metadata as Record<string, string>).url && (
-              
               <div className="bg-surface rounded-lg shadow-sm p-6">
                 <h2 className="text-lg font-semibold text-foreground mb-4">{t('quickLinks')}</h2>
                 <div className="space-y-3">
@@ -276,7 +268,6 @@ export default function ApplicationDetailPage() {
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('details')}</h2>
               <dl className="space-y-4">
                 {app.owner_user_name && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('owner')}</dt>
                     <dd className="mt-1 flex items-center">
@@ -285,13 +276,12 @@ export default function ApplicationDetailPage() {
                       </div>
                       <div className="ms-2">
                         <p className="text-sm font-medium text-foreground">{app.owner_user_name}</p>
-                        {app.owner_user_email &&  <p className="text-xs text-muted">{app.owner_user_email}</p>}
+                        {app.owner_user_email && <p className="text-xs text-muted">{app.owner_user_email}</p>}
                       </div>
                     </dd>
                   </div>
                 )}
                 {app.support_group_name && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('supportGroup')}</dt>
                     <dd className="mt-1 flex items-center text-sm text-foreground">
@@ -301,7 +291,6 @@ export default function ApplicationDetailPage() {
                   </div>
                 )}
                 {app.lifecycle_stage && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('lifecycleStage')}</dt>
                     <dd className="mt-1 text-sm text-foreground capitalize">{app.lifecycle_stage.replace('_', ' ')}</dd>
@@ -318,7 +307,6 @@ export default function ApplicationDetailPage() {
       )}
 
       {activeTab === 'issues' && (
-        
         <div className="bg-surface rounded-lg shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-lg font-semibold text-foreground">{t('relatedIssues')}</h2>
@@ -326,11 +314,9 @@ export default function ApplicationDetailPage() {
               <Button size="sm">{t('newIssue')}</Button>
             </Link>
           </div>
-          {issuesFailed ?  <p className="p-6 text-error" role="alert">{t('couldNotLoadRelatedIssues')}</p> : relatedIssues.length > 0 ? (
-            
+          {issuesFailed ? <p className="p-6 text-error" role="alert">{t('couldNotLoadRelatedIssues')}</p> : relatedIssues.length > 0 ? (
             <ul className="divide-y divide-border">
               {relatedIssues.map((issue: { id: string; issue_number: string; title: string; status: string }) => (
-                
                 <li key={issue.id}>
                   <Link
                     href={`/issues/${issue.id}`}
@@ -354,12 +340,11 @@ export default function ApplicationDetailPage() {
               ))}
             </ul>
           ) : (
-            
             <div className="text-center py-12">
               <p className="text-muted">{t('noRelatedIssues')}</p>
             </div>
           )}
-          {issuesData?.pagination?.totalPages > 1 &&  <div className="flex items-center justify-end gap-3 border-t border-border p-3">
+          {issuesData?.pagination?.totalPages > 1 && <div className="flex items-center justify-end gap-3 border-t border-border p-3">
             <Button variant="outline" size="sm" disabled={issuePage <= 1} onClick={() => setIssuePage(issuePage - 1)}>{t('previous')}</Button>
             <span>{t('pageIssuepageOfTotalpages', { issuePage, totalPages: issuesData.pagination.totalPages })}</span>
             <Button variant="outline" size="sm" disabled={issuePage >= issuesData.pagination.totalPages} onClick={() => setIssuePage(issuePage + 1)}>{t('next')}</Button>
@@ -368,7 +353,6 @@ export default function ApplicationDetailPage() {
       )}
 
       {activeTab === 'changes' && (
-        
         <div className="bg-surface rounded-lg shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-lg font-semibold text-foreground">{t('relatedChanges')}</h2>
@@ -376,11 +360,9 @@ export default function ApplicationDetailPage() {
               <Button size="sm">{t('newChange')}</Button>
             </Link>
           </div>
-          {changesFailed ?  <p className="p-6 text-error" role="alert">{t('couldNotLoadRelatedChanges')}</p> : relatedChanges.length > 0 ? (
-            
+          {changesFailed ? <p className="p-6 text-error" role="alert">{t('couldNotLoadRelatedChanges')}</p> : relatedChanges.length > 0 ? (
             <ul className="divide-y divide-border">
               {relatedChanges.map((change: { id: string; change_number: string; title: string; status: string; planned_start: string }) => (
-                
                 <li key={change.id}>
                   <Link
                     href={`/changes/${change.id}`}
@@ -391,7 +373,6 @@ export default function ApplicationDetailPage() {
                         <p className="text-sm font-medium text-primary">{change.change_number}</p>
                         <p className="text-sm text-foreground mt-1">{change.title}</p>
                         {change.planned_start && (
-                          
                           <p className="text-xs text-muted mt-1">
                             {t('scheduledDate', { date: formatDate(change.planned_start) })}
                           </p>
@@ -410,12 +391,11 @@ export default function ApplicationDetailPage() {
               ))}
             </ul>
           ) : (
-            
             <div className="text-center py-12">
               <p className="text-muted">{t('noRelatedChanges')}</p>
             </div>
           )}
-          {changesData?.pagination?.totalPages > 1 &&  <div className="flex items-center justify-end gap-3 border-t border-border p-3">
+          {changesData?.pagination?.totalPages > 1 && <div className="flex items-center justify-end gap-3 border-t border-border p-3">
             <Button variant="outline" size="sm" disabled={changePage <= 1} onClick={() => setChangePage(changePage - 1)}>{t('previous')}</Button>
             <span>{t('pageChangepageOfTotalpages', { changePage, totalPages: changesData.pagination.totalPages })}</span>
             <Button variant="outline" size="sm" disabled={changePage >= changesData.pagination.totalPages} onClick={() => setChangePage(changePage + 1)}>{t('next')}</Button>
@@ -424,13 +404,11 @@ export default function ApplicationDetailPage() {
       )}
 
       {activeTab === 'health' && (
-        
         <div className="bg-surface rounded-lg shadow-sm p-6">
           <h2 className="text-lg font-semibold text-foreground mb-4">{t('healthHistory')}</h2>
           <div className="space-y-4">
             {healthData?.history && healthData.history.length > 0 ? (
               healthData.history.map((entry: { date: string; score: number }) => (
-                
                 <div key={entry.date} className="flex items-center">
                   <span className="w-24 text-sm text-muted">{entry.date}</span>
                   <div className="flex-1 mx-4">
@@ -453,7 +431,6 @@ export default function ApplicationDetailPage() {
                 </div>
               ))
             ) : (
-              
               <p className="text-sm text-muted">{t('noHealthHistoryAvailable')}</p>
             )}
           </div>

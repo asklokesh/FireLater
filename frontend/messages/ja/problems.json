@@ -22,7 +22,11 @@
     "unassigned": "未割り当て",
     "tryAdjustingYourSearchOrFilters": "検索条件やフィルターを調整してください",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "searchByNumberOrTitle": "番号またはタイトルで検索...",
+    "allPriorities": "すべての優先度",
+    "updated": "更新日時",
+    "appApplicationname": "アプリ: {applicationName}"
   },
   "new": {
     "titleMustBeAtLeast5": "タイトルは 5 文字以上で入力してください",
@@ -87,7 +91,8 @@
     "application": "アプリケーション",
     "created": "作成日時",
     "lastUpdated": "最終更新",
-    "saving": "保存中..."
+    "saving": "保存中...",
+    "markResolved": "解決済みにする"
   },
   "fields": {
     "description": "説明",

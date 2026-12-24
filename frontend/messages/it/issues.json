@@ -24,7 +24,23 @@
     "edit": "Modifica",
     "tryAdjustingYourSearchOrFilters": "Prova a modificare ricerca o filtri",
     "previous": "Precedente",
-    "next": "Successivo"
+    "next": "Successivo",
+    "errorLoadingIssues": "Errore nel caricamento degli incidenti",
+    "manageAndTrackItIncidentsAnd": "Gestisci e monitora incidenti e problemi IT",
+    "newIssue": "Nuovo incidente",
+    "searchByNumberOrTitle": "Cerca per numero o titolo...",
+    "allPriorities": "Tutte le priorità",
+    "allUsers": "Tutti gli utenti",
+    "assignedToMe": "Assegnati a me",
+    "loadingIssues": "Caricamento incidenti...",
+    "updated": "Aggiornato",
+    "appApplicationname": "App: {applicationName}",
+    "markInProgress": "Segna come in corso",
+    "markResolved": "Segna come risolto",
+    "closeIssue": "Chiudi incidente",
+    "noIssuesFound": "Nessun incidente trovato",
+    "showingCountOfTotalIssues": "{count} incidenti su {total}",
+    "actionsForNumber": "Azioni per {number}"
   },
   "new": {
     "titleMustBeAtLeast5": "Il titolo deve avere almeno 5 caratteri",
@@ -88,7 +104,8 @@
     "created": "Creato",
     "lastUpdated": "Ultimo aggiornamento",
     "knownError": "Errore noto",
-    "knowledgeBase": "Knowledge base"
+    "knowledgeBase": "Knowledge base",
+    "paused": "In pausa"
   },
   "fields": {
     "title": "Titolo",

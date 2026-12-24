@@ -7,12 +7,33 @@
     "retry": "重试",
     "scheduled": "已计划",
     "previous": "上一页",
-    "next": "下一页"
+    "next": "下一页",
+    "allWork": "全部工作",
+    "openIssuesRequestsAndChangesAssigned": "分配给您的未结事件、请求和变更。",
+    "refresh": "刷新",
+    "assignments": "分配项",
+    "workType": "工作类型",
+    "loadingYourAssignments": "正在加载您的任务…",
+    "noAssignmentsHere": "暂无分配项",
+    "workAssignedToYouWillAppear": "分配给您的工作将显示在这里。",
+    "due": "到期",
+    "pagePageOfValue": "第 {page} 页，共 {value} 页"
   },
   "cabDetail": {
     "scheduled": "已计划",
     "completed": "已完成",
     "cancelled": "已取消",
-    "myWork": "我的工作"
+    "myWork": "我的工作",
+    "inProgress": "进行中",
+    "invitationWithdrawn": "邀请已撤回",
+    "loadingInvitation": "正在加载邀请…",
+    "thisInvitationIsUnavailableInThe": "当前工作区无法使用此邀请。",
+    "numberChangeAdvisoryBoard": "{number} · 变更顾问委员会",
+    "joinMeeting": "加入会议",
+    "yourAttendanceAttendance": "您的出席状态 · {attendance}",
+    "acceptInvitation": "接受邀请",
+    "decline": "拒绝",
+    "couldNotUpdateAttendanceTryAgain": "无法更新出席状态，请重试。",
+    "untilDate": " 至 {date}"
   }
 }

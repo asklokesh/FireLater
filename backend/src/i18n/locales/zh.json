@@ -36,7 +36,16 @@
     "invalidUuid": "UUID 无效",
     "userNotFound": "未找到用户",
     "accessDenied": "拒绝访问",
-    "unauthorized": "未授权"
+    "unauthorized": "未授权",
+    "invalidInputExpectedReceived": "输入无效：应为 {type}，实际为 {received}",
+    "invalidOptionExpectedOneOf": "选项无效：应为以下之一 {options}",
+    "tooSmallExpectedStringToHaveCharacters": "太短：至少需要 {minimum} 个字符",
+    "tooBigExpectedStringToHaveCharacters": "太长：最多 {maximum} 个字符",
+    "tooSmallExpectedNumberToBe": "太小：最小值为 {minimum}",
+    "tooBigExpectedNumberToBe": "太大：最大值为 {maximum}",
+    "accountIsTemporarilyLockedDueToMultipleFailed": "因多次登录失败，账户已暂时锁定。请在 {p0} 分钟后重试。",
+    "accountHasBeenTemporarilyLockedDueToToo": "因登录失败次数过多，账户已暂时锁定。请 30 分钟后重试。",
+    "invalidEmailOrPasswordAttemptSRemainingBefore": "邮箱或密码错误。账户锁定前还可尝试 {p0} 次。"
   },
   "resources": {
     "role": "角色",

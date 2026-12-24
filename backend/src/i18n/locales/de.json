@@ -36,7 +36,16 @@
     "invalidUuid": "Ungültige UUID",
     "userNotFound": "Benutzer nicht gefunden",
     "accessDenied": "Zugriff verweigert",
-    "unauthorized": "Nicht autorisiert"
+    "unauthorized": "Nicht autorisiert",
+    "invalidInputExpectedReceived": "Ungültige Eingabe: {type} erwartet, {received} erhalten",
+    "invalidOptionExpectedOneOf": "Ungültige Option: erwartet wird eine von {options}",
+    "tooSmallExpectedStringToHaveCharacters": "Zu kurz: mindestens {minimum} Zeichen erforderlich",
+    "tooBigExpectedStringToHaveCharacters": "Zu lang: höchstens {maximum} Zeichen",
+    "tooSmallExpectedNumberToBe": "Zu klein: mindestens {minimum}",
+    "tooBigExpectedNumberToBe": "Zu groß: höchstens {maximum}",
+    "accountIsTemporarilyLockedDueToMultipleFailed": "Das Konto ist nach mehreren Fehlversuchen vorübergehend gesperrt. Versuchen Sie es in {p0} Minute(n) erneut.",
+    "accountHasBeenTemporarilyLockedDueToToo": "Das Konto wurde nach zu vielen Fehlversuchen vorübergehend gesperrt. Versuchen Sie es in 30 Minuten erneut.",
+    "invalidEmailOrPasswordAttemptSRemainingBefore": "Ungültige E-Mail oder ungültiges Passwort. Verbleibende Versuche bis zur Sperre: {p0}."
   },
   "resources": {
     "role": "Rolle",

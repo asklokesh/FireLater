@@ -131,7 +131,6 @@ function downloadBlob(data: Blob, filename: string) {
 function ErrorBanner({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    
     <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-lg">
       <AlertCircle className="h-4 w-4 flex-shrink-0" />
       {message}
@@ -368,7 +367,6 @@ export default function AuditLogsPage() {
   const resetPage = () => setPage(1);
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
@@ -385,7 +383,6 @@ export default function AuditLogsPage() {
       <div className="border-b border-border">
         <div className="flex gap-8 overflow-x-auto">
           {TABS.map((tab) => (
-            
             <button
               key={tab.id}
               onClick={() => {
@@ -408,7 +405,6 @@ export default function AuditLogsPage() {
 
       {/* ------------------------------------------------ Audit trail */}
       {activeTab === 'trail' && (
-        
         <div className="space-y-4">
           <div className="bg-surface rounded-xl shadow-sm p-4 space-y-4">
             <div className="flex gap-2">
@@ -484,7 +480,6 @@ export default function AuditLogsPage() {
                     'assign', 'approve', 'reject', 'escalate', 'permission_granted', 'permission_revoked',
                     'config_change', 'retention_run', 'legal_hold',
                   ].map((a) => (
-                    
                     <option key={a} value={a}>
                       {a}
                     </option>
@@ -522,7 +517,6 @@ export default function AuditLogsPage() {
                 >
                   <option value="">{tr('all')}</option>
                   {['info', 'low', 'medium', 'high', 'critical'].map((s) => (
-                    
                     <option key={s} value={s}>
                       {s}
                     </option>
@@ -548,18 +542,15 @@ export default function AuditLogsPage() {
           </div>
 
           {isLoading ? (
-            
             <div className="flex items-center justify-center h-64">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : (
-            
             <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
               <table className="min-w-full divide-y divide-border">
                 <thead className="bg-background">
                   <tr>
                     {[tr('timestamp'), tr('user'), tr('action'), tr('entity'), tr('outcome'), 'IP', tr('hash')].map((h) => (
-                      
                       <th
                         key={h}
                         className="px-6 py-3 text-start text-xs font-medium text-secondary uppercase tracking-wider"
@@ -571,7 +562,6 @@ export default function AuditLogsPage() {
                 </thead>
                 <tbody className="bg-surface divide-y divide-border">
                   {logs.map((entry) => (
-                    
                     <Fragment key={entry.id}>
                       <tr
                         className="hover:bg-surface-hover cursor-pointer"
@@ -582,10 +572,8 @@ export default function AuditLogsPage() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm">
                           {entry.user_email ? (
-                            
                             <span className="text-foreground font-medium">{entry.user_email}</span>
                           ) : (
-                            
                             <span className="text-muted">{tr('system')}</span>
                           )}
                         </td>
@@ -614,7 +602,6 @@ export default function AuditLogsPage() {
                               {entry.record_hash ? `${entry.record_hash.substring(0, 12)}...` : '-'}
                             </code>
                             {entry.record_hash && (
-                              
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -630,11 +617,9 @@ export default function AuditLogsPage() {
                         </td>
                       </tr>
                       {expanded === entry.id && (
-                        
                         <tr key={`${entry.id}-details`} className="bg-background">
                           <td colSpan={7} className="px-6 py-4 text-sm">
                             {entry.changed_fields && entry.changed_fields.length > 0 ? (
-                              
                               <table className="text-xs">
                                 <thead>
                                   <tr className="text-secondary">
@@ -645,7 +630,6 @@ export default function AuditLogsPage() {
                                 </thead>
                                 <tbody>
                                   {entry.changed_fields.map((field) => (
-                                    
                                     <tr key={field}>
                                       <td className="pe-6 font-mono">{field}</td>
                                       <td className="pe-6 font-mono">
@@ -659,7 +643,6 @@ export default function AuditLogsPage() {
                                 </tbody>
                               </table>
                             ) : (
-                              
                               <span className="text-secondary">{tr('noFieldLevelChangesRecorded')}</span>
                             )}
                           </td>
@@ -671,7 +654,6 @@ export default function AuditLogsPage() {
               </table>
 
               {logs.length === 0 && (
-                
                 <div className="text-center py-12">
                   <ScrollText className="h-12 w-12 text-muted mx-auto mb-4" />
                   <h3 className="text-lg font-medium text-foreground mb-2">{tr('noAuditLogEntriesFound')}</h3>
@@ -709,7 +691,6 @@ export default function AuditLogsPage() {
 
       {/* ------------------------------------------------ Alerts */}
       {activeTab === 'alerts' && (
-        
         <div className="space-y-6">
           {isAlertsLoading && <Loader2 className="h-6 w-6 animate-spin text-primary" />}
           <div className="bg-surface rounded-xl shadow-sm p-6">
@@ -717,13 +698,10 @@ export default function AuditLogsPage() {
               <Bell className="h-5 w-5" />{' '}{tr('suspiciousActivityAlerts')}
             </h2>
             {alerts.length === 0 ? (
-              
               <p className="text-sm text-secondary">{tr('noAlertsHaveBeenRaised')}</p>
             ) : (
-              
               <ul className="divide-y divide-border">
                 {alerts.map((alert) => (
-                  
                   <li key={alert.id} className="py-3 flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-medium text-foreground">
@@ -736,12 +714,10 @@ export default function AuditLogsPage() {
                       </p>
                     </div>
                     {alert.status === 'open' ? (
-                      
                       <Button variant="outline" size="sm" onClick={() => acknowledgeAlert(alert.id)}>
                         {tr('acknowledge')}
                       </Button>
                     ) : (
-                      
                       <span className="text-xs text-secondary">{tr('acknowledged')}</span>
                     )}
                   </li>
@@ -754,7 +730,6 @@ export default function AuditLogsPage() {
             <h2 className="text-lg font-semibold text-foreground mb-4">{tr('alertRules')}</h2>
             <ul className="divide-y divide-border">
               {rules.map((rule) => (
-                
                 <li key={rule.id} className="py-3 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm font-medium text-foreground">{rule.name}</p>
@@ -774,7 +749,6 @@ export default function AuditLogsPage() {
 
       {/* ------------------------------------------------ Retention */}
       {activeTab === 'retention' && (
-        
         <div className="bg-surface rounded-xl shadow-sm p-6 space-y-6">
           <div>
             <h2 className="text-lg font-semibold text-foreground">{tr('retentionAndArchival')}</h2>
@@ -783,7 +757,6 @@ export default function AuditLogsPage() {
             </p>
           </div>
           {storage && (
-            
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-background rounded-xl p-4">
                 <p className="text-sm text-secondary">{tr('liveRecords')}</p>
@@ -800,7 +773,6 @@ export default function AuditLogsPage() {
             </div>
           )}
           {settings && (
-            
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl">
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
@@ -836,14 +808,13 @@ export default function AuditLogsPage() {
             <Button variant="outline" onClick={runRetention} disabled={isRetentionBusy}>
               {tr('runRetentionNow')}
             </Button>
-            {retentionMessage &&  <span className="text-sm text-success">{retentionMessage}</span>}
+            {retentionMessage && <span className="text-sm text-success">{retentionMessage}</span>}
           </div>
         </div>
       )}
 
       {/* ------------------------------------------------ Reports */}
       {activeTab === 'reports' && (
-        
         <div className="bg-surface rounded-xl shadow-sm p-6 space-y-4">
           <div>
             <h2 className="text-lg font-semibold text-foreground">{tr('complianceAuditTrailReports')}</h2>
@@ -860,7 +831,6 @@ export default function AuditLogsPage() {
                 className={inputClass}
               >
                 {REPORT_TEMPLATES.map((t) => (
-                  
                   <option key={t.id} value={t.id}>
                     {t.label}
                   </option>
@@ -905,7 +875,6 @@ export default function AuditLogsPage() {
 
       {/* ------------------------------------------------ Verify */}
       {activeTab === 'verify' && (
-        
         <div className="bg-surface rounded-xl shadow-sm p-6 space-y-4">
           <div className="flex items-start justify-between">
             <div>
@@ -919,7 +888,6 @@ export default function AuditLogsPage() {
             </Button>
           </div>
           {verifyResult && (
-            
             <div
               className={`p-4 rounded-lg flex items-start gap-3 ${
                 verifyResult.valid ? 'bg-success-subtle text-success' : 'bg-error-subtle text-error'

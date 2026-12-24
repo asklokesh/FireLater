@@ -9,7 +9,8 @@
     "workspace": "مساحة العمل",
     "signOut": "تسجيل الخروج",
     "portal": "البوابة",
-    "signOutUser": "تسجيل خروج {name}"
+    "signOutUser": "تسجيل خروج {name}",
+    "home": "الرئيسية"
   },
   "list": {
     "reportAnIssue": "الإبلاغ عن مشكلة",

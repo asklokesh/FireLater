@@ -239,7 +239,6 @@ export default function CabMeetingsPage() {
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -283,7 +282,6 @@ export default function CabMeetingsPage() {
         </div>
 
         {showFilters && (
-          
           <div className="px-6 py-3 border-b border-border bg-surface-hover flex items-center space-x-4">
             <div className="flex items-center space-x-2">
               <label className="text-sm text-secondary">{t('from')}</label>
@@ -319,18 +317,15 @@ export default function CabMeetingsPage() {
 
         {/* Meetings Table */}
         {isLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : error ? (
-          
           <div className="flex flex-col items-center justify-center h-64">
             <AlertCircle className="h-12 w-12 text-error mb-4" />
             <p className="text-muted">{t('failedToLoadMeetings')}</p>
           </div>
         ) : meetings.length === 0 ? (
-          
           <div className="flex flex-col items-center justify-center h-64">
             <Calendar className="h-12 w-12 text-muted mb-4" />
             <h3 className="text-lg font-medium text-foreground">{t('noMeetingsFound')}</h3>
@@ -341,7 +336,6 @@ export default function CabMeetingsPage() {
             </Button>
           </div>
         ) : (
-          
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-surface-hover">
@@ -373,7 +367,6 @@ export default function CabMeetingsPage() {
                 {meetings.map((meeting: CabMeeting) => {
                   const status = statusColors[meeting.status] || statusColors.scheduled;
                   return (
-                    
                     <tr
                       key={meeting.id}
                       className="hover:bg-surface-hover cursor-pointer"
@@ -385,17 +378,14 @@ export default function CabMeetingsPage() {
                           <div>
                             <div className="text-sm font-medium text-foreground">{meeting.title}</div>
                             {(meeting.location || meeting.meeting_link) && (
-                              
                               <div className="text-xs text-muted flex items-center mt-1">
                                 {meeting.location && (
-                                  
                                   <span className="flex items-center me-3">
                                     <MapPin className="h-3 w-3 me-1" />
                                     {meeting.location}
                                   </span>
                                 )}
                                 {meeting.meeting_link && (
-                                  
                                   <span className="flex items-center">
                                     <Video className="h-3 w-3 me-1" />
                                     {t('virtual')}
@@ -451,7 +441,6 @@ export default function CabMeetingsPage() {
 
       {/* Create Meeting Modal */}
       {showCreateModal && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-xl shadow-sm-xl max-w-lg w-full mx-4 p-6">
             <div className="flex items-center justify-between mb-6">
@@ -533,7 +522,7 @@ export default function CabMeetingsPage() {
               </div>
             </div>
 
-            {createMeeting.isError &&  <p role="alert" className="text-error">{t('couldNotScheduleTheMeetingCheck')}</p>}
+            {createMeeting.isError && <p role="alert" className="text-error">{t('couldNotScheduleTheMeetingCheck')}</p>}
             <div className="mt-6 flex justify-end space-x-3">
               <Button variant="outline" onClick={() => {
                 setShowCreateModal(false);
@@ -634,7 +623,6 @@ function MeetingDetailModal({
 
   if (isLoading) {
     return (
-      
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
         <div className="bg-surface rounded-xl shadow-sm-xl p-8">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -657,7 +645,6 @@ function MeetingDetailModal({
   ];
 
   return (
-    
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-xl shadow-sm-xl max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col">
         {/* Header */}
@@ -673,28 +660,24 @@ function MeetingDetailModal({
           </div>
           <div className="flex items-center space-x-2">
             {meeting.status === 'scheduled' && (
-              
               <Button size="sm" onClick={onStart}>
                 <Play className="h-4 w-4 me-1" />
                 {t('start')}
               </Button>
             )}
             {meeting.status === 'in_progress' && (
-              
               <Button size="sm" onClick={onComplete}>
                 <CheckCircle className="h-4 w-4 me-1" />
                 {t('complete')}
               </Button>
             )}
             {!isEditing && meeting.status !== 'completed' && meeting.status !== 'cancelled' && (
-              
               <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
                 <Edit className="h-4 w-4 me-1" />
                 {t('edit')}
               </Button>
             )}
             {isEditing && (
-              
               <>
                 <Button variant="outline" size="sm" onClick={() => setIsEditing(false)}>
                   {t('cancel')}
@@ -714,7 +697,6 @@ function MeetingDetailModal({
         <div className="border-b border-border flex-shrink-0">
           <nav className="flex px-6 -mb-px overflow-x-auto">
             {tabs.map((tab) => (
-              
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
@@ -798,7 +780,6 @@ function OverviewTab({
 
   if (isEditing) {
     return (
-      
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-secondary mb-1">{t('title')}</label>
@@ -856,7 +837,6 @@ function OverviewTab({
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Quick Stats */}
       <div className="grid grid-cols-4 gap-4">
@@ -890,7 +870,6 @@ function OverviewTab({
             </dd>
           </div>
           {(meeting.meeting_end || meeting.end_date) && (
-            
             <div>
               <dt className="text-sm text-muted">{t('endTime')}</dt>
               <dd className="mt-1 flex items-center text-sm text-foreground">
@@ -900,7 +879,6 @@ function OverviewTab({
             </div>
           )}
           {meeting.location && (
-            
             <div>
               <dt className="text-sm text-muted">{t('location')}</dt>
               <dd className="mt-1 flex items-center text-sm text-foreground">
@@ -910,7 +888,6 @@ function OverviewTab({
             </div>
           )}
           {meeting.meeting_link && (
-            
             <div>
               <dt className="text-sm text-muted">{t('meetingLink')}</dt>
               <dd className="mt-1 flex items-center text-sm text-primary">
@@ -933,7 +910,6 @@ function OverviewTab({
 
       {/* Description */}
       {meeting.description && (
-        
         <div>
           <h3 className="text-sm font-medium text-foreground mb-2">{t('description')}</h3>
           <p className="text-sm text-secondary whitespace-pre-wrap">{meeting.description}</p>
@@ -985,10 +961,8 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
   const canEdit = meeting.status !== 'completed' && meeting.status !== 'cancelled';
 
   return (
-    
     <div className="space-y-4">
       {canEdit && (
-        
         <div className="flex justify-end">
           <Button size="sm" onClick={() => setShowAddUser(true)}>
             <Plus className="h-4 w-4 me-1" />
@@ -997,9 +971,8 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
         </div>
       )}
 
-      {(addAttendee.isError || removeAttendee.isError) &&  <p role="alert" className="text-error">{t('couldNotUpdateTheAttendeeList')}</p>}
+      {(addAttendee.isError || removeAttendee.isError) && <p role="alert" className="text-error">{t('couldNotUpdateTheAttendeeList')}</p>}
       {showAddUser && (
-        
         <div className="bg-surface-hover rounded-lg p-4">
           <div className="flex items-end space-x-4">
             <div className="flex-1">
@@ -1012,7 +985,6 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
               >
                 <option value="">{t('selectAUser')}</option>
                 {users.map((user: { id: string; name: string }) => (
-                  
                   <option key={user.id} value={user.id}>{user.name}</option>
                 ))}
               </select>
@@ -1038,20 +1010,16 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
       )}
 
       {isLoading ? (
-        
         <div className="flex justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : attendees.length === 0 ? (
-        
         <div className="text-center py-8 text-muted">
           {t('noAttendeesAddedYet')}
         </div>
       ) : (
-        
         <div className="space-y-2">
           {attendees.map((attendee) => (
-            
             <div key={attendee.id} className="flex items-center justify-between p-3 bg-surface-hover rounded-lg">
               <div className="flex items-center space-x-3">
                 <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-medium">
@@ -1066,7 +1034,6 @@ function AttendeesTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
                 </span>
               </div>
               {canEdit && (
-                
                 <button
                   aria-label={t('remove')+attendee.user_name}
                   onClick={() => handleRemoveAttendee(attendee.user_id)}
@@ -1141,14 +1108,12 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Changes to Review */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-medium text-foreground">{t('changesToReview')}</h3>
           {canEdit && (
-            
             <Button size="sm" onClick={() => setShowAddChange(true)}>
               <Plus className="h-4 w-4 me-1" />
               {t('addChange')}
@@ -1157,7 +1122,6 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
         </div>
 
         {showAddChange && (
-          
           <div className="bg-surface-hover rounded-lg p-4 mb-4">
             <div className="flex items-end space-x-4">
               <div className="flex-1">
@@ -1169,7 +1133,6 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
                 >
                   <option value="">{t('selectAChange')}</option>
                   {availableChanges.map((change: { id: string; change_number?: string; title: string }) => (
-                    
                     <option key={change.id} value={change.id}>
                       {change.change_number || change.id} - {change.title}
                     </option>
@@ -1185,22 +1148,18 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
         )}
 
         {isLoading ? (
-          
           <div className="flex justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : changes.length === 0 ? (
-          
           <div className="text-center py-8 text-muted">
             {t('noChangesAddedToThisMeeting')}
           </div>
         ) : (
-          
           <div className="space-y-2">
             {changes.map((change, index) => {
               const risk = riskColors[change.change_risk_level || 'medium'] || riskColors.medium;
               return (
-                
                 <div key={change.id} className="flex items-center justify-between p-3 bg-surface-hover rounded-lg">
                   <div className="flex items-center space-x-3">
                     <span className="text-sm text-muted w-6">{index + 1}.</span>
@@ -1211,7 +1170,6 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
                           {change.change_risk_level || t('medium')}
                         </span>
                         {change.decision && (
-                          
                           <span className={`px-2 py-0.5 rounded text-xs font-medium ${decisionColors[change.decision].bg} ${decisionColors[change.decision].text}`}>
                             {decisionColors[change.decision].label}
                           </span>
@@ -1222,7 +1180,6 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
                     </div>
                   </div>
                   {canEdit && !change.decision && (
-                    
                     <button
                       onClick={() => handleRemoveChange(change.change_id)}
                       className="text-error hover:text-error"
@@ -1243,7 +1200,6 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
           <h3 className="text-sm font-medium text-foreground">{t('meetingAgenda')}</h3>
           <div className="flex space-x-2">
             {canEdit && !editingAgenda && (
-              
               <>
                 <Button variant="outline" size="sm" onClick={handleGenerateAgenda} disabled={generateAgenda.isPending}>
                   {generateAgenda.isPending ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : <FileText className="h-4 w-4 me-1" />}
@@ -1256,7 +1212,6 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
               </>
             )}
             {editingAgenda && (
-              
               <>
                 <Button variant="outline" size="sm" onClick={() => setEditingAgenda(false)}>{t('cancel')}</Button>
                 <Button size="sm" onClick={handleSaveAgenda} disabled={updateAgenda.isPending}>
@@ -1276,12 +1231,10 @@ function AgendaTab({ meetingId, meeting }: { meetingId: string; meeting: CabMeet
             placeholder={t('enterMeetingAgenda')}
           />
         ) : (
-          
           <div className="bg-surface-hover rounded-lg p-4 min-h-[200px]">
             {meeting.agenda ? (
               <pre className="text-sm text-secondary whitespace-pre-wrap font-sans">{meeting.agenda}</pre>
             ) : (
-              
               <p className="text-sm text-muted italic">{t('noAgendaGeneratedYetClickGenerate')}</p>
             )}
           </div>
@@ -1323,10 +1276,8 @@ function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
   };
 
   return (
-    
     <div className="space-y-4">
       {!canEdit && meeting.status !== 'completed' && (
-        
         <div className="bg-warning-subtle border border-yellow-200 rounded-lg p-4">
           <p className="text-sm text-warning">
             {t('startTheMeetingToRecordDecisions')}
@@ -1335,24 +1286,20 @@ function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
       )}
 
       {isLoading ? (
-        
         <div className="flex justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : changes.length === 0 ? (
-        
         <div className="text-center py-8 text-muted">
           {t('noChangesToReviewAddChanges')}
         </div>
       ) : (
-        
         <div className="space-y-4">
           {changes.map((change) => {
             const risk = riskColors[change.change_risk_level || 'medium'] || riskColors.medium;
             const isSelected = selectedChange?.id === change.id;
 
             return (
-              
               <div
                 key={change.id}
                 className={`p-4 border rounded-lg ${isSelected ? 'border-blue-500 bg-primary-subtle' : 'border-border'}`}
@@ -1370,7 +1317,6 @@ function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
                   </div>
 
                   {change.decision ? (
-                    
                     <div className="text-end">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${decisionColors[change.decision].bg} ${decisionColors[change.decision].text}`}>
                         {change.decision === 'approved' && <CheckCircle className="h-3 w-3 me-1" />}
@@ -1379,16 +1325,13 @@ function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
                         {decisionColors[change.decision].label}
                       </span>
                       {change.decided_by_name && (
-                        
                         <p className="text-xs text-muted mt-1">{t('byDecidedbyname', { decidedByName: change.decided_by_name })}</p>
                       )}
                       {change.decision_notes && (
-                        
                         <p className="text-xs text-muted mt-1 italic">&quot;{change.decision_notes}&quot;</p>
                       )}
                     </div>
                   ) : canEdit ? (
-                    
                     <Button
                       variant="outline"
                       size="sm"
@@ -1401,13 +1344,11 @@ function DecisionsTab({ meetingId, meeting }: { meetingId: string; meeting: CabM
                       {t('recordDecision')}
                     </Button>
                   ) : (
-                    
                     <span className="text-sm text-muted">{t('pending')}</span>
                   )}
                 </div>
 
                 {isSelected && (
-                  
                   <div className="mt-4 pt-4 border-t border-border">
                     <div className="space-y-3">
                       <div>
@@ -1533,7 +1474,6 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
   };
 
   return (
-    
     <div className="space-y-4">
       <div className="flex justify-end">
         <Button size="sm" onClick={() => setShowAddForm(true)}>
@@ -1543,7 +1483,6 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
       </div>
 
       {showAddForm && (
-        
         <div className="bg-surface-hover rounded-lg p-4">
           <div className="space-y-3">
             <div>
@@ -1564,7 +1503,6 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
                 >
                   <option value="">{t('unassigned')}</option>
                   {users.map((user: { id: string; name: string }) => (
-                    
                     <option key={user.id} value={user.id}>{user.name}</option>
                   ))}
                 </select>
@@ -1591,20 +1529,16 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
       )}
 
       {isLoading ? (
-        
         <div className="flex justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : actionItems.length === 0 ? (
-        
         <div className="text-center py-8 text-muted">
           {t('noActionItemsYet')}
         </div>
       ) : (
-        
         <div className="space-y-2">
           {actionItems.map((item) => (
-            
             <div key={item.id} className="flex items-start space-x-3 p-3 bg-surface-hover rounded-lg">
               <button
                 onClick={() => handleToggleStatus(item)}
@@ -1618,14 +1552,12 @@ function ActionItemsTab({ meetingId }: { meetingId: string }) {
                 </p>
                 <div className="flex items-center space-x-4 mt-1 text-xs text-muted">
                   {item.assignee_name && (
-                    
                     <span className="flex items-center">
                       <Users className="h-3 w-3 me-1" />
                       {item.assignee_name}
                     </span>
                   )}
                   {item.due_date && (
-                    
                     <span className="flex items-center">
                       <Calendar className="h-3 w-3 me-1" />
                       {new Date(item.due_date).toLocaleDateString(locale)}
@@ -1674,20 +1606,17 @@ function MinutesTab({ meetingId, meeting }: { meetingId: string; meeting: CabMee
   };
 
   return (
-    
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-medium text-foreground">{t('meetingMinutes')}</h3>
         <div className="flex space-x-2">
           {!isEditing ? (
-            
             <>
               <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
                 <Edit className="h-4 w-4 me-1" />
                 {t('edit')}
               </Button>
               {meeting.minutes && (
-                
                 <Button size="sm" onClick={handleDistribute} disabled={distributeMinutes.isPending}>
                   {distributeMinutes.isPending ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : <Send className="h-4 w-4 me-1" />}
                   {t('distribute')}
@@ -1695,7 +1624,6 @@ function MinutesTab({ meetingId, meeting }: { meetingId: string; meeting: CabMee
               )}
             </>
           ) : (
-            
             <>
               <Button variant="outline" size="sm" onClick={() => setIsEditing(false)}>{t('cancel')}</Button>
               <Button size="sm" onClick={handleSave} disabled={saveMinutes.isPending}>
@@ -1715,12 +1643,10 @@ function MinutesTab({ meetingId, meeting }: { meetingId: string; meeting: CabMee
           placeholder={t('enterMeetingMinutes')}
         />
       ) : (
-        
         <div className="bg-surface-hover rounded-lg p-4 min-h-[300px]">
           {meeting.minutes ? (
             <pre className="text-sm text-secondary whitespace-pre-wrap font-sans">{meeting.minutes}</pre>
           ) : (
-            
             <p className="text-sm text-muted italic">{t('noMinutesRecordedYetClickEdit')}</p>
           )}
         </div>

@@ -94,7 +94,6 @@ export default function NewIssuePage() {
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center space-x-4">
@@ -115,7 +114,6 @@ export default function NewIssuePage() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          
           <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-lg">
             <AlertCircle className="h-4 w-4" />
             {error}
@@ -155,7 +153,6 @@ export default function NewIssuePage() {
               required
             />
             {errors.description && (
-              
               <p className="mt-1 text-sm text-error">{errors.description}</p>
             )}
           </div>
@@ -175,7 +172,6 @@ export default function NewIssuePage() {
             >
               <option value="">{t('selectAnApplicationOptional')}</option>
               {applications.map((app: { id: string; name: string }) => (
-                
                 <option key={app.id} value={app.id}>
                   {app.name}
                 </option>
@@ -269,7 +265,6 @@ export default function NewIssuePage() {
               >
                 <option value="">{t('selectAGroupOptional')}</option>
                 {groups.map((group: { id: string; name: string }) => (
-                  
                   <option key={group.id} value={group.id}>
                     {group.name}
                   </option>
@@ -292,7 +287,6 @@ export default function NewIssuePage() {
               >
                 <option value="">{t('selectAUserOptional')}</option>
                 {users.map((user: { id: string; name: string }) => (
-                  
                   <option key={user.id} value={user.id}>
                     {user.name}
                   </option>

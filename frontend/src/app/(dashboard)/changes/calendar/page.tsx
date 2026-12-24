@@ -209,7 +209,6 @@ export default function ChangeCalendarPage() {
   const weekDays = getWeekDays();
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -287,7 +286,6 @@ export default function ChangeCalendarPage() {
 
         {/* Filters */}
         {showFilters && (
-          
           <div className="px-6 py-3 border-b border-border bg-surface-hover flex items-center space-x-4">
             <div className="flex items-center space-x-2">
               <label className="text-sm text-secondary">{t('risk')}</label>
@@ -321,12 +319,10 @@ export default function ChangeCalendarPage() {
 
         {/* Calendar Content */}
         {isLoading ? (
-          
           <div className="flex items-center justify-center h-96">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : loadFailed ? (
-          
           <div role="alert" className="p-6 text-error">{t('couldNotLoadTheChangeCalendar')}{' '}<Button variant="outline" onClick={() => setCurrentDate(new Date(currentDate))}>{t('tryAgain')}</Button></div>
         ) : viewMode === 'month' ? (
           /* Month View */
@@ -336,7 +332,6 @@ export default function ChangeCalendarPage() {
             {/* Day Headers */}
             <div className="grid grid-cols-7 gap-px bg-border">
               {[t('sun'), t('mon'), t('tue'), t('wed'), t('thu'), t('fri'), t('sat')].map((day) => (
-                
                 <div key={day} className="bg-background text-xs font-medium text-muted text-center py-2">
                   {day}
                 </div>
@@ -350,7 +345,6 @@ export default function ChangeCalendarPage() {
                 const today = isToday(date);
 
                 return (
-                  
                   <div
                     key={idx}
                     className={`bg-surface p-2 min-h-[96px] ${
@@ -367,7 +361,6 @@ export default function ChangeCalendarPage() {
                       {dayChanges.slice(0, 3).map((change) => {
                         const risk = riskColors[change.risk_level] || riskColors.low;
                         return (
-                          
                           <Link
                             key={change.id}
                             href={`/changes/${change.id}`}
@@ -379,7 +372,6 @@ export default function ChangeCalendarPage() {
                         );
                       })}
                       {dayChanges.length > 3 && (
-                        
                         <div className="text-xs text-muted ps-1">
                           {t('valueMore', { value: dayChanges.length - 3 })}
                         </div>
@@ -401,7 +393,6 @@ export default function ChangeCalendarPage() {
                 const today = isToday(date);
 
                 return (
-                  
                   <div key={idx} className="space-y-2">
                     <div className={`text-center py-2 rounded ${
                       today ? 'bg-primary-subtle text-primary' : 'bg-surface-hover'
@@ -419,7 +410,6 @@ export default function ChangeCalendarPage() {
                         const status = statusColors[change.status] || statusColors.draft;
 
                         return (
-                          
                           <Link
                             key={change.id}
                             href={`/changes/${change.id}`}
@@ -456,7 +446,6 @@ export default function ChangeCalendarPage() {
         <h3 className="text-sm font-medium text-secondary mb-3">{t('riskLevels')}</h3>
         <div className="flex items-center space-x-6">
           {Object.entries(riskColors).map(([risk, colors]) => (
-            
             <div key={risk} className="flex items-center">
               <div className={`h-3 w-3 rounded ${colors.bg} ${colors.border} border me-2`} />
               <span className="text-sm text-secondary capitalize">{risk}</span>
@@ -467,7 +456,6 @@ export default function ChangeCalendarPage() {
 
       {/* Change Detail Modal */}
       {selectedChange && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-xl shadow-sm-xl max-w-md w-full mx-4 p-6">
             <div className="flex items-start justify-between mb-4">
@@ -506,7 +494,6 @@ export default function ChangeCalendarPage() {
                 </span>
               </div>
               {selectedChange.implementer_name && (
-                
                 <div className="flex items-center text-sm">
                   <User className="h-4 w-4 text-muted me-2" />
                   <span className="text-secondary">{t('assignee')}</span>
@@ -514,7 +501,6 @@ export default function ChangeCalendarPage() {
                 </div>
               )}
               {selectedChange.application_name && (
-                
                 <div className="flex items-center text-sm">
                   <Server className="h-4 w-4 text-muted me-2" />
                   <span className="text-secondary">{t('application')}</span>

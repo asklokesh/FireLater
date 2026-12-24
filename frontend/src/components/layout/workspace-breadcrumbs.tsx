@@ -12,7 +12,7 @@ const LabelContext = createContext<{ label: string; publish: (name: string) => v
 
 export function WorkspaceBreadcrumbProvider({ children }: { children: ReactNode }) {
   const [label, publish] = useState('');
-  return  <LabelContext.Provider value={{ label, publish }}>{children}</LabelContext.Provider>;
+  return <LabelContext.Provider value={{ label, publish }}>{children}</LabelContext.Provider>;
 }
 
 // Detail pages already load the canonical number or name, including renamed records.

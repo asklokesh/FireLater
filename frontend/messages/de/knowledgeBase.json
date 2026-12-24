@@ -14,7 +14,8 @@
     "actions": "Aktionen",
     "unknown": "Unbekannt",
     "previous": "Zurück",
-    "next": "Weiter"
+    "next": "Weiter",
+    "updated": "Aktualisiert"
   },
   "new": {
     "titleMustBeAtLeast5": "Der Titel muss mindestens 5 Zeichen lang sein",

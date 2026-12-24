@@ -36,7 +36,16 @@
     "invalidUuid": "UUID inválido",
     "userNotFound": "Usuário não encontrado",
     "accessDenied": "Acesso negado",
-    "unauthorized": "Não autorizado"
+    "unauthorized": "Não autorizado",
+    "invalidInputExpectedReceived": "Entrada inválida: esperado {type}, recebido {received}",
+    "invalidOptionExpectedOneOf": "Opção inválida: esperado um de {options}",
+    "tooSmallExpectedStringToHaveCharacters": "Muito curto: são necessários pelo menos {minimum} caracteres",
+    "tooBigExpectedStringToHaveCharacters": "Muito longo: no máximo {maximum} caracteres",
+    "tooSmallExpectedNumberToBe": "Muito pequeno: o mínimo é {minimum}",
+    "tooBigExpectedNumberToBe": "Muito grande: o máximo é {maximum}",
+    "accountIsTemporarilyLockedDueToMultipleFailed": "Conta temporariamente bloqueada por várias tentativas. Tente em {p0} minuto(s).",
+    "accountHasBeenTemporarilyLockedDueToToo": "Conta temporariamente bloqueada por excesso de tentativas. Tente em 30 minutos.",
+    "invalidEmailOrPasswordAttemptSRemainingBefore": "E-mail ou senha inválidos. Tentativas restantes antes do bloqueio: {p0}."
   },
   "resources": {
     "role": "Função",

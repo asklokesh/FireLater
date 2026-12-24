@@ -26,7 +26,9 @@
     "unassigned": "未割り当て",
     "tryAdjustingYourSearchOrFilters": "検索条件やフィルターを調整してください",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "searchByNumberOrTitle": "番号またはタイトルで検索...",
+    "appApplicationname": "アプリ: {applicationName}"
   },
   "calendar": {
     "risk": "リスク:",

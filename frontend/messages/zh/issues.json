@@ -24,7 +24,23 @@
     "edit": "编辑",
     "tryAdjustingYourSearchOrFilters": "请尝试调整搜索或筛选条件",
     "previous": "上一页",
-    "next": "下一页"
+    "next": "下一页",
+    "errorLoadingIssues": "加载事件出错",
+    "manageAndTrackItIncidentsAnd": "管理和跟踪 IT 事件与问题",
+    "newIssue": "新建事件",
+    "searchByNumberOrTitle": "按编号或标题搜索...",
+    "allPriorities": "所有优先级",
+    "allUsers": "所有用户",
+    "assignedToMe": "分配给我",
+    "loadingIssues": "正在加载事件...",
+    "updated": "更新时间",
+    "appApplicationname": "应用：{applicationName}",
+    "markInProgress": "标记为进行中",
+    "markResolved": "标记为已解决",
+    "closeIssue": "关闭事件",
+    "noIssuesFound": "未找到事件",
+    "showingCountOfTotalIssues": "显示 {count}/{total} 个事件",
+    "actionsForNumber": "{number} 的操作"
   },
   "new": {
     "titleMustBeAtLeast5": "标题至少需要 5 个字符",
@@ -88,7 +104,8 @@
     "created": "创建时间",
     "lastUpdated": "最后更新",
     "knownError": "已知错误",
-    "knowledgeBase": "知识库"
+    "knowledgeBase": "知识库",
+    "paused": "已暂停"
   },
   "fields": {
     "title": "标题",

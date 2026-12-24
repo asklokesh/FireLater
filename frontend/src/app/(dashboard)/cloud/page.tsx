@@ -110,7 +110,6 @@ export default function CloudPage() {
 
   if (accountsError) {
     return (
-      
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <Cloud className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingCloudData')}</h3>
@@ -120,7 +119,6 @@ export default function CloudPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -233,16 +231,13 @@ export default function CloudPage() {
       {/* Accounts Tab */}
       {activeTab === 'accounts' && (
         accountsLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ms-2 text-muted">{t('loadingCloudAccounts')}</span>
           </div>
         ) : accounts.length > 0 ? (
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {accounts.map((account: CloudAccount) => (
-              
               <Link
                 key={account.id}
                 href={`/cloud/accounts/${account.id}`}
@@ -268,9 +263,9 @@ export default function CloudPage() {
                     account.status === 'error' ? 'bg-error-subtle text-error'
                     : account.has_credentials === false ? 'bg-surface-hover text-secondary' : 'bg-success-subtle text-success'
                   }`}>
-                    {account.status === 'error' ?  <><AlertTriangle size={12} />{t('error')}</>
+                    {account.status === 'error' ? <><AlertTriangle size={12} />{t('error')}</>
                       : account.has_credentials === false ? t('awaitingCredentials')
-                      :  <><CheckCircle size={12} />{account.status.charAt(0).toUpperCase() + account.status.slice(1)}</>}
+                      : <><CheckCircle size={12} />{account.status.charAt(0).toUpperCase() + account.status.slice(1)}</>}
                   </span>
                 </div>
 
@@ -286,7 +281,6 @@ export default function CloudPage() {
                         {formatCurrency(account.monthly_cost || 0)}
                       </p>
                       {account.cost_trend !== undefined && account.cost_trend !== 0 && (
-                        
                         <span
                           className={`ms-2 flex items-center text-xs ${
                             account.cost_trend > 0 ? 'text-error' : 'text-success'
@@ -305,7 +299,6 @@ export default function CloudPage() {
                 </div>
 
                 {(account.last_sync_at || account.last_synced_at) && (
-                  
                   <p className="mt-4 text-xs text-muted">
                     {t('lastSyncedDate', { date: formatDate((account.last_sync_at || account.last_synced_at)!) })}
                   </p>
@@ -314,7 +307,6 @@ export default function CloudPage() {
             ))}
           </div>
         ) : (
-          
           <div className="bg-surface rounded-lg shadow p-12 text-center">
             <Cloud className="h-12 w-12 text-muted mx-auto mb-4" />
             <h3 className="text-lg font-medium text-foreground mb-2">{t('noCloudAccounts')}</h3>
@@ -332,20 +324,17 @@ export default function CloudPage() {
       {/* Resources Tab */}
       {activeTab === 'resources' && (
         resourcesLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ms-2 text-muted">{t('loadingResources')}</span>
           </div>
         ) : (
-          
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               {Object.entries(resourceSummary).map(([type, data]) => {
                 const resource = data as CloudResource;
                 const Icon = resourceTypeIcons[type] || Cloud;
                 return (
-                  
                   <div key={type} className="bg-surface rounded-lg shadow p-4">
                     <div className="flex items-center space-x-3">
                       <Icon className="h-8 w-8 text-primary" />
@@ -361,7 +350,6 @@ export default function CloudPage() {
             </div>
 
             {resources.length === 0 && (
-              
               <div className="bg-surface rounded-lg shadow p-6 text-center">
                 <Server className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">{t('noResourcesDiscovered')}</h3>
@@ -375,18 +363,15 @@ export default function CloudPage() {
       {/* Costs Tab */}
       {activeTab === 'costs' && (
         costsLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ms-2 text-muted">{t('loadingCostData')}</span>
           </div>
         ) : (
-          
           <div className="space-y-6">
             <div className="bg-surface rounded-lg shadow p-6">
               <h3 className="text-lg font-semibold text-foreground mb-4">{t('costBreakdownByAccount')}</h3>
               {accounts.filter((a: CloudAccount) => (a.monthly_cost || 0) > 0).length > 0 ? (
-                
                 <div className="space-y-4">
                   {accounts
                     .filter((acc: CloudAccount) => (acc.monthly_cost || 0) > 0)
@@ -394,7 +379,6 @@ export default function CloudPage() {
                     .map((account: CloudAccount) => {
                       const percentage = totalCost > 0 ? ((account.monthly_cost || 0) / totalCost) * 100 : 0;
                       return (
-                        
                         <div key={account.id}>
                           <div className="flex items-center justify-between mb-1">
                             <span className="text-sm font-medium text-foreground">{account.name}</span>
@@ -413,7 +397,6 @@ export default function CloudPage() {
                     })}
                 </div>
               ) : (
-                
                 <p className="text-muted text-center py-4">{t('noCostDataAvailable')}</p>
               )}
             </div>

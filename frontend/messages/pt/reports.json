@@ -11,7 +11,8 @@
     "schedule": "Agendamento",
     "active": "Ativo",
     "activate": "Ativar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "paused": "Pausado"
   },
   "detail": {
     "close": "Fechar"

@@ -11,6 +11,8 @@
   },
   "workspaceAssistant": {
     "activate": "הפעלה",
-    "cancel": "ביטול"
-  }
+    "cancel": "ביטול",
+    "askFirelater": "שאלו את FireLater"
+  },
+  "providerForm": {}
 }

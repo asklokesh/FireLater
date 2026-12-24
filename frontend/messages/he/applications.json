@@ -39,7 +39,8 @@
     "supportGroup": "קבוצת תמיכה",
     "lastUpdated": "עדכון אחרון",
     "previous": "הקודם",
-    "next": "הבא"
+    "next": "הבא",
+    "newIssue": "תקלה חדשה"
   },
   "detailEdit": {
     "delete": "מחיקה",

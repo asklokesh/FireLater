@@ -1,5 +1,6 @@
 'use client';
 
+import { useValueLabel } from '@/i18n/values';
 import { activeLocale } from '@/i18n/active';
 
 import { useLocale, useTranslations } from 'next-intl';
@@ -111,6 +112,7 @@ function formatDate(dateStr: string | undefined | null) {
 
 export default function AssetsPage() {
   const t = useTranslations('assets.list');
+  const valueLabel = useValueLabel();
   const assetTypeOptions = useMemo(() => makeAssetTypeOptions(t), [t]);
   const assetCategoryOptions = useMemo(() => makeAssetCategoryOptions(t), [t]);
   const assetStatusOptions = useMemo(() => makeAssetStatusOptions(t), [t]);
@@ -150,7 +152,6 @@ export default function AssetsPage() {
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -169,7 +170,6 @@ export default function AssetsPage() {
 
       {/* Stats Cards */}
       {stats && (
-        
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-surface rounded-lg shadow p-4">
             <div className="flex items-center">
@@ -244,7 +244,6 @@ export default function AssetsPage() {
         </div>
 
         {showFilters && (
-          
           <div className="mt-4 pt-4 border-t grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">{t('type')}</label>
@@ -255,7 +254,6 @@ export default function AssetsPage() {
               >
                 <option value="">{t('allTypes')}</option>
                 {assetTypeOptions.map(opt => (
-                  
                   <option key={opt.value} value={opt.value}>{opt.label}</option>
                 ))}
               </select>
@@ -269,7 +267,6 @@ export default function AssetsPage() {
               >
                 <option value="">{t('allCategories')}</option>
                 {assetCategoryOptions.map(opt => (
-                  
                   <option key={opt.value} value={opt.value}>{opt.label}</option>
                 ))}
               </select>
@@ -283,7 +280,6 @@ export default function AssetsPage() {
               >
                 <option value="">{t('allStatuses')}</option>
                 {assetStatusOptions.map(opt => (
-                  
                   <option key={opt.value} value={opt.value}>{opt.label}</option>
                 ))}
               </select>
@@ -295,17 +291,14 @@ export default function AssetsPage() {
       {/* Assets Table */}
       <div className="bg-surface rounded-lg shadow overflow-hidden">
         {isLoading ? (
-          
           <div className="p-8 text-center text-muted">{t('loadingAssets')}</div>
         ) : assets.length === 0 ? (
-          
           <div className="p-8 text-center text-muted">
             <HardDrive className="h-12 w-12 mx-auto mb-4 text-muted" />
             <p className="text-lg font-medium">{t('noAssetsFound')}</p>
             <p className="text-sm mt-1">{t('createYourFirstAssetToStart')}</p>
           </div>
         ) : (
-          
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-background">
@@ -322,7 +315,6 @@ export default function AssetsPage() {
                 {assets.map((asset: Asset) => {
                   const statusBadge = getStatusBadge(asset.status, assetStatusOptions);
                   return (
-                    
                     <tr
                       key={asset.id}
                       className="hover:bg-background cursor-pointer"
@@ -341,7 +333,7 @@ export default function AssetsPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <p className="text-sm text-foreground capitalize">{asset.asset_type}</p>
-                        <p className="text-xs text-muted capitalize">{asset.category.replace(/_/g, ' ')}</p>
+                        <p className="text-xs text-muted capitalize">{valueLabel(asset.category)}</p>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${statusBadge.color}`}>
@@ -366,7 +358,6 @@ export default function AssetsPage() {
                             <MoreVertical className="h-5 w-5 text-muted" />
                           </button>
                           {activeMenu === asset.id && (
-                            
                             <div className="absolute end-0 mt-1 w-48 bg-surface rounded-lg shadow-lg border z-10">
                               <button
                                 onClick={(e) => {
@@ -541,7 +532,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
   ] as const;
 
   return (
-    
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <div className="flex items-center justify-center min-h-screen px-4">
         <div className="fixed inset-0 bg-black bg-opacity-50" onClick={onClose} />
@@ -558,7 +548,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
           <div className="border-b">
             <nav className="flex px-4">
               {tabs.map(tab => (
-                
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
@@ -575,10 +564,9 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
           </div>
 
           <form onSubmit={handleSubmit}>
-          {saveError &&  <p role="alert" className="mb-4 rounded-md bg-error-subtle p-3 text-sm text-error">{saveError}</p>}
+          {saveError && <p role="alert" className="mb-4 rounded-md bg-error-subtle p-3 text-sm text-error">{saveError}</p>}
             <div className="p-4 max-h-[60vh] overflow-y-auto">
               {activeTab === 'general' && (
-                
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-secondary mb-1">{t('name')}</label>
@@ -609,7 +597,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
                         className="w-full px-3 py-2 border border-border-strong rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
                       >
                         {assetTypeOptions.map(opt => (
-                          
                           <option key={opt.value} value={opt.value}>{opt.label}</option>
                         ))}
                       </select>
@@ -623,7 +610,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
                         className="w-full px-3 py-2 border border-border-strong rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
                       >
                         {assetCategoryOptions.map(opt => (
-                          
                           <option key={opt.value} value={opt.value}>{opt.label}</option>
                         ))}
                       </select>
@@ -638,7 +624,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
                         className="w-full px-3 py-2 border border-border-strong rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
                       >
                         {assetStatusOptions.map(opt => (
-                          
                           <option key={opt.value} value={opt.value}>{opt.label}</option>
                         ))}
                       </select>
@@ -663,7 +648,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
                       >
                         <option value="">{t('noOwner')}</option>
                         {users.map((user) => (
-                          
                           <option key={user.id} value={user.id}>{user.name}</option>
                         ))}
                       </select>
@@ -677,7 +661,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
                       >
                         <option value="">{t('unassigned')}</option>
                         {users.map((user) => (
-                          
                           <option key={user.id} value={user.id}>{user.name}</option>
                         ))}
                       </select>
@@ -697,7 +680,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
               )}
 
               {activeTab === 'hardware' && (
-                
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -741,7 +723,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
               )}
 
               {activeTab === 'software' && (
-                
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -789,7 +770,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
               )}
 
               {activeTab === 'network' && (
-                
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-secondary mb-1">{t('ipAddress')}</label>
@@ -825,7 +805,6 @@ function AssetModal({ asset, users, onClose, onSave, isLoading }: AssetModalProp
               )}
 
               {activeTab === 'financial' && (
-                
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -908,11 +887,11 @@ interface AssetDetailDrawerProps {
 function AssetDetailDrawer({ asset, onClose, onEdit }: AssetDetailDrawerProps) {
   const locale = useLocale();
   const t = useTranslations('assets.list');
+  const valueLabel = useValueLabel();
   const assetStatusOptions = makeAssetStatusOptions(t);
   const statusBadge = getStatusBadge(asset.status, assetStatusOptions);
 
   return (
-    
     <div className="fixed inset-0 z-50 overflow-hidden">
       <div className="absolute inset-0 bg-black bg-opacity-50" onClick={onClose} />
       <div className="absolute inset-y-0 end-0 max-w-lg w-full bg-surface shadow-xl">
@@ -953,13 +932,12 @@ function AssetDetailDrawer({ asset, onClose, onEdit }: AssetDetailDrawerProps) {
                 {statusBadge.label}
               </span>
               <span className="text-sm text-muted capitalize">
-                {asset.asset_type} / {asset.category.replace(/_/g, ' ')}
+                {valueLabel(asset.asset_type)} / {valueLabel(asset.category)}
               </span>
             </div>
 
             {/* Description */}
             {asset.description && (
-              
               <div>
                 <h3 className="text-sm font-medium text-muted mb-1">{t('description')}</h3>
                 <RichText className="text-foreground" value={asset.description} />
@@ -988,7 +966,6 @@ function AssetDetailDrawer({ asset, onClose, onEdit }: AssetDetailDrawerProps) {
 
             {/* Hardware Details */}
             {(asset.manufacturer || asset.model || asset.serial_number) && (
-              
               <div>
                 <h3 className="text-sm font-semibold text-foreground mb-3">{t('hardwareDetails')}</h3>
                 <div className="grid grid-cols-2 gap-4">
@@ -1010,7 +987,6 @@ function AssetDetailDrawer({ asset, onClose, onEdit }: AssetDetailDrawerProps) {
 
             {/* Network Details */}
             {(asset.ip_address || asset.mac_address || asset.hostname) && (
-              
               <div>
                 <h3 className="text-sm font-semibold text-foreground mb-3">{t('networkDetails')}</h3>
                 <div className="grid grid-cols-2 gap-4">
@@ -1032,7 +1008,6 @@ function AssetDetailDrawer({ asset, onClose, onEdit }: AssetDetailDrawerProps) {
 
             {/* Software Details */}
             {(asset.version || asset.license_type) && (
-              
               <div>
                 <h3 className="text-sm font-semibold text-foreground mb-3">{t('softwareDetails')}</h3>
                 <div className="grid grid-cols-2 gap-4">

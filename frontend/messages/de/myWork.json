@@ -7,12 +7,33 @@
     "retry": "Erneut versuchen",
     "scheduled": "Geplant",
     "previous": "Zurück",
-    "next": "Weiter"
+    "next": "Weiter",
+    "allWork": "Alle Vorgänge",
+    "openIssuesRequestsAndChangesAssigned": "Ihnen zugewiesene offene Vorfälle, Anfragen und Änderungen.",
+    "refresh": "Aktualisieren",
+    "assignments": "Zuweisungen",
+    "workType": "Vorgangsart",
+    "loadingYourAssignments": "Ihre Zuweisungen werden geladen…",
+    "noAssignmentsHere": "Keine Zuweisungen",
+    "workAssignedToYouWillAppear": "Ihnen zugewiesene Vorgänge erscheinen hier.",
+    "due": "Fällig",
+    "pagePageOfValue": "Seite {page} von {value}"
   },
   "cabDetail": {
     "scheduled": "Geplant",
     "completed": "Abgeschlossen",
     "cancelled": "Abgebrochen",
-    "myWork": "Meine Arbeit"
+    "myWork": "Meine Arbeit",
+    "inProgress": "In Arbeit",
+    "invitationWithdrawn": "Einladung zurückgezogen",
+    "loadingInvitation": "Einladung wird geladen…",
+    "thisInvitationIsUnavailableInThe": "Diese Einladung ist in diesem Arbeitsbereich nicht verfügbar.",
+    "numberChangeAdvisoryBoard": "{number} · Change Advisory Board",
+    "joinMeeting": "Am Meeting teilnehmen",
+    "yourAttendanceAttendance": "Ihre Teilnahme · {attendance}",
+    "acceptInvitation": "Einladung annehmen",
+    "decline": "Ablehnen",
+    "couldNotUpdateAttendanceTryAgain": "Teilnahme konnte nicht aktualisiert werden. Versuchen Sie es erneut.",
+    "untilDate": " bis {date}"
   }
 }

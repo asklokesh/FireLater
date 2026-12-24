@@ -70,7 +70,6 @@ export default function EmailIntegrationPage() {
   ];
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -93,7 +92,6 @@ export default function EmailIntegrationPage() {
       <div className="border-b border-border">
         <nav className="-mb-px flex space-x-8">
           {tabs.map((tab) => (
-            
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
@@ -184,7 +182,6 @@ function ConfigurationsTab({
 
   if (loading) {
     return (
-      
       <div className="flex items-center justify-center py-12">
         <RefreshCw className="h-8 w-8 text-muted animate-spin" />
       </div>
@@ -193,7 +190,6 @@ function ConfigurationsTab({
 
   if (configs.length === 0) {
     return (
-      
       <div className="text-center py-12">
         <Mail className="mx-auto h-12 w-12 text-muted" />
         <h3 className="mt-2 text-sm font-medium text-foreground">{t('noEmailConfigurations')}</h3>
@@ -205,11 +201,9 @@ function ConfigurationsTab({
   }
 
   return (
-    
     <div className="bg-surface shadow overflow-hidden sm:rounded-xl">
       <ul className="divide-y divide-border">
         {configs.map((config) => (
-          
           <li key={config.id}>
             <div className="px-4 py-4 sm:px-6">
               <div className="flex items-center justify-between">
@@ -254,14 +248,12 @@ function ConfigurationsTab({
                 <div className="flex items-center space-x-6 text-sm text-muted">
                   <span>{t('priorityDefaultpriority', { defaultPriority: config.default_priority })}</span>
                   {config.auto_reply_enabled && (
-                    
                     <span className="flex items-center">
                       <Check className="h-4 w-4 text-success me-1" />
                       {t('autoReply')}
                     </span>
                   )}
                   {config.spam_filter_enabled && (
-                    
                     <span className="flex items-center">
                       <Check className="h-4 w-4 text-success me-1" />
                       {t('spamFilter')}
@@ -343,7 +335,6 @@ function LogsTab({
   };
 
   return (
-    
     <div className="space-y-4">
       {/* Filters */}
       <div className="bg-surface shadow rounded-lg p-4">
@@ -359,7 +350,6 @@ function LogsTab({
           >
             <option value="">{t('allConfigurations')}</option>
             {configs.map((config) => (
-              
               <option key={config.id} value={config.id}>
                 {config.name}
               </option>
@@ -386,7 +376,6 @@ function LogsTab({
             <option value="false">{t('failed')}</option>
           </select>
           {(filters.configId || filters.action || filters.success) && (
-            
             <button
               onClick={() => onFilterChange({ configId: '', action: '', success: '' })}
               className="text-sm text-muted hover:text-secondary"
@@ -400,12 +389,10 @@ function LogsTab({
       {/* Logs Table */}
       <div className="bg-surface shadow overflow-hidden sm:rounded-lg">
         {loading ? (
-          
           <div className="flex items-center justify-center py-12">
             <RefreshCw className="h-8 w-8 text-muted animate-spin" />
           </div>
         ) : logs.length === 0 ? (
-          
           <div className="text-center py-12">
             <Clock className="mx-auto h-12 w-12 text-muted" />
             <h3 className="mt-2 text-sm font-medium text-foreground">{t('noEmailLogs')}</h3>
@@ -414,7 +401,6 @@ function LogsTab({
             </p>
           </div>
         ) : (
-          
           <table className="min-w-full divide-y divide-border">
             <thead className="bg-surface-hover">
               <tr>
@@ -437,7 +423,6 @@ function LogsTab({
             </thead>
             <tbody className="bg-surface divide-y divide-border">
               {logs.map((log) => (
-                
                 <tr key={log.id} className="hover:bg-surface-hover">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-foreground">
@@ -450,7 +435,6 @@ function LogsTab({
                       {log.subject || t('noSubject')}
                     </div>
                     {log.issue_number && (
-                      
                       <div className="text-sm text-primary">
                         {t('issueIssuenumber', { issueNumber: log.issue_number })}
                       </div>
@@ -467,20 +451,17 @@ function LogsTab({
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {log.success ? (
-                      
                       <span className="inline-flex items-center text-success">
                         <Check className="h-4 w-4 me-1" />
                         {t('success')}
                       </span>
                     ) : (
-                      
                       <span className="inline-flex items-center text-error">
                         <AlertCircle className="h-4 w-4 me-1" />
                         {t('failed')}
                       </span>
                     )}
                     {log.error_message && (
-                      
                       <div className="text-xs text-error mt-1 truncate max-w-xs">
                         {log.error_message}
                       </div>
@@ -511,7 +492,6 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Overview */}
       <div className="bg-surface shadow rounded-lg p-6">
@@ -528,7 +508,6 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
 
       {/* Webhook URLs */}
       {webhookUrls && (
-        
         <div className="bg-surface shadow rounded-lg p-6">
           <h3 className="text-lg font-medium text-foreground mb-4">{t('webhookUrls')}</h3>
           <p className="text-sm text-secondary mb-4">
@@ -722,7 +701,6 @@ function ConfigModal({
   ];
 
   return (
-    
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
         <div className="fixed inset-0 transition-opacity" onClick={onClose}>
@@ -743,7 +721,6 @@ function ConfigModal({
           <div className="border-b border-border mb-4">
             <nav className="-mb-px flex space-x-4">
               {settingsTabs.map((tab) => (
-                
                 <button
                   key={tab.id}
                   onClick={() => setActiveSettingsTab(tab.id)}
@@ -765,7 +742,6 @@ function ConfigModal({
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* General Tab */}
             {activeSettingsTab === 'general' && (
-              
               <>
                 <div>
                   <label className="block text-sm font-medium text-secondary">{t('name')}</label>
@@ -791,7 +767,6 @@ function ConfigModal({
                     placeholder={t('supportCompanyCom')}
                   />
                   {config && (
-                    
                     <p className="mt-1 text-xs text-muted">{t('emailAddressCannotBeChanged')}</p>
                   )}
                 </div>
@@ -816,7 +791,6 @@ function ConfigModal({
 
             {/* Defaults Tab */}
             {activeSettingsTab === 'defaults' && (
-              
               <>
                 <div>
                   <label className="block text-sm font-medium text-secondary">
@@ -852,7 +826,6 @@ function ConfigModal({
                   >
                     <option value="">{t('none')}</option>
                     {applications.map((app: { id: string; name: string }) => (
-                      
                       <option key={app.id} value={app.id}>
                         {app.name}
                       </option>
@@ -873,7 +846,6 @@ function ConfigModal({
                   >
                     <option value="">{t('none')}</option>
                     {groups.map((group: { id: string; name: string }) => (
-                      
                       <option key={group.id} value={group.id}>
                         {group.name}
                       </option>
@@ -885,7 +857,6 @@ function ConfigModal({
 
             {/* Spam Filter Tab */}
             {activeSettingsTab === 'spam' && (
-              
               <>
                 <div className="flex items-center">
                   <input
@@ -900,7 +871,6 @@ function ConfigModal({
                 </div>
 
                 {formData.spamFilterEnabled && (
-                  
                   <>
                     <div>
                       <label className="block text-sm font-medium text-secondary">
@@ -944,7 +914,6 @@ function ConfigModal({
 
             {/* Auto-Reply Tab */}
             {activeSettingsTab === 'autoreply' && (
-              
               <>
                 <div className="flex items-center">
                   <input
@@ -961,7 +930,6 @@ function ConfigModal({
                 </div>
 
                 {formData.autoReplyEnabled && (
-                  
                   <div>
                     <label className="block text-sm font-medium text-secondary">
                       {t('autoReplyTemplate')}

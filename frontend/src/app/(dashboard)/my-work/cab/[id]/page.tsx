@@ -70,15 +70,14 @@ export default function CabInvitationPage() {
       ]);
     },
   });
-  if (read.isPending) return  <p role="status">{t('loadingInvitation')}</p>;
+  if (read.isPending) return <p role="status">{t('loadingInvitation')}</p>;
   if (!read.data || read.isError)
-    return  <p role="alert">{t('thisInvitationIsUnavailableInThe')}</p>;
+    return <p role="alert">{t('thisInvitationIsUnavailableInThe')}</p>;
   const meeting = read.data,
     url = joinUrl(meeting.meetingLink);
   const format = (value: string) =>
     new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
   return (
-    
     <article className="mx-auto max-w-2xl space-y-5">
       <Link href="/my-work" className="text-sm text-primary">
         {t('myWork')}
@@ -95,14 +94,12 @@ export default function CabInvitationPage() {
           {meeting.endsAt && t('untilDate', { date: format(meeting.endsAt) })}
         </p>
         {meeting.location && (
-          
           <p className="flex items-center gap-2">
             <MapPin size={17} aria-hidden />
             {meeting.location}
           </p>
         )}
         {url && (
-          
           <a
             href={url}
             target="_blank"
@@ -113,9 +110,8 @@ export default function CabInvitationPage() {
             {t('joinMeeting')}
           </a>
         )}
-        {meeting.attendance &&  <p role="status">{t('yourAttendanceAttendance', { attendance: meeting.attendance })}</p>}
+        {meeting.attendance && <p role="status">{t('yourAttendanceAttendance', { attendance: meeting.attendance })}</p>}
         {meeting.attendance && meeting.status === 'scheduled' && (
-          
           <div className="flex gap-2">
             <Button
               disabled={respond.isPending || meeting.attendance === 'accepted'}
@@ -133,7 +129,6 @@ export default function CabInvitationPage() {
           </div>
         )}
         {respond.isError && (
-          
           <p className="text-error" role="alert">
             {t('couldNotUpdateAttendanceTryAgain')}
           </p>

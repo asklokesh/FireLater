@@ -11,7 +11,8 @@
     "schedule": "Zeitplan",
     "active": "Aktiv",
     "activate": "Aktivieren",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "paused": "Angehalten"
   },
   "detail": {
     "close": "Schließen"

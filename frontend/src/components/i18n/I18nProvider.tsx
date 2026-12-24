@@ -1,6 +1,7 @@
 'use client';
 
 import { NextIntlClientProvider } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { setActiveMessages } from '@/i18n/active';
 import { languageOf, readLanguageCookie, setLanguageCookie } from '@/i18n/config';
@@ -13,6 +14,7 @@ import { useAuthStore } from '@/stores/auth';
  */
 function LanguagePreferenceSync({ locale }: { locale: string }) {
   const userId = useAuthStore((state) => (state.isAuthenticated ? state.user?.id : undefined));
+  const router = useRouter();
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
@@ -23,8 +25,8 @@ function LanguagePreferenceSync({ locale }: { locale: string }) {
         const chosen = languageOf(readLanguageCookie());
         if (saved && saved !== languageOf(locale)) {
           setLanguageCookie(saved);
-          // Reload only if the browser kept the cookie, so blocked cookies cannot loop.
-          if (languageOf(readLanguageCookie()) === saved) window.location.reload();
+          // Re-renders in place: a full load here would interrupt the sign-in that is still navigating.
+          router.refresh();
         } else if (!saved && chosen) {
           await authApi.setLanguage(chosen);
         }
@@ -33,7 +35,7 @@ function LanguagePreferenceSync({ locale }: { locale: string }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [userId, locale]);
+  }, [userId, locale, router]);
   return null;
 }
 

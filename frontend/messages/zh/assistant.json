@@ -11,6 +11,8 @@
   },
   "workspaceAssistant": {
     "activate": "启用",
-    "cancel": "取消"
-  }
+    "cancel": "取消",
+    "askFirelater": "咨询 FireLater"
+  },
+  "providerForm": {}
 }

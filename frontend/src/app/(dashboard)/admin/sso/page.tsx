@@ -84,7 +84,6 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
     if (!save.isPending && !conflicts.length) save.mutate();
   }
   return (
-    
     <form className={card} onSubmit={submit}>
       <fieldset className="min-w-0 space-y-4" disabled={save.isPending}>
       <h2 className={sectionHeading}>{provider ? t('editIdentityProvider') : t('newIdentityProvider')}</h2>
@@ -111,7 +110,6 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
         </select>
       </label>
       {type === 'oidc' ? (
-        
         <>
           <Input
             label={t('issuerUrl')}
@@ -137,7 +135,6 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
           />
         </>
       ) : (
-        
         <>
           <Input
             label={t('identityProviderEntityId')}
@@ -176,16 +173,16 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
       <label className="block text-sm">
         <input type="checkbox" checked={provision} onChange={(e) => setProvision(e.target.checked)} />{' '}{t('createAccountsForNewUsersFrom')}
       </label>
-      {review &&  <p role="status" className="text-sm text-secondary">{review}</p>}
-      {base && conflicts.length > 0 &&  <section aria-label={t('providerEditConflicts')} className="space-y-3 rounded-lg bg-warning-subtle p-4">
+      {review && <p role="status" className="text-sm text-secondary">{review}</p>}
+      {base && conflicts.length > 0 && <section aria-label={t('providerEditConflicts')} className="space-y-3 rounded-lg bg-warning-subtle p-4">
         <h3 className="font-semibold">{t('chooseWhichChangesToSave')}</h3>
         {conflicts.map(key => {
           const label = makeFormLabels(fieldNames)[key as keyof ReturnType<typeof makeFormLabels>] ?? key;
-          return  <div key={key} className="space-y-2">
+          return <div key={key} className="space-y-2">
             <p className="text-sm font-medium">{label}</p>
             {key === credentialField(type)
-              ?  <p className="text-sm">{t('theSavedCredentialIsHiddenChoose')}</p>
-              :  <dl className="break-words text-sm"><dt>{t('latestSavedValue')}</dt><dd>{String(providerSnapshot(base)[key])}</dd></dl>}
+              ? <p className="text-sm">{t('theSavedCredentialIsHiddenChoose')}</p>
+              : <dl className="break-words text-sm"><dt>{t('latestSavedValue')}</dt><dd>{String(providerSnapshot(base)[key])}</dd></dl>}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" aria-label={t('keepMyField', { field: label.toLowerCase() })} onClick={() => resolve(key, false)}>{t('keepMyEdit')}</Button>
               <Button type="button" variant="outline" aria-label={t('useLatestField', { field: label.toLowerCase() })} onClick={() => resolve(key, true)}>{t('useLatestValue')}</Button>
@@ -194,7 +191,6 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
         })}
       </section>}
       {save.error && (
-        
         <p role="alert" className="text-error">
           {getErrorMessage(save.error)}
         </p>
@@ -229,7 +225,6 @@ export default function IdentityProvidersPage() {
     },
   });
   return (
-    
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <header>
@@ -237,7 +232,6 @@ export default function IdentityProvidersPage() {
           <p className="mt-1 text-secondary">{t('manageTheIdentityProvidersAvailableTo')}</p>
         </header>
         {!editor && (
-          
           <Button onClick={() => setEditor('new')}>
             <Plus size={16} />{' '}{t('addProvider')}
           </Button>
@@ -250,9 +244,8 @@ export default function IdentityProvidersPage() {
           onClose={() => setEditor(null)}
         />
       )}
-      {providers.isLoading &&  <p role="status">{t('loadingIdentityProviders')}</p>}
+      {providers.isLoading && <p role="status">{t('loadingIdentityProviders')}</p>}
       {providers.error && (
-        
         <div role="alert" className={card}>
           {getErrorMessage(providers.error)}{' '}
           <Button variant="ghost" onClick={() => providers.refetch()}>
@@ -261,7 +254,6 @@ export default function IdentityProvidersPage() {
         </div>
       )}
       {providers.data?.length === 0 && !editor && (
-        
         <div className={card}>
           <KeyRound size={22} />
           <h2 className={sectionHeading + ' mt-3'}>{t('noIdentityProvidersYet')}</h2>
@@ -271,7 +263,6 @@ export default function IdentityProvidersPage() {
         </div>
       )}
       {providers.data?.map((p) => (
-        
         <section key={p.id} className={card + ' space-y-3'}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -305,7 +296,6 @@ export default function IdentityProvidersPage() {
             ]
               .filter(([, v]) => v)
               .map(([k, v]) => (
-                
                 <div key={k}>
                   <dt className="font-semibold">{k}</dt>
                   <dd className="break-all select-all text-secondary">{v}</dd>
@@ -313,10 +303,9 @@ export default function IdentityProvidersPage() {
               ))}
           </dl>
           {removal === p.id && (
-            
             <div className="space-y-2">
               <p>{t('removeNameFromThisOrganization', { name: p.name })}</p>
-              {remove.error &&  <p role="alert">{getErrorMessage(remove.error)}</p>}
+              {remove.error && <p role="alert">{getErrorMessage(remove.error)}</p>}
               <Button variant="danger" isLoading={remove.isPending} onClick={() => remove.mutate(p.id)}>
                 {t('removeProvider')}
               </Button>{' '}

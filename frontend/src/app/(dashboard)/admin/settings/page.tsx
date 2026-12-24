@@ -107,7 +107,6 @@ export default function SettingsPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -115,7 +114,6 @@ export default function SettingsPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -138,7 +136,6 @@ export default function SettingsPage() {
             {settingsSections.map((section) => {
               const Icon = section.icon;
               return (
-                
                 <li key={section.id}>
                   <button
                     onClick={() => setActiveSection(section.id)}
@@ -160,7 +157,6 @@ export default function SettingsPage() {
         {/* Content */}
         <div className="flex-1 bg-surface rounded-xl shadow-sm">
           {activeSection === 'general' && (
-            
             <div className="p-6 space-y-6">
               <div>
                 <h2 className="text-lg font-semibold text-foreground mb-4">{t('generalSettings')}</h2>
@@ -220,7 +216,6 @@ export default function SettingsPage() {
           )}
 
           {activeSection === 'notifications' && (
-            
             <div className="p-6 space-y-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('notificationSettings')}</h2>
               <div className="space-y-4">
@@ -274,7 +269,6 @@ export default function SettingsPage() {
           )}
 
           {activeSection === 'security' && (
-            
             <div className="p-6 space-y-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('securitySettings')}</h2>
               <div className="space-y-4">
@@ -315,7 +309,6 @@ export default function SettingsPage() {
           )}
 
           {activeSection === 'integrations' && (
-            
             <div className="p-6 space-y-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('integrations')}</h2>
               <div className="space-y-4">
@@ -366,7 +359,6 @@ export default function SettingsPage() {
           )}
 
           {activeSection === 'email' && (
-            
             <div className="p-6 space-y-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('emailSettings')}</h2>
               <div className="space-y-4">
@@ -400,7 +392,6 @@ export default function SettingsPage() {
           )}
 
           {activeSection === 'appearance' && (
-            
             <div className="p-6 space-y-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('appearance')}</h2>
               <div className="space-y-4">

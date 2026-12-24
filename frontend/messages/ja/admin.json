@@ -63,7 +63,8 @@
     "approve": "承認",
     "description": "説明",
     "cancel": "キャンセル",
-    "create": "作成"
+    "create": "作成",
+    "allUsers": "すべてのユーザー"
   },
   "import": {
     "importRecords": "レコードのインポート",
@@ -88,7 +89,8 @@
     "none": "なし",
     "cancel": "キャンセル",
     "saving": "保存中...",
-    "saveChanges": "変更を保存"
+    "saveChanges": "変更を保存",
+    "successful": "成功"
   },
   "auditLogs": {
     "severity": "重大度",
@@ -98,7 +100,8 @@
     "oldValue": "変更前",
     "newValue": "変更後",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "live": "ライブ"
   },
   "settings": {
     "notifications": "通知",

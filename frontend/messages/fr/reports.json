@@ -11,7 +11,8 @@
     "schedule": "Planification",
     "active": "Actif",
     "activate": "Activer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "paused": "En pause"
   },
   "detail": {
     "close": "Fermer"

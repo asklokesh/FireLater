@@ -22,7 +22,11 @@
     "unassigned": "未分配",
     "tryAdjustingYourSearchOrFilters": "请尝试调整搜索或筛选条件",
     "previous": "上一页",
-    "next": "下一页"
+    "next": "下一页",
+    "searchByNumberOrTitle": "按编号或标题搜索...",
+    "allPriorities": "所有优先级",
+    "updated": "更新时间",
+    "appApplicationname": "应用：{applicationName}"
   },
   "new": {
     "titleMustBeAtLeast5": "标题至少需要 5 个字符",
@@ -87,7 +91,8 @@
     "application": "应用程序",
     "created": "创建时间",
     "lastUpdated": "最后更新",
-    "saving": "保存中..."
+    "saving": "保存中...",
+    "markResolved": "标记为已解决"
   },
   "fields": {
     "description": "描述",

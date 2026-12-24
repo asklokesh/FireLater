@@ -204,7 +204,6 @@ export default function GroupsPage() {
 
   if (isLoading && groups.length === 0) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -212,7 +211,6 @@ export default function GroupsPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -301,7 +299,6 @@ export default function GroupsPage() {
         </div>
 
         {showFilters && (
-          
           <div className="mt-4 pt-4 border-t border-border">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">{t('type')}</label>
@@ -350,7 +347,6 @@ export default function GroupsPage() {
               const config = typeConfig[group.type] || typeConfig.team;
               const TypeIcon = config.icon;
               return (
-                
                 <tr key={group.id} className="hover:bg-surface-hover">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
@@ -360,7 +356,6 @@ export default function GroupsPage() {
                       <div className="ms-4">
                         <div className="text-sm font-medium text-foreground">{group.name}</div>
                         {group.description && (
-                          
                           <div className="text-sm text-muted truncate max-w-xs">
                             {group.description}
                           </div>
@@ -389,7 +384,6 @@ export default function GroupsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                     {group.email ? (
-                      
                       <span className="flex items-center">
                         <Mail className="h-3 w-3 me-1" />
                         {group.email}
@@ -404,7 +398,6 @@ export default function GroupsPage() {
                       <MoreHorizontal className="h-5 w-5" />
                     </button>
                     {showDropdown === group.id && (
-                      
                       <div className="absolute end-6 mt-2 w-48 bg-surface rounded-xl shadow-lg border border-border z-10">
                         <div className="py-1">
                           <button
@@ -439,7 +432,6 @@ export default function GroupsPage() {
         </table>
 
         {groups.length === 0 && (
-          
           <div className="text-center py-12">
             <Users className="h-12 w-12 text-muted mx-auto mb-4" />
             <h3 className="text-lg font-medium text-foreground mb-2">{t('noGroupsFound')}</h3>
@@ -453,7 +445,6 @@ export default function GroupsPage() {
 
         {/* Pagination */}
         {groups.length > 0 && (
-          
           <div className="px-6 py-4 border-t border-border flex items-center justify-between">
             <div className="text-sm text-muted">
               {t('showingCountOfTotalGroups', { count: groups.length, total })}
@@ -482,7 +473,6 @@ export default function GroupsPage() {
 
       {/* Create Group Modal */}
       {showCreateModal && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
@@ -493,7 +483,6 @@ export default function GroupsPage() {
             </div>
             <form onSubmit={handleCreate} className="p-6 space-y-4">
               {formError && (
-                
                 <div className="p-3 text-sm text-error bg-error-subtle rounded-xl">
                   {formError}
                 </div>
@@ -548,7 +537,6 @@ export default function GroupsPage() {
                 >
                   <option value="">{t('selectAManager')}</option>
                   {users.map((user) => (
-                    
                     <option key={user.id} value={user.id}>{user.name} ({user.email})</option>
                   ))}
                 </select>
@@ -569,7 +557,6 @@ export default function GroupsPage() {
 
       {/* Members Modal */}
       {showMembersModal && selectedGroup && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
@@ -596,7 +583,6 @@ export default function GroupsPage() {
                     {users
                       .filter((u) => !members.some((m) => m.user_id === u.id))
                       .map((user) => (
-                        
                         <option key={user.id} value={user.id}>{user.name} ({user.email})</option>
                       ))}
                   </select>
@@ -622,21 +608,17 @@ export default function GroupsPage() {
             {/* Members List */}
             <div className="flex-1 overflow-auto p-6">
               {isLoadingMembers ? (
-                
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
               ) : members.length === 0 ? (
-                
                 <div className="text-center py-8">
                   <Users className="h-12 w-12 text-muted mx-auto mb-4" />
                   <p className="text-muted">{t('noMembersInThisGroupYet')}</p>
                 </div>
               ) : (
-                
                 <div className="space-y-2">
                   {members.map((member) => (
-                    
                     <div
                       key={member.id}
                       className="flex items-center justify-between p-3 bg-surface-hover rounded-lg"

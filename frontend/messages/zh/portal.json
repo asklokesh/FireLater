@@ -9,7 +9,8 @@
     "workspace": "工作区",
     "signOut": "退出登录",
     "portal": "门户",
-    "signOutUser": "退出 {name}"
+    "signOutUser": "退出 {name}",
+    "home": "首页"
   },
   "list": {
     "reportAnIssue": "报告问题",

@@ -48,10 +48,8 @@ export function WatchButton({ resource, id }: { resource: 'issues' | 'requests';
   const Icon = state.watching ? EyeOff : Eye;
 
   return (
-    
     <div className="flex items-center space-x-2">
       {failed && (
-        
         <span role="alert" className="text-sm text-error">
           {t('couldNotUpdate')}
         </span>

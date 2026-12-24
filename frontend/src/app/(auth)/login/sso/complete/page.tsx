@@ -31,13 +31,11 @@ function Complete() {
     };
   }, [failed, router]);
   return (
-    
     <AuthShell>
       <header>
         <h1>{t('enterpriseSignIn')}</h1>
       </header>
       {failed || error ? (
-        
         <div className="space-y-4">
           <p role="alert">{t('theSignInSessionExpiredOr')}</p>
           <Link href="/login" className="text-primary underline">
@@ -45,7 +43,6 @@ function Complete() {
           </Link>
         </div>
       ) : (
-        
         <p role="status">{t('openingYourWorkspace')}</p>
       )}
     </AuthShell>
@@ -54,10 +51,8 @@ function Complete() {
 export default function SignInCompletePage() {
   const t = useTranslations('auth.loginSsoComplete');
   return (
-    
     <Suspense
       fallback={
-        
         <AuthShell>
           <p role="status">{t('openingYourWorkspace')}</p>
         </AuthShell>

@@ -74,10 +74,9 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
     },
   });
 
-  if (ticket.isPending) return  <p role="status" className="text-sm text-secondary">{t('loading')}</p>;
+  if (ticket.isPending) return <p role="status" className="text-sm text-secondary">{t('loading')}</p>;
   if (ticket.isError) {
     return (
-      
       <>
         <p role="alert" className="text-sm text-error">{getErrorMessage(ticket.error)}</p>
         <Link href="/portal/items" className="text-primary underline">{t('backToMyItems')}</Link>
@@ -96,7 +95,6 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
   }
 
   return (
-    
     <>
       <header className="space-y-2">
         <p className="text-xs text-muted">
@@ -113,7 +111,6 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
 
       {details && <RichText className="text-secondary" value={details} />}
       {closed && record.resolution_notes && (
-        
         <section className="rounded-xl border border-border bg-success-subtle p-4">
           <h2 className="text-sm font-semibold">{t('howItWasResolved')}</h2>
           <RichText value={record.resolution_notes} />
@@ -122,11 +119,10 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
 
       <section aria-labelledby="conversation-heading" className="space-y-3">
         <h2 id="conversation-heading" className="text-lg font-semibold">{t('conversation')}</h2>
-        {comments.isError &&  <p role="alert" className="text-sm text-error">{getErrorMessage(comments.error)}</p>}
-        {comments.data && !comments.data.length &&  <p className="text-sm text-secondary">{t('noRepliesYet')}</p>}
+        {comments.isError && <p role="alert" className="text-sm text-error">{getErrorMessage(comments.error)}</p>}
+        {comments.data && !comments.data.length && <p className="text-sm text-secondary">{t('noRepliesYet')}</p>}
         <ul className="space-y-3">
           {comments.data?.map((comment) => (
-            
             <li key={comment.id} className="rounded-xl border border-border bg-surface p-4">
               <p className="mb-1 text-xs text-muted">
                 {comment.user_name ?? t('serviceDesk')} ·{' '}
@@ -147,7 +143,7 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
             onChange={(e) => setReply(e.target.value)}
             className={control}
           />
-          {send.isError &&  <p role="alert" className="text-sm text-error">{getErrorMessage(send.error)}</p>}
+          {send.isError && <p role="alert" className="text-sm text-error">{getErrorMessage(send.error)}</p>}
           <Button type="submit" isLoading={send.isPending} disabled={!reply.trim()}>{t('sendReply')}</Button>
         </form>
       </section>
@@ -155,13 +151,11 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
       <RecordAttachments entityType={type} id={record.id} />
 
       <section aria-label={t('ticketActions')} className="space-y-3">
-        {act.isError &&  <p role="alert" className="text-sm text-error">{getErrorMessage(act.error)}</p>}
+        {act.isError && <p role="alert" className="text-sm text-error">{getErrorMessage(act.error)}</p>}
         {!closed && !cancelling && (
-          
           <Button variant="outline" onClick={() => setCancelling(true)}>{t('cancelThisType', { type })}</Button>
         )}
         {!closed && cancelling && (
-          
           <form
             className="space-y-2 rounded-xl border border-border bg-surface p-4"
             onSubmit={(event) => {
@@ -171,7 +165,6 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
           >
             <p className="text-sm font-medium">{t('cancelThisType2', { type })}</p>
             {type === 'request' && (
-              
               <div>
                 <label htmlFor="reason" className="mb-1 block text-sm text-secondary">{t('why')}</label>
                 <input
@@ -194,7 +187,6 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
           </form>
         )}
         {closed && record.status !== 'rejected' && (
-          
           <Button variant="outline" isLoading={act.isPending} onClick={() => act.mutate('reopen')}>
             {t('reopen')}
           </Button>
@@ -208,7 +200,7 @@ export default function PortalTicketPage() {
   const t = useTranslations('portal.itemsDetail');
   const { type, id } = useParams<{ type: string; id: string }>();
   if (type !== 'issue' && type !== 'request') {
-    return  <p role="alert">{t('thisPageDoesNotExist')}</p>;
+    return <p role="alert">{t('thisPageDoesNotExist')}</p>;
   }
   return <TicketView key={type + id} type={type} id={id} />;
 }

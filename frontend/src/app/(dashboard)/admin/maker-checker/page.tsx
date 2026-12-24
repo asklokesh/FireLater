@@ -132,7 +132,6 @@ export default function MakerCheckerPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -140,10 +139,8 @@ export default function MakerCheckerPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {error && (
-        
         <div className="flex items-start gap-3 p-4 text-sm text-error bg-error-subtle rounded-xl">
           <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1">{error}</div>
@@ -157,7 +154,6 @@ export default function MakerCheckerPage() {
       )}
 
       {successMessage && (
-        
         <div className="flex items-start gap-3 p-4 text-sm text-success bg-success-subtle rounded-xl">
           <CheckCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1">{successMessage}</div>
@@ -178,7 +174,6 @@ export default function MakerCheckerPage() {
 
       <div className="flex gap-2 border-b border-border">
         {(['pending', 'approved', 'rejected', 'all'] as const).map((status) => (
-          
           <button
             key={status}
             onClick={() => setFilterStatus(status)}
@@ -194,14 +189,12 @@ export default function MakerCheckerPage() {
       </div>
 
       {filteredRequests.length > 0 ? (
-        
         <div className="space-y-4">
           {filteredRequests.map((request) => {
             const StatusIcon = statusColors[request.status]?.icon || Clock;
             const statusConfig = statusColors[request.status];
 
             return (
-              
               <div key={request.id} className="bg-surface rounded-xl shadow-sm p-6 space-y-4">
                 {/* Header */}
                 <div className="flex items-start justify-between">
@@ -221,7 +214,6 @@ export default function MakerCheckerPage() {
                       </span>
                     </div>
                     {request.justification && (
-                      
                       <h3 className="mt-2 text-lg font-semibold text-foreground">
                         {request.justification}
                       </h3>
@@ -260,21 +252,18 @@ export default function MakerCheckerPage() {
 
                 {/* Approvals List */}
                 {request.decided_at && (
-                  
                   <div className="rounded-lg border border-border p-3 text-sm">
                     <strong>{t('decision')}</strong>
                     <p>{request.status} · {request.checker_email} · {formatDate(request.decided_at)}</p>
-                    {request.checker_comment &&  <p>{request.checker_comment}</p>}
+                    {request.checker_comment && <p>{request.checker_comment}</p>}
                   </div>
                 )}
 
                 {/* Action Buttons */}
                 {request.status === 'pending' && request.maker_id !== user?.id && (
-                  
                   <div className="space-y-3 pt-2 border-t border-border">
                     {/* Approve Section */}
                     {approvingRequestId === request.id ? (
-                      
                       <div className="space-y-2 p-3 bg-primary-subtle rounded-xl">
                         <label className="block text-sm font-medium text-secondary">
                           {t('approvalCommentOptional')}
@@ -311,7 +300,6 @@ export default function MakerCheckerPage() {
                         </div>
                       </div>
                     ) : (
-                      
                       <Button
                         onClick={() => setApprovingRequestId(request.id)}
                         className="w-full bg-primary hover:bg-success"
@@ -323,7 +311,6 @@ export default function MakerCheckerPage() {
 
                     {/* Reject Section */}
                     {rejectingRequestId === request.id ? (
-                      
                       <div className="space-y-2 p-3 bg-error-subtle rounded-xl">
                         <label className="block text-sm font-medium text-secondary">
                           {t('rejectionReason')}
@@ -361,7 +348,6 @@ export default function MakerCheckerPage() {
                         </div>
                       </div>
                     ) : (
-                      
                       <Button
                         variant="outline"
                         onClick={() => setRejectingRequestId(request.id)}
@@ -378,7 +364,6 @@ export default function MakerCheckerPage() {
           })}
         </div>
       ) : (
-        
         <div className="text-center py-12 bg-surface rounded-xl shadow-sm">
           <CheckSquare className="h-12 w-12 text-muted mx-auto mb-4" />
           <h3 className="text-lg font-medium text-foreground mb-2">

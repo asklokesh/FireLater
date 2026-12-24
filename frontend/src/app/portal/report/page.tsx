@@ -58,11 +58,10 @@ export default function ReportIssuePage() {
   }
 
   return (
-    
     <>
       <h1 className="text-2xl font-semibold">{t('reportAnIssue')}</h1>
       <form onSubmit={submit} noValidate className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-6">
-        {error &&  <p role="alert" className="rounded-lg bg-error-subtle p-3 text-sm text-error">{error}</p>}
+        {error && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-sm text-error">{error}</p>}
         <Input
           id="title"
           label={t('whatIsWrong')}
@@ -101,7 +100,6 @@ export default function ReportIssuePage() {
         <div className="flex flex-wrap gap-2">
           <Button type="submit" isLoading={busy}>{createdId ? t('retryUpload') : t('submit')}</Button>
           {createdId && (
-            
             <Button type="button" variant="outline" onClick={() => router.push('/portal/items/issue/' + createdId)}>
               {t('continueWithoutTheFile')}
             </Button>

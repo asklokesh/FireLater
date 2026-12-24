@@ -383,12 +383,12 @@ export default function ProblemDetailPage() {
       } catch { setTextMessage(t('couldNotLoadTheLatestProblem2')); }
     } finally { setSavingText(false); }
   }
-  const textReview = textConflict ?  <div role="alert" className="space-y-2 rounded-lg bg-warning-subtle p-3">
+  const textReview = textConflict ? <div role="alert" className="space-y-2 rounded-lg bg-warning-subtle p-3">
     <p>{t('thisFieldChangedReviewTheLatest')}</p>
     <p className="max-h-28 overflow-auto whitespace-pre-wrap">{richTextForEdit(textBase) || t('none')}</p>
     <Button variant="outline" onClick={() => setTextConflict(false)}>{t('keepMyEdit')}</Button>
     <Button variant="outline" onClick={() => { setTextConflict(false); setShowRootCauseModal(false); setShowWorkaroundModal(false); }}>{t('useLatestValue')}</Button>
-  </div> : textMessage ?  <p role="alert" className="text-error">{textMessage}</p> : null;
+  </div> : textMessage ? <p role="alert" className="text-error">{textMessage}</p> : null;
   const handleLinkKBArticle = async () => {
     if (!selectedKBArticleId) return;
     setError(null);
@@ -487,7 +487,6 @@ export default function ProblemDetailPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -496,7 +495,6 @@ export default function ProblemDetailPage() {
 
   if (!problem || (fetchError && !isEditing && !showRootCauseModal && !showWorkaroundModal && !Object.keys(rcaBase).length)) {
     return (
-      
       <div className="flex flex-col items-center justify-center h-64">
         <AlertTriangle className="h-12 w-12 text-error mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">{t('problemNotFound')}</h2>
@@ -512,7 +510,6 @@ export default function ProblemDetailPage() {
   const priorityColor = priorityColors[currentPriority] || priorityColors.medium;
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -537,7 +534,6 @@ export default function ProblemDetailPage() {
                 {statusLabels[currentStatus] || currentStatus}
               </span>
               {problem.is_known_error && (
-                
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-subtle text-primary">
                   <Lightbulb className="h-3 w-3 me-1" />
                   {t('kedb')}
@@ -553,14 +549,12 @@ export default function ProblemDetailPage() {
                 placeholder={t('problemTitle')}
               />
             ) : (
-              
               <p className="mt-1 text-lg text-secondary">{plainField(problem.title)}</p>
             )}
           </div>
         </div>
         <div className="flex items-center space-x-2">
           {isEditing ? (
-            
             <>
               <Button variant="outline" onClick={handleCancelEdit} disabled={savingEdit || updateProblem.isPending}>
                 <X className="h-4 w-4 me-2" />
@@ -576,7 +570,6 @@ export default function ProblemDetailPage() {
               </Button>
             </>
           ) : (
-            
             <>
               <Button variant="outline" onClick={handleStartEditing}>
                 <Edit className="h-4 w-4 me-2" />
@@ -590,16 +583,16 @@ export default function ProblemDetailPage() {
         </div>
       </div>
 
-      {analysisConflict &&  <section role="alert" className="space-y-2 rounded-lg border border-warning p-4">
+      {analysisConflict && <section role="alert" className="space-y-2 rounded-lg border border-warning p-4">
         <h2 className="font-semibold">{t('theSavedAnalysisChanged')}</h2>
         <p>{t('reviewTheLatestValuesBeforeSaving')}</p>
         <pre className="max-h-40 overflow-auto whitespace-pre-wrap">{JSON.stringify(analysisConflict,null,2)}</pre>
         <Button variant="outline" onClick={() => { setRcaBase(base => ({...base,...analysisConflict})); setAnalysisConflict(null); }}>{t('keepMyAnalysis')}</Button>
         <Button variant="outline" onClick={() => { clearAnalysis(Object.keys(analysisConflict) as AnalysisField[]); setAnalysisConflict(null); }}>{t('useLatestAnalysis')}</Button>
       </section>}
-      {editBase && conflicts.length > 0 &&  <section className="space-y-3 rounded-lg border border-warning p-4" role="alert">
+      {editBase && conflicts.length > 0 && <section className="space-y-3 rounded-lg border border-warning p-4" role="alert">
         <h2 className="font-semibold">{t('chooseWhichChangesToSave')}</h2>
-        {conflicts.map(key =>  <div key={key}>
+        {conflicts.map(key => <div key={key}>
           <p className="font-medium">{makeProblemLabels(fieldNames)[key]}</p>
           <p className="text-sm text-secondary">{t('latestSavedValue')}</p>
           <p className="max-h-32 overflow-auto whitespace-pre-wrap">{problemFields(editBase)[key] || t('none')}</p>
@@ -610,7 +603,6 @@ export default function ProblemDetailPage() {
         </div>)}
       </section>}
       {error && (
-        
         <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-md">
           <AlertTriangle className="h-4 w-4" />
           {error}
@@ -639,7 +631,6 @@ export default function ProblemDetailPage() {
 
           {/* Root Cause & Workaround */}
           {!isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('rootCauseAnalysis')}</h2>
               <div className="space-y-4">
@@ -654,7 +645,6 @@ export default function ProblemDetailPage() {
                   {problem.root_cause ? (
                     <RichText className="text-sm text-secondary bg-surface-hover p-3 rounded" value={problem.root_cause} />
                   ) : (
-                    
                     <p className="text-sm text-muted italic">{t('rootCauseNotYetIdentified')}</p>
                   )}
                 </div>
@@ -669,12 +659,10 @@ export default function ProblemDetailPage() {
                   {problem.workaround ? (
                     <RichText className="text-sm text-secondary bg-warning-subtle p-3 rounded border border-yellow-200" value={problem.workaround} />
                   ) : (
-                    
                     <p className="text-sm text-muted italic">{t('noWorkaroundAvailable')}</p>
                   )}
                 </div>
                 {problem.resolution && (
-                  
                   <div>
                     <label className="text-sm font-medium text-secondary mb-2 block">{t('resolution')}</label>
                     <RichText className="text-sm text-secondary bg-success-subtle p-3 rounded border border-green-200" value={problem.resolution} />
@@ -686,12 +674,10 @@ export default function ProblemDetailPage() {
 
           {/* Quick Actions */}
           {!isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('actions')}</h2>
               <div className="flex flex-wrap gap-2">
                 {currentStatus === 'new' && (
-                  
                   <>
                     <Button size="sm" onClick={() => setShowAssignModal(true)} disabled={assignProblem.isPending}>
                       <User className="h-4 w-4 me-2" />
@@ -704,14 +690,12 @@ export default function ProblemDetailPage() {
                   </>
                 )}
                 {currentStatus === 'assigned' && (
-                  
                   <Button size="sm" onClick={() => handleStatusChange('investigating')} disabled={changeStatus.isPending}>
                     <FileSearch className="h-4 w-4 me-2" />
                     {t('startInvestigation')}
                   </Button>
                 )}
                 {currentStatus === 'investigating' && (
-                  
                   <>
                     <Button size="sm" onClick={() => openText('rootCause')}>
                       <CheckCircle className="h-4 w-4 me-2" />
@@ -720,7 +704,6 @@ export default function ProblemDetailPage() {
                   </>
                 )}
                 {currentStatus === 'root_cause_identified' && (
-                  
                   <>
                     <Button size="sm" onClick={handleConvertToKnownError} disabled={convertToKnownError.isPending}>
                       <Lightbulb className="h-4 w-4 me-2" />
@@ -733,14 +716,12 @@ export default function ProblemDetailPage() {
                   </>
                 )}
                 {currentStatus === 'known_error' && (
-                  
                   <Button size="sm" onClick={() => handleStatusChange('resolved')} disabled={changeStatus.isPending}>
                     <CheckCircle className="h-4 w-4 me-2" />
                     {t('markResolved')}
                   </Button>
                 )}
                 {currentStatus === 'resolved' && (
-                  
                   <>
                     <Button size="sm" onClick={() => handleStatusChange('closed')} disabled={changeStatus.isPending}>
                       <CheckCircle className="h-4 w-4 me-2" />
@@ -762,7 +743,6 @@ export default function ProblemDetailPage() {
 
           {/* Tabs: Comments, Linked Issues, History */}
           {!isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm">
               <div className="border-b border-border">
                 <nav aria-label={t('problemActivity')} className="flex flex-wrap -mb-px">
@@ -831,7 +811,6 @@ export default function ProblemDetailPage() {
 
               <div className="p-6">
                 {activeTab === 'comments' && (
-                  
                   <>
                     {/* Add Comment */}
                     {canWriteInternal && (<form onSubmit={handleSubmitComment} className="mb-6">
@@ -846,7 +825,6 @@ export default function ProblemDetailPage() {
                           />
                           <div className="mt-2 flex justify-end">
                             {canWriteInternal && (
-                              
                               <label className="me-auto inline-flex items-center gap-2 text-sm text-secondary">
                                 <input type="checkbox" checked={internalNote} onChange={e => setInternalNote(e.target.checked)} />{' '}{t('internalNote')}
                               </label>
@@ -863,14 +841,12 @@ export default function ProblemDetailPage() {
                     {/* Comments List */}
                     <div className="space-y-4">
                       {commentsLoading ? (
-                        
                         <div className="flex items-center justify-center py-4">
                           <Loader2 className="h-5 w-5 animate-spin text-muted" />
                           <span className="ms-2 text-sm text-muted">{t('loadingComments')}</span>
                         </div>
                       ) : comments.length > 0 ? (
                         comments.map((comment: ProblemComment) => (
-                          
                           <div key={comment.id} className="flex space-x-3">
                             <div className="flex-shrink-0 mt-1">
                               <MessageSquare className="h-4 w-4 text-primary" />
@@ -886,7 +862,6 @@ export default function ProblemDetailPage() {
                               </div>
                               <RichText className="text-sm text-secondary mt-1" value={comment.content} />
                               {comment.is_internal && (
-                                
                                 <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-warning-subtle text-warning">
                                   {t('internalNote2')}
                                 </span>
@@ -895,7 +870,6 @@ export default function ProblemDetailPage() {
                           </div>
                         ))
                       ) : (
-                        
                         <p className="text-sm text-muted">{t('noCommentsYet')}</p>
                       )}
                     </div>
@@ -905,7 +879,6 @@ export default function ProblemDetailPage() {
                 {activeTab === 'worklog' && <ProblemWorklog problemId={problemId} canWrite={canWriteInternal} />}
 
                 {activeTab === 'issues' && (
-                  
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
                       <h3 className="text-sm font-medium text-secondary">{t('linkedIssues')}</h3>
@@ -915,15 +888,12 @@ export default function ProblemDetailPage() {
                       </Button>
                     </div>
                     {issuesLoading ? (
-                      
                       <div className="flex items-center justify-center py-4">
                         <Loader2 className="h-5 w-5 animate-spin text-muted" />
                       </div>
                     ) : linkedIssues.length > 0 ? (
-                      
                       <div className="space-y-2">
                         {linkedIssues.map((linked: LinkedIssue) => (
-                          
                           <div key={linked.id} className="flex items-center justify-between p-3 bg-surface-hover rounded-xl">
                             <div className="flex items-center space-x-3">
                               <AlertTriangle className="h-4 w-4 text-warning" />
@@ -948,18 +918,15 @@ export default function ProblemDetailPage() {
                         ))}
                       </div>
                     ) : (
-                      
                       <p className="text-sm text-muted">{t('noLinkedIssues')}</p>
                     )}
                   </div>
                 )}
 
                 {activeTab === 'history' && (
-                  
                   <div className="space-y-4">
                     {history.length > 0 ? (
                       history.map((entry: { id: string; from_status: string; to_status: string; reason?: string; changed_by_name?: string; changed_at: string }) => (
-                        
                         <div key={entry.id} className="flex space-x-3">
                           <div className="flex-shrink-0">
                             <Clock className="h-4 w-4 text-muted mt-1" />
@@ -972,7 +939,6 @@ export default function ProblemDetailPage() {
                               <span className="font-medium">{statusLabels[entry.to_status] || entry.to_status}</span>
                             </p>
                             {entry.reason && (
-                              
                               <p className="text-xs text-secondary mt-1">{t('reasonValue', { value: richTextPreview(entry.reason) })}</p>
                             )}
                             <p className="text-xs text-muted mt-1">
@@ -982,14 +948,12 @@ export default function ProblemDetailPage() {
                         </div>
                       ))
                     ) : (
-                      
                       <p className="text-sm text-muted">{t('noHistoryAvailable')}</p>
                     )}
                   </div>
                 )}
 
                 {activeTab === 'kb' && (
-                  
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
                       <h3 className="text-sm font-medium text-secondary">{t('knowledgeBaseArticles')}</h3>
@@ -999,10 +963,8 @@ export default function ProblemDetailPage() {
                       </Button>
                     </div>
                     {linkedKBArticles.length > 0 ? (
-                      
                       <div className="space-y-3">
                         {linkedKBArticles.map((article: KBArticle) => (
-                          
                           <Link
                             key={article.id}
                             href={`/knowledge-base/${article.id}`}
@@ -1015,7 +977,6 @@ export default function ProblemDetailPage() {
                                   {article.title}
                                 </p>
                                 {article.summary && (
-                                  
                                   <p className="text-xs text-muted mt-1 line-clamp-2">{richTextPreview(article.summary)}</p>
                                 )}
                                 <div className="flex items-center space-x-2 mt-1">
@@ -1034,18 +995,15 @@ export default function ProblemDetailPage() {
                         ))}
                       </div>
                     ) : (
-                      
                       <p className="text-sm text-muted">{t('noLinkedKbArticlesLinkArticles')}</p>
                     )}
                   </div>
                 )}
 
                 {activeTab === 'rca' && (
-                  
                   <div className="space-y-8">
                     {/* RCA Success/Error Feedback */}
                     {rcaSaveSuccess && (
-                      
                       <div className="flex items-center gap-2 p-3 text-sm text-success bg-success-subtle rounded-md">
                         <CheckCircle className="h-4 w-4" />
                         {rcaSaveSuccess}
@@ -1077,7 +1035,6 @@ export default function ProblemDetailPage() {
                       </p>
                       <div className="space-y-4">
                         {fiveWhys.map((entry, index) => (
-                          
                           <div key={index} className="bg-surface-hover rounded-xl p-4 border border-border">
                             <div className="flex items-start space-x-3">
                               <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
@@ -1151,7 +1108,6 @@ export default function ProblemDetailPage() {
                         {/* Categories Grid */}
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {FISHBONE_CATEGORIES.map((category) => (
-                            
                             <div
                               key={category.key}
                               className={`p-4 rounded-xl border ${category.color}`}
@@ -1161,7 +1117,6 @@ export default function ProblemDetailPage() {
                               {/* Existing causes */}
                               <div className="space-y-2 mb-3">
                                 {fishbone[category.key as keyof FishboneDiagram]?.map((cause, index) => (
-                                  
                                   <div
                                     key={index}
                                     className="flex items-center justify-between bg-surface rounded px-3 py-1.5 text-sm"
@@ -1238,7 +1193,6 @@ export default function ProblemDetailPage() {
                         className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
                       />
                       {problem?.rca_data?.analysisDate && (
-                        
                         <p className="text-xs text-muted">
                           {t('lastUpdatedDate', { date: formatDate(problem.rca_data.analysisDate) })}
                         </p>
@@ -1258,7 +1212,6 @@ export default function ProblemDetailPage() {
             <h2 className="text-lg font-semibold text-foreground mb-4">{t('details')}</h2>
             <dl className="space-y-4">
               {isEditing ? (
-                
                 <>
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('priority')}</dt>
@@ -1314,7 +1267,6 @@ export default function ProblemDetailPage() {
                     >
                       <option value="">{t('unassigned')}</option>
                       {users.map((user: { id: string; name: string }) => (
-                        
                         <option key={user.id} value={user.id}>{user.name}</option>
                       ))}
                     </select>
@@ -1329,7 +1281,6 @@ export default function ProblemDetailPage() {
                     >
                       <option value="">{t('selectGroup')}</option>
                       {groups.map((group: { id: string; name: string }) => (
-                        
                         <option key={group.id} value={group.id}>{group.name}</option>
                       ))}
                     </select>
@@ -1344,20 +1295,17 @@ export default function ProblemDetailPage() {
                     >
                       <option value="">{t('selectApplication')}</option>
                       {applications.map((app: { id: string; name: string }) => (
-                        
                         <option key={app.id} value={app.id}>{app.name}</option>
                       ))}
                     </select>
                   </div>
                 </>
               ) : (
-                
                 <>
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('assignedTo')}</dt>
                     <dd className="mt-1">
                       {problem.assignee_name ? (
-                        
                         <div className="flex items-center">
                           <div className="h-8 w-8 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
                             {problem.assignee_name.charAt(0)}
@@ -1367,13 +1315,11 @@ export default function ProblemDetailPage() {
                               {problem.assignee_name}
                             </p>
                             {problem.assignee_email && (
-                              
                               <p className="text-xs text-muted">{problem.assignee_email}</p>
                             )}
                           </div>
                         </div>
                       ) : (
-                        
                         <span className="text-sm text-muted italic">{t('unassigned')}</span>
                       )}
                     </dd>
@@ -1394,7 +1340,6 @@ export default function ProblemDetailPage() {
                     <dt className="text-sm font-medium text-muted">{t('application')}</dt>
                     <dd className="mt-1 text-sm text-foreground">
                       {problem.application_id && problem.application_name ? (
-                        
                         <Link
                           href={`/applications/${problem.application_id}`}
                           className="text-primary hover:text-primary"
@@ -1419,7 +1364,6 @@ export default function ProblemDetailPage() {
                   </div>
 
                   {problem.impact && (
-                    
                     <div>
                       <dt className="text-sm font-medium text-muted">{t('impact')}</dt>
                       <dd className="mt-1 text-sm text-foreground capitalize">{problem.impact}</dd>
@@ -1427,7 +1371,6 @@ export default function ProblemDetailPage() {
                   )}
 
                   {problem.urgency && (
-                    
                     <div>
                       <dt className="text-sm font-medium text-muted">{t('urgency')}</dt>
                       <dd className="mt-1 text-sm text-foreground capitalize">{problem.urgency}</dd>
@@ -1445,7 +1388,6 @@ export default function ProblemDetailPage() {
 
           {/* Timeline Card */}
           {!isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('timeline')}</h2>
               <dl className="space-y-4">
@@ -1458,14 +1400,12 @@ export default function ProblemDetailPage() {
                   <dd className="mt-1 text-sm text-foreground">{formatDate(problem.updated_at)}</dd>
                 </div>
                 {problem.resolved_at && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('resolved')}</dt>
                     <dd className="mt-1 text-sm text-foreground">{formatDate(problem.resolved_at)}</dd>
                   </div>
                 )}
                 {problem.closed_at && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('closed')}</dt>
                     <dd className="mt-1 text-sm text-foreground">{formatDate(problem.closed_at)}</dd>
@@ -1479,7 +1419,6 @@ export default function ProblemDetailPage() {
 
       {/* Assignment Modal */}
       {showAssignModal && (
-        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowAssignModal(false)} />
@@ -1492,7 +1431,6 @@ export default function ProblemDetailPage() {
               </div>
               <div className="max-h-64 overflow-y-auto space-y-2">
                 {users.map((user: { id: string; name: string; email: string }) => (
-                  
                   <button
                     key={user.id}
                     onClick={() => handleAssign(user.id)}
@@ -1516,7 +1454,6 @@ export default function ProblemDetailPage() {
 
       {/* Link Issue Modal */}
       {showLinkIssueModal && (
-        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowLinkIssueModal(false)} />
@@ -1530,7 +1467,6 @@ export default function ProblemDetailPage() {
               <p className="text-sm text-muted mb-4">{t('selectAnIssueToLinkTo')}</p>
               <div className="max-h-64 overflow-y-auto space-y-2">
                 {allIssues.filter((issue: { id: string }) => !linkedIssues.some((li: LinkedIssue) => li.issue_id === issue.id)).map((issue: { id: string; issue_number: string; title: string; status: string }) => (
-                  
                   <button
                     key={issue.id}
                     onClick={() => handleLinkIssue(issue.id)}
@@ -1552,7 +1488,6 @@ export default function ProblemDetailPage() {
 
       {/* Root Cause Modal */}
       {showRootCauseModal && (
-        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowRootCauseModal(false)} />
@@ -1585,7 +1520,6 @@ export default function ProblemDetailPage() {
 
       {/* Workaround Modal */}
       {showWorkaroundModal && (
-        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowWorkaroundModal(false)} />
@@ -1618,7 +1552,6 @@ export default function ProblemDetailPage() {
 
       {/* Link KB Article Modal */}
       {showLinkKBModal && (
-        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowLinkKBModal(false)} />
@@ -1650,14 +1583,12 @@ export default function ProblemDetailPage() {
                     {allKBArticles
                       .filter((article: KBArticle) => !linkedKBArticles.some((linked: KBArticle) => linked.id === article.id))
                       .map((article: KBArticle) => (
-                        
                         <option key={article.id} value={article.id}>
                           {article.title} ({article.type.replace(/_/g, ' ')})
                         </option>
                       ))}
                   </select>
                   {allKBArticles.length === 0 && (
-                    
                     <p className="mt-1 text-xs text-muted">
                       {t('noPublishedArticlesFound')}{' '}<Link href="/knowledge-base/new" className="text-primary hover:text-primary">{t('createANewArticle')}</Link>
                     </p>
@@ -1674,13 +1605,11 @@ export default function ProblemDetailPage() {
                   disabled={!selectedKBArticleId || linkKBArticle.isPending}
                 >
                   {linkKBArticle.isPending ? (
-                    
                     <>
                       <Loader2 className="h-4 w-4 me-2 animate-spin" />
                       {t('linking')}
                     </>
                   ) : (
-                    
                     <>
                       <BookOpen className="h-4 w-4 me-2" />
                       {t('linkArticle')}

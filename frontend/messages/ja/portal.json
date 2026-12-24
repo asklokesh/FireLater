@@ -9,7 +9,8 @@
     "workspace": "ワークスペース",
     "signOut": "サインアウト",
     "portal": "ポータル",
-    "signOutUser": "{name} をサインアウト"
+    "signOutUser": "{name} をサインアウト",
+    "home": "ホーム"
   },
   "list": {
     "reportAnIssue": "問題を報告",

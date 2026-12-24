@@ -180,7 +180,6 @@ export function WorkflowRuleEditor({
     }
   }
   return (
-    
     <dialog
       ref={dialog}
       aria-labelledby="workflow-editor-title"
@@ -230,7 +229,6 @@ export function WorkflowRuleEditor({
                 onChange={(e) => setEntity(e.target.value as WorkflowEntityType)}
               >
                 {entities.map((type) => (
-                  
                   <option key={type} value={type}>
                     {readable(type)}s
                   </option>
@@ -245,9 +243,8 @@ export function WorkflowRuleEditor({
                 className={control}
                 onChange={(e) => setTrigger(e.target.value as WorkflowTriggerType)}
               >
-                {!(trigger in events) &&  <option value={trigger}>{t('legacyValueTrigger', { value: readable(trigger) })}</option>}
+                {!(trigger in events) && <option value={trigger}>{t('legacyValueTrigger', { value: readable(trigger) })}</option>}
                 {Object.entries(events).map(([key, text]) => (
-                  
                   <option key={key} value={key}>
                     {text}
                   </option>
@@ -256,13 +253,11 @@ export function WorkflowRuleEditor({
             </label>
           </div>
           {!(trigger in events) && (
-            
             <p role="alert" className="text-sm text-error">
               {t('createARuleWithARecord')}
             </p>
           )}
           {(fieldQuery.isError || actionQuery.isError) && (
-            
             <div role="alert" className="text-sm text-error">
               {t('workflowOptionsCouldNotBeLoaded')}{' '}
               <button
@@ -297,7 +292,6 @@ export function WorkflowRuleEditor({
               </Button>
             </div>
             {!conditions.length && (
-              
               <p className="rounded-lg bg-surface-hover p-3 text-sm text-muted">
                 {t('thisRuleMatchesAllValueRecords', { value: readable(entity).toLowerCase() })}
               </p>
@@ -308,12 +302,10 @@ export function WorkflowRuleEditor({
                 const operators = [...comparisons, ...(field?.type === 'text' ? textComparisons : [])];
                 if (!operators.includes(condition.operator)) operators.push(condition.operator);
                 return (
-                  
                   <fieldset key={index} className="rounded-lg border border-border p-3">
                     <legend className="px-1 text-sm font-medium">{t('conditionValue', { value: index + 1 })}</legend>
                     <div className="grid gap-3 sm:grid-cols-2">
                       {index > 0 && (
-                        
                         <label className={labelClass}>
                           {t('combineWithPreviousCondition')}
                           <select
@@ -341,7 +333,6 @@ export function WorkflowRuleEditor({
                         >
                           <option value="">{t('chooseAField')}</option>
                           {fields.map((f) => (
-                            
                             <option key={f.field} value={f.field}>
                               {f.label}
                             </option>
@@ -360,7 +351,6 @@ export function WorkflowRuleEditor({
                           }}
                         >
                           {operators.map((op) => (
-                            
                             <option key={op} value={op}>
                               {readable(op)}
                             </option>
@@ -370,11 +360,9 @@ export function WorkflowRuleEditor({
                       {field &&
                         !emptyOperator(condition.operator) &&
                         (listOperator(condition.operator) ? (
-                          
                           <label className={labelClass}>
                             {t('matchingValues')}{field.options ? '' : t('onePerLine')}
                             {field.options ? (
-                              
                               <select
                                 aria-label={t('matchingValues')}
                                 multiple
@@ -390,7 +378,6 @@ export function WorkflowRuleEditor({
                                 }
                               >
                                 {field.options.map((option) => (
-                                  
                                   <option key={option} value={option}>
                                     {readable(option)}
                                   </option>
@@ -452,14 +439,12 @@ export function WorkflowRuleEditor({
               </Button>
             </div>
             {!actions.length && (
-              
               <p className="rounded-lg bg-surface-hover p-3 text-sm text-muted">
                 {t('addAnActionToRunWhen')}
               </p>
             )}
             <div className="space-y-3">
               {actions.map((action, index) => (
-                
                 <fieldset key={index} className="space-y-3 rounded-lg border border-border p-3">
                   <legend className="px-1 text-sm font-medium">{t('actionValue', { value: index + 1 })}</legend>
                   <label className={labelClass}>
@@ -478,13 +463,11 @@ export function WorkflowRuleEditor({
                     >
                       <option value="">{t('chooseAnAction')}</option>
                       {action.action_type && !available.some((a) => a.action_type === action.action_type) && (
-                        
                         <option disabled value={action.action_type}>
                           {t('valueUnavailable', { value: readable(action.action_type) })}
                         </option>
                       )}
                       {available.map((a) => (
-                        
                         <option key={a.action_type} value={a.action_type}>
                           {a.label}
                         </option>
@@ -552,7 +535,6 @@ export function WorkflowRuleEditor({
             </label>
           </div>
           {error && (
-            
             <p role="alert" className="text-sm text-error">
               {error}
             </p>

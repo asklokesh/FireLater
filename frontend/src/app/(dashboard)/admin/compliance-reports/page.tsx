@@ -206,7 +206,6 @@ export default function ComplianceReportsPage() {
 
   if (schedulesLoading || runsLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -214,10 +213,8 @@ export default function ComplianceReportsPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {error && (
-        
         <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-xl">
           <XCircle className="h-4 w-4" />
           {error}
@@ -271,7 +268,6 @@ export default function ComplianceReportsPage() {
 
         <div className="p-6">
           {activeTab === 'generate' && (
-            
             <div className="space-y-6">
               <form onSubmit={handleGenerateReport} className="space-y-4">
                 <div>
@@ -282,7 +278,6 @@ export default function ComplianceReportsPage() {
                     className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   >
                     {Object.entries(reportTypeLabels).map(([key, label]) => (
-                      
                       <option key={key} value={key}>
                         {label}
                       </option>
@@ -318,7 +313,6 @@ export default function ComplianceReportsPage() {
               </form>
 
               {reportResult && (
-                
                 <div className="space-y-4 border-t border-border pt-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -334,7 +328,6 @@ export default function ComplianceReportsPage() {
                   <div className="bg-background rounded-xl p-4 space-y-3">
                     <h4 className="font-medium text-foreground">{t('summary')}</h4>
                     {Object.entries(reportResult.summary).map(([key, value]) => (
-                      
                       <div key={key} className="flex justify-between text-sm">
                         <span className="text-secondary">{key}:</span>
                         <span className="font-medium text-foreground">{String(value)}</span>
@@ -343,13 +336,11 @@ export default function ComplianceReportsPage() {
                   </div>
 
                   {reportResult.data.length > 0 && (
-                    
                     <div className="overflow-x-auto">
                       <table className="min-w-full divide-y divide-border border border-border rounded-xl">
                         <thead className="bg-background">
                           <tr>
                             {Object.keys(reportResult.data[0]).map((key) => (
-                              
                               <th
                                 key={key}
                                 className="px-4 py-2 text-start text-xs font-medium text-secondary uppercase tracking-wider"
@@ -361,10 +352,8 @@ export default function ComplianceReportsPage() {
                         </thead>
                         <tbody className="divide-y divide-border">
                           {reportResult.data.map((row, idx) => (
-                            
                             <tr key={idx} className="hover:bg-surface-hover">
                               {Object.values(row).map((cell, cellIdx) => (
-                                
                                 <td key={cellIdx} className="px-4 py-2 text-sm text-foreground">
                                   {String(cell)}
                                 </td>
@@ -381,7 +370,6 @@ export default function ComplianceReportsPage() {
           )}
 
           {activeTab === 'schedules' && (
-            
             <div className="space-y-4">
               <div className="flex justify-end">
                 <Button onClick={() => setShowScheduleModal(true)}>
@@ -391,13 +379,11 @@ export default function ComplianceReportsPage() {
               </div>
 
               {schedules.length === 0 ? (
-                
                 <div className="text-center py-12">
                   <Calendar className="h-12 w-12 text-muted mx-auto mb-4" />
                   <p className="text-muted">{t('noSchedulesCreatedYet')}</p>
                 </div>
               ) : (
-                
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-border">
                     <thead className="bg-background">
@@ -424,7 +410,6 @@ export default function ComplianceReportsPage() {
                     </thead>
                     <tbody className="divide-y divide-border">
                       {schedules.map((schedule) => (
-                        
                         <tr key={schedule.id} className="hover:bg-surface-hover">
                           <td className="px-6 py-4 text-sm font-medium text-foreground">{schedule.name}</td>
                           <td className="px-6 py-4 text-sm text-secondary">
@@ -459,16 +444,13 @@ export default function ComplianceReportsPage() {
           )}
 
           {activeTab === 'history' && (
-            
             <div className="space-y-4">
               {runs.length === 0 ? (
-                
                 <div className="text-center py-12">
                   <Clock className="h-12 w-12 text-muted mx-auto mb-4" />
                   <p className="text-muted">{t('noReportRunsYet')}</p>
                 </div>
               ) : (
-                
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-border">
                     <thead className="bg-background">
@@ -492,7 +474,6 @@ export default function ComplianceReportsPage() {
                         const StatusIcon = statusColors[run.status]?.icon || Clock;
                         const statusConfig = statusColors[run.status];
                         return (
-                          
                           <tr key={run.id} className="hover:bg-surface-hover">
                             <td className="px-6 py-4 text-sm text-foreground">
                               {reportTypeLabels[run.report_type]}
@@ -524,7 +505,6 @@ export default function ComplianceReportsPage() {
       </div>
 
       {showScheduleModal && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-xl shadow-sm-lg max-w-md w-full mx-4">
             <div className="px-6 py-4 border-b border-border">
@@ -554,7 +534,6 @@ export default function ComplianceReportsPage() {
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
                   {Object.entries(reportTypeLabels).map(([key, label]) => (
-                    
                     <option key={key} value={key}>
                       {label}
                     </option>
@@ -574,7 +553,6 @@ export default function ComplianceReportsPage() {
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
                   {Object.entries(cadenceLabels).map(([key, label]) => (
-                    
                     <option key={key} value={key}>
                       {label}
                     </option>

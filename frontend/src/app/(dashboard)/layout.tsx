@@ -32,7 +32,6 @@ export default function DashboardLayout({
 
   if (!ready) {
     return (
-      
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-9 w-9 border-2 border-border border-t-primary"></div>
@@ -48,7 +47,6 @@ export default function DashboardLayout({
 
   if (portalOnly) {
     return (
-      
       <main className="mx-auto max-w-3xl space-y-4 p-4">
         <Link href="/portal" className="text-sm text-primary underline">{t('backToTheHelpCentre')}</Link>
         {children}
@@ -57,7 +55,6 @@ export default function DashboardLayout({
   }
 
   return (
-    
     <div className="workspace">
       <a href="#workspace-main" className="skip-workspace">{t('skipToContent')}</a>
       <Sidebar />

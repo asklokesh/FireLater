@@ -191,7 +191,6 @@ function CreateSwapDialog({
   if (!isOpen) return null;
 
   return (
-    
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
       <div className="relative bg-surface rounded-xl shadow-sm w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
@@ -216,13 +215,12 @@ function CreateSwapDialog({
             >
               <option value="">{t('selectASchedule')}</option>
               {schedules.map((schedule) => (
-                
                 <option key={schedule.id} value={schedule.id}>
                   {schedule.name}
                 </option>
               ))}
             </select>
-            {errors.scheduleId &&  <p className="mt-1 text-sm text-error">{errors.scheduleId}</p>}
+            {errors.scheduleId && <p className="mt-1 text-sm text-error">{errors.scheduleId}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -238,7 +236,7 @@ function CreateSwapDialog({
                   errors.originalStart ? 'border-error' : 'border-border-strong'
                 }`}
               />
-              {errors.originalStart &&  <p className="mt-1 text-sm text-error">{errors.originalStart}</p>}
+              {errors.originalStart && <p className="mt-1 text-sm text-error">{errors.originalStart}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
@@ -252,7 +250,7 @@ function CreateSwapDialog({
                   errors.originalEnd ? 'border-error' : 'border-border-strong'
                 }`}
               />
-              {errors.originalEnd &&  <p className="mt-1 text-sm text-error">{errors.originalEnd}</p>}
+              {errors.originalEnd && <p className="mt-1 text-sm text-error">{errors.originalEnd}</p>}
             </div>
           </div>
 
@@ -270,7 +268,6 @@ function CreateSwapDialog({
           </div>
 
           {formData.offerToSpecific && (
-            
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
                 {t('offerTo')}{' '}<span className="text-error">*</span>
@@ -284,13 +281,12 @@ function CreateSwapDialog({
               >
                 <option value="">{t('selectAUser')}</option>
                 {users.map((user) => (
-                  
                   <option key={user.id} value={user.id}>
                     {user.name} {user.email ? `(${user.email})` : ''}
                   </option>
                 ))}
               </select>
-              {errors.offeredToUserId &&  <p className="mt-1 text-sm text-error">{errors.offeredToUserId}</p>}
+              {errors.offeredToUserId && <p className="mt-1 text-sm text-error">{errors.offeredToUserId}</p>}
             </div>
           )}
 
@@ -399,7 +395,6 @@ function SwapDetailDialog({
   const canCancel = isMyRequest && swap.status === 'pending';
 
   return (
-    
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
       <div className="relative bg-surface rounded-xl shadow-sm w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
@@ -450,7 +445,6 @@ function SwapDetailDialog({
 
           {/* Offered To */}
           {swap.offered_to_name && (
-            
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">{t('offeredTo')}</span>
               <span className="text-sm font-medium text-foreground">{swap.offered_to_name}</span>
@@ -459,7 +453,6 @@ function SwapDetailDialog({
 
           {/* Accepter */}
           {swap.accepter_name && (
-            
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">{t('acceptedBy')}</span>
               <span className="text-sm font-medium text-success">{swap.accepter_name}</span>
@@ -468,7 +461,6 @@ function SwapDetailDialog({
 
           {/* Reason */}
           {swap.reason && (
-            
             <div>
               <span className="text-sm text-muted">{t('reason')}</span>
               <p className="mt-1 text-sm text-foreground bg-surface-hover rounded-lg p-2">{swap.reason}</p>
@@ -477,7 +469,6 @@ function SwapDetailDialog({
 
           {/* Expires At */}
           {swap.expires_at && (
-            
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">{t('expiresAt')}</span>
               <span className="text-sm font-medium text-foreground">{formatDate(swap.expires_at)}</span>
@@ -493,14 +484,12 @@ function SwapDetailDialog({
                 <span>{t('createdDate', { date: formatDate(swap.created_at) })}</span>
               </div>
               {swap.status === 'accepted' && swap.responded_at && (
-                
                 <div className="flex items-center space-x-2 text-success">
                   <Check className="h-4 w-4" />
                   <span>{t('acceptedDate', { date: formatDate(swap.responded_at) })}</span>
                 </div>
               )}
               {swap.status === 'rejected' && swap.responded_at && (
-                
                 <div className="flex items-center space-x-2 text-error">
                   <XCircle className="h-4 w-4" />
                   <span>{t('rejectedDate', { date: formatDate(swap.responded_at) })}</span>
@@ -511,7 +500,6 @@ function SwapDetailDialog({
 
           {/* Accept Form */}
           {showAcceptForm && canAcceptOrReject && (
-            
             <div className="border-t border-border pt-4 space-y-3">
               <label className="block text-sm font-medium text-secondary">{t('messageOptional')}</label>
               <textarea
@@ -545,7 +533,6 @@ function SwapDetailDialog({
 
           {/* Reject Form */}
           {showRejectForm && canAcceptOrReject && (
-            
             <div className="border-t border-border pt-4 space-y-3">
               <label className="block text-sm font-medium text-secondary">{t('reasonForRejectionOptional')}</label>
               <textarea
@@ -580,10 +567,8 @@ function SwapDetailDialog({
 
           {/* Actions */}
           {!showAcceptForm && !showRejectForm && (
-            
             <div className="flex justify-end space-x-3 pt-4 border-t border-border">
               {canCancel && (
-                
                 <Button
                   type="button"
                   variant="danger"
@@ -595,7 +580,6 @@ function SwapDetailDialog({
                 </Button>
               )}
               {canAcceptOrReject && (
-                
                 <>
                   <Button
                     type="button"
@@ -612,7 +596,6 @@ function SwapDetailDialog({
                 </>
               )}
               {!canCancel && !canAcceptOrReject && (
-                
                 <Button type="button" variant="outline" onClick={onClose}>
                   {t('close')}
                 </Button>
@@ -678,7 +661,6 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Header with Create Button */}
       <div className="flex items-center justify-between">
@@ -693,7 +675,6 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
           >
             {t('myRequests')}
             {myRequests.length > 0 && (
-              
               <span className="ms-2 bg-primary text-white px-2 py-0.5 rounded-full text-xs">
                 {myRequests.length}
               </span>
@@ -709,7 +690,6 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
           >
             {t('availableSwaps')}
             {availableSwaps.length > 0 && (
-              
               <span className="ms-2 bg-success text-white px-2 py-0.5 rounded-full text-xs">
                 {availableSwaps.length}
               </span>
@@ -724,25 +704,21 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
 
       {/* My Swap Requests Section */}
       {activeSection === 'my-requests' && (
-        
         <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-border">
             <h2 className="text-lg font-semibold text-foreground">{t('mySwapRequests')}</h2>
             <p className="mt-1 text-sm text-muted">{t('swapRequestsYouHaveCreated')}</p>
           </div>
           {myRequestsLoading ? (
-            
             <div className="flex items-center justify-center h-48">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
               <span className="ms-2 text-muted">{t('loadingYourRequests')}</span>
             </div>
           ) : myRequests.length > 0 ? (
-            
             <ul className="divide-y divide-border">
               {myRequests.map((swap) => {
                 const status = swapStatusColors[swap.status];
                 return (
-                  
                   <li key={swap.id} className="px-6 py-4 hover:bg-surface-hover">
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
@@ -759,14 +735,12 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                             {formatDate(swap.original_start)} - {formatDate(swap.original_end)}
                           </span>
                           {swap.offered_to_name && (
-                            
                             <span className="flex items-center">
                               <User className="h-4 w-4 me-1" />
                               {t('offeredToOfferedtoname', { offeredToName: swap.offered_to_name })}
                             </span>
                           )}
                           {swap.accepter_name && (
-                            
                             <span className="flex items-center text-success">
                               <Check className="h-4 w-4 me-1" />
                               {t('acceptedByAcceptername', { accepterName: swap.accepter_name })}
@@ -776,7 +750,6 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                       </div>
                       <div className="flex items-center space-x-2">
                         {swap.status === 'pending' && (
-                          
                           <Button
                             variant="ghost"
                             size="sm"
@@ -800,7 +773,6 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
               })}
             </ul>
           ) : (
-            
             <div className="text-center py-12">
               <ArrowRightLeft className="h-12 w-12 text-muted mx-auto mb-4" />
               <h3 className="text-lg font-medium text-foreground mb-2">{t('noSwapRequests')}</h3>
@@ -816,23 +788,19 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
 
       {/* Available Swaps Section */}
       {activeSection === 'available' && (
-        
         <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-border">
             <h2 className="text-lg font-semibold text-foreground">{t('availableSwaps')}</h2>
             <p className="mt-1 text-sm text-muted">{t('swapRequestsYouCanAccept')}</p>
           </div>
           {availableLoading ? (
-            
             <div className="flex items-center justify-center h-48">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
               <span className="ms-2 text-muted">{t('loadingAvailableSwaps')}</span>
             </div>
           ) : availableSwaps.length > 0 ? (
-            
             <ul className="divide-y divide-border">
               {availableSwaps.map((swap) => (
-                
                 <li key={swap.id} className="px-6 py-4 hover:bg-surface-hover">
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
@@ -850,7 +818,6 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                           {formatDate(swap.original_start)} - {formatDate(swap.original_end)}
                         </span>
                         {swap.expires_at && (
-                          
                           <span className="flex items-center text-warning">
                             <Clock className="h-4 w-4 me-1" />
                             {t('expiresDate', { date: formatDate(swap.expires_at) })}
@@ -858,7 +825,6 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                         )}
                       </div>
                       {swap.reason && (
-                        
                         <p className="mt-1 text-sm text-foreground italic">&quot;{swap.reason}&quot;</p>
                       )}
                     </div>
@@ -893,7 +859,6 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
               ))}
             </ul>
           ) : (
-            
             <div className="text-center py-12">
               <ArrowRightLeft className="h-12 w-12 text-muted mx-auto mb-4" />
               <h3 className="text-lg font-medium text-foreground mb-2">{t('noAvailableSwaps')}</h3>
@@ -977,7 +942,6 @@ export default function OnCallPage() {
 
   if (schedulesError) {
     return (
-      
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
         <Phone className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingOnCallData')}</h3>
@@ -987,7 +951,6 @@ export default function OnCallPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -997,7 +960,7 @@ export default function OnCallPage() {
             {t('manageOnCallSchedulesAndIncidents')}
           </p>
         </div>
-        {canManage &&  <Link href="/oncall/schedules/new" className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-fg">
+        {canManage && <Link href="/oncall/schedules/new" className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-fg">
             <Plus className="h-4 w-4 me-2" />
             {t('newSchedule')}
           </Link>}
@@ -1005,7 +968,6 @@ export default function OnCallPage() {
 
       {/* Active Incidents Alert */}
       {!issuesLoading && activeIncidents.length > 0 && (
-        
         <div className="bg-error-subtle border border-error rounded-lg p-4">
           <div className="flex items-center">
             <AlertTriangle className="h-5 w-5 text-error me-2" />
@@ -1015,7 +977,6 @@ export default function OnCallPage() {
           </div>
           <div className="mt-2 space-y-2">
             {activeIncidents.slice(0, 5).map((incident: Issue) => (
-              
               <Link
                 key={incident.id}
                 href={`/issues/${incident.id}`}
@@ -1033,7 +994,6 @@ export default function OnCallPage() {
                 </div>
                 <div className="flex items-center space-x-2">
                   {!incident.acknowledged_at && (
-                    
                     <span className="text-xs text-error font-medium">{t('unacknowledged')}</span>
                   )}
                   <ChevronRight className="h-4 w-4 text-muted" />
@@ -1067,7 +1027,6 @@ export default function OnCallPage() {
           >
             {t('incidents')}
             {activeIncidents.length > 0 && (
-              
               <span className="ms-2 bg-error-subtle text-error py-0.5 px-2 rounded-full text-xs">
                 {activeIncidents.length}
               </span>
@@ -1100,16 +1059,13 @@ export default function OnCallPage() {
       {/* Schedules Tab */}
       {activeTab === 'schedules' && (
         schedulesLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ms-2 text-muted">{t('loadingSchedules')}</span>
           </div>
         ) : schedules.length > 0 ? (
-          
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {schedules.map((schedule: OncallSchedule) => (
-              
               <Link
                 key={schedule.id}
                 href={`/oncall/schedules/${schedule.id}`}
@@ -1129,7 +1085,6 @@ export default function OnCallPage() {
 
                 <div className="mt-4 space-y-3">
                   {schedule.current_on_call ? (
-                    
                     <div className="flex items-center">
                       <div className="h-8 w-8 rounded-full bg-success flex items-center justify-center text-white text-sm font-medium">
                         {schedule.current_on_call.name?.charAt(0) || '?'}
@@ -1142,7 +1097,6 @@ export default function OnCallPage() {
                       </div>
                     </div>
                   ) : (
-                    
                     <div className="flex items-center text-sm text-muted">
                       <User className="h-4 w-4 me-2" />
                       {t('noOneCurrentlyOnCall')}
@@ -1158,12 +1112,11 @@ export default function OnCallPage() {
             ))}
           </div>
         ) : (
-          
           <div className="bg-surface rounded-xl shadow-sm p-12 text-center">
             <Phone className="h-12 w-12 text-muted mx-auto mb-4" />
             <h3 className="text-lg font-medium text-foreground mb-2">{t('noSchedulesFound')}</h3>
             <p className="text-muted">{t('createYourFirstOnCallSchedule')}</p>
-            {canManage &&  <Link href="/oncall/schedules/new" className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-fg">
+            {canManage && <Link href="/oncall/schedules/new" className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-fg">
                 <Plus className="h-4 w-4 me-2" />
                 {t('newSchedule')}
               </Link>}
@@ -1173,19 +1126,15 @@ export default function OnCallPage() {
 
       {/* Incidents Tab */}
       {activeTab === 'incidents' && (
-        
         <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
           {issuesLoading ? (
-            
             <div className="flex items-center justify-center h-48">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
               <span className="ms-2 text-muted">{t('loadingIncidents')}</span>
             </div>
           ) : activeIncidents.length > 0 ? (
-            
             <ul className="divide-y divide-border">
               {activeIncidents.map((incident: Issue) => (
-                
                 <li key={incident.id}>
                   <Link
                     href={`/issues/${incident.id}`}
@@ -1221,10 +1170,8 @@ export default function OnCallPage() {
                       </div>
                       <div className="flex items-center space-x-2">
                         {incident.acknowledged_at ? (
-                          
                           <span className="text-xs text-success font-medium">{t('acknowledged')}</span>
                         ) : (
-                          
                           <span className="text-xs text-error font-medium">{t('unacknowledged')}</span>
                         )}
                         <ChevronRight className="h-4 w-4 text-muted" />
@@ -1235,7 +1182,6 @@ export default function OnCallPage() {
               ))}
             </ul>
           ) : (
-            
             <div className="text-center py-12">
               <Phone className="h-12 w-12 text-muted mx-auto mb-4" />
               <h3 className="text-lg font-medium text-foreground mb-2">{t('noActiveIncidents')}</h3>
@@ -1247,42 +1193,34 @@ export default function OnCallPage() {
 
       {/* Who is On-Call Tab */}
       {activeTab === 'shifts' && (
-        
         <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-border">
             <h2 className="text-lg font-semibold text-foreground">{t('currentlyOnCall2')}</h2>
           </div>
           {whoIsOnCallLoading ? (
-            
             <div className="flex items-center justify-center h-48">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
               <span className="ms-2 text-muted">{t('loadingOnCallInformation')}</span>
             </div>
           ) : whoIsOnCall.length > 0 ? (
-            
             <ul className="divide-y divide-border">
               {whoIsOnCall.map((entry: OncallEntry) => (
-                
                 <li key={entry.shift_id ?? entry.schedule_id} className="px-6 py-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-foreground">{entry.schedule_name}</p>
                       {entry.user ? (
-                        
                         <div className="mt-1 flex items-center text-sm text-secondary">
                           <User className="h-4 w-4 me-1" />
                           {entry.user.name}
                           {entry.user.phone && (
-                            
                             <span className="ms-2">({entry.user.phone})</span>
                           )}
                         </div>
                       ) : (
-                        
                         <p className="mt-1 text-sm text-muted italic">{t('noOneCurrentlyOnCall')}</p>
                       )}
                       {entry.end_time && (
-                        
                         <div className="mt-1 flex items-center text-sm text-secondary">
                           <Calendar className="h-4 w-4 me-1" />
                           {t('untilDate', { date: formatDate(entry.end_time) })}
@@ -1299,7 +1237,6 @@ export default function OnCallPage() {
               ))}
             </ul>
           ) : (
-            
             <div className="text-center py-12">
               <Calendar className="h-12 w-12 text-muted mx-auto mb-4" />
               <h3 className="text-lg font-medium text-foreground mb-2">{t('noOnCallEntries')}</h3>

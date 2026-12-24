@@ -119,7 +119,6 @@ export default function RequestsPage() {
 
   if (error) {
     return (
-      
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingServiceRequests')}</h3>
@@ -129,7 +128,6 @@ export default function RequestsPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -184,7 +182,6 @@ export default function RequestsPage() {
         </div>
 
         {showFilters && (
-          
           <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">{t('status')}</label>
@@ -230,13 +227,11 @@ export default function RequestsPage() {
       {/* Requests Table */}
       <div className="bg-surface rounded-lg shadow overflow-hidden">
         {isLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ms-2 text-muted">{t('loadingRequests')}</span>
           </div>
         ) : (
-          
           <>
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-surface-hover">
@@ -272,7 +267,6 @@ export default function RequestsPage() {
                   const statusStyle = statusColors[status] || statusColors.submitted;
 
                   return (
-                    
                     <tr key={request.id} className="hover:bg-surface-hover">
                       <td className="px-6 py-4">
                         <div className="flex items-start">
@@ -285,7 +279,6 @@ export default function RequestsPage() {
                               {request.request_number}
                             </Link>
                             {request.notes && (
-                              
                               <p className="text-xs text-muted mt-1 truncate max-w-xs">
                                 {request.notes}
                               </p>
@@ -297,7 +290,6 @@ export default function RequestsPage() {
                         <div>
                           <p className="text-sm text-foreground">{request.catalog_item_name}</p>
                           {request.catalog_item_category && (
-                            
                             <p className="text-xs text-muted">{request.catalog_item_category}</p>
                           )}
                         </div>
@@ -324,7 +316,6 @@ export default function RequestsPage() {
                           <div className="ms-2">
                             <p className="text-sm text-foreground">{request.requester_name || t('unknown')}</p>
                             {request.requested_for_name && request.requested_for_name !== request.requester_name && (
-                              
                               <p className="text-xs text-muted">{t('forRequestedforname', { requestedForName: request.requested_for_name })}</p>
                             )}
                           </div>
@@ -339,7 +330,6 @@ export default function RequestsPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-end">
                         <DropdownMenu
                           trigger={
-                            
                             <button className="text-muted hover:text-secondary p-1 rounded hover:bg-surface-hover">
                               <MoreHorizontal className="h-5 w-5" />
                             </button>
@@ -351,21 +341,18 @@ export default function RequestsPage() {
                           </DropdownMenuItem>
                           <DropdownMenuDivider />
                           {(request.status === 'approved' || request.status === 'assigned') && (
-                            
                             <DropdownMenuItem onClick={() => handleStart(request.id)}>
                               <Play className="h-4 w-4 me-2" />
                               {t('startFulfillment')}
                             </DropdownMenuItem>
                           )}
                           {request.status === 'in_progress' && (
-                            
                             <DropdownMenuItem onClick={() => handleComplete(request.id)}>
                               <CheckCircle className="h-4 w-4 me-2" />
                               {t('markComplete')}
                             </DropdownMenuItem>
                           )}
                           {!['completed', 'cancelled', 'rejected'].includes(request.status) && (
-                            
                             <>
                               <DropdownMenuDivider />
                               <DropdownMenuItem
@@ -386,7 +373,6 @@ export default function RequestsPage() {
             </table>
 
             {requests.length === 0 && (
-              
               <div className="text-center py-12">
                 <FileText className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">{t('noRequestsFound')}</h3>
@@ -399,7 +385,6 @@ export default function RequestsPage() {
 
             {/* Pagination */}
             {requests.length > 0 && (
-              
               <div className="px-6 py-4 border-t border-border flex items-center justify-between">
                 <div className="text-sm text-muted">
                   {t('showingCountOfTotalRequests', { count: requests.length, total: pagination.total })}

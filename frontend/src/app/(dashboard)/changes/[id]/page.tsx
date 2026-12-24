@@ -307,7 +307,6 @@ export default function ChangeDetailPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -316,7 +315,6 @@ export default function ChangeDetailPage() {
 
   if (fetchError || !change) {
     return (
-      
       <div className="flex flex-col items-center justify-center h-64">
         <AlertCircle className="h-12 w-12 text-error mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">{t('changeNotFound')}</h2>
@@ -336,7 +334,6 @@ export default function ChangeDetailPage() {
   const statusStyle = statusColors[status] || statusColors.draft;
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -368,14 +365,12 @@ export default function ChangeDetailPage() {
                 placeholder={t('changeTitle')}
               />
             ) : (
-              
               <p className="mt-1 text-lg text-secondary">{change.title}</p>
             )}
           </div>
         </div>
         <div className="flex items-center space-x-2">
           {isEditing ? (
-            
             <>
               <Button variant="outline" onClick={() => editRequest(false)} disabled={updateChange.isPending}>
                 <X className="h-4 w-4 me-2" />
@@ -391,7 +386,6 @@ export default function ChangeDetailPage() {
               </Button>
             </>
           ) : canUpdate && ['draft', 'submitted', 'review'].includes(status) && (
-            
             <Button variant="outline" onClick={() => editRequest(true)}>
               <Edit className="h-4 w-4 me-2" />
               {t('edit')}
@@ -401,10 +395,9 @@ export default function ChangeDetailPage() {
       </div>
 
       {isEditing && conflicts.length > 0 && (
-        
         <section aria-label={t('conflictingChanges')} className="rounded-xl border border-border bg-surface p-4">
           <h2 className="font-semibold">{t('chooseWhichChangesToSave')}</h2>
-          {conflicts.map(key =>  <div key={key} className="mt-3 space-y-2">
+          {conflicts.map(key => <div key={key} className="mt-3 space-y-2">
             <h3 className="font-medium">{fieldLabels[key]}</h3>
             <p className="whitespace-pre-wrap break-words">{t('yourDraftValue', { value: editForm[key] || t('none') })}</p>
             <p className="whitespace-pre-wrap break-words">{t('latestSavedValueValue', { value: original[key] || t('none') })}</p>
@@ -416,7 +409,6 @@ export default function ChangeDetailPage() {
         </section>
       )}
       {error && (
-        
         <div className="bg-error-subtle border border-error rounded-md p-4">
           <div className="flex">
             <AlertCircle className="h-5 w-5 text-error me-2" />
@@ -462,19 +454,16 @@ export default function ChangeDetailPage() {
 
           {/* Quick Actions */}
           {!isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('actions')}</h2>
               <div className="flex flex-wrap gap-2">
                 {canUpdate && status === 'draft' && (
-                  
                   <Button size="sm" onClick={() => handleAction('submit')} disabled={actionLoading !== null}>
                     {actionLoading === 'submit' ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <FileText className="h-4 w-4 me-2" />}
                     {t('submitForApproval')}
                   </Button>
                 )}
                 {canApprove && (status === 'submitted' || status === 'review') && (
-                  
                   <>
                     <Button size="sm" onClick={() => handleAction('approve')} disabled={actionLoading !== null || alreadyApproved}>
                       {actionLoading === 'approve' ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <CheckCircle className="h-4 w-4 me-2" />}
@@ -487,25 +476,21 @@ export default function ChangeDetailPage() {
                   </>
                 )}
                 {canApprove && awaitingCabVote && (
-                  
                   <Button size="sm" onClick={() => handleAction('approve')} disabled={actionLoading !== null || alreadyApproved}>{alreadyApproved ? t('approvalRecorded') : t('recordCabApproval')}</Button>
                 )}
                 {canUpdate && status === 'approved' && !awaitingCabVote && (
-                  
                   <Button size="sm" onClick={() => handleAction('schedule')} disabled={actionLoading !== null}>
                     {actionLoading === 'schedule' ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Calendar className="h-4 w-4 me-2" />}
                     {t('schedule')}
                   </Button>
                 )}
                 {canImplement && status === 'scheduled' && (
-                  
                   <Button size="sm" onClick={() => handleAction('start')} disabled={actionLoading !== null}>
                     {actionLoading === 'start' ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Play className="h-4 w-4 me-2" />}
                     {t('startImplementation')}
                   </Button>
                 )}
                 {canImplement && status === 'implementing' && (
-                  
                   <>
                     <Button size="sm" onClick={() => handleAction('complete')} disabled={actionLoading !== null}>
                       {actionLoading === 'complete' ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <CheckCircle className="h-4 w-4 me-2" />}
@@ -522,14 +507,12 @@ export default function ChangeDetailPage() {
                   </>
                 )}
                 {canCancel && ['draft', 'submitted', 'review', 'approved', 'scheduled'].includes(status) && (
-                  
                   <Button size="sm" variant="outline" onClick={() => handleAction('cancel')} disabled={actionLoading !== null}>
                     {actionLoading === 'cancel' ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <XCircle className="h-4 w-4 me-2" />}
                     {t('cancel')}
                   </Button>
                 )}
                 {['completed', 'failed', 'rolled_back', 'cancelled'].includes(status) && (
-                  
                   <span className="text-sm text-muted">{t('thisChangeIsValue', { value: statusLabels[status] || status })}</span>
                 )}
               </div>
@@ -584,12 +567,10 @@ export default function ChangeDetailPage() {
 
           {/* Approvals */}
           {!isEditing && change.approvals && change.approvals.length > 0 && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('approvals')}</h2>
               <div className="space-y-4">
                 {change.approvals.map((approval) => (
-                  
                   <div key={approval.id} className="flex items-start space-x-3 p-3 bg-surface-hover rounded-lg">
                     <div className="flex-shrink-0">
                       {approval.status === 'approved' ? (
@@ -615,7 +596,6 @@ export default function ChangeDetailPage() {
 
           {/* Outcome Notes */}
           {!isEditing && change.outcome_notes && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">
                 <div className="flex items-center">
@@ -633,7 +613,6 @@ export default function ChangeDetailPage() {
           <ImportedHistory recordType="changes" id={change.id} />
           {/* Activity / Comments */}
           {!isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('comments')}</h2>
 
@@ -648,7 +627,7 @@ export default function ChangeDetailPage() {
                       className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
                     />
                     <div className="mt-2 flex justify-end">
-                      {canUpdate &&  <label className="me-auto inline-flex items-center gap-2 text-sm text-secondary">
+                      {canUpdate && <label className="me-auto inline-flex items-center gap-2 text-sm text-secondary">
                       <input type="checkbox" checked={internalNote} onChange={e=>setInternalNote(e.target.checked)} />{' '}{t('internalNote')}
                     </label>}
                     <Button type="submit" size="sm" disabled={!newComment.trim() || addComment.isPending}>
@@ -662,14 +641,12 @@ export default function ChangeDetailPage() {
 
               <div className="space-y-4">
                 {commentsLoading ? (
-                  
                   <div className="flex items-center justify-center py-4">
                     <Loader2 className="h-5 w-5 animate-spin text-muted" />
                     <span className="ms-2 text-sm text-muted">{t('loadingComments')}</span>
                   </div>
                 ) : comments.length > 0 ? (
                   comments.map((comment: ChangeComment) => (
-                    
                     <div key={comment.id} className="flex space-x-3">
                       <div className="flex-shrink-0 mt-1">
                         <MessageSquare className="h-4 w-4 text-primary" />
@@ -681,7 +658,6 @@ export default function ChangeDetailPage() {
                         </div>
                         <RichText className="text-sm text-secondary mt-1" value={comment.content} />
                         {comment.is_internal && (
-                          
                           <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-warning-subtle text-warning">
                             {t('internalNote2')}
                           </span>
@@ -690,7 +666,6 @@ export default function ChangeDetailPage() {
                     </div>
                   ))
                 ) : (
-                  
                   <p className="text-sm text-muted">{t('noCommentsYet')}</p>
                 )}
               </div>
@@ -714,7 +689,6 @@ export default function ChangeDetailPage() {
                     className="mt-1 w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 ) : (
-                  
                   <dd className="mt-1 flex items-center text-sm text-foreground">
                     <Calendar className="h-4 w-4 me-2 text-muted" />
                     {formatDate(change.planned_start)}
@@ -731,7 +705,6 @@ export default function ChangeDetailPage() {
                     className="mt-1 w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 ) : (
-                  
                   <dd className="mt-1 flex items-center text-sm text-foreground">
                     <Calendar className="h-4 w-4 me-2 text-muted" />
                     {formatDate(change.planned_end)}
@@ -739,21 +712,18 @@ export default function ChangeDetailPage() {
                 )}
               </div>
               {!isEditing && change.actual_start && (
-                
                 <div>
                   <dt className="text-sm font-medium text-muted">{t('actualStart')}</dt>
                   <dd className="mt-1 text-sm text-foreground">{formatDate(change.actual_start)}</dd>
                 </div>
               )}
               {!isEditing && change.actual_end && (
-                
                 <div>
                   <dt className="text-sm font-medium text-muted">{t('actualEnd')}</dt>
                   <dd className="mt-1 text-sm text-foreground">{formatDate(change.actual_end)}</dd>
                 </div>
               )}
               {!isEditing && change.downtime_minutes && (
-                
                 <div>
                   <dt className="text-sm font-medium text-muted">{t('estimatedDowntime')}</dt>
                   <dd className="mt-1 text-sm text-foreground">{t('downtimeminutesMinutes', { downtimeMinutes: change.downtime_minutes })}</dd>
@@ -767,7 +737,6 @@ export default function ChangeDetailPage() {
             <h2 className="text-lg font-semibold text-foreground mb-4">{t('details')}</h2>
             <dl className="space-y-4">
               {isEditing ? (
-                
                 <>
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('type')}</dt>
@@ -818,7 +787,6 @@ export default function ChangeDetailPage() {
                     >
                       <option value="">{t('selectImplementer')}</option>
                       {users.map((user: { id: string; name: string }) => (
-                        
                         <option key={user.id} value={user.id}>{user.name}</option>
                       ))}
                     </select>
@@ -832,7 +800,6 @@ export default function ChangeDetailPage() {
                     >
                       <option value="">{t('selectGroup')}</option>
                       {groups.map((group: { id: string; name: string }) => (
-                        
                         <option key={group.id} value={group.id}>{group.name}</option>
                       ))}
                     </select>
@@ -846,17 +813,14 @@ export default function ChangeDetailPage() {
                     >
                       <option value="">{t('selectApplication')}</option>
                       {applications.map((app: { id: string; name: string }) => (
-                        
                         <option key={app.id} value={app.id}>{app.name}</option>
                       ))}
                     </select>
                   </div>
                 </>
               ) : (
-                
                 <>
                   {change.requester_name && (
-                    
                     <div>
                       <dt className="text-sm font-medium text-muted">{t('requestedBy')}</dt>
                       <dd className="mt-1 flex items-center">
@@ -865,13 +829,12 @@ export default function ChangeDetailPage() {
                         </div>
                         <div className="ms-2">
                           <p className="text-sm font-medium text-foreground">{change.requester_name}</p>
-                          {change.requester_email &&  <p className="text-xs text-muted">{change.requester_email}</p>}
+                          {change.requester_email && <p className="text-xs text-muted">{change.requester_email}</p>}
                         </div>
                       </dd>
                     </div>
                   )}
                   {change.implementer_name && (
-                    
                     <div>
                       <dt className="text-sm font-medium text-muted">{t('implementer')}</dt>
                       <dd className="mt-1 flex items-center">
@@ -880,13 +843,12 @@ export default function ChangeDetailPage() {
                         </div>
                         <div className="ms-2">
                           <p className="text-sm font-medium text-foreground">{change.implementer_name}</p>
-                          {change.implementer_email &&  <p className="text-xs text-muted">{change.implementer_email}</p>}
+                          {change.implementer_email && <p className="text-xs text-muted">{change.implementer_email}</p>}
                         </div>
                       </dd>
                     </div>
                   )}
                   {change.assigned_group_name && (
-                    
                     <div>
                       <dt className="text-sm font-medium text-muted">{t('assignmentGroup2')}</dt>
                       <dd className="mt-1 flex items-center text-sm text-foreground">
@@ -896,7 +858,6 @@ export default function ChangeDetailPage() {
                     </div>
                   )}
                   {change.application_name && (
-                    
                     <div>
                       <dt className="text-sm font-medium text-muted">{t('application')}</dt>
                       <dd className="mt-1">
@@ -910,28 +871,24 @@ export default function ChangeDetailPage() {
                     </div>
                   )}
                   {change.environment_name && (
-                    
                     <div>
                       <dt className="text-sm font-medium text-muted">{t('environment')}</dt>
                       <dd className="mt-1 text-sm text-foreground">{change.environment_name}</dd>
                     </div>
                   )}
                   {change.impact && (
-                    
                     <div>
                       <dt className="text-sm font-medium text-muted">{t('impact')}</dt>
                       <dd className="mt-1 text-sm text-foreground capitalize">{change.impact}</dd>
                     </div>
                   )}
                   {change.urgency && (
-                    
                     <div>
                       <dt className="text-sm font-medium text-muted">{t('urgency')}</dt>
                       <dd className="mt-1 text-sm text-foreground capitalize">{change.urgency}</dd>
                     </div>
                   )}
                   {change.cab_required && (
-                    
                     <div>
                       <dt className="text-sm font-medium text-muted">{t('cabReview')}</dt>
                       <dd className="mt-1 flex items-center text-sm text-foreground">

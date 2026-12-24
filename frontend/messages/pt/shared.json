@@ -1,5 +1,6 @@
 {
   "problemWorklog": {
-    "retry": "Tentar novamente"
+    "retry": "Tentar novamente",
+    "workType": "Tipo de item"
   }
 }

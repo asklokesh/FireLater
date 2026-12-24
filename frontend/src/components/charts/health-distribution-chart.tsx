@@ -78,7 +78,6 @@ export function HealthDistributionChart({
 
   if (data.length === 0) {
     return (
-      
       <div className={`bg-surface border border-border rounded-xl shadow-sm p-6 ${className}`}>
         <h3 className="text-lg font-medium text-foreground mb-4">{title}</h3>
         <div className="flex items-center justify-center h-48 text-muted">
@@ -89,7 +88,6 @@ export function HealthDistributionChart({
   }
 
   return (
-    
     <div className={`bg-surface border border-border rounded-xl shadow-sm ${className}`}>
       <div className="px-6 py-4 border-b border-border">
         <h3 className="text-lg font-medium text-foreground">{title}</h3>
@@ -130,7 +128,6 @@ export function HealthDistributionChart({
               if (!config || item.count === 0) return null;
 
               return (
-                
                 <div
                   key={item.range}
                   className={`${config.color} flex items-center justify-center transition-all hover:opacity-80`}
@@ -138,7 +135,6 @@ export function HealthDistributionChart({
                   title={t('labelCountAppsValue', { label: config.label, count: item.count, value: item.percentage.toFixed(1) })}
                 >
                   {item.percentage > 10 && (
-                    
                     <span className="text-white text-xs font-medium">{item.count}</span>
                   )}
                 </div>
@@ -156,7 +152,6 @@ export function HealthDistributionChart({
             const Icon = config.icon;
 
             return (
-              
               <div key={key} className="flex items-center justify-between">
                 <div className="flex items-center">
                   <div className={`h-3 w-3 rounded ${config.color} me-3`} />
@@ -166,7 +161,6 @@ export function HealthDistributionChart({
                 <div className="flex items-center space-x-4">
                   <span className="text-sm font-medium text-foreground">{count}</span>
                   {showPercentages && (
-                    
                     <span className="text-sm text-muted w-12 text-end">
                       {percentage.toFixed(1)}%
                     </span>
@@ -223,7 +217,6 @@ export function HealthDonutChart({ data: source, size = 120, className = '' }: H
   }, [data, bands]);
 
   return (
-    
     <div className={`flex items-center justify-center ${className}`}>
       <div className="relative" style={{ width: size, height: size }}>
         <svg viewBox="0 0 100 100" className="transform -rotate-90">
@@ -288,13 +281,11 @@ export function HealthIndicator({ score, size = 'md', showLabel = true }: Health
   };
 
   return (
-    
     <div className="flex items-center space-x-2">
       <div className={`${sizeClasses[size]} ${config.bg} ${config.color} font-medium rounded flex items-center justify-center`}>
         {score}%
       </div>
       {showLabel && (
-        
         <span className={`text-sm ${config.color}`}>{config.label}</span>
       )}
     </div>

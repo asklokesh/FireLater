@@ -11,7 +11,8 @@
     "schedule": "תזמון",
     "active": "פעיל",
     "activate": "הפעלה",
-    "cancel": "ביטול"
+    "cancel": "ביטול",
+    "paused": "מושהה"
   },
   "detail": {
     "close": "סגירה"

@@ -159,7 +159,6 @@ export default function DataSecurityPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -167,10 +166,8 @@ export default function DataSecurityPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {error && (
-        
         <div className="flex items-start gap-3 p-4 text-sm text-error bg-error-subtle rounded-xl">
           <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1">{error}</div>
@@ -184,7 +181,6 @@ export default function DataSecurityPage() {
       )}
 
       {successMessage && (
-        
         <div className="flex items-start gap-3 p-4 text-sm text-success bg-success-subtle rounded-xl">
           <CheckCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1">{successMessage}</div>
@@ -307,7 +303,6 @@ export default function DataSecurityPage() {
 
         <div className="overflow-x-auto">
           {classifications.length > 0 ? (
-            
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-background">
                 <tr>
@@ -340,7 +335,6 @@ export default function DataSecurityPage() {
                     classificationColors[classification.classification] ||
                     classificationColors.SENSITIVE;
                   return (
-                    
                     <tr key={classification.id} className="hover:bg-background">
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
                         {classification.table_name}
@@ -380,7 +374,6 @@ export default function DataSecurityPage() {
               </tbody>
             </table>
           ) : (
-            
             <div className="text-center py-12">
               <Lock className="h-12 w-12 text-muted mx-auto mb-4" />
               <h3 className="text-lg font-medium text-foreground mb-2">{t('noClassificationsYet')}</h3>
@@ -396,7 +389,6 @@ export default function DataSecurityPage() {
       </div>
 
       {showAddModal && (
-        
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
           <div className="bg-surface rounded-xl shadow-sm-lg max-w-md w-full mx-4 p-6 space-y-4">
             <h3 className="text-lg font-semibold text-foreground">{t('addFieldClassification')}</h3>

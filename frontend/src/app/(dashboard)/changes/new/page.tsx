@@ -132,7 +132,6 @@ export default function NewChangePage() {
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center space-x-4">
@@ -153,7 +152,6 @@ export default function NewChangePage() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          
           <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-lg">
             <AlertCircle className="h-4 w-4" />
             {error}
@@ -193,7 +191,6 @@ export default function NewChangePage() {
               required
             />
             {errors.description && (
-              
               <p className="mt-1 text-sm text-error">{errors.description}</p>
             )}
           </div>
@@ -230,7 +227,6 @@ export default function NewChangePage() {
             >
               <option value="">{t('selectAnApplicationOptional')}</option>
               {applications.map((app: { id: string; name: string }) => (
-                
                 <option key={app.id} value={app.id}>
                   {app.name}
                 </option>
@@ -327,7 +323,6 @@ export default function NewChangePage() {
                 required
               />
               {errors.plannedStart && (
-                
                 <p className="mt-1 text-sm text-error">{errors.plannedStart}</p>
               )}
             </div>
@@ -350,7 +345,6 @@ export default function NewChangePage() {
                 required
               />
               {errors.plannedEnd && (
-                
                 <p className="mt-1 text-sm text-error">{errors.plannedEnd}</p>
               )}
             </div>
@@ -373,7 +367,7 @@ export default function NewChangePage() {
                   className="mb-2 w-full rounded-lg border border-border px-3 py-2 text-sm"
                   onChange={event => { setGroupSearch(event.target.value); setFormData(previous => ({ ...previous, assignedGroup: '' })); }} />
               )}
-              {groupsUnavailable &&  <p role="status" className="text-sm text-error">{t('theGroupDirectoryCouldNotBe')}</p>}
+              {groupsUnavailable && <p role="status" className="text-sm text-error">{t('theGroupDirectoryCouldNotBe')}</p>}
               <select
                 id="assignedGroup"
                 value={formData.assignedGroup}
@@ -382,7 +376,6 @@ export default function NewChangePage() {
               >
                 <option value="">{t('selectAGroup')}</option>
                 {groups.map((group: { id: string; name: string }) => (
-                  
                   <option key={group.id} value={group.id}>
                     {group.name}
                   </option>
@@ -397,12 +390,11 @@ export default function NewChangePage() {
                   className="mb-2 w-full rounded-lg border border-border px-3 py-2 text-sm"
                   onChange={event => { setUserSearch(event.target.value); setFormData(previous => ({ ...previous, implementerId: '' })); }} />
               )}
-              {usersUnavailable &&  <p role="status" className="text-sm text-error">{t('theUserDirectoryCouldNotBe')}</p>}
+              {usersUnavailable && <p role="status" className="text-sm text-error">{t('theUserDirectoryCouldNotBe')}</p>}
               <select id="implementerId" value={formData.implementerId} onChange={handleChange('implementerId')}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary">
                 <option value="">{t('selectAnImplementerOptional')}</option>
                 {users.map((user: { id: string; name: string; email: string }) => (
-                  
                   <option key={user.id} value={user.id}>{user.name} ({user.email})</option>
                 ))}
               </select>
@@ -449,7 +441,6 @@ export default function NewChangePage() {
               required
             />
             {errors.rollbackPlan && (
-              
               <p className="mt-1 text-sm text-error">{errors.rollbackPlan}</p>
             )}
           </div>

@@ -351,7 +351,6 @@ export default function ScheduleEditorPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -360,7 +359,6 @@ export default function ScheduleEditorPage() {
 
   if (error || !schedule) {
     return (
-      
       <div className="bg-error-subtle border border-red-200 rounded-xl p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{error || t('scheduleNotFound')}</h3>
@@ -382,9 +380,8 @@ export default function ScheduleEditorPage() {
   );
 
   return (
-    
     <div className="space-y-6">
-      {actionError && !showAddMember && !showOverrideModal &&  <p role="alert" className="text-error">{actionError}</p>}
+      {actionError && !showAddMember && !showOverrideModal && <p role="alert" className="text-error">{actionError}</p>}
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start space-x-4">
@@ -419,7 +416,6 @@ export default function ScheduleEditorPage() {
         </div>
         <div className="flex items-center space-x-2">
           {isEditing ? (
-            
             <>
               <Button variant="outline" onClick={() => setIsEditing(false)}>
                 <X className="h-4 w-4 me-2" />
@@ -431,7 +427,6 @@ export default function ScheduleEditorPage() {
               </Button>
             </>
           ) : (
-            
             <Button disabled={!canManage} onClick={() => setIsEditing(true)}>
               <Edit className="h-4 w-4 me-2" />
               {t('editSchedule')}
@@ -477,7 +472,6 @@ export default function ScheduleEditorPage() {
                   const today = day.equals(todayInZone);
 
                   return (
-                    
                     <div
                       key={day.toString()}
                       className={`border rounded-xl p-3 min-h-[100px] ${
@@ -491,14 +485,12 @@ export default function ScheduleEditorPage() {
                         {day.day}
                       </div>
                       {dayShifts.map(shift => (
-                        
                         <div key={shift.segment_id || shift.id} className={`mt-2 p-2 rounded text-xs ${
                           (shift.shift_type === 'override' || shift.is_override) ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'
                         }`}>
                           <div className="font-medium">{shift.user_name}</div>
-                          {shift.generated &&  <div className="text-xs opacity-75">{t('rotation')}</div>}
+                          {shift.generated && <div className="text-xs opacity-75">{t('rotation')}</div>}
                           {(shift.shift_type === 'override' || shift.is_override) && (
-                            
                             <div className="text-xs opacity-75">{t('override')}</div>
                           )}
                         </div>
@@ -512,7 +504,6 @@ export default function ScheduleEditorPage() {
 
           {/* Edit Form (when editing) */}
           {isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h3 className="text-lg font-medium text-foreground mb-4">{t('scheduleSettings')}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -534,9 +525,8 @@ export default function ScheduleEditorPage() {
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="">{t('noGroup')}</option>
-                    {!canReadGroups && schedule.group_id &&  <option value={schedule.group_id}>{schedule.group_name}</option>}
+                    {!canReadGroups && schedule.group_id && <option value={schedule.group_id}>{schedule.group_name}</option>}
                     {groups.map((group) => (
-                      
                       <option key={group.id} value={group.id}>{group.name}</option>
                     ))}
                   </select>
@@ -569,7 +559,6 @@ export default function ScheduleEditorPage() {
             </div>
             <div className="p-6">
               {rotationMembers.length === 0 ? (
-                
                 <div className="text-center py-8">
                   <Users className="h-12 w-12 text-muted mx-auto mb-4" />
                   <p className="text-muted">{t('noMembersInRotation')}</p>
@@ -579,10 +568,8 @@ export default function ScheduleEditorPage() {
                   </Button>
                 </div>
               ) : (
-                
                 <div className="space-y-3">
                   {rotationMembers.sort((a, b) => a.position - b.position).map((member, idx) => (
-                    
                     <div
                       key={member.id}
                       className="flex items-center justify-between p-3 bg-surface-hover rounded-xl"
@@ -631,7 +618,6 @@ export default function ScheduleEditorPage() {
                     return new Date(s.start_time) <= now && now < new Date(s.end_time);
                   })!;
                   return (
-                    
                     <div className="flex items-center">
                       <div className="h-12 w-12 rounded-full bg-success-subtle flex items-center justify-center">
                         <Phone className="h-6 w-6 text-success" />
@@ -640,7 +626,6 @@ export default function ScheduleEditorPage() {
                         <div className="font-medium text-foreground">{currentShift.user_name}</div>
                         <div className="text-sm text-muted">{currentShift.user_email}</div>
                         {(currentShift.shift_type === 'override' || currentShift.is_override) && (
-                          
                           <span className="text-xs bg-warning-subtle text-warning px-2 py-0.5 rounded">
                             {t('override')}
                           </span>
@@ -650,7 +635,6 @@ export default function ScheduleEditorPage() {
                   );
                 })()
               ) : (
-                
                 <p className="text-muted text-center">{t('noOneCurrentlyOnCall')}</p>
               )}
             </div>
@@ -681,7 +665,6 @@ export default function ScheduleEditorPage() {
                 <span className="font-medium text-foreground">{schedule.timezone}</span>
               </div>
               {schedule.group_name && (
-                
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted">{t('group')}</span>
                   <span className="font-medium text-foreground flex items-center">
@@ -697,21 +680,19 @@ export default function ScheduleEditorPage() {
 
       {/* Add Member Modal */}
       {showAddMember && (
-        
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" className="bg-surface rounded-xl shadow-xl max-w-md w-full max-h-[90dvh] overflow-auto mx-4 p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4" id="schedule-dialog-title">{t('addRotationMember2')}</h2>
-            {actionError &&  <p role="alert" className="text-error">{actionError}</p>}
+            {actionError && <p role="alert" className="text-error">{actionError}</p>}
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary mb-1" htmlFor="rotation-user">{t('selectUser')}</label>
-              {canReadUsers ?  <select id="rotation-user"
+              {canReadUsers ? <select id="rotation-user"
                 value={selectedUserId}
                 onChange={(e) => setSelectedUserId(e.target.value)}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="">{t('selectAUser')}</option>
                 {availableUsers.map((user) => (
-                  
                   <option key={user.id} value={user.id}>
                     {user.name} ({user.email})
                   </option>
@@ -733,11 +714,10 @@ export default function ScheduleEditorPage() {
 
       {/* Override Modal */}
       {showOverrideModal && (
-        
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" className="bg-surface rounded-xl shadow-xl max-w-md w-full max-h-[90dvh] overflow-auto mx-4 p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4" id="schedule-dialog-title">{shiftAction}</h2>
-            {actionError &&  <p role="alert" className="text-error">{actionError}</p>}
+            {actionError && <p role="alert" className="text-error">{actionError}</p>}
             <p className="mb-3 text-xs text-secondary">{t('enterTimesInZone', { zone })}</p>
             <p className="text-sm text-secondary mb-4">
               {shiftKind === 'override' ? t('createATemporaryOverrideToAssign') : t('assignAnOnCallResponderFor')}
@@ -745,14 +725,13 @@ export default function ScheduleEditorPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-user">{t('user')}</label>
-                {canReadUsers ?  <select id="override-user"
+                {canReadUsers ? <select id="override-user"
                   value={overrideForm.userId}
                   onChange={(e) => setOverrideForm((p) => ({ ...p, userId: e.target.value }))}
                   className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="">{t('selectAUser')}</option>
                   {users.map((user) => (
-                    
                     <option key={user.id} value={user.id}>
                       {user.name}
                     </option>
@@ -799,7 +778,7 @@ export default function ScheduleEditorPage() {
                   />
                 </div>
               </div>
-              {shiftKind === 'override' &&  <div>
+              {shiftKind === 'override' && <div>
                 <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-notes">{t('notesOptional')}</label>
                 <textarea id="override-notes"
                   value={overrideForm.notes}

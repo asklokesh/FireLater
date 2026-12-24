@@ -11,7 +11,8 @@
     "schedule": "计划",
     "active": "启用",
     "activate": "启用",
-    "cancel": "取消"
+    "cancel": "取消",
+    "paused": "已暂停"
   },
   "detail": {
     "close": "关闭"

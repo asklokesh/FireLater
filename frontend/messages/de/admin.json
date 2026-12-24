@@ -63,7 +63,8 @@
     "approve": "Genehmigen",
     "description": "Beschreibung",
     "cancel": "Abbrechen",
-    "create": "Erstellen"
+    "create": "Erstellen",
+    "allUsers": "Alle Benutzer"
   },
   "import": {
     "importRecords": "Datensätze importieren",
@@ -88,7 +89,8 @@
     "none": "Keine",
     "cancel": "Abbrechen",
     "saving": "Wird gespeichert...",
-    "saveChanges": "Änderungen speichern"
+    "saveChanges": "Änderungen speichern",
+    "successful": "Erfolgreich"
   },
   "auditLogs": {
     "severity": "Schweregrad",
@@ -98,7 +100,8 @@
     "oldValue": "Alter Wert",
     "newValue": "Neuer Wert",
     "previous": "Zurück",
-    "next": "Weiter"
+    "next": "Weiter",
+    "live": "Live"
   },
   "settings": {
     "notifications": "Benachrichtigungen",

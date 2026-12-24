@@ -25,7 +25,8 @@
     "viewDetails": "詳細を表示",
     "tryAdjustingYourSearchOrFilters": "検索条件やフィルターを調整してください",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "allPriorities": "すべての優先度"
   },
   "approvals": {
     "critical": "緊急",

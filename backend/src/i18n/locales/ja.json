@@ -36,7 +36,16 @@
     "invalidUuid": "UUID が無効です",
     "userNotFound": "ユーザーが見つかりません",
     "accessDenied": "アクセスが拒否されました",
-    "unauthorized": "認証されていません"
+    "unauthorized": "認証されていません",
+    "invalidInputExpectedReceived": "入力が無効です: {type} が必要ですが {received} が指定されました",
+    "invalidOptionExpectedOneOf": "無効な選択肢です。次のいずれかを指定してください: {options}",
+    "tooSmallExpectedStringToHaveCharacters": "短すぎます。{minimum} 文字以上必要です",
+    "tooBigExpectedStringToHaveCharacters": "長すぎます。{maximum} 文字以内にしてください",
+    "tooSmallExpectedNumberToBe": "小さすぎます。{minimum} 以上にしてください",
+    "tooBigExpectedNumberToBe": "大きすぎます。{maximum} 以下にしてください",
+    "accountIsTemporarilyLockedDueToMultipleFailed": "ログインの失敗が続いたため、アカウントは一時的にロックされています。{p0} 分後にお試しください。",
+    "accountHasBeenTemporarilyLockedDueToToo": "ログインの失敗が多すぎるため、アカウントを一時的にロックしました。30 分後にお試しください。",
+    "invalidEmailOrPasswordAttemptSRemainingBefore": "メールアドレスまたはパスワードが正しくありません。ロックまで残り {p0} 回です。"
   },
   "resources": {
     "role": "ロール",

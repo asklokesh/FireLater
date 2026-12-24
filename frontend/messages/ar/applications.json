@@ -39,7 +39,8 @@
     "supportGroup": "مجموعة الدعم",
     "lastUpdated": "آخر تحديث",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "newIssue": "حادث جديد"
   },
   "detailEdit": {
     "delete": "حذف",

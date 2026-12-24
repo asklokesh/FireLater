@@ -22,7 +22,11 @@
     "unassigned": "לא משויך",
     "tryAdjustingYourSearchOrFilters": "נסו לשנות את החיפוש או המסננים",
     "previous": "הקודם",
-    "next": "הבא"
+    "next": "הבא",
+    "searchByNumberOrTitle": "חיפוש לפי מספר או כותרת...",
+    "allPriorities": "כל העדיפויות",
+    "updated": "עודכן",
+    "appApplicationname": "יישום: {applicationName}"
   },
   "new": {
     "titleMustBeAtLeast5": "הכותרת חייבת להכיל 5 תווים לפחות",
@@ -87,7 +91,8 @@
     "application": "יישום",
     "created": "נוצר",
     "lastUpdated": "עדכון אחרון",
-    "saving": "שומר..."
+    "saving": "שומר...",
+    "markResolved": "סימון כנפתרה"
   },
   "fields": {
     "description": "תיאור",

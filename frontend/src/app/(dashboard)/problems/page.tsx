@@ -90,7 +90,6 @@ export default function ProblemsPage() {
 
   if (error) {
     return (
-      
       <div className="bg-error-subtle border border-red-200 rounded-xl p-6 text-center">
         <AlertTriangle className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingProblems')}</h3>
@@ -100,7 +99,6 @@ export default function ProblemsPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -187,7 +185,6 @@ export default function ProblemsPage() {
         </div>
 
         {showFilters && (
-          
           <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">{t('status')}</label>
@@ -248,13 +245,11 @@ export default function ProblemsPage() {
       {/* Problems Table */}
       <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
         {isLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ms-2 text-muted">{t('loadingProblems')}</span>
           </div>
         ) : (
-          
           <>
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-background">
@@ -292,7 +287,6 @@ export default function ProblemsPage() {
                   const typeStyle = typeColors[problemType] || typeColors.reactive;
 
                   return (
-                    
                     <tr key={problem.id} className="hover:bg-background">
                       <td className="px-6 py-4">
                         <div className="flex items-start">
@@ -308,7 +302,6 @@ export default function ProblemsPage() {
                                 {problem.problem_number}
                               </Link>
                               {problem.is_known_error && (
-                                
                                 <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-info-subtle text-info">
                                   <Lightbulb className="h-3 w-3 me-1" />
                                   {t('kedb')}
@@ -317,7 +310,6 @@ export default function ProblemsPage() {
                             </div>
                             <p className="text-sm text-foreground mt-1">{plainField(problem.title)}</p>
                             {problem.application_name && (
-                              
                               <p className="text-xs text-muted mt-1">
                                 {t('appApplicationname', { applicationName: problem.application_name })}
                               </p>
@@ -349,7 +341,6 @@ export default function ProblemsPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {problem.assignee_name ? (
-                          
                           <div className="flex items-center">
                             <div className="h-8 w-8 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
                               {problem.assignee_name.charAt(0)}
@@ -359,7 +350,6 @@ export default function ProblemsPage() {
                             </span>
                           </div>
                         ) : (
-                          
                           <span className="text-sm text-muted italic">{t('unassigned')}</span>
                         )}
                       </td>
@@ -386,7 +376,6 @@ export default function ProblemsPage() {
             </table>
 
             {problems.length === 0 && (
-              
               <div className="text-center py-12">
                 <AlertTriangle className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">{t('noProblemsFound')}</h3>

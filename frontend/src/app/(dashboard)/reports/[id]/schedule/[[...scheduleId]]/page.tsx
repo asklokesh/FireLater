@@ -26,10 +26,9 @@ export default function ScheduleReportPage() {
     queryFn: () => reportsApi.getSchedule(current!),
     enabled: Boolean(current),
   });
-  if (template.isLoading || (current && schedule.isLoading)) return  <p>{t('loadingReport')}</p>;
+  if (template.isLoading || (current && schedule.isLoading)) return <p>{t('loadingReport')}</p>;
   if (template.isError || (current && (schedule.isError || schedule.data?.template_id !== id)))
     return (
-      
       <p role="alert">
         {t('reportOrScheduleUnavailable')}{' '}
         <Link className="text-primary" href="/reports">
@@ -89,7 +88,6 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
     }
   }
   return (
-    
     <div className="max-w-2xl space-y-5">
       <div className="text-sm flex items-center gap-2 text-secondary">
         <Link href="/reports">{t('reports')}</Link>
@@ -158,7 +156,6 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
             {t('format')}
             <select className={selectStyle} value={format} onChange={(e) => setFormat(e.target.value)}>
               {['csv', 'json', 'pdf', 'excel'].map((f) => (
-                
                 <option value={f} key={f}>
                   {f.toUpperCase()}
                 </option>
@@ -181,7 +178,6 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
           />
         )}
         {error && (
-          
           <p role="alert" className="text-error text-sm">
             {error}
           </p>

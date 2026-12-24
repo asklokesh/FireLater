@@ -55,10 +55,8 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
   };
 
   return (
-    
     <div className="space-y-3" aria-label={t('advancedFilters')}>
       {rows.length > 1 && (
-        
         <div className="flex items-center gap-2 text-sm text-secondary">
           {t('match')}
           <select
@@ -77,7 +75,6 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
         const type = fieldTypes.get(row.field);
         const operators = OPERATORS_BY_FIELD_TYPE[type ?? 'text'];
         return (
-          
           <div key={row.id} className="flex flex-wrap items-center gap-2" data-testid="filter-row">
             <span className="w-10 text-xs uppercase text-muted">{index === 0 ? t('where') : op}</span>
             <select
@@ -93,9 +90,8 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
               }}
               className={inputClass}
             >
-              {!fieldNames.includes(row.field) &&  <option value={row.field}>{humanize(row.field)}</option>}
+              {!fieldNames.includes(row.field) && <option value={row.field}>{humanize(row.field)}</option>}
               {fieldNames.map((name) => (
-                
                 <option key={name} value={name}>
                   {humanize(name)}
                 </option>
@@ -108,7 +104,6 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
               className={inputClass}
             >
               {operators.map((o) => (
-                
                 <option key={o} value={o}>
                   {OPERATOR_LABELS[o]}
                 </option>
@@ -116,7 +111,6 @@ export function FilterBuilder({ fields, rows, op, onChange }: FilterBuilderProps
             </select>
             {operatorNeedsValue(row.operator) &&
               (type === 'boolean' ? (
-                
                 <select
                   aria-label={t('value')}
                   value={row.value}

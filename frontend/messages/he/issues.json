@@ -24,7 +24,23 @@
     "edit": "עריכה",
     "tryAdjustingYourSearchOrFilters": "נסו לשנות את החיפוש או המסננים",
     "previous": "הקודם",
-    "next": "הבא"
+    "next": "הבא",
+    "errorLoadingIssues": "שגיאה בטעינת התקלות",
+    "manageAndTrackItIncidentsAnd": "ניהול ומעקב אחר תקלות ובעיות IT",
+    "newIssue": "תקלה חדשה",
+    "searchByNumberOrTitle": "חיפוש לפי מספר או כותרת...",
+    "allPriorities": "כל העדיפויות",
+    "allUsers": "כל המשתמשים",
+    "assignedToMe": "משויכות אליי",
+    "loadingIssues": "התקלות בטעינה...",
+    "updated": "עודכן",
+    "appApplicationname": "יישום: {applicationName}",
+    "markInProgress": "סימון כבביצוע",
+    "markResolved": "סימון כנפתרה",
+    "closeIssue": "סגירת התקלה",
+    "noIssuesFound": "לא נמצאו תקלות",
+    "showingCountOfTotalIssues": "מוצגות {count} מתוך {total} תקלות",
+    "actionsForNumber": "פעולות עבור {number}"
   },
   "new": {
     "titleMustBeAtLeast5": "הכותרת חייבת להכיל 5 תווים לפחות",
@@ -88,7 +104,8 @@
     "created": "נוצר",
     "lastUpdated": "עדכון אחרון",
     "knownError": "תקלה ידועה",
-    "knowledgeBase": "מאגר ידע"
+    "knowledgeBase": "מאגר ידע",
+    "paused": "מושהה"
   },
   "fields": {
     "title": "כותרת",

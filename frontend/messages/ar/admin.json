@@ -63,7 +63,8 @@
     "approve": "موافقة",
     "description": "الوصف",
     "cancel": "إلغاء",
-    "create": "إنشاء"
+    "create": "إنشاء",
+    "allUsers": "كل المستخدمين"
   },
   "import": {
     "importRecords": "استيراد السجلات",
@@ -88,7 +89,8 @@
     "none": "لا شيء",
     "cancel": "إلغاء",
     "saving": "جارٍ الحفظ...",
-    "saveChanges": "حفظ التغييرات"
+    "saveChanges": "حفظ التغييرات",
+    "successful": "ناجحة"
   },
   "auditLogs": {
     "severity": "الخطورة",
@@ -98,7 +100,8 @@
     "oldValue": "القيمة السابقة",
     "newValue": "القيمة الجديدة",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "live": "مباشر"
   },
   "settings": {
     "notifications": "الإشعارات",

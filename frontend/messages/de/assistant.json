@@ -11,6 +11,8 @@
   },
   "workspaceAssistant": {
     "activate": "Aktivieren",
-    "cancel": "Abbrechen"
-  }
+    "cancel": "Abbrechen",
+    "askFirelater": "FireLater fragen"
+  },
+  "providerForm": {}
 }

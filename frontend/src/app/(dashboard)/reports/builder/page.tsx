@@ -319,7 +319,6 @@ export default function ReportBuilderPage() {
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-start justify-between">
@@ -362,7 +361,6 @@ export default function ReportBuilderPage() {
 
       {/* Error */}
       {error && (
-        
         <div className="bg-error-subtle border border-red-200 rounded-lg p-4 flex items-start">
           <AlertCircle className="h-5 w-5 text-error me-3 flex-shrink-0" />
           <p className="text-sm text-error">{error}</p>
@@ -402,7 +400,6 @@ export default function ReportBuilderPage() {
             </h2>
             <div className="space-y-2">
               {dataSources.map((source) => (
-                
                 <button
                   key={source.id}
                   onClick={() => {
@@ -432,7 +429,6 @@ export default function ReportBuilderPage() {
             </h2>
             <div className="flex flex-wrap gap-2">
               {['pdf', 'csv', 'xlsx', 'json'].map((format) => (
-                
                 <button
                   key={format}
                   onClick={() => {
@@ -475,7 +471,6 @@ export default function ReportBuilderPage() {
               )}
             </button>
             {expandedSection === 'columns' && selectedSource && (
-              
               <div className="border-t border-border p-4">
                 <div className="grid grid-cols-2 gap-4">
                   {/* Available Fields */}
@@ -485,7 +480,6 @@ export default function ReportBuilderPage() {
                       {selectedSource.fields
                         .filter((f) => !selectedColumns.find((c) => c.field === f.name))
                         .map((field) => (
-                          
                           <button
                             key={field.name}
                             onClick={() => addColumn(field)}
@@ -503,7 +497,6 @@ export default function ReportBuilderPage() {
                     <h3 className="text-sm font-medium text-secondary mb-2">{t('selectedColumns')}</h3>
                     <div className="border border-border rounded-lg max-h-64 overflow-y-auto">
                       {selectedColumns.length === 0 ? (
-                        
                         <div className="p-4 text-center text-sm text-muted">
                           {t('clickFieldsToAddThem')}
                         </div>
@@ -511,7 +504,6 @@ export default function ReportBuilderPage() {
                         selectedColumns.map((col) => {
                           const field = getFieldByName(col.field);
                           return (
-                            
                             <div
                               key={col.id}
                               className="px-3 py-2 flex items-center justify-between hover:bg-surface-hover"
@@ -522,7 +514,6 @@ export default function ReportBuilderPage() {
                               </div>
                               <div className="flex items-center space-x-2">
                                 {field?.aggregatable && (
-                                  
                                   <select
                                     value={col.aggregation}
                                     onChange={(e) =>
@@ -574,10 +565,8 @@ export default function ReportBuilderPage() {
               )}
             </button>
             {expandedSection === 'filters' && selectedSource && (
-              
               <div className="border-t border-border p-4 space-y-3">
                 {filters.map((filter) => (
-                  
                   <div key={filter.id} className="flex items-center space-x-2">
                     <select
                       value={filter.field}
@@ -587,7 +576,6 @@ export default function ReportBuilderPage() {
                       {selectedSource.fields
                         .filter((f) => f.filterable)
                         .map((f) => (
-                          
                           <option key={f.name} value={f.name}>
                             {f.label}
                           </option>
@@ -599,7 +587,6 @@ export default function ReportBuilderPage() {
                       className="px-2 py-1.5 border border-border rounded text-sm"
                     >
                       {Object.entries(operatorLabels).map(([op, label]) => (
-                        
                         <option key={op} value={op}>
                           {label}
                         </option>
@@ -637,7 +624,6 @@ export default function ReportBuilderPage() {
               <span className="font-medium text-foreground flex items-center">
                 {t('sortOrder')}
                 {sortConfig && (
-                  
                   <span className="ms-2 text-sm text-muted">
                     {t('byLabelDirection', { label: getFieldByName(sortConfig.field)?.label ?? '', direction: sortConfig.direction })}
                   </span>
@@ -650,7 +636,6 @@ export default function ReportBuilderPage() {
               )}
             </button>
             {expandedSection === 'sort' && selectedSource && (
-              
               <div className="border-t border-border p-4">
                 <div className="flex items-center space-x-2">
                   <select
@@ -668,14 +653,12 @@ export default function ReportBuilderPage() {
                     {selectedSource.fields
                       .filter((f) => f.sortable)
                       .map((f) => (
-                        
                         <option key={f.name} value={f.name}>
                           {f.label}
                         </option>
                       ))}
                   </select>
                   {sortConfig && (
-                    
                     <select
                       value={sortConfig.direction}
                       onChange={(e) =>
@@ -701,24 +684,20 @@ export default function ReportBuilderPage() {
             </div>
             <div className="p-4">
               {previewData === null ? (
-                
                 <div className="text-center py-8 text-muted text-sm">
                   <Table className="h-8 w-8 mx-auto mb-2 text-muted" />
                   <p>{t('configureYourReportAndClickPreview')}</p>
                 </div>
               ) : previewData.length === 0 ? (
-                
                 <div className="text-center py-8 text-muted text-sm">
                   {t('noDataMatchesYourCriteria')}
                 </div>
               ) : (
-                
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-xs">
                     <thead className="bg-surface-hover">
                       <tr>
                         {selectedColumns.map((col) => (
-                          
                           <th
                             key={col.id}
                             className="px-2 py-1 text-start font-medium text-muted uppercase"
@@ -730,10 +709,8 @@ export default function ReportBuilderPage() {
                     </thead>
                     <tbody className="divide-y divide-border">
                       {previewData.slice(0, 10).map((row, idx) => (
-                        
                         <tr key={idx} className="hover:bg-surface-hover">
                           {selectedColumns.map((col) => (
-                            
                             <td key={col.id} className="px-2 py-1 text-foreground whitespace-nowrap">
                               {String((row as Record<string, unknown>)[col.field] || '-')}
                             </td>
@@ -743,7 +720,6 @@ export default function ReportBuilderPage() {
                     </tbody>
                   </table>
                   {previewData.length > 10 && (
-                    
                     <p className="text-xs text-muted text-center mt-2">
                       {t('showing10OfCountRows', { count: previewData.length })}
                     </p>

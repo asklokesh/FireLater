@@ -70,7 +70,6 @@ function ResetPasswordContent() {
 
   if (success) {
     return (
-      
       <AuthShell>
         <div className="text-center">
           <div className="flex justify-center mb-4">
@@ -91,7 +90,6 @@ function ResetPasswordContent() {
   }
 
   return (
-    
     <AuthShell>
       <div>
         <div>
@@ -105,7 +103,6 @@ function ResetPasswordContent() {
 
         <form className="space-y-6" onSubmit={handleSubmit}>
           {error && (
-            
             <div className="flex items-center gap-2 bg-error-subtle border border-error/20 text-error rounded-lg px-4 py-3 text-sm">
               <AlertCircle className="h-4 w-4 flex-shrink-0" />
               {error}
@@ -113,7 +110,6 @@ function ResetPasswordContent() {
           )}
 
           {!searchParams.get('tenant') && (
-            
             <div>
               <label htmlFor="tenant" className="text-sm font-medium text-secondary mb-1.5 block">
                 {t('organizationSlug')}
@@ -130,7 +126,6 @@ function ResetPasswordContent() {
           )}
 
           {!searchParams.get('token') && (
-            
             <div>
               <label htmlFor="token" className="text-sm font-medium text-secondary mb-1.5 block">
                 {t('resetToken')}
@@ -206,9 +201,7 @@ function ResetPasswordContent() {
 
 export default function ResetPasswordPage() {
   return (
-    
     <Suspense fallback={
-      
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>

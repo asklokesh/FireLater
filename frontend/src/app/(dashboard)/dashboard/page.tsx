@@ -59,7 +59,6 @@ export default function DashboardPage() {
     return <MyWorkPage />;
   }
   return (
-    
     <Suspense fallback={<div aria-busy="true">{t('loadingDashboard')}</div>}>
       <DashboardContent />
     </Suspense>
@@ -112,7 +111,7 @@ function DashboardContent() {
     {
       label: t('openIssues'),
       value: Number(data?.issues?.open ?? 0),
-      detail: `${critical} critical`,
+      detail: t('countCritical', { count: critical }),
       href: '/issues',
       icon: CircleAlert,
       tone: 'coral',
@@ -120,7 +119,7 @@ function DashboardContent() {
     {
       label: t('activeChanges'),
       value: scheduled + Number(data?.changes?.in_progress ?? 0),
-      detail: `${scheduled} scheduled`,
+      detail: t('countScheduled', { count: scheduled }),
       href: '/changes',
       icon: GitBranch,
       tone: 'lavender',
@@ -136,7 +135,6 @@ function DashboardContent() {
   ];
   const content = {
     volume: (
-      
       <section className="overview-panel">
         <div className="overview-panel-head">
           <div>
@@ -163,7 +161,6 @@ function DashboardContent() {
         {showChanges ? (
           <ChangeVolume days={days} live={live} />
         ) : trends.isLoading || trends.isError ? (
-          
           <p className="overview-empty">
             {trends.isLoading ? t('loadingTrends') : t('couldNotLoadIssueVolume')}
           </p>
@@ -173,7 +170,6 @@ function DashboardContent() {
       </section>
     ),
     priorities: (
-      
       <section className="overview-panel">
         <div className="overview-panel-head">
           <div>
@@ -185,7 +181,6 @@ function DashboardContent() {
           </Link>
         </div>
         {priorities.isLoading || priorities.isError ? (
-          
           <p className="overview-empty">
             {priorities.isLoading ? t('loadingPriorities') : t('couldNotLoadPriorityDistribution')}
           </p>
@@ -212,7 +207,6 @@ function DashboardContent() {
     ),
   };
   return (
-    
     <div className="operations-overview">
       <div className="overview-heading">
         <div>
@@ -259,19 +253,16 @@ function DashboardContent() {
       </div>
 
       {views.isError && (
-        
         <p role="alert" className="overview-error">
           {t('savedViewsCouldNotBeLoaded')}{' '}<button onClick={() => views.refetch()}>{t('retry')}</button>
         </p>
       )}
       {id && views.isSuccess && !view && (
-        
         <p role="status" className="overview-error">
           {t('thisViewIsUnavailable')}{' '}<button onClick={() => selectView('')}>{t('openOperationsOverview')}</button>
         </p>
       )}
       {overview.isError && (
-        
         <div role="alert" className="overview-error">
           {t('couldNotLoadTheOverviewMetrics')}{' '}<button onClick={refresh}>{t('retry')}</button>
         </div>
@@ -300,7 +291,6 @@ function DashboardContent() {
           </span>
         </Link>
         {metric.map(({ label, value, detail, href, icon: Icon, tone }) => (
-          
           <Link href={href} key={href} className="metric-tile">
             <div className="metric-top">
               <span className={`metric-icon metric-${tone}`}>
@@ -317,7 +307,6 @@ function DashboardContent() {
 
       <div className="overview-grid">
         {panels.map((panel) => (
-          
           <Fragment key={panel}>{content[panel]}</Fragment>
         ))}
       </div>

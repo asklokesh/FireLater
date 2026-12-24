@@ -9,7 +9,8 @@
     "workspace": "סביבת עבודה",
     "signOut": "יציאה",
     "portal": "פורטל",
-    "signOutUser": "יציאה של {name}"
+    "signOutUser": "יציאה של {name}",
+    "home": "בית"
   },
   "list": {
     "reportAnIssue": "דיווח על תקלה",

@@ -178,7 +178,6 @@ function SearchPageContent() {
   const errorMessage = (error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message;
 
   return (
-    
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
@@ -225,7 +224,6 @@ function SearchPageContent() {
           <code className="font-mono">type:kb reset password</code>
         </p>
         {showFilters && (
-          
           <div className="pt-4 border-t border-border">
             <FilterBuilder
               fields={fields}
@@ -238,7 +236,6 @@ function SearchPageContent() {
               }}
             />
             {nested.length > 0 && (
-              
               <p className="mt-3 text-xs text-muted">
                 {tr('thisSearchAlsoIncludesCountNested', { count: nested.length })}{nested.length > 1 ? 's' : ''}{' '}{tr('fromASavedSearch')}
               </p>
@@ -253,7 +250,6 @@ function SearchPageContent() {
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-foreground">{tr('refine')}</h2>
               {filterCount > 0 && (
-                
                 <button type="button" onClick={resetFilters} className="text-xs text-primary hover:underline">
                   {tr('clearAll')}
                 </button>
@@ -289,7 +285,7 @@ function SearchPageContent() {
               }}
               labelFor={humanize}
             />
-            {!facets &&  <p className="text-sm text-muted">{tr('runASearchToSeeFilters')}</p>}
+            {!facets && <p className="text-sm text-muted">{tr('runASearchToSeeFilters')}</p>}
           </div>
 
           <div className="bg-surface rounded-xl shadow-sm p-4">
@@ -300,7 +296,6 @@ function SearchPageContent() {
           </div>
 
           {history.length > 0 && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{tr('recentSearches')}</h3>
@@ -315,7 +310,6 @@ function SearchPageContent() {
               </div>
               <ul className="space-y-1">
                 {history.map((h) => (
-                  
                   <li key={h.id}>
                     <button
                       type="button"
@@ -335,14 +329,12 @@ function SearchPageContent() {
 
         <section aria-label={tr('searchResults')} className="space-y-3">
           {!hasCriteria && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-10 text-center text-muted">
               {tr('enterASearchTermOrPick')}
             </div>
           )}
 
           {hasCriteria && error && (
-            
             <div className="bg-error-subtle rounded-xl p-6 text-center" role="alert">
               <AlertTriangle className="h-8 w-8 text-error mx-auto mb-2" />
               <p className="text-error">{errorMessage ?? tr('searchFailedPleaseTryAgain')}</p>
@@ -350,14 +342,12 @@ function SearchPageContent() {
           )}
 
           {hasCriteria && isLoading && (
-            
             <div className="flex justify-center p-10">
               <Loader2 className="h-6 w-6 animate-spin text-muted" aria-label={tr('loadingResults')} />
             </div>
           )}
 
           {hasCriteria && data && !error && (
-            
             <>
               <div className="flex items-center justify-between text-sm text-muted">
                 <span>
@@ -367,32 +357,28 @@ function SearchPageContent() {
                 <span>{tr('tookmsMs', { tookMs: data.tookMs })}</span>
               </div>
               {data.query.warnings.map((w) => (
-                
                 <p key={w} className="text-xs text-warning">
                   {w}
                 </p>
               ))}
 
               {data.results.length === 0 ? (
-                
                 <div className="bg-surface rounded-xl shadow-sm p-10 text-center">
                   <SearchX className="h-8 w-8 text-muted mx-auto mb-2" />
                   <p className="text-foreground font-medium">{tr('noMatches')}</p>
                   <p className="text-sm text-muted mt-1">{tr('tryFewerWordsDifferentSpellingOr')}</p>
                 </div>
               ) : (
-                
                 <ul className="space-y-3">
                   {data.results.map((r) => (
-                    
                     <li key={`${r.entityType}-${r.id}`} className="bg-surface rounded-xl shadow-sm p-4 hover:shadow-md transition-shadow">
                       <div className="flex items-center gap-2 text-xs">
                         <span className={`px-2 py-0.5 rounded-full font-medium ${ENTITY_BADGE[r.entityType]}`}>
                           {ENTITY_SINGULAR[r.entityType]}
                         </span>
                         <span className="font-mono text-muted">{r.number}</span>
-                        {r.status &&  <span className="text-secondary">{humanize(r.status)}</span>}
-                        {r.priority &&  <span className="text-secondary">{tr('valuePriority', { value: humanize(r.priority) })}</span>}
+                        {r.status && <span className="text-secondary">{humanize(r.status)}</span>}
+                        {r.priority && <span className="text-secondary">{tr('valuePriority', { value: humanize(r.priority) })}</span>}
                         <span className="ms-auto text-muted">{tr('updatedDate', { date: formatDate(r.updatedAt) })}</span>
                       </div>
                       <Link href={r.url} className="block mt-1.5 font-medium text-foreground hover:text-primary">
@@ -405,7 +391,6 @@ function SearchPageContent() {
               )}
 
               {data.totalPages > 1 && (
-                
                 <div className="flex items-center justify-between pt-2">
                   <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                     {tr('previous')}
@@ -433,10 +418,8 @@ function SearchPageContent() {
 
 export default function SearchPage() {
   return (
-    
     <Suspense
       fallback={
-        
         <div className="flex justify-center p-10">
           <Loader2 className="h-6 w-6 animate-spin text-muted" />
         </div>

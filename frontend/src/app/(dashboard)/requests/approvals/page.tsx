@@ -58,7 +58,6 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading, error }:
   };
 
   return (
-    
     <div role="dialog" aria-modal="true" aria-labelledby="approval-dialog-title" className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="p-6">
@@ -76,11 +75,11 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading, error }:
             <p className="text-xs text-muted mt-1">{t('requestedByRequestername', { requesterName: request.requester_name ?? '' })}</p>
           </div>
 
-          {error &&  <p role="alert" className="mb-3 rounded-md bg-error-subtle p-3 text-sm text-error">{error}</p>}
+          {error && <p role="alert" className="mb-3 rounded-md bg-error-subtle p-3 text-sm text-error">{error}</p>}
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary mb-1">
-                {t('comments')}{' '}{action === 'reject' &&  <span className="text-error">*</span>}
+                {t('comments')}{' '}{action === 'reject' && <span className="text-error">*</span>}
               </label>
               <textarea
                 aria-label={t('comments')}
@@ -104,19 +103,16 @@ function ApprovalModal({ request, action, onClose, onSubmit, isLoading, error }:
                 disabled={isLoading || (action === 'reject' && !comments.trim())}
               >
                 {isLoading ? (
-                  
                   <>
                     <Loader2 className="h-4 w-4 me-2 animate-spin" />
                     {t('processing')}
                   </>
                 ) : action === 'approve' ? (
-                  
                   <>
                     <CheckCircle className="h-4 w-4 me-2" />
                     {t('approve')}
                   </>
                 ) : (
-                  
                   <>
                     <XCircle className="h-4 w-4 me-2" />
                     {t('reject')}
@@ -157,7 +153,6 @@ function DelegationModal({ request, onClose, onSubmit, isLoading, error }: Deleg
   };
 
   return (
-    
     <div role="dialog" aria-modal="true" aria-labelledby="approval-dialog-title" className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="p-6">
@@ -173,7 +168,7 @@ function DelegationModal({ request, onClose, onSubmit, isLoading, error }: Deleg
             <p className="text-xs text-muted mt-1">{t('requestedByRequestername', { requesterName: request.requester_name ?? '' })}</p>
           </div>
 
-          {error &&  <p role="alert" className="mb-3 rounded-md bg-error-subtle p-3 text-sm text-error">{error}</p>}
+          {error && <p role="alert" className="mb-3 rounded-md bg-error-subtle p-3 text-sm text-error">{error}</p>}
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label className="block text-sm font-medium text-secondary mb-1">
@@ -187,14 +182,12 @@ function DelegationModal({ request, onClose, onSubmit, isLoading, error }: Deleg
                 onChange={e => { setSelectedUserId(''); setUserSearch(e.target.value); }}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-2"
               />
-              {loadingUsers &&  <p role="status" className="text-sm text-muted">{t('findingEligibleDelegates')}</p>}
-              {userError &&  <p role="alert" className="text-sm text-error">{getErrorMessage(userError)}</p>}
-              {!loadingUsers && !userError && !users.length &&  <p className="text-sm text-muted">{t('noEligibleDelegatesFound')}</p>}
+              {loadingUsers && <p role="status" className="text-sm text-muted">{t('findingEligibleDelegates')}</p>}
+              {userError && <p role="alert" className="text-sm text-error">{getErrorMessage(userError)}</p>}
+              {!loadingUsers && !userError && !users.length && <p className="text-sm text-muted">{t('noEligibleDelegatesFound')}</p>}
               {users.length > 0 && (
-                
                 <div className="max-h-40 overflow-y-auto border border-border rounded-md">
                   {users.map(user => (
-                    
                     <button
                       key={user.id}
                       type="button"
@@ -243,13 +236,11 @@ function DelegationModal({ request, onClose, onSubmit, isLoading, error }: Deleg
                 disabled={isLoading || !selectedUserId}
               >
                 {isLoading ? (
-                  
                   <>
                     <Loader2 className="h-4 w-4 me-2 animate-spin" />
                     {t('delegating')}
                   </>
                 ) : (
-                  
                   <>
                     <Forward className="h-4 w-4 me-2" />
                     {t('delegate')}
@@ -411,7 +402,6 @@ export default function PendingApprovalsPage() {
 
   if (error) {
     return (
-      
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingPendingApprovals')}</h3>
@@ -421,7 +411,6 @@ export default function PendingApprovalsPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -440,7 +429,6 @@ export default function PendingApprovalsPage() {
           </div>
         </div>
         {selected.length > 0 && (
-          
           <Button onClick={handleBulkApprove} disabled={isBulkApproving}>
             <CheckCircle className="h-4 w-4 me-2" />
             {t('approveSelectedCount', { count: selected.length })}
@@ -448,7 +436,7 @@ export default function PendingApprovalsPage() {
         )}
       </div>
 
-      {bulkMessage &&  <p role="alert" className="rounded-md bg-error-subtle p-3 text-sm text-error">{bulkMessage}</p>}
+      {bulkMessage && <p role="alert" className="rounded-md bg-error-subtle p-3 text-sm text-error">{bulkMessage}</p>}
       {/* Search */}
       <div className="bg-surface rounded-lg shadow p-4">
         <div className="relative">
@@ -508,13 +496,11 @@ export default function PendingApprovalsPage() {
       {/* Approvals Table */}
       <div className="bg-surface rounded-lg shadow overflow-hidden">
         {isLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ms-2 text-muted">{t('loadingPendingApprovals')}</span>
           </div>
         ) : (
-          
           <>
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-surface-hover">
@@ -553,7 +539,6 @@ export default function PendingApprovalsPage() {
                   const isSelected = selectedIds.has(request.id);
 
                   return (
-                    
                     <tr key={request.id} className={`hover:bg-surface-hover ${isSelected ? 'bg-primary-subtle' : ''}`}>
                       <td className="px-6 py-4">
                         <input
@@ -578,7 +563,6 @@ export default function PendingApprovalsPage() {
                             <p className="text-sm text-foreground mt-1">{request.catalog_item_name}</p>
                             <p className="text-xs text-muted">{t('approvalStepStepnumber', { stepNumber: request.step_number })}</p>
                             {request.notes && (
-                              
                               <p className="text-xs text-muted mt-1 flex items-center">
                                 <MessageSquare className="h-3 w-3 me-1" />
                                 {request.notes.substring(0, 50)}...
@@ -602,7 +586,6 @@ export default function PendingApprovalsPage() {
                           <div className="ms-2">
                             <p className="text-sm text-foreground">{request.requester_name || t('unknown')}</p>
                             {request.requested_for_name && request.requested_for_name !== request.requester_name && (
-                              
                               <p className="text-xs text-muted">{t('forRequestedforname', { requestedForName: request.requested_for_name })}</p>
                             )}
                           </div>
@@ -657,7 +640,6 @@ export default function PendingApprovalsPage() {
             </table>
 
             {requests.length === 0 && (
-              
               <div className="text-center py-12">
                 <CheckCircle className="h-12 w-12 text-success/60 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">{search ? t('noMatchingApprovals') : t('allCaughtUp')}</h3>
@@ -667,7 +649,6 @@ export default function PendingApprovalsPage() {
 
             {/* Pagination */}
             {requests.length > 0 && (
-              
               <div className="px-6 py-4 border-t border-border flex items-center justify-between">
                 <div className="text-sm text-muted">
                   {t('showingCountOfCount2PendingApprovals', { count: requests.length, count2: filtered.length })}

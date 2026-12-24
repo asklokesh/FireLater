@@ -20,9 +20,9 @@ const makeStarters = (t: Translator) => [
 function inline(text: string) {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
     part.startsWith('**') && part.endsWith('**')
-      ?  <strong key={i}>{part.slice(2, -2)}</strong>
+      ? <strong key={i}>{part.slice(2, -2)}</strong>
       : part.startsWith('`') && part.endsWith('`')
-        ? <code key={i}>{part.slice(1, -1)}</code> :  <Fragment key={i}>{part}</Fragment>
+        ? <code key={i}>{part.slice(1, -1)}</code> : <Fragment key={i}>{part}</Fragment>
   );
 }
 
@@ -33,13 +33,12 @@ function ActionReview({ turn, busy, resolve }: {
   const t = useTranslations('assistant.assistantConversation');
   const proposal = turn.proposal!;
   return (
-    
     <section className={s.review} aria-label={t('proposedWorkspaceAction')}>
       <h4><ShieldCheck size={16} /> {turn.status === 'pending' ? t('reviewAction') : t('workspaceAction')}</h4>
       <div className={s.endpoint}><b>{proposal.method}</b> <code>{proposal.path}</code></div>
       {proposal.body && Object.keys(proposal.body).length > 0 &&
         <pre className={s.payload} tabIndex={0} aria-label={t('proposedChanges')}>{JSON.stringify(proposal.body, null, 2)}</pre>}
-      {turn.status === 'pending' ?  <>
+      {turn.status === 'pending' ? <>
         <p className={s.expiry}>{t('reviewByDate', { date: new Date(proposal.expiresAt).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }) })}</p>
         <div className={s.buttons}>
           <button type="button" className={s.primary} disabled={busy} onClick={() => resolve(proposal, 'confirm')}>
@@ -47,7 +46,7 @@ function ActionReview({ turn, busy, resolve }: {
           </button>
           <button type="button" className={s.quiet} disabled={busy} onClick={() => resolve(proposal, 'cancel')}>{t('cancel')}</button>
         </div>
-      </> :  <p className={s.outcome}>{turn.status === 'confirmed' ? t('confirmationSent') : turn.status === 'cancelled' ? t('cancelled') : t('closedOrExpired')}</p>}
+      </> : <p className={s.outcome}>{turn.status === 'confirmed' ? t('confirmationSent') : turn.status === 'cancelled' ? t('cancelled') : t('closedOrExpired')}</p>}
     </section>
   );
 }
@@ -73,41 +72,38 @@ export function Conversation({ turns, settings, busy, isAdmin, error, openSettin
     if (area.current) area.current.scrollTop = area.current.scrollHeight;
   }, [turns, busy, error]);
   return (
-    
     <div className={s.body} ref={area}>
-      {turns.length === 0 &&  <div className={s.welcome}>
+      {turns.length === 0 && <div className={s.welcome}>
         <div className={s.introMark}><Sparkles size={24} strokeWidth={1.6} /></div>
         <h3>{t('howCanIHelp')}</h3>
         <p>{t('findRecordsOpenAWorkspacePage')}</p>
-        {settings && !settings.activeProvider &&  <button className={s.connectCard} onClick={openSettings}>
+        {settings && !settings.activeProvider && <button className={s.connectCard} onClick={openSettings}>
           <KeyRound size={17} />
           <span><strong>{t('connectAnAiProvider')}</strong><small>{t('useYourOpenaiClaudeOrOpenrouter')}</small></span>
           <ArrowRight size={15} />
         </button>}
         <div className={s.starters}>{starters.map(({ text, icon: Icon }) =>
-          
           <button type="button" key={text} onClick={() => choose(text)}>
             <Icon size={15} /> {text} <ArrowUpRight size={13} />
           </button>
         )}</div>
       </div>}
       <div role="log" aria-label={t('conversation')} aria-live="polite" className={s.thread}>
-        {turns.map(turn =>  <div key={turn.id} className={turn.role === 'user' ? s.userTurn : s.botTurn}>
+        {turns.map(turn => <div key={turn.id} className={turn.role === 'user' ? s.userTurn : s.botTurn}>
           <span className={s.speaker}>{turn.role === 'user' ? t('you') : 'FireLater'}</span>
           <div className={s.bubble}>{turn.role === 'user' ? turn.content : inline(turn.content)}</div>
           {turn.links?.filter(link => allowedDestination(link.href, isAdmin)).map(link =>
-            
             <button type="button" key={link.href} className={s.resultLink} onClick={() => openLink(link.href)}>
               {link.label} <ArrowUpRight size={14} />
             </button>)}
-          {turn.privateAction &&  <button type="button" className={s.resultLink} disabled={busy} onClick={() => openPrivate(turn.privateAction!.operation)}>
+          {turn.privateAction && <button type="button" className={s.resultLink} disabled={busy} onClick={() => openPrivate(turn.privateAction!.operation)}>
             <ShieldCheck size={15} /> {turn.privateAction.title}
           </button>}
           {turn.proposal && <ActionReview {...{ turn, busy, resolve }} />}
         </div>)}
-        {busy &&  <p role="status" className={s.activity}><LoaderCircle size={14} className={s.spin} />{' '}{t('working')}</p>}
+        {busy && <p role="status" className={s.activity}><LoaderCircle size={14} className={s.spin} />{' '}{t('working')}</p>}
       </div>
-      {error &&  <p role="alert" className={s.error}>{error}</p>}
+      {error && <p role="alert" className={s.error}>{error}</p>}
     </div>
   );
 }

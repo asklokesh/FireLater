@@ -14,7 +14,8 @@
     "actions": "الإجراءات",
     "unknown": "غير معروف",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "updated": "آخر تحديث"
   },
   "new": {
     "titleMustBeAtLeast5": "يجب ألا يقل العنوان عن 5 أحرف",

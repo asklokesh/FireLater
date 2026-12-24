@@ -7,10 +7,8 @@ export function ItemList({ items, label }: { items: PortalItem[]; label: string 
   const t = useTranslations('portal.itemList');
   const statusNames = useTranslations('portal.status');
   return (
-    
     <ul aria-label={label} className="divide-y divide-border rounded-xl border border-border bg-surface">
       {items.map((item) => (
-        
         <li key={item.type + item.id}>
           <Link
             href={`/portal/items/${item.type}/${item.id}`}

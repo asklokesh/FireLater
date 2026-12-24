@@ -26,7 +26,9 @@
     "unassigned": "Sin asignar",
     "tryAdjustingYourSearchOrFilters": "Pruebe a ajustar la búsqueda o los filtros",
     "previous": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "searchByNumberOrTitle": "Buscar por número o título...",
+    "appApplicationname": "App: {applicationName}"
   },
   "calendar": {
     "risk": "Riesgo:",

@@ -39,7 +39,8 @@
     "supportGroup": "支持组",
     "lastUpdated": "最后更新",
     "previous": "上一页",
-    "next": "下一页"
+    "next": "下一页",
+    "newIssue": "新建事件"
   },
   "detailEdit": {
     "delete": "删除",

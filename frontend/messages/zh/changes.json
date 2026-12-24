@@ -26,7 +26,9 @@
     "unassigned": "未分配",
     "tryAdjustingYourSearchOrFilters": "请尝试调整搜索或筛选条件",
     "previous": "上一页",
-    "next": "下一页"
+    "next": "下一页",
+    "searchByNumberOrTitle": "按编号或标题搜索...",
+    "appApplicationname": "应用：{applicationName}"
   },
   "calendar": {
     "risk": "风险：",

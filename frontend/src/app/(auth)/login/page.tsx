@@ -73,7 +73,6 @@ export default function LoginPage() {
   }
 
   return (
-    
     <AuthShell>
       <header>
         <h1>{t('signInToYourAccount')}</h1>
@@ -81,7 +80,6 @@ export default function LoginPage() {
       </header>
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && (
-          
           <div
             role="alert"
             className="flex items-center gap-2 rounded-md bg-error-subtle p-3 text-sm text-error"

@@ -39,7 +39,8 @@
     "supportGroup": "サポートグループ",
     "lastUpdated": "最終更新",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "newIssue": "新規インシデント"
   },
   "detailEdit": {
     "delete": "削除",

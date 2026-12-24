@@ -1,6 +1,7 @@
 'use client';
 
 
+import { useValueLabel } from '@/i18n/values';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Translator } from '@/i18n/types';
 
@@ -50,11 +51,11 @@ const makeBuckets = (t: Translator) => {
   const types = makeTypes(t);
   return Object.keys(types) as Bucket[];
 };
-const readable = (value: string) => value.replaceAll('_', ' ');
 
 export default function MyWorkPage() {
   const t = useTranslations('myWork.list');
   const locale = useLocale();
+  const readable = useValueLabel();
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   const types = useMemo(() => makeTypes(t), [t]);
   const buckets = useMemo(() => makeBuckets(t), [t]);
@@ -68,7 +69,6 @@ export default function MyWorkPage() {
   const data = work.data;
   const total = Object.values(data?.counts ?? {}).reduce((sum, n) => sum + n, 0);
   return (
-    
     <div className={styles.page}>
       <header className={styles.heading}>
         <div>
@@ -84,7 +84,6 @@ export default function MyWorkPage() {
           {buckets.map((key) => {
             const Icon = types[key].icon;
             return (
-              
               <button
                 key={key}
                 aria-pressed={key === bucket}
@@ -95,18 +94,16 @@ export default function MyWorkPage() {
               >
                 <Icon size={16} aria-hidden />
                 {types[key].label}
-                {data &&  <span>{key === 'all' ? total : (data.counts[key] ?? 0)}</span>}
+                {data && <span>{key === 'all' ? total : (data.counts[key] ?? 0)}</span>}
               </button>
             );
           })}
         </nav>
         {work.isPending ? (
-          
           <p role="status" className={styles.state}>
             {t('loadingYourAssignments')}
           </p>
         ) : work.isError ? (
-          
           <div role="alert" className={styles.state}>
             {getErrorMessage(work.error)}{' '}
             <button className={styles.button} onClick={() => work.refetch()}>
@@ -114,19 +111,16 @@ export default function MyWorkPage() {
             </button>
           </div>
         ) : !data?.items.length ? (
-          
           <div role="status" className={styles.state}>
             <Inbox size={26} />
             <strong>{t('noAssignmentsHere')}</strong>
             <p>{t('workAssignedToYouWillAppear')}</p>
           </div>
         ) : (
-          
           <ul className={styles.rows}>
             {data.items.map((item) => {
               const { icon: Icon, path } = types[item.kind];
               return (
-                
                 <li key={item.id}>
                   <Link href={path + '/' + item.id} className={styles.row}>
                     <span className={styles.icon}>
@@ -144,7 +138,6 @@ export default function MyWorkPage() {
                     </div>
                     <div className={styles.due}>
                       {item.due_at && (
-                        
                         <>
                           <small>{item.kind === 'change' ? t('scheduled') : t('due')}</small>
                           <time dateTime={item.due_at}>{date.format(new Date(item.due_at))}</time>
@@ -159,7 +152,6 @@ export default function MyWorkPage() {
           </ul>
         )}
         {data && data.total > data.limit && (
-          
           <div className={styles.paging}>
             <button className={styles.button} disabled={page === 1} onClick={() => setPage(page - 1)}>
               <ChevronLeft size={15} />{' '}{t('previous')}

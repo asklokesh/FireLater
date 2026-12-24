@@ -40,19 +40,16 @@ export function EnterpriseSignIn({ organization }: { organization: string }) {
     }
   }
   return (
-    
     <div className="mt-3 space-y-3">
       <Button type="button" variant="outline" className="w-full" isLoading={busy} onClick={lookup}>
         {t('enterpriseSignIn')}
       </Button>
       {options?.message && (
-        
         <p role="status" className="text-sm text-secondary">
           {options.message}
         </p>
       )}
       {options?.providers?.map((provider) => (
-        
         <a
           className="block text-sm font-semibold text-primary underline"
           key={provider.id}

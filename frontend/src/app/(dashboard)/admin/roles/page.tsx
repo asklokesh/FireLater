@@ -214,7 +214,6 @@ export default function RolesPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -222,7 +221,6 @@ export default function RolesPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -284,7 +282,6 @@ export default function RolesPage() {
             </div>
             <div className="divide-y divide-border">
               {roles.map((role) => (
-                
                 <div
                   key={role.id}
                   className={`p-4 cursor-pointer hover:bg-surface-hover ${
@@ -314,7 +311,6 @@ export default function RolesPage() {
                         {role.user_count}
                       </span>
                       {role.is_system && (
-                        
                         <span className="px-2 py-0.5 text-xs font-medium bg-info-subtle text-info rounded-full">
                           {t('system')}
                         </span>
@@ -331,12 +327,10 @@ export default function RolesPage() {
         <div className="lg:col-span-2">
           <div className="bg-surface rounded-lg shadow">
             {isLoadingRole ? (
-              
               <div className="flex items-center justify-center h-64">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
             ) : selectedRole ? (
-              
               <>
                 <div className="px-6 py-4 border-b border-border flex items-center justify-between">
                   <div>
@@ -351,7 +345,6 @@ export default function RolesPage() {
                       <MoreHorizontal className="h-5 w-5" />
                     </button>
                     {showDropdown === selectedRole.id && (
-                      
                       <div className="absolute end-0 mt-2 w-48 bg-surface rounded-md shadow-lg border border-border z-10">
                         <div className="py-1">
                           <button
@@ -378,7 +371,6 @@ export default function RolesPage() {
                       const isExpanded = expandedResources[resource];
 
                       return (
-                        
                         <div key={resource} className="border border-border rounded-lg overflow-hidden">
                           <button
                             onClick={() => setExpandedResources((prev) => ({
@@ -399,12 +391,10 @@ export default function RolesPage() {
                             </div>
                             <div className="flex items-center">
                               {hasAny ? (
-                                
                                 <span className="px-2 py-0.5 text-xs font-medium bg-success-subtle text-success rounded-full">
                                   {rolePerms.length}/{resourcePerms.length}
                                 </span>
                               ) : (
-                                
                                 <span className="px-2 py-0.5 text-xs font-medium bg-surface-hover text-secondary rounded-full">
                                   {t('none')}
                                 </span>
@@ -413,13 +403,11 @@ export default function RolesPage() {
                           </button>
 
                           {isExpanded && (
-                            
                             <div className="px-4 py-3 bg-surface">
                               <div className="flex flex-wrap gap-2">
                                 {resourcePerms.map((perm) => {
                                   const hasPermission = rolePerms.some((p) => p.id === perm.id);
                                   return (
-                                    
                                     <span
                                       key={perm.id}
                                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -443,7 +431,6 @@ export default function RolesPage() {
                 </div>
               </>
             ) : (
-              
               <div className="flex flex-col items-center justify-center h-64 text-muted">
                 <Shield className="h-12 w-12 mb-4" />
                 <p>{t('selectARoleToViewIts')}</p>
@@ -455,7 +442,6 @@ export default function RolesPage() {
 
       {/* Create Role Modal */}
       {showCreateModal && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
@@ -467,7 +453,6 @@ export default function RolesPage() {
             <form onSubmit={handleCreate} className="flex flex-col flex-1 overflow-hidden">
               <div className="flex-1 overflow-auto p-6 space-y-4">
                 {formError && (
-                  
                   <div className="p-3 text-sm text-error bg-error-subtle rounded-md">
                     {formError}
                   </div>
@@ -509,7 +494,6 @@ export default function RolesPage() {
                       const allSelected = selectedCount === resourcePerms.length;
 
                       return (
-                        
                         <div key={resource} className="border border-border rounded-lg overflow-hidden">
                           <button
                             type="button"
@@ -531,7 +515,6 @@ export default function RolesPage() {
                           </button>
                           <div className="px-3 py-2 bg-surface flex flex-wrap gap-2">
                             {resourcePerms.map((perm) => (
-                              
                               <label
                                 key={perm.id}
                                 className={`inline-flex items-center px-2.5 py-1 rounded text-xs cursor-pointer ${
@@ -573,7 +556,6 @@ export default function RolesPage() {
 
       {/* Edit Role Modal */}
       {showEditModal && selectedRole && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
@@ -585,14 +567,12 @@ export default function RolesPage() {
             <form onSubmit={handleUpdate} className="flex flex-col flex-1 overflow-hidden">
               <div className="flex-1 overflow-auto p-6 space-y-4">
                 {formError && (
-                  
                   <div className="p-3 text-sm text-error bg-error-subtle rounded-md">
                     {formError}
                   </div>
                 )}
 
                 {selectedRole.is_system && (
-                  
                   <div className="p-3 text-sm text-amber-800 bg-warning-subtle rounded-md flex items-center">
                     <Lock className="h-4 w-4 me-2" />
                     {t('systemRolePermissionsCannotBeModified')}
@@ -618,7 +598,6 @@ export default function RolesPage() {
                 </div>
 
                 {!selectedRole.is_system && (
-                  
                   <div>
                     <label className="block text-sm font-medium text-secondary mb-2">{t('permissions')}</label>
                     <div className="space-y-2 max-h-64 overflow-auto border border-border rounded-lg p-3">
@@ -628,7 +607,6 @@ export default function RolesPage() {
                         const allSelected = selectedCount === resourcePerms.length;
 
                         return (
-                          
                           <div key={resource} className="border border-border rounded-lg overflow-hidden">
                             <button
                               type="button"
@@ -650,7 +628,6 @@ export default function RolesPage() {
                             </button>
                             <div className="px-3 py-2 bg-surface flex flex-wrap gap-2">
                               {resourcePerms.map((perm) => (
-                                
                                 <label
                                   key={perm.id}
                                   className={`inline-flex items-center px-2.5 py-1 rounded text-xs cursor-pointer ${

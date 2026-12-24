@@ -9,7 +9,8 @@
     "workspace": "Espacio de trabajo",
     "signOut": "Cerrar sesión",
     "portal": "Portal",
-    "signOutUser": "Cerrar la sesión de {name}"
+    "signOutUser": "Cerrar la sesión de {name}",
+    "home": "Inicio"
   },
   "list": {
     "reportAnIssue": "Informar de un problema",

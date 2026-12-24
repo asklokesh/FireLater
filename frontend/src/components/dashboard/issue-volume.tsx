@@ -36,7 +36,6 @@ export function ChangeVolume({ days, live }: { days: number; live: boolean }) {
   });
   if (changes.isLoading || changes.isError)
     return (
-      
       <p className="overview-empty">
         {changes.isLoading ? t('loadingTrends') : t('couldNotLoadChangeVolume')}
       </p>
@@ -63,9 +62,8 @@ export function IssueVolume({ data, changes = false }: { data: TrendPoint[]; cha
   const created = points.reduce((n, p) => n + p.created, 0);
   const resolved = points.reduce((n, p) => n + p.resolved, 0);
   if (!points.length)
-    return  <p className="overview-empty">{t('noActivity', { kind: changes ? 'change' : 'issue' })}</p>;
+    return <p className="overview-empty">{t('noActivity', { kind: changes ? 'change' : 'issue' })}</p>;
   return (
-    
     <>
       <div className="volume-legend">
         <span>

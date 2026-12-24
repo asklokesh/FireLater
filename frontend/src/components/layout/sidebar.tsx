@@ -62,7 +62,6 @@ function Navigation({ onClose }: { onClose?: () => void }) {
 
   function links(items: NavItem[]) {
     return items.map(([name, href, Icon]) => (
-      
       <Link key={href} href={href} prefetch={false} className="workspace-navlink" onClick={onClose}
         aria-current={pathname === href || pathname.startsWith(href + '/') ? 'page' : undefined}>
         <Icon aria-hidden="true" />{name}
@@ -71,13 +70,12 @@ function Navigation({ onClose }: { onClose?: () => void }) {
   }
 
   return (
-    
     <aside className="workspace-sidebar" aria-label={t('workspaceNavigation')}>
       <div className="workspace-brand">
         <Link href="/dashboard" onClick={onClose} className="flex items-center gap-2" aria-label={t('firelaterOverview')}>
           <FireLaterMark />FireLater
         </Link>
-        {onClose &&  <button onClick={onClose} className="workspace-close" aria-label={t('closeNavigation')}><X size={18} /></button>}
+        {onClose && <button onClick={onClose} className="workspace-close" aria-label={t('closeNavigation')}><X size={18} /></button>}
       </div>
       <div className="workspace-identity">
         <Building2 size={16} aria-hidden="true" />
@@ -91,7 +89,7 @@ function Navigation({ onClose }: { onClose?: () => void }) {
             <summary><Blocks size={15} />{t('moreTools')}<ChevronDown size={14} className="ms-auto" /></summary>
             {links(secondary)}
           </details>
-          {user?.roles?.includes('admin') &&  <details open={pathname.startsWith('/admin/')}>
+          {user?.roles?.includes('admin') && <details open={pathname.startsWith('/admin/')}>
             <summary><SlidersHorizontal size={15} />{t('administration')}<ChevronDown size={14} className="ms-auto" /></summary>
             {links(admin)}
           </details>}
@@ -116,7 +114,6 @@ export function Sidebar({ className = '' }: { className?: string }) {
     return () => desktop.removeEventListener('change', closeOnDesktop);
   }, []);
   return (
-    
     <>
       <button className="workspace-mobile-toggle" aria-label={t('openNavigation')} onClick={() => drawer.current?.showModal()}><Menu size={21} /></button>
       <dialog ref={drawer} className="workspace-drawer" aria-label={t('workspaceMenu')}

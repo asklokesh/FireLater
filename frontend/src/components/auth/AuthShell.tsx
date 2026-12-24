@@ -8,7 +8,6 @@ import styles from './AuthShell.module.css';
 export function AuthShell({ children }: { children: ReactNode }) {
   const t = useTranslations('auth.authShell');
   return (
-    
     <main className={styles.shell}>
       <aside className={styles.cover} aria-label={t('firelaterPlatform')}>
         <div className={styles.brand}>

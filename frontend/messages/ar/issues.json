@@ -24,7 +24,23 @@
     "edit": "تعديل",
     "tryAdjustingYourSearchOrFilters": "جرّب تعديل البحث أو عوامل التصفية",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "errorLoadingIssues": "خطأ في تحميل الحوادث",
+    "manageAndTrackItIncidentsAnd": "إدارة وتتبع حوادث ومشكلات تقنية المعلومات",
+    "newIssue": "حادث جديد",
+    "searchByNumberOrTitle": "البحث بالرقم أو العنوان...",
+    "allPriorities": "كل الأولويات",
+    "allUsers": "كل المستخدمين",
+    "assignedToMe": "المعيّنة لي",
+    "loadingIssues": "جارٍ تحميل الحوادث...",
+    "updated": "آخر تحديث",
+    "appApplicationname": "التطبيق: {applicationName}",
+    "markInProgress": "وضع علامة قيد التنفيذ",
+    "markResolved": "وضع علامة تم الحل",
+    "closeIssue": "إغلاق الحادث",
+    "noIssuesFound": "لم يتم العثور على حوادث",
+    "showingCountOfTotalIssues": "عرض {count} من {total} حادثًا",
+    "actionsForNumber": "إجراءات {number}"
   },
   "new": {
     "titleMustBeAtLeast5": "يجب ألا يقل العنوان عن 5 أحرف",
@@ -88,7 +104,8 @@
     "created": "تاريخ الإنشاء",
     "lastUpdated": "آخر تحديث",
     "knownError": "خطأ معروف",
-    "knowledgeBase": "قاعدة المعرفة"
+    "knowledgeBase": "قاعدة المعرفة",
+    "paused": "متوقف مؤقتًا"
   },
   "fields": {
     "title": "العنوان",

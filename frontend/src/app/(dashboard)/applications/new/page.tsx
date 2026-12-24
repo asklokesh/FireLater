@@ -101,7 +101,6 @@ export default function NewApplicationPage() {
   };
 
   return (
-    
     <div className="space-y-6 max-w-3xl mx-auto">
       {/* Header */}
       <div className="flex items-start space-x-4">
@@ -122,7 +121,6 @@ export default function NewApplicationPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Error Alert */}
         {error && (
-          
           <div className="bg-error-subtle border border-border rounded-lg p-4 flex items-start">
             <AlertCircle className="h-5 w-5 text-error me-3 flex-shrink-0 mt-0.5" />
             <p className="text-sm text-error">{error}</p>
@@ -225,7 +223,7 @@ export default function NewApplicationPage() {
               <label className="mb-3 block text-sm font-medium text-secondary">{t('serviceTier')}
                 <select value={formData.tier} onChange={e => setFormData(p => ({ ...p, tier: e.target.value as typeof p.tier }))}
                   className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm">
-                  {['P1', 'P2', 'P3', 'P4'].map(tier =>  <option value={tier} key={tier}>{tier}</option>)}
+                  {['P1', 'P2', 'P3', 'P4'].map(tier => <option value={tier} key={tier}>{tier}</option>)}
                 </select>
               </label>
               <label htmlFor="application-status" className="block text-sm font-medium text-secondary mb-1">{t('status')}</label>
@@ -258,7 +256,6 @@ export default function NewApplicationPage() {
                 >
                   <option value="">{t('selectOwner')}</option>
                   {users.map((user) => (
-                    
                     <option key={user.id} value={user.id}>
                       {user.name} ({user.email})
                     </option>
@@ -275,7 +272,6 @@ export default function NewApplicationPage() {
                 >
                   <option value="">{t('selectSupportGroup')}</option>
                   {groups.map((group) => (
-                    
                     <option key={group.id} value={group.id}>
                       {group.name}
                     </option>

@@ -396,7 +396,6 @@ export default function RequestDetailPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -405,7 +404,6 @@ export default function RequestDetailPage() {
 
   if (error || !request) {
     return (
-      
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{error || t('requestNotFound')}</h3>
@@ -426,11 +424,9 @@ export default function RequestDetailPage() {
   const canEdit = !['completed', 'cancelled', 'rejected'].includes(request.status);
 
   return (
-    
     <div className="space-y-6">
       {/* Action Error Alert */}
       {actionError && (
-        
         <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-md">
           <AlertCircle className="h-4 w-4" />
           {actionError}
@@ -459,7 +455,6 @@ export default function RequestDetailPage() {
                 {request.status.replace('_', ' ')}
               </span>
               {isEditing ? (
-                
                 <select
                   value={editForm.priority}
                   onChange={(e) => setEditForm({ ...editForm, priority: e.target.value as 'low' | 'medium' | 'high' | 'critical' })}
@@ -471,7 +466,6 @@ export default function RequestDetailPage() {
                   <option value="critical">{t('critical')}</option>
                 </select>
               ) : (
-                
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${priorityCfg.bg} ${priorityCfg.text}`}>
                   {request.priority}
                 </span>
@@ -483,7 +477,6 @@ export default function RequestDetailPage() {
         <div className="flex items-center space-x-2">
           <WatchButton resource="requests" id={requestId} />
           {isEditing ? (
-            
             <>
               <Button variant="outline" onClick={() => editRequest(false)} disabled={isSubmitting}>
                 <X className="h-4 w-4 me-2" />
@@ -499,31 +492,26 @@ export default function RequestDetailPage() {
               </Button>
             </>
           ) : (
-            
             <>
               {canEdit && (
-                
                 <Button variant="outline" onClick={() => editRequest(true)}>
                   <Edit className="h-4 w-4 me-2" />
                   {t('edit')}
                 </Button>
               )}
               {canStart && (
-                
                 <Button onClick={handleStart} disabled={isSubmitting}>
                   <Play className="h-4 w-4 me-2" />
                   {t('startWork')}
                 </Button>
               )}
               {canComplete && (
-                
                 <Button onClick={handleComplete} disabled={isSubmitting}>
                   <CheckCircle className="h-4 w-4 me-2" />
                   {t('complete')}
                 </Button>
               )}
               {canCancel && (
-                
                 <Button variant="outline" onClick={() => setShowCancelModal(true)}>
                   <Ban className="h-4 w-4 me-2" />
                   {t('cancel')}
@@ -548,7 +536,6 @@ export default function RequestDetailPage() {
                   { id: 'comments', label: t('comments'), icon: MessageSquare },
                   { id: 'history', label: t('history'), icon: History },
                 ].map((tab) => (
-                  
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id as typeof activeTab)}
@@ -561,13 +548,11 @@ export default function RequestDetailPage() {
                     <tab.icon className="h-4 w-4 me-2" />
                     {tab.label}
                     {tab.id === 'approvals' && approvals.filter((a) => a.status === 'pending').length > 0 && (
-                      
                       <span className="ms-2 px-2 py-0.5 text-xs bg-warning-subtle text-warning rounded-full">
                         {approvals.filter((a) => a.status === 'pending').length}
                       </span>
                     )}
                     {tab.id === 'comments' && comments.length > 0 && (
-                      
                       <span className="ms-2 px-2 py-0.5 text-xs bg-surface-hover text-secondary rounded-full">
                         {comments.length}
                       </span>
@@ -580,7 +565,6 @@ export default function RequestDetailPage() {
             <div className="p-6">
               {/* Details Tab */}
               {activeTab === 'details' && (
-                
                 <div className="space-y-6">
                   <div>
                     <h3 className="text-sm font-medium text-muted mb-2">{t('description')}</h3>
@@ -606,10 +590,8 @@ export default function RequestDetailPage() {
                     <h3 className="text-sm font-medium text-muted mb-2">{t('formData')}</h3>
                     <div className="bg-surface-hover rounded-lg p-4">
                       {Object.entries(request.form_data).length > 0 ? (
-                        
                         <dl className="space-y-2">
                           {Object.entries(request.form_data).map(([key, value]) => (
-                            
                             <div key={key} className="flex justify-between">
                               <dt className="text-sm text-muted capitalize">{key.replace(/_/g, ' ')}</dt>
                               <dd className="text-sm font-medium text-foreground">
@@ -619,7 +601,6 @@ export default function RequestDetailPage() {
                           ))}
                         </dl>
                       ) : (
-                        
                         <p className="text-sm text-muted">{t('noFormDataSubmitted')}</p>
                       )}
                     </div>
@@ -627,7 +608,6 @@ export default function RequestDetailPage() {
 
                   <RecordAttachments entityType="request" id={request.id} />
                   {request.cancel_reason && (
-                    
                     <div className="bg-error-subtle border border-red-200 rounded-lg p-4">
                       <h3 className="text-sm font-medium text-error mb-1">{t('cancellationReason')}</h3>
                       <RichText className="text-sm text-error" value={request.cancel_reason} />
@@ -638,14 +618,11 @@ export default function RequestDetailPage() {
 
               {/* Approvals Tab */}
               {activeTab === 'approvals' && (
-                
                 <div className="space-y-4">
                   {approvals.length === 0 ? (
-                    
                     <p className="text-muted text-center py-8">{t('noApprovalsRequiredForThisRequest')}</p>
                   ) : (
                     approvals.map((approval) => (
-                      
                       <div key={approval.id} className="border border-border rounded-lg p-4">
                         <div className="flex items-center justify-between mb-3">
                           <div>
@@ -668,7 +645,6 @@ export default function RequestDetailPage() {
                         )}
 
                         {approval.status === 'pending' && approval.can_decide && (
-                          
                           <div className="space-y-3">
                             <textarea
                               value={approvalComment}
@@ -701,7 +677,6 @@ export default function RequestDetailPage() {
                         )}
 
                         {(approval.approved_at || approval.rejected_at) && (
-                          
                           <p className="text-xs text-muted mt-2">
                             {approval.status === 'approved' ? t('approved') : t('rejected')}{' '}{t('onDate', { date: formatDate(approval.approved_at || approval.rejected_at || '') })}
                           </p>
@@ -714,7 +689,6 @@ export default function RequestDetailPage() {
 
               {/* Comments Tab */}
               {activeTab === 'comments' && (
-                
                 <div className="space-y-4">
                   {/* Comment Form */}
                   {canWriteInternal && (<form onSubmit={handleAddComment} className="space-y-3">
@@ -726,7 +700,7 @@ export default function RequestDetailPage() {
                       className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                     <div className="flex items-center justify-between">
-                      {canWriteInternal &&  <label className="flex items-center text-sm text-secondary">
+                      {canWriteInternal && <label className="flex items-center text-sm text-secondary">
                         <input
                           type="checkbox"
                           checked={isInternal}
@@ -745,11 +719,9 @@ export default function RequestDetailPage() {
                   {/* Comments List */}
                   <div className="space-y-4">
                     {comments.length === 0 ? (
-                      
                       <p className="text-muted text-center py-8">{t('noCommentsYet')}</p>
                     ) : (
                       comments.map((comment) => (
-                        
                         <div
                           key={comment.id}
                           className={`p-4 rounded-lg ${
@@ -767,7 +739,6 @@ export default function RequestDetailPage() {
                               </div>
                             </div>
                             {comment.is_internal && (
-                              
                               <span className="text-xs bg-warning-subtle text-warning px-2 py-0.5 rounded">
                                 {t('internal')}
                               </span>
@@ -783,18 +754,14 @@ export default function RequestDetailPage() {
 
               {/* History Tab */}
               {activeTab === 'history' && (
-                
                 <div className="space-y-4">
                   <ImportedHistory recordType="requests" id={request.id} />
                   {history.length === 0 ? (
-                    
                     <p className="text-muted text-center py-8">{t('noNativeStatusChangesRecorded')}</p>
                   ) : (
-                    
                     <div className="flow-root">
                       <ul className="-mb-8">
                         {history.map((item, idx) => (
-                          
                           <li key={item.id}>
                             <div className="relative pb-8">
                               {idx !== history.length - 1 && (
@@ -811,7 +778,6 @@ export default function RequestDetailPage() {
                                     <span className="font-medium text-foreground">{item.changed_by_name}</span>
                                     {t('changedStatus')}
                                     {item.from_status && (
-                                      
                                       <>
                                         {t('from')}{' '}
                                         <span className="font-medium">{item.from_status.replace('_', ' ')}</span>
@@ -854,7 +820,6 @@ export default function RequestDetailPage() {
               </div>
 
               {request.requested_for && request.requested_for.id !== request.requester.id && (
-                
                 <div>
                   <dt className="text-sm text-muted">{t('requestedFor')}</dt>
                   <dd className="mt-1 flex items-center">
@@ -873,7 +838,6 @@ export default function RequestDetailPage() {
               </div>
 
               {request.due_date && (
-                
                 <div>
                   <dt className="text-sm text-muted">{t('dueDate')}</dt>
                   <dd className="mt-1 flex items-center">
@@ -886,7 +850,6 @@ export default function RequestDetailPage() {
               <div>
                 <dt className="text-sm text-muted">{t('costCenter')}</dt>
                 {isEditing ? (
-                  
                   <dd className="mt-1">
                     <Input
                       value={editForm.costCenter}
@@ -896,13 +859,11 @@ export default function RequestDetailPage() {
                     />
                   </dd>
                 ) : (
-                  
                   <dd className="mt-1 text-sm text-foreground">{request.cost_center || '-'}</dd>
                 )}
               </div>
 
               {request.completed_at && (
-                
                 <div>
                   <dt className="text-sm text-muted">{t('completed')}</dt>
                   <dd className="mt-1 flex items-center">
@@ -918,7 +879,6 @@ export default function RequestDetailPage() {
           <div className="bg-surface rounded-lg shadow p-6">
             <h3 className="text-lg font-medium text-foreground mb-4">{t('assignment')}</h3>
             {request.assigned_to ? (
-              
               <div className="flex items-center">
                 <div className="h-10 w-10 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
                   {request.assigned_to.name.charAt(0)}
@@ -929,7 +889,6 @@ export default function RequestDetailPage() {
                 </div>
               </div>
             ) : (
-              
               <div className="space-y-3">
                 <p className="text-sm text-muted">{t('notAssigned')}</p>
                 <div className="flex space-x-2">
@@ -940,7 +899,6 @@ export default function RequestDetailPage() {
                   >
                     <option value="">{t('selectUser')}</option>
                     {users.map((user) => (
-                      
                       <option key={user.id} value={user.id}>
                         {user.name}
                       </option>
@@ -969,7 +927,6 @@ export default function RequestDetailPage() {
                 ].includes(status);
 
                 return (
-                  
                   <div key={status} className="flex items-center">
                     <div className={`h-3 w-3 rounded-full ${
                       isActive ? 'bg-primary' : isPast ? 'bg-success' : 'bg-border-strong'
@@ -983,14 +940,12 @@ export default function RequestDetailPage() {
                 );
               })}
               {request.status === 'cancelled' && (
-                
                 <div className="flex items-center">
                   <div className="h-3 w-3 rounded-full bg-error" />
                   <span className="ms-3 text-sm text-error font-medium">{t('cancelled')}</span>
                 </div>
               )}
               {request.status === 'rejected' && (
-                
                 <div className="flex items-center">
                   <div className="h-3 w-3 rounded-full bg-error" />
                   <span className="ms-3 text-sm text-error font-medium">{t('rejected')}</span>
@@ -1003,7 +958,6 @@ export default function RequestDetailPage() {
 
       {/* Cancel Modal */}
       {showCancelModal && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">{t('cancelRequest')}</h2>

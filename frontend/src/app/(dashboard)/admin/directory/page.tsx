@@ -59,14 +59,13 @@ export default function DirectoryPage() {
   };
   if (!admin)
     return (
-      
       <main className={panel}>
         <h1 className="text-2xl font-semibold">{t('directoryProvisioning')}</h1>
         <p>{t('workspaceAdministratorAccessIsRequired')}</p>
       </main>
     );
-  if (settings.isLoading) return  <p role="status">{t('loadingDirectorySettings')}</p>;
-  if (!config) return  <p role="alert">{getErrorMessage(settings.error)}</p>;
+  if (settings.isLoading) return <p role="status">{t('loadingDirectorySettings')}</p>;
+  if (!config) return <p role="alert">{getErrorMessage(settings.error)}</p>;
   const endpoint = new URL(
     '/scim/v2/' + encodeURIComponent(tenant ?? ''),
     api.defaults.baseURL ?? window.location.origin,
@@ -87,7 +86,6 @@ export default function DirectoryPage() {
     });
   };
   return (
-    
     <main className="mx-auto max-w-5xl space-y-6">
       <header>
         <h1 className="text-3xl font-semibold text-foreground">{t('directoryProvisioning')}</h1>
@@ -96,13 +94,11 @@ export default function DirectoryPage() {
         </p>
       </header>
       {action.isError && (
-        
         <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">
           {getErrorMessage(action.error)}
         </p>
       )}
       {notice && (
-        
         <p role="status" className="text-success">
           {notice}
         </p>
@@ -144,7 +140,6 @@ export default function DirectoryPage() {
                   : t('generateToken')}
             </Button>
             {config.token_enabled && (
-              
               <Button
                 variant="outline"
                 disabled={action.isPending}
@@ -165,7 +160,6 @@ export default function DirectoryPage() {
             )}
           </div>
           {token && (
-            
             <div>
               <label className="block text-sm">
                 {t('newSecretToken')}
@@ -227,7 +221,6 @@ export default function DirectoryPage() {
                 {t('saveConnection')}
               </Button>
               {config.graph_configured && (
-                
                 <Button
                   type="button"
                   variant="outline"
@@ -245,7 +238,6 @@ export default function DirectoryPage() {
             </div>
           </form>
           {config.graph_configured && (
-            
             <Button
               variant="outline"
               disabled={action.isPending}
@@ -272,7 +264,6 @@ export default function DirectoryPage() {
           {t('compareThisWorkspaceWithTheConnected')}
         </p>
         {config.reconciled_at && (
-          
           <p className="text-sm">{t('lastAppliedDate', { date: new Date(config.reconciled_at).toLocaleString(locale) })}</p>
         )}
         <Button
@@ -290,13 +281,11 @@ export default function DirectoryPage() {
           {t('previewChanges')}
         </Button>
         {preview && (
-          
           <div className="space-y-3">
             <p className="font-medium">
               {t('countChangesAcrossUsersDirectoryUsers', { count: preview.changes.length, users: preview.users, groups: preview.groups })}
             </p>
             {preview.changes.length > 0 && (
-              
               <>
                 <div className="overflow-x-auto">
                   <table className="w-full text-start text-sm">
@@ -309,7 +298,6 @@ export default function DirectoryPage() {
                     </thead>
                     <tbody>
                       {preview.changes.slice(page * 50, (page + 1) * 50).map((c, i) => (
-                        
                         <tr key={c.kind + c.externalId + i} className="border-t border-border">
                           <td className="py-2">{c.kind}</td>
                           <td className="px-2">{c.name}</td>
@@ -323,7 +311,6 @@ export default function DirectoryPage() {
                   </table>
                 </div>
                 {preview.changes.length > 50 && (
-                  
                   <div className="flex items-center gap-3">
                     <Button variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
                       {t('previous')}

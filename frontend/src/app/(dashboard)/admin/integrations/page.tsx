@@ -101,11 +101,10 @@ function ApiKeysTab() {
   };
 
   if (isLoading) {
-    return  <div className="animate-pulse">{tr('loadingApiKeys')}</div>;
+    return <div className="animate-pulse">{tr('loadingApiKeys')}</div>;
   }
 
   return (
-    
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
@@ -125,7 +124,6 @@ function ApiKeysTab() {
 
       {/* New key result modal */}
       {newKeyResult && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg p-6 max-w-lg w-full mx-4">
             <div className="flex items-center text-success mb-4">
@@ -161,7 +159,6 @@ function ApiKeysTab() {
 
       {/* Create modal */}
       {showModal && !newKeyResult && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-medium text-foreground mb-4">{tr('createApiKey')}</h3>
@@ -227,13 +224,11 @@ function ApiKeysTab() {
       {/* API Keys list */}
       <div className="bg-surface rounded-lg border">
         {apiKeys.length === 0 ? (
-          
           <div className="p-8 text-center text-muted">
             <Key className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>{tr('noApiKeysCreatedYet')}</p>
           </div>
         ) : (
-          
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-surface-hover">
               <tr>
@@ -247,13 +242,11 @@ function ApiKeysTab() {
             </thead>
             <tbody className="divide-y divide-gray-200">
               {apiKeys.map((key: ApiKey) => (
-                
                 <tr key={key.id}>
                   <td className="px-6 py-4">
                     <div>
                       <div className="font-medium text-foreground">{key.name}</div>
                       {key.description && (
-                        
                         <div className="text-sm text-muted">{key.description}</div>
                       )}
                     </div>
@@ -383,11 +376,10 @@ function WebhooksTab() {
   };
 
   if (isLoading) {
-    return  <div className="animate-pulse">{tr('loadingWebhooks')}</div>;
+    return <div className="animate-pulse">{tr('loadingWebhooks')}</div>;
   }
 
   return (
-    
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
@@ -407,7 +399,6 @@ function WebhooksTab() {
 
       {/* Create modal */}
       {showModal && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg p-6 max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-medium text-foreground mb-4">{tr('createWebhook')}</h3>
@@ -447,7 +438,6 @@ function WebhooksTab() {
                 <div className="border rounded-lg p-3 max-h-48 overflow-y-auto">
                   <div className="grid grid-cols-2 gap-2">
                     {availableEvents.map((event: string) => (
-                      
                       <label key={event} className="flex items-center text-sm">
                         <input
                           type="checkbox"
@@ -516,14 +506,12 @@ function WebhooksTab() {
       {/* Webhooks list */}
       <div className="space-y-4">
         {webhooks.length === 0 ? (
-          
           <div className="bg-surface rounded-lg border p-8 text-center text-muted">
             <Webhook className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>{tr('noWebhooksConfiguredYet')}</p>
           </div>
         ) : (
           webhooks.map((webhook: WebhookType) => (
-            
             <div key={webhook.id} className="bg-surface rounded-lg border p-4">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
@@ -542,7 +530,6 @@ function WebhooksTab() {
                   <p className="text-sm text-muted mt-1 break-all">{webhook.url}</p>
                   <div className="flex flex-wrap gap-1 mt-2">
                     {webhook.events.map((event) => (
-                      
                       <span
                         key={event}
                         className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-primary-subtle text-primary"
@@ -561,7 +548,6 @@ function WebhooksTab() {
                       {tr('failurecountFailed', { failureCount: webhook.failure_count })}
                     </span>
                     {webhook.last_triggered_at && (
-                      
                       <span className="flex items-center gap-1">
                         <Clock className="h-4 w-4" />
                         {tr('lastDate', { date: new Date(webhook.last_triggered_at).toLocaleString(locale) })}
@@ -615,7 +601,6 @@ function WebhookDeliveriesModal({ webhookId, onClose }: { webhookId: string; onC
   const deliveries = deliveriesData?.data || [];
 
   return (
-    
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
@@ -625,16 +610,12 @@ function WebhookDeliveriesModal({ webhookId, onClose }: { webhookId: string; onC
           </button>
         </div>
         {isLoading ? (
-          
           <div className="animate-pulse">{tr('loadingDeliveries')}</div>
         ) : deliveries.length === 0 ? (
-          
           <p className="text-muted text-center py-8">{tr('noDeliveriesYet')}</p>
         ) : (
-          
           <div className="space-y-3">
             {deliveries.map((delivery: WebhookDelivery) => (
-              
               <div key={delivery.id} className="border rounded-lg p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -663,13 +644,11 @@ function WebhookDeliveriesModal({ webhookId, onClose }: { webhookId: string; onC
                   </span>
                 </div>
                 {delivery.response_status && (
-                  
                   <p className="text-sm text-muted mt-1">
                     {tr('responseResponsestatus', { responseStatus: delivery.response_status })}
                   </p>
                 )}
                 {delivery.error_message && (
-                  
                   <p className="text-sm text-error mt-1">{delivery.error_message}</p>
                 )}
               </div>
@@ -743,11 +722,10 @@ function IntegrationsTab() {
   };
 
   if (isLoading) {
-    return  <div className="animate-pulse">{tr('loadingIntegrations')}</div>;
+    return <div className="animate-pulse">{tr('loadingIntegrations')}</div>;
   }
 
   return (
-    
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
@@ -767,7 +745,6 @@ function IntegrationsTab() {
 
       {/* Create modal */}
       {showModal && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-medium text-foreground mb-4">{tr('addIntegration')}</h3>
@@ -781,7 +758,6 @@ function IntegrationsTab() {
                 >
                   <option value="">{tr('selectAType')}</option>
                   {integrationTypes.map((type: { id: string; name: string }) => (
-                    
                     <option key={type.id} value={type.id}>
                       {type.name}
                     </option>
@@ -820,7 +796,6 @@ function IntegrationsTab() {
                 </label>
               </div>
               {formData.syncEnabled && (
-                
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-secondary">{tr('syncIntervalMin')}</label>
@@ -871,19 +846,16 @@ function IntegrationsTab() {
 
       {/* Integration types grid */}
       {integrations.length === 0 ? (
-        
         <div className="bg-surface rounded-lg border p-8 text-center text-muted">
           <Plug className="h-12 w-12 mx-auto mb-4 opacity-50" />
           <p className="mb-4">{tr('noIntegrationsConfiguredYet')}</p>
           <p className="text-sm">{tr('connectWithExternalToolsToEnhance')}</p>
         </div>
       ) : (
-        
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {integrations.map((integration: Integration) => {
             const typeInfo = integrationTypes.find((t: { id: string }) => t.id === integration.type);
             return (
-              
               <div key={integration.id} className="bg-surface rounded-lg border p-4">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
@@ -908,19 +880,16 @@ function IntegrationsTab() {
                   </span>
                 </div>
                 {integration.description && (
-                  
                   <p className="text-sm text-muted mt-2">{integration.description}</p>
                 )}
                 <div className="flex items-center gap-4 mt-4 text-sm text-muted">
                   {integration.sync_enabled && (
-                    
                     <span className="flex items-center gap-1">
                       <RefreshCw className="h-3 w-3" />
                       {tr('everySyncintervalMin', { syncInterval: integration.sync_interval })}
                     </span>
                   )}
                   {integration.last_sync_at && (
-                    
                     <span>{tr('lastSyncDate', { date: new Date(integration.last_sync_at).toLocaleString(locale) })}</span>
                   )}
                 </div>
@@ -966,7 +935,6 @@ export default function IntegrationsPage() {
   ];
 
   return (
-    
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">{tr('integrations')}</h1>
@@ -981,7 +949,6 @@ export default function IntegrationsPage() {
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
-              
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}

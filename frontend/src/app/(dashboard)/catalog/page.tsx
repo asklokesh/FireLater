@@ -75,7 +75,7 @@ const makeStatusColors = (t: Translator): Record<string, { bg: string; text: str
 
 export default function CatalogPage() {
   const t = useTranslations('catalog.list');
-  return  <Suspense fallback={<p>{t('loadingCatalog')}</p>}><CatalogContent /></Suspense>;
+  return <Suspense fallback={<p>{t('loadingCatalog')}</p>}><CatalogContent /></Suspense>;
 }
 
 function CatalogContent() {
@@ -125,7 +125,6 @@ function CatalogContent() {
 
   if (catalogError) {
     return (
-      
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <ShoppingCart className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingCatalog')}</h3>
@@ -135,7 +134,6 @@ function CatalogContent() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div>
@@ -159,14 +157,11 @@ function CatalogContent() {
 
       {/* Search Results */}
       {(searchQuery || category) && (
-        
         <div className="bg-surface rounded-lg shadow p-4">
-          <h3 className="font-medium text-foreground mb-3">{category ?  <>{category} <Link href="/catalog" className="text-primary text-xs ms-2">{t('clearCategory')}</Link></> : t('searchResults')}</h3>
+          <h3 className="font-medium text-foreground mb-3">{category ? <>{category} <Link href="/catalog" className="text-primary text-xs ms-2">{t('clearCategory')}</Link></> : t('searchResults')}</h3>
           {filteredItems.length > 0 ? (
-            
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredItems.map((item: CatalogItem) => (
-                
                 <Link
                   key={item.id}
                   href={`/catalog/${item.id}`}
@@ -182,7 +177,6 @@ function CatalogContent() {
               ))}
             </div>
           ) : (
-            
             <p className="text-muted text-center py-4">{t('noItemsFoundMatchingYourSearch')}</p>
           )}
         </div>
@@ -219,24 +213,20 @@ function CatalogContent() {
 
       {activeTab === 'browse' ? (
         catalogLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ms-2 text-muted">{t('loadingCatalog2')}</span>
           </div>
         ) : (
-          
           <>
             {/* Popular Items */}
             {popularItems.length > 0 && !searchQuery && (
-              
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-semibold text-foreground">{t('popularServices')}</h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {popularItems.map((item: CatalogItem) => (
-                    
                     <Link
                       key={item.id}
                       href={`/catalog/${item.id}`}
@@ -264,14 +254,12 @@ function CatalogContent() {
 
             {/* Categories */}
             {!searchQuery && (
-              
               <div>
                 <h2 className="text-lg font-semibold text-foreground mb-4">{t('browseByCategory')}</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {Object.entries(categories).map(([category, items]) => {
                     const Icon = categoryIcons[category.toLowerCase()] || Database;
                     return (
-                      
                       <Link
                         key={category}
                         href={`/catalog?category=${encodeURIComponent(category)}`}
@@ -295,7 +283,6 @@ function CatalogContent() {
 
             {/* Empty state */}
             {catalogItems.length === 0 && !searchQuery && (
-              
               <div className="bg-surface rounded-lg shadow p-12 text-center">
                 <ShoppingCart className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">{t('noCatalogItems')}</h3>
@@ -350,16 +337,13 @@ function CatalogContent() {
             <h2 className="text-lg font-semibold text-foreground">{t('myServiceRequests')}</h2>
           </div>
           {requestsLoading ? (
-            
             <div className="flex items-center justify-center h-48">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
               <span className="ms-2 text-muted">{t('loadingRequests')}</span>
             </div>
           ) : myRequests.length > 0 ? (
-            
             <ul className="divide-y divide-border">
               {myRequests.map((request: Request) => (
-                
                 <li key={request.id}>
                   <Link
                     href={`/requests/${request.id}`}
@@ -389,7 +373,6 @@ function CatalogContent() {
               ))}
             </ul>
           ) : (
-            
             <div className="text-center py-12">
               <ShoppingCart className="h-12 w-12 text-muted mx-auto mb-4" />
               <p className="text-muted">{t('noServiceRequestsYet')}</p>

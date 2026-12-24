@@ -103,7 +103,7 @@ const typeColors: Record<string, string> = {
 
 export default function ReportsPage() {
   const tr = useTranslations('reports.list');
-  return  <Suspense fallback={<p>{tr('loadingReports')}</p>}><ReportList /></Suspense>;
+  return <Suspense fallback={<p>{tr('loadingReports')}</p>}><ReportList /></Suspense>;
 }
 function ReportList() {
   const locale = useLocale();
@@ -202,7 +202,6 @@ function ReportList() {
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -243,7 +242,6 @@ function ReportList() {
           >
             {tr('reportTemplates')}
             {templates.length > 0 && (
-              
               <span className="ms-2 bg-background text-secondary px-2 py-0.5 rounded-full text-xs">
                 {templates.length}
               </span>
@@ -269,7 +267,6 @@ function ReportList() {
           >
             {tr('scheduledReports')}
             {schedules.filter((s) => s.is_active).length > 0 && (
-              
               <span className="ms-2 bg-success-subtle text-success px-2 py-0.5 rounded-full text-xs">
                 {tr('countActive', { count: schedules.filter((s) => s.is_active).length })}
               </span>
@@ -280,15 +277,12 @@ function ReportList() {
 
       {/* Templates Tab */}
       {activeTab === 'templates' && (
-        
         <div>
           {templatesLoading ? (
-            
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted" />
             </div>
           ) : filteredTemplates.length === 0 ? (
-            
             <div className="text-center py-12 bg-surface rounded-lg shadow">
               <FileText className="mx-auto h-12 w-12 text-muted" />
               <h3 className="mt-2 text-sm font-medium text-foreground">{tr('noReportTemplates')}</h3>
@@ -305,13 +299,11 @@ function ReportList() {
               </div>
             </div>
           ) : (
-            
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredTemplates.map((template) => {
                 const Icon = typeIcons[template.report_type] || FileText;
                 const colorClass = typeColors[template.report_type] || typeColors.custom;
                 return (
-                  
                   <div key={template.id} className="bg-surface rounded-lg shadow p-6 relative group">
                     <div className="flex items-start justify-between">
                       <div className={`h-10 w-10 rounded-lg ${colorClass} flex items-center justify-center`}>
@@ -377,22 +369,18 @@ function ReportList() {
 
       {/* History Tab */}
       {activeTab === 'history' && (
-        
         <div className="bg-surface rounded-lg shadow overflow-hidden">
           {executionsLoading ? (
-            
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted" />
             </div>
           ) : executions.length === 0 ? (
-            
             <div className="text-center py-12">
               <Clock className="mx-auto h-12 w-12 text-muted" />
               <h3 className="mt-2 text-sm font-medium text-foreground">{tr('noReportHistory')}</h3>
               <p className="mt-1 text-sm text-muted">{tr('runAReportToSeeExecution')}</p>
             </div>
           ) : (
-            
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-background">
                 <tr>
@@ -420,7 +408,6 @@ function ReportList() {
                 {executions.map((execution) => {
                   const StatusIcon = statusIcons[execution.status] || Clock;
                   return (
-                    
                     <tr key={execution.id} className="hover:bg-background">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
@@ -436,7 +423,6 @@ function ReportList() {
                           {execution.status.charAt(0).toUpperCase() + execution.status.slice(1)}
                         </span>
                         {execution.error_message && (
-                          
                           <p className="text-xs text-error mt-1 truncate max-w-xs">
                             {execution.error_message}
                           </p>
@@ -457,7 +443,6 @@ function ReportList() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-end">
                         {execution.status === 'completed' && (
-                          
                           <button
                             onClick={() => reportsApi.downloadExecution(execution.id, execution.output_format).catch(() => window.alert(tr('unableToDownloadTheReport')))}
                             className="inline-flex items-center px-3 py-1.5 border border-border-strong rounded-lg text-sm font-medium text-secondary bg-surface hover:bg-background"
@@ -478,15 +463,12 @@ function ReportList() {
 
       {/* Scheduled Tab */}
       {activeTab === 'scheduled' && (
-        
         <div className="bg-surface rounded-lg shadow overflow-hidden">
           {schedulesLoading ? (
-            
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted" />
             </div>
           ) : schedules.length === 0 ? (
-            
             <div className="text-center py-12">
               <Calendar className="mx-auto h-12 w-12 text-muted" />
               <h3 className="mt-2 text-sm font-medium text-foreground">{tr('noScheduledReports')}</h3>
@@ -495,7 +477,6 @@ function ReportList() {
               </p>
             </div>
           ) : (
-            
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-background">
                 <tr>
@@ -521,19 +502,16 @@ function ReportList() {
               </thead>
               <tbody className="bg-surface divide-y divide-border">
                 {schedules.map((schedule) => (
-                  
                   <tr key={schedule.id} className="hover:bg-background">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="text-sm font-medium text-foreground">{schedule.name}</span>
                       {schedule.template_name && (
-                        
                         <p className="text-xs text-muted">{schedule.template_name}</p>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                       {schedule.schedule_type.charAt(0).toUpperCase() + schedule.schedule_type.slice(1)}
                       {schedule.cron_expression && (
-                        
                         <p className="text-xs text-muted">{schedule.cron_expression}</p>
                       )}
                     </td>
@@ -541,7 +519,6 @@ function ReportList() {
                       <div className="text-sm text-muted">
                         <span className="capitalize">{schedule.delivery_method === 'workspace' ? tr('workspaceHistory') : schedule.delivery_method}</span>
                         {schedule.recipients.length > 0 && (
-                          
                           <p className="text-xs text-muted">
                             {schedule.recipients.slice(0, 2).join(', ')}
                             {schedule.recipients.length > 2 && ` +${schedule.recipients.length - 2}`}
@@ -551,9 +528,9 @@ function ReportList() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                       {schedule.next_run_at ? formatDate(schedule.next_run_at) : '-'}
-                      {schedule.last_run_status &&  <p className={schedule.last_run_status === 'failed' ? 'text-error text-xs' : 'text-xs text-muted'}>
+                      {schedule.last_run_status && <p className={schedule.last_run_status === 'failed' ? 'text-error text-xs' : 'text-xs text-muted'}>
                         {tr('lastRunLastrunstatus', { lastRunStatus: schedule.last_run_status })}{schedule.last_run_at && ' · ' + formatDate(schedule.last_run_at)}
-                        {schedule.last_run_error &&  <span className="block whitespace-normal">{schedule.last_run_error}</span>}
+                        {schedule.last_run_error && <span className="block whitespace-normal">{schedule.last_run_error}</span>}
                       </p>}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -608,7 +585,6 @@ function ReportList() {
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
-        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center">
             <div className="fixed inset-0 transition-opacity" onClick={() => setShowDeleteConfirm(null)}>

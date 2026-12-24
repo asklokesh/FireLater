@@ -130,7 +130,6 @@ export default function SLAManagementPage() {
 
   if (loadingPolicies && policies.length === 0) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -138,7 +137,6 @@ export default function SLAManagementPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -231,7 +229,6 @@ export default function SLAManagementPage() {
       </div>
 
       {activeTab === 'policies' && (
-        
         <>
           {/* Filters */}
           <div className="bg-surface rounded-lg shadow p-4">
@@ -253,7 +250,6 @@ export default function SLAManagementPage() {
           {/* Policies List */}
           <div className="space-y-4">
             {policies.length === 0 ? (
-              
               <div className="bg-surface rounded-lg shadow p-12 text-center">
                 <Clock className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">{t('noSlaPolicies')}</h3>
@@ -358,7 +354,6 @@ function PolicyCard({
   const metricTypeLabels = useMemo(() => makeMetricTypeLabels(t), [t]);
   const priorityLabels = useMemo(() => makePriorityLabels(t), [t]);
   return (
-    
     <div className="bg-surface rounded-lg shadow">
       <div
         className="p-4 cursor-pointer hover:bg-surface-hover"
@@ -375,13 +370,11 @@ function PolicyCard({
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-medium text-foreground">{policy.name}</h3>
                 {policy.is_default && (
-                  
                   <span className="px-2 py-0.5 text-xs font-medium bg-primary-subtle text-primary rounded">
                     {t('default')}
                   </span>
                 )}
                 {!policy.is_active && (
-                  
                   <span className="px-2 py-0.5 text-xs font-medium bg-surface-hover text-secondary rounded">
                     {t('inactive')}
                   </span>
@@ -438,10 +431,8 @@ function PolicyCard({
       </div>
 
       {isExpanded && (
-        
         <div className="border-t border-border p-4">
           {policy.description && (
-            
             <p className="text-sm text-secondary mb-4">{policy.description}</p>
           )}
 
@@ -454,7 +445,6 @@ function PolicyCard({
           </div>
 
           {policy.targets && policy.targets.length > 0 ? (
-            
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-border">
                 <thead className="bg-surface-hover">
@@ -478,7 +468,6 @@ function PolicyCard({
                 </thead>
                 <tbody className="divide-y divide-border">
                   {policy.targets.map((target) => (
-                    
                     <tr key={target.id}>
                       <td className="px-4 py-2">
                         <span
@@ -515,7 +504,6 @@ function PolicyCard({
               </table>
             </div>
           ) : (
-            
             <div className="text-center py-6 text-muted">
               <Target className="h-8 w-8 mx-auto mb-2 text-muted" />
               <p className="text-sm">{t('noTargetsConfigured')}</p>
@@ -585,7 +573,6 @@ function PolicyModal({
   };
 
   return (
-    
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div className="px-6 py-4 border-b border-border">
@@ -653,7 +640,6 @@ function PolicyModal({
             </div>
 
             {hasClock && (
-              
               <>
                 <div>
                   <label htmlFor="slaCalendar" className="block text-sm font-medium text-secondary mb-1">
@@ -667,7 +653,6 @@ function PolicyModal({
                   >
                     <option value="">{t('n24x7NoCalendar')}</option>
                     {calendars.map((calendar) => (
-                      
                       <option key={calendar.id} value={calendar.id}>
                         {calendar.name} ({calendar.timezone})
                       </option>
@@ -680,7 +665,6 @@ function PolicyModal({
                     {t('pauseTheClockWhileAnIssue')}
                   </legend>
                   {pauseStatusOptions.map((option) => (
-                    
                     <label key={option.value} className="flex items-center text-sm text-secondary">
                       <input
                         type="checkbox"
@@ -712,7 +696,6 @@ function PolicyModal({
                     placeholder="75, 90"
                   />
                   {!warningPercentages && (
-                    
                     <p role="alert" className="mt-1 text-xs text-error">
                       {t('enterWholeNumbersFrom1To')}
                     </p>
@@ -781,7 +764,6 @@ function TargetModal({
   };
 
   return (
-    
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="px-6 py-4 border-b border-border">
@@ -910,7 +892,6 @@ function SLAStatisticsPanel({
   const t = useTranslations('admin.sla');
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -919,7 +900,6 @@ function SLAStatisticsPanel({
 
   if (!stats) {
     return (
-      
       <div className="bg-surface rounded-lg shadow p-12 text-center">
         <BarChart3 className="h-12 w-12 text-muted mx-auto mb-4" />
         <h3 className="text-lg font-medium text-foreground mb-2">{t('noStatisticsAvailable')}</h3>
@@ -933,7 +913,6 @@ function SLAStatisticsPanel({
   const _breachRate = stats.total > 0 ? ((stats.breached / stats.total) * 100).toFixed(1) : 0;
 
   return (
-    
     <div className="space-y-6">
       {/* Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

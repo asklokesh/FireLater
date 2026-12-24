@@ -41,7 +41,7 @@ export default function NewUserPage() {
     }
   }
 
-  return  <div className="mx-auto max-w-2xl space-y-5">
+  return <div className="mx-auto max-w-2xl space-y-5">
     <Link href="/admin/users" className="inline-flex items-center gap-2 text-sm font-medium text-primary"><ArrowLeft size={16} />{' '}{t('users')}</Link>
     <header><h1 className="text-3xl font-semibold tracking-tight">{t('addUser')}</h1>
       <p className="mt-2 text-secondary">{t('createASignInForSomeone')}</p></header>
@@ -53,12 +53,11 @@ export default function NewUserPage() {
         <select name="role" className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-foreground">
           <option value="">{t('requesterDefault')}</option>
           {(roles.data?.data ?? []).filter((role: Role) => role.name !== 'requester').map((role: Role) =>
-            
             <option key={role.id} value={role.id}>{role.display_name || role.name}</option>)}
         </select>
       </label>
-      {roles.isError &&  <p role="alert" className="text-sm text-error">{t('additionalRolesCouldNotBeLoaded')}{' '}<button type="button" onClick={() => void roles.refetch()} className="underline">{t('retry')}</button></p>}
-      {error &&  <p role="alert" className="text-sm text-error">{error}</p>}
+      {roles.isError && <p role="alert" className="text-sm text-error">{t('additionalRolesCouldNotBeLoaded')}{' '}<button type="button" onClick={() => void roles.refetch()} className="underline">{t('retry')}</button></p>}
+      {error && <p role="alert" className="text-sm text-error">{error}</p>}
       <div className="flex items-center justify-end gap-4 border-t border-border pt-5">
         <Link href="/admin/users" className="text-sm font-medium text-secondary">{t('cancel')}</Link>
         <Button type="submit" isLoading={busy}><UserPlus size={16} />{' '}{t('createUser')}</Button>

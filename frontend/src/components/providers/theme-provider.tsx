@@ -83,7 +83,6 @@ export function ThemeProvider({
   const toggleTheme = () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
 
   return (
-    
     <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
@@ -110,14 +109,12 @@ export function ThemeToggle({ className = '' }: ThemeToggleProps) {
   const { resolvedTheme, toggleTheme } = useTheme();
 
   return (
-    
     <button
       onClick={toggleTheme}
       className={`p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${className}`}
       aria-label={t('switchToValueMode', { value: resolvedTheme === 'light' ? 'dark' : 'light' })}
     >
       {resolvedTheme === 'light' ? (
-        
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
@@ -133,7 +130,6 @@ export function ThemeToggle({ className = '' }: ThemeToggleProps) {
           />
         </svg>
       ) : (
-        
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
@@ -169,7 +165,6 @@ export function ThemeSelector({ className = '' }: ThemeSelectorProps) {
   ];
 
   return (
-    
     <select
       aria-label={t('colorScheme')}
       value={theme}
@@ -179,7 +174,6 @@ export function ThemeSelector({ className = '' }: ThemeSelectorProps) {
         focus:outline-none focus:ring-2 focus:ring-blue-500 ${className}`}
     >
       {themes.map(({ value, label }) => (
-        
         <option key={value} value={value}>
           {label}
         </option>
@@ -194,7 +188,7 @@ export function AppearanceControl({ className = '' }: { className?: string }) {
   const t = useTranslations('providers.themeProvider');
   const context = useContext(ThemeContext);
   if (!context) return null;
-  return  <label className={`appearance-control ${className}`} title={t('colorScheme')} data-label={t('appearance')}>
+  return <label className={`appearance-control ${className}`} title={t('colorScheme')} data-label={t('appearance')}>
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
       <circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
     </svg>

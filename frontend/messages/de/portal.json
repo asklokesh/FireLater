@@ -9,7 +9,8 @@
     "workspace": "Arbeitsbereich",
     "signOut": "Abmelden",
     "portal": "Portal",
-    "signOutUser": "{name} abmelden"
+    "signOutUser": "{name} abmelden",
+    "home": "Start"
   },
   "list": {
     "reportAnIssue": "Problem melden",

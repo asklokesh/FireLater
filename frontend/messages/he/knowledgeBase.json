@@ -14,7 +14,8 @@
     "actions": "פעולות",
     "unknown": "לא ידוע",
     "previous": "הקודם",
-    "next": "הבא"
+    "next": "הבא",
+    "updated": "עודכן"
   },
   "new": {
     "titleMustBeAtLeast5": "הכותרת חייבת להכיל 5 תווים לפחות",

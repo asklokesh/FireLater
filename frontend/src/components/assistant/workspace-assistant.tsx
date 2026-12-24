@@ -155,7 +155,7 @@ function AssistantPanel({ identity, isAdmin }: { identity: string; isAdmin: bool
 
   const active = settings.data?.activeProvider;
   const editing = view === 'settings';
-  return  <>
+  return <>
     <button type="button" className={s.launcher} aria-label={t('openWorkspaceAssistant')} aria-controls={panelId}
       aria-haspopup="dialog" aria-expanded={open} title={t('openWorkspaceAssistantAltJ')} onClick={() => setOpen(true)}>
       <span className={s.launchMark}><Sparkles size={17} strokeWidth={1.8} /></span>
@@ -164,33 +164,33 @@ function AssistantPanel({ identity, isAdmin }: { identity: string; isAdmin: bool
     <dialog ref={dialog} id={panelId} aria-labelledby={title} className={s.dialog}
       onCancel={event => { event.preventDefault(); setOpen(false); }}
       onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
-      {open &&  <div className={s.panel}>
+      {open && <div className={s.panel}>
         <header className={s.header}>
-          {view !== 'chat' ?  <button className={s.headerIcon} aria-label={t('backToConversation')} onClick={() => { setNotice(''); setView('chat'); }}>
-            <ArrowLeft size={19} /></button> :  <span className={s.headerMark}><Sparkles size={21} /></span>}
+          {view !== 'chat' ? <button className={s.headerIcon} aria-label={t('backToConversation')} onClick={() => { setNotice(''); setView('chat'); }}>
+            <ArrowLeft size={19} /></button> : <span className={s.headerMark}><Sparkles size={21} /></span>}
           <div className={s.heading}>
             <h2 id={title}>{editing ? t('providerSettings') : view === 'private' ? t('privateActions') : t('workspaceAssistant')}</h2>
             <p>{editing ? t('personalConnection') : view === 'private' ? t('signedInWorkspace') : [active && providerNames[active], pageTitle(pathname)].filter(Boolean).join(' · ')}</p>
           </div>
-          {view === 'chat' &&  <>
+          {view === 'chat' && <>
             <button className={s.headerIcon} aria-label={t('privateActions')} title={t('privateActions')} disabled={thread.busy || !!pending || !!pageAction} onClick={() => openPrivate()}><ShieldCheck size={17} /></button>
-            {thread.turns.length > 0 &&  <button className={s.headerIcon} aria-label={t('startNewConversation')} title={t('startNewConversation')}
+            {thread.turns.length > 0 && <button className={s.headerIcon} aria-label={t('startNewConversation')} title={t('startNewConversation')}
               disabled={thread.busy || !!pending || !!pageAction} onClick={() => { thread.reset(); setDraft(''); setNotice(''); }}><MessageSquarePlus size={17} /></button>}
             <button className={s.headerIcon} aria-label={t('providerSettings')} title={t('providerSettings')} disabled={thread.busy || !!pending || !!pageAction}
               onClick={() => { setView('settings'); setNotice(''); }}><Settings2 size={17} /></button>
           </>}
           <button className={s.headerIcon} aria-label={t('closeAssistant')} onClick={() => setOpen(false)}><X size={19} /></button>
         </header>
-        {notice &&  <p role="status" className={s.notice}>{notice}</p>}
-        {view !== 'private' && settings.isError &&  <div role="alert" className={s.loadError}>
+        {notice && <p role="status" className={s.notice}>{notice}</p>}
+        {view !== 'private' && settings.isError && <div role="alert" className={s.loadError}>
           {errorText(settings.error)} <button onClick={() => void settings.refetch()}>{t('retryConnection')}</button>
         </div>}
         {view === 'private' ? <PrivateActionPanel identity={identity} isAdmin={isAdmin} initialOperation={privateEntry.operation} initialFilter={privateEntry.filter} openLink={openLink} /> : editing ? (settings.data ? <ProviderForm settings={settings.data} onSaved={saved} />
-          : settings.isPending ?  <p role="status" className={s.loading}><LoaderCircle className={s.spin} size={15} />{' '}{t('loadingConnections')}</p> : null)
-          :  <>
+          : settings.isPending ? <p role="status" className={s.loading}><LoaderCircle className={s.spin} size={15} />{' '}{t('loadingConnections')}</p> : null)
+          : <>
             <Conversation turns={thread.turns} settings={settings.data} busy={thread.busy} error={thread.error} isAdmin={isAdmin}
               choose={send} openLink={openLink} openPrivate={openPrivate} resolve={thread.resolve} openSettings={() => { setView('settings'); setNotice(''); }} />
-            {pageAction &&  <section className={s.localReview} aria-label={t('reviewPageAction')}>
+            {pageAction && <section className={s.localReview} aria-label={t('reviewPageAction')}>
               <h4>{t('reviewPageAction')}</h4>
               <p><strong>{pageAction.verb === 'set' ? t('fill') : pageAction.verb === 'focus' ? t('focus') : t('activate')}</strong> {pageAction.control.label}</p>
               {pageAction.verb === 'set' && <pre className={s.payload}>{pageAction.value}</pre>}

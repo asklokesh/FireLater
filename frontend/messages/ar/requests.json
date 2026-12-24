@@ -25,7 +25,8 @@
     "viewDetails": "عرض التفاصيل",
     "tryAdjustingYourSearchOrFilters": "جرّب تعديل البحث أو عوامل التصفية",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "allPriorities": "كل الأولويات"
   },
   "approvals": {
     "critical": "حرج",

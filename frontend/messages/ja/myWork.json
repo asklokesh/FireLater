@@ -7,12 +7,33 @@
     "retry": "再試行",
     "scheduled": "予定",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "allWork": "すべての作業",
+    "openIssuesRequestsAndChangesAssigned": "あなたに割り当てられた未完了のインシデント、リクエスト、変更。",
+    "refresh": "更新",
+    "assignments": "担当項目",
+    "workType": "作業の種類",
+    "loadingYourAssignments": "担当項目を読み込み中…",
+    "noAssignmentsHere": "担当項目はありません",
+    "workAssignedToYouWillAppear": "あなたに割り当てられた作業がここに表示されます。",
+    "due": "期限",
+    "pagePageOfValue": "{page} / {value} ページ"
   },
   "cabDetail": {
     "scheduled": "予定",
     "completed": "完了",
     "cancelled": "キャンセル済み",
-    "myWork": "自分の作業"
+    "myWork": "自分の作業",
+    "inProgress": "進行中",
+    "invitationWithdrawn": "招待は取り消されました",
+    "loadingInvitation": "招待を読み込み中…",
+    "thisInvitationIsUnavailableInThe": "この招待は現在のワークスペースでは利用できません。",
+    "numberChangeAdvisoryBoard": "{number} · 変更諮問委員会",
+    "joinMeeting": "会議に参加",
+    "yourAttendanceAttendance": "あなたの出欠 · {attendance}",
+    "acceptInvitation": "招待を承諾",
+    "decline": "辞退",
+    "couldNotUpdateAttendanceTryAgain": "出欠を更新できませんでした。もう一度お試しください。",
+    "untilDate": " ～ {date}"
   }
 }

@@ -14,7 +14,8 @@
     "actions": "操作",
     "unknown": "不明",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "updated": "更新日時"
   },
   "new": {
     "titleMustBeAtLeast5": "タイトルは 5 文字以上で入力してください",

@@ -36,7 +36,16 @@
     "invalidUuid": "UUID לא תקין",
     "userNotFound": "המשתמש לא נמצא",
     "accessDenied": "הגישה נדחתה",
-    "unauthorized": "לא מורשה"
+    "unauthorized": "לא מורשה",
+    "invalidInputExpectedReceived": "קלט לא תקין: צפוי {type}, התקבל {received}",
+    "invalidOptionExpectedOneOf": "אפשרות לא תקינה: צפוי אחד מ-{options}",
+    "tooSmallExpectedStringToHaveCharacters": "קצר מדי: נדרשים לפחות {minimum} תווים",
+    "tooBigExpectedStringToHaveCharacters": "ארוך מדי: עד {maximum} תווים",
+    "tooSmallExpectedNumberToBe": "קטן מדי: המינימום הוא {minimum}",
+    "tooBigExpectedNumberToBe": "גדול מדי: המקסימום הוא {maximum}",
+    "accountIsTemporarilyLockedDueToMultipleFailed": "החשבון נעול זמנית עקב ניסיונות כושלים. נסו שוב בעוד {p0} דקות.",
+    "accountHasBeenTemporarilyLockedDueToToo": "החשבון ננעל זמנית עקב ניסיונות כושלים רבים. נסו שוב בעוד 30 דקות.",
+    "invalidEmailOrPasswordAttemptSRemainingBefore": "דוא״ל או סיסמה שגויים. ניסיונות שנותרו לפני נעילת החשבון: {p0}."
   },
   "resources": {
     "role": "תפקיד",

@@ -218,7 +218,6 @@ export default function EditApplicationPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -227,7 +226,6 @@ export default function EditApplicationPage() {
 
   if (!application) {
     return (
-      
       <div className="flex flex-col items-center justify-center h-64">
         <AlertCircle className="h-12 w-12 text-error mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">{t('applicationNotFound')}</h2>
@@ -240,7 +238,6 @@ export default function EditApplicationPage() {
   }
 
   return (
-    
     <div className="space-y-6 max-w-3xl mx-auto">
       {/* Header */}
       <div className="flex items-start justify-between">
@@ -270,16 +267,15 @@ export default function EditApplicationPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Error Alert */}
         {error && (
-          
           <div className="bg-error-subtle border border-border rounded-lg p-4 flex items-start">
             <AlertCircle className="h-5 w-5 text-error me-3 flex-shrink-0 mt-0.5" />
             <p className="text-sm text-error">{error}</p>
           </div>
         )}
 
-        {conflicts.length > 0 &&  <section aria-label={t('conflictingChanges')} className="rounded-xl border border-border bg-surface p-4">
+        {conflicts.length > 0 && <section aria-label={t('conflictingChanges')} className="rounded-xl border border-border bg-surface p-4">
           <h2 className="font-semibold">{t('chooseWhichChangesToSave')}</h2>
-          {conflicts.map(key =>  <div key={key} className="mt-3">
+          {conflicts.map(key => <div key={key} className="mt-3">
             <p>{t('yourValueValue2', { value: labels[key], value2: formData[key] || t('none') })}</p>
             <p>{t('latestValueValue2', { value: labels[key], value2: applicationFields(application)[key] || t('none') })}</p>
             <div className="mt-2 flex gap-2">
@@ -390,7 +386,7 @@ export default function EditApplicationPage() {
               <label className="mb-3 block text-sm font-medium text-secondary">{t('serviceTier')}
                 <select value={formData.tier} onChange={e => setFormData(p => ({ ...p, tier: e.target.value as typeof p.tier }))}
                   className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm">
-                  {['P1', 'P2', 'P3', 'P4'].map(tier =>  <option value={tier} key={tier}>{tier}</option>)}
+                  {['P1', 'P2', 'P3', 'P4'].map(tier => <option value={tier} key={tier}>{tier}</option>)}
                 </select>
               </label>
               <label htmlFor="application-status" className="block text-sm font-medium text-secondary mb-1">{t('status')}</label>
@@ -423,7 +419,6 @@ export default function EditApplicationPage() {
                 >
                   <option value="">{t('selectOwner')}</option>
                   {users.map((user) => (
-                    
                     <option key={user.id} value={user.id}>
                       {user.name} ({user.email})
                     </option>
@@ -440,7 +435,6 @@ export default function EditApplicationPage() {
                 >
                   <option value="">{t('selectSupportGroup')}</option>
                   {groups.map((group) => (
-                    
                     <option key={group.id} value={group.id}>
                       {group.name}
                     </option>
@@ -502,7 +496,6 @@ export default function EditApplicationPage() {
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
             <div className="flex items-start">

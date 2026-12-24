@@ -63,7 +63,8 @@
     "approve": "אישור",
     "description": "תיאור",
     "cancel": "ביטול",
-    "create": "יצירה"
+    "create": "יצירה",
+    "allUsers": "כל המשתמשים"
   },
   "import": {
     "importRecords": "ייבוא רשומות",
@@ -88,7 +89,8 @@
     "none": "ללא",
     "cancel": "ביטול",
     "saving": "שומר...",
-    "saveChanges": "שמירת שינויים"
+    "saveChanges": "שמירת שינויים",
+    "successful": "הצליחו"
   },
   "auditLogs": {
     "severity": "חומרה",
@@ -98,7 +100,8 @@
     "oldValue": "ערך קודם",
     "newValue": "ערך חדש",
     "previous": "הקודם",
-    "next": "הבא"
+    "next": "הבא",
+    "live": "חי"
   },
   "settings": {
     "notifications": "התראות",

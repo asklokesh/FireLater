@@ -54,7 +54,6 @@ export function RotationFields({
   const days = useMemo(() => makeDays(t), [t]);
   const zoneOptions = [...new Set(['UTC', value.timezone, ...zones])];
   return (
-    
     <>
       <label className="col-span-full flex items-start gap-2 text-sm font-medium">
         <input
@@ -78,7 +77,6 @@ export function RotationFields({
           onChange={(e) => change({ timezone: e.target.value })}
         >
           {zoneOptions.map((zone) => (
-            
             <option key={zone}>{zone}</option>
           ))}
         </select>
@@ -91,7 +89,6 @@ export function RotationFields({
           onChange={(e) => change({ rotation_type: e.target.value as Rotation })}
         >
           {Object.entries(makeRotationLabels(t)).map(([type, label]) => (
-            
             <option value={type} key={type}>
               {label}
             </option>
@@ -128,7 +125,6 @@ export function RotationFields({
         />
       </label>
       {['weekly', 'bi_weekly'].includes(value.rotation_type) && (
-        
         <label className="text-sm font-medium">
           {t('handoffDay')}
           <select
@@ -137,7 +133,6 @@ export function RotationFields({
             onChange={(e) => change({ handoff_day: Number(e.target.value) })}
           >
             {days.map((day, i) => (
-              
               <option key={day} value={i}>
                 {day}
               </option>

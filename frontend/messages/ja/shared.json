@@ -1,5 +1,6 @@
 {
   "problemWorklog": {
-    "retry": "再試行"
+    "retry": "再試行",
+    "workType": "作業の種類"
   }
 }

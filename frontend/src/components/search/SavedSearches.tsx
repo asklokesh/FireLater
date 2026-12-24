@@ -37,14 +37,12 @@ export function SavedSearches({ current, onLoad }: SavedSearchesProps) {
   };
 
   return (
-    
     <div className="space-y-3">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{tr('savedSearches')}</h3>
-      {isLoading &&  <p className="text-sm text-muted">{tr('loading')}</p>}
-      {!isLoading && templates.length === 0 &&  <p className="text-sm text-muted">{tr('noSavedSearchesYet')}</p>}
+      {isLoading && <p className="text-sm text-muted">{tr('loading')}</p>}
+      {!isLoading && templates.length === 0 && <p className="text-sm text-muted">{tr('noSavedSearchesYet')}</p>}
       <ul className="space-y-1">
         {templates.map((t) => (
-          
           <li key={t.id} className="group flex items-center justify-between gap-2">
             <button
               type="button"
@@ -57,7 +55,6 @@ export function SavedSearches({ current, onLoad }: SavedSearchesProps) {
               {t.isShared && <Users className="h-3.5 w-3.5 shrink-0 text-muted" aria-label={tr('shared')} />}
             </button>
             {t.isOwner && (
-              
               <button
                 type="button"
                 aria-label={tr('deleteSavedSearchName', { name: t.name })}
@@ -87,7 +84,7 @@ export function SavedSearches({ current, onLoad }: SavedSearchesProps) {
         <Button size="sm" variant="secondary" onClick={save} disabled={!canSave} isLoading={createMutation.isPending} className="w-full">
           {tr('saveCurrentSearch')}
         </Button>
-        {error &&  <p className="text-xs text-error" role="alert">{error}</p>}
+        {error && <p className="text-xs text-error" role="alert">{error}</p>}
       </div>
     </div>
   );

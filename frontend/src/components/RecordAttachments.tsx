@@ -62,14 +62,13 @@ export function RecordAttachments({entityType, id}: {entityType:keyof typeof mod
   }
 
   return (
-    
     <section data-assistant-private="" aria-label={entityType[0].toUpperCase()+entityType.slice(1)+t('attachments')} className="rounded-xl border border-border bg-surface p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <Paperclip size={16} />
           {t('attachments2')}
         </h2>
-        {canUpload &&  <><button
+        {canUpload && <><button
           type="button"
           className="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm"
           disabled={upload.isPending}
@@ -92,17 +91,14 @@ export function RecordAttachments({entityType, id}: {entityType:keyof typeof mod
         /></>}
       </div>
       {files.isPending && (
-        
         <p role="status" className="mt-3 text-sm text-secondary">
           {t('loadingFiles')}
         </p>
       )}
       {!files.isPending && !files.isError && !files.data?.length && (
-        
         <p className="mt-3 text-sm text-secondary">{t('noFilesAttached')}</p>
       )}
       {files.data?.map((file) => (
-        
         <button
           type="button"
           key={file.id}
@@ -111,7 +107,7 @@ export function RecordAttachments({entityType, id}: {entityType:keyof typeof mod
         >
           <span className="flex-1 break-all">
             {file.original_filename}
-            {file.metadata?.legacyImport &&  <span className="mt-1 block text-xs text-secondary">
+            {file.metadata?.legacyImport && <span className="mt-1 block text-xs text-secondary">
               {file.metadata.legacyImport.author} · <time dateTime={file.metadata.legacyImport.occurredAt}>{new Date(file.metadata.legacyImport.occurredAt).toLocaleString(locale)}</time>
               {' · '}{file.metadata.legacyImport.source} {file.metadata.legacyImport.sourceId}
               {file.metadata.legacyImport.restricted ? t('administrators') : file.metadata.legacyImport.internal ? t('internal') : ''}
@@ -122,7 +118,6 @@ export function RecordAttachments({entityType, id}: {entityType:keyof typeof mod
         </button>
       ))}
       {(files.isError || error) && (
-        
         <p role="alert" className="mt-3 text-sm text-error">
           {error || getErrorMessage(files.error)}
         </p>

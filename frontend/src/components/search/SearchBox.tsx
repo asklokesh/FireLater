@@ -97,7 +97,6 @@ export function SearchBox({ value, onChange, onSubmit, placeholder, autoFocus }:
   const showList = open && suggestions.length > 0 && value.trim().length >= 2;
 
   return (
-    
     <div ref={wrapperRef} className="relative w-full">
       <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none" />
       <input
@@ -120,7 +119,6 @@ export function SearchBox({ value, onChange, onSubmit, placeholder, autoFocus }:
         className="w-full ps-10 pe-10 py-2.5 bg-surface border border-border-strong rounded-xl text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
       />
       {value && (
-        
         <button
           type="button"
           aria-label={t('clearSearch')}
@@ -134,14 +132,12 @@ export function SearchBox({ value, onChange, onSubmit, placeholder, autoFocus }:
         </button>
       )}
       {showList && (
-        
         <ul
           id="search-suggestions"
           role="listbox"
           className="absolute z-40 mt-1 w-full bg-surface border border-border rounded-xl shadow-lg py-1 max-h-80 overflow-auto"
         >
           {suggestions.map((s, i) => (
-            
             <li
               key={`${s.kind}-${s.kind === 'record' ? s.url : s.label}`}
               role="option"
@@ -157,14 +153,12 @@ export function SearchBox({ value, onChange, onSubmit, placeholder, autoFocus }:
               {s.kind === 'popular' && <TrendingUp className="h-4 w-4 text-muted shrink-0" />}
               {s.kind === 'record' && <FileText className="h-4 w-4 text-muted shrink-0" />}
               {s.kind === 'record' ? (
-                
                 <span className="truncate">
                   <span className="font-mono text-xs text-muted me-2">{s.number}</span>
                   {s.label}
                   <span className="ms-2 text-xs text-muted">{s.entity}</span>
                 </span>
               ) : (
-                
                 <span className="truncate text-foreground">{s.label}</span>
               )}
             </li>

@@ -59,9 +59,11 @@ describe('API responses', () => {
     await app.register(errorHandlerPlugin);
     await app.register(i18nPlugin);
     app.get('/missing', async () => { throw new NotFoundError('Issue', '42'); });
-    app.get('/private', async (request) => {
-      request.user = { userId: 'u1', tenantSlug: 'acme' } as never;
-      throw new UnauthorizedError('Invalid email or password');
+    const signIn = async (request: { user?: unknown }) => { request.user = { userId: 'u1', tenantSlug: 'acme' }; };
+    app.get('/private', { preHandler: [signIn] }, async () => { throw new UnauthorizedError('Invalid email or password'); });
+    // Written like most routes here: an async handler that sends without returning the reply.
+    app.post('/members', { preHandler: [signIn] }, async (_request, reply) => {
+      reply.status(201).send({ message: 'Password changed successfully' });
     });
     app.get('/inline', async (_request, reply) => reply.status(400).send({
       statusCode: 400, error: 'Validation Error', message: 'Request validation failed',
@@ -97,6 +99,13 @@ describe('API responses', () => {
     const res = await (await server()).inject({ url: '/private' });
     expect(res.json().message).toBe('البريد الإلكتروني أو كلمة المرور غير صحيحة');
     expect(mockQuery.mock.calls[0][0]).toContain('preferred_language');
+  });
+
+  it('sends the whole body even when the preference lookup is slow', async () => {
+    mockQuery.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve({ rows: [{ preferred_language: 'es' }] }), 25)));
+    const res = await (await server()).inject({ method: 'POST', url: '/members' });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toEqual({ message: 'Contraseña cambiada correctamente' });
   });
 
   it('stays English without a preference, and never rewrites records', async () => {

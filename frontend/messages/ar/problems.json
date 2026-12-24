@@ -22,7 +22,11 @@
     "unassigned": "غير مُعيَّن",
     "tryAdjustingYourSearchOrFilters": "جرّب تعديل البحث أو عوامل التصفية",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "searchByNumberOrTitle": "البحث بالرقم أو العنوان...",
+    "allPriorities": "كل الأولويات",
+    "updated": "آخر تحديث",
+    "appApplicationname": "التطبيق: {applicationName}"
   },
   "new": {
     "titleMustBeAtLeast5": "يجب ألا يقل العنوان عن 5 أحرف",
@@ -87,7 +91,8 @@
     "application": "التطبيق",
     "created": "تاريخ الإنشاء",
     "lastUpdated": "آخر تحديث",
-    "saving": "جارٍ الحفظ..."
+    "saving": "جارٍ الحفظ...",
+    "markResolved": "وضع علامة تم الحل"
   },
   "fields": {
     "description": "الوصف",

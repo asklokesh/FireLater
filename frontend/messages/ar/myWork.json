@@ -7,12 +7,33 @@
     "retry": "إعادة المحاولة",
     "scheduled": "مجدول",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "allWork": "كل الأعمال",
+    "openIssuesRequestsAndChangesAssigned": "الحوادث والطلبات والتغييرات المفتوحة المعيّنة لك.",
+    "refresh": "تحديث",
+    "assignments": "المهام المعيّنة",
+    "workType": "نوع العمل",
+    "loadingYourAssignments": "جارٍ تحميل مهامك…",
+    "noAssignmentsHere": "لا توجد مهام",
+    "workAssignedToYouWillAppear": "ستظهر هنا الأعمال المعيّنة لك.",
+    "due": "الاستحقاق",
+    "pagePageOfValue": "الصفحة {page} من {value}"
   },
   "cabDetail": {
     "scheduled": "مجدول",
     "completed": "مكتمل",
     "cancelled": "ملغى",
-    "myWork": "عملي"
+    "myWork": "عملي",
+    "inProgress": "قيد التنفيذ",
+    "invitationWithdrawn": "تم سحب الدعوة",
+    "loadingInvitation": "جارٍ تحميل الدعوة…",
+    "thisInvitationIsUnavailableInThe": "هذه الدعوة غير متاحة في مساحة العمل الحالية.",
+    "numberChangeAdvisoryBoard": "{number} · المجلس الاستشاري للتغيير",
+    "joinMeeting": "الانضمام إلى الاجتماع",
+    "yourAttendanceAttendance": "حضورك · {attendance}",
+    "acceptInvitation": "قبول الدعوة",
+    "decline": "اعتذار",
+    "couldNotUpdateAttendanceTryAgain": "تعذّر تحديث الحضور. حاول مرة أخرى.",
+    "untilDate": " إلى {date}"
   }
 }

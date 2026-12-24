@@ -64,7 +64,6 @@ function DirectoryPicker({
   const entries: { id: string; name: string; email?: string }[] = query.data?.data ?? [];
   if (query.isError) {
     return (
-      
       <label className={labelClass}>
         {t('labelId', { label })}
         <input
@@ -78,7 +77,6 @@ function DirectoryPicker({
     );
   }
   return (
-    
     <div className="grid gap-2 sm:grid-cols-2">
       <label className={labelClass}>
         {t('searchKind', { kind })}
@@ -99,9 +97,8 @@ function DirectoryPicker({
           onChange={(event) => onChange(event.target.value)}
         >
           <option value="">{t('chooseKind', { kind })}</option>
-          {value && !entries.some((row) => row.id === value) &&  <option value={value}>{value}</option>}
+          {value && !entries.some((row) => row.id === value) && <option value={value}>{value}</option>}
           {entries.map((row) => (
-            
             <option key={row.id} value={row.id}>
               {row.name}
               {row.email ? ' · ' + row.email : ''}
@@ -119,11 +116,9 @@ export function FieldValue({ field, label, value, onChange, destination }: Field
     return <DirectoryPicker kind={field.type} {...{ label, value, onChange }} />;
   const options = (destination ? field.destinations : undefined) ?? field.options;
   return (
-    
     <label className={labelClass}>
       {label}
       {options ? (
-        
         <select
           aria-label={label}
           required
@@ -133,7 +128,6 @@ export function FieldValue({ field, label, value, onChange, destination }: Field
         >
           <option value="">{t('chooseAValue')}</option>
           {options.map((option) => (
-            
             <option key={option} value={option}>
               {readable(option)}
             </option>
@@ -175,7 +169,6 @@ export function ActionParameters({
   const set = (key: string, value: unknown) => onChange({ ...p, [key]: value });
   const text = (key: string) => (typeof p[key] === 'string' ? (p[key] as string) : '');
   const statusReason = (status: unknown) => (
-    
     <label className={labelClass}>
       {t('transitionReason')}{requiresReason(entity, status) ? t('required') : ''}
       <input
@@ -194,7 +187,6 @@ export function ActionParameters({
       const field = fields.find((f) => f.field === key);
       return (
         field && (
-          
           <>
             <FieldValue
               field={field}
@@ -223,7 +215,6 @@ export function ActionParameters({
     case 'set_field': {
       const field = editableField(fields, p.field);
       return (
-        
         <>
           <label className={labelClass}>
             {t('fieldToUpdate')}
@@ -237,7 +228,6 @@ export function ActionParameters({
               {fields
                 .filter((f) => f.writable)
                 .map((f) => (
-                  
                   <option key={f.field} value={f.field}>
                     {f.label}
                   </option>
@@ -245,7 +235,6 @@ export function ActionParameters({
             </select>
           </label>
           {field?.nullable && (
-            
             <label className={labelClass}>
               <input
                 type="checkbox"
@@ -269,7 +258,6 @@ export function ActionParameters({
     }
     case 'add_comment':
       return (
-        
         <>
           <label className={labelClass}>
             {t('commentText')}
@@ -295,7 +283,6 @@ export function ActionParameters({
         ? p.recipientIds.filter((id): id is string => typeof id === 'string')
         : [];
       return (
-        
         <>
           <label className={labelClass}>
             {t('notificationMessage')}
@@ -308,7 +295,6 @@ export function ActionParameters({
             />
           </label>
           {recipients.map((id, index) => (
-            
             <div key={index} className="space-y-1">
               <DirectoryPicker
                 kind="user"
@@ -348,7 +334,6 @@ export function ActionParameters({
     }
     case 'escalate':
       return (
-        
         <label className={labelClass}>
           {t('escalationLevelOptional')}
           <input

@@ -67,7 +67,6 @@ function VerifyEmailContent() {
 
   if (status === 'verifying') {
     return (
-      
       <AuthShell>
         <div className="text-center">
           <div className="flex justify-center mb-4">
@@ -82,7 +81,6 @@ function VerifyEmailContent() {
 
   if (status === 'success') {
     return (
-      
       <AuthShell>
         <div className="text-center">
           <div className="flex justify-center mb-4">
@@ -102,7 +100,6 @@ function VerifyEmailContent() {
 
   if (status === 'error') {
     return (
-      
       <AuthShell>
         <div className="text-center">
           <div className="flex justify-center mb-4">
@@ -127,7 +124,6 @@ function VerifyEmailContent() {
 
   // Resend form
   return (
-    
     <AuthShell>
       <div>
         <div>
@@ -143,7 +139,6 @@ function VerifyEmailContent() {
         </div>
 
         {resendSuccess ? (
-          
           <div className="mt-8 bg-success-subtle border border-success/20 rounded-lg p-4 text-center">
             <CheckCircle className="h-8 w-8 text-success mx-auto mb-2" />
             <p className="text-success">
@@ -154,10 +149,8 @@ function VerifyEmailContent() {
             </Link>
           </div>
         ) : (
-          
           <form className="mt-8 space-y-6" onSubmit={handleResend}>
             {error && (
-              
               <div className="flex items-center gap-2 bg-error-subtle border border-error/20 text-error rounded-lg px-4 py-3 text-sm">
                 <XCircle className="h-4 w-4 flex-shrink-0" />
                 {error}
@@ -215,9 +208,7 @@ function VerifyEmailContent() {
 export default function VerifyEmailPage() {
   const t = useTranslations('auth.verifyEmail');
   return (
-    
     <Suspense fallback={
-      
       <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4">
         <div className="w-full max-w-md text-center">
           <div className="flex justify-center mb-4">

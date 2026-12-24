@@ -1,5 +1,6 @@
 {
   "problemWorklog": {
-    "retry": "ניסיון חוזר"
+    "retry": "ניסיון חוזר",
+    "workType": "סוג עבודה"
   }
 }

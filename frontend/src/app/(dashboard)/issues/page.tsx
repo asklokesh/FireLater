@@ -105,7 +105,6 @@ export default function IssuesPage() {
 
   if (error) {
     return (
-      
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingIssues')}</h3>
@@ -115,7 +114,6 @@ export default function IssuesPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -133,7 +131,7 @@ export default function IssuesPage() {
         </Link>
       </div>
 
-      {actionError &&  <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{actionError}</p>}
+      {actionError && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{actionError}</p>}
 
       {/* Search and Filters */}
       <div className="bg-surface border border-border rounded-xl shadow-sm p-4">
@@ -164,7 +162,6 @@ export default function IssuesPage() {
         </div>
 
         {showFilters && (
-          
           <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">{t('status')}</label>
@@ -224,13 +221,11 @@ export default function IssuesPage() {
       {/* Issues Table */}
       <div className="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
         {isLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ms-2 text-secondary">{t('loadingIssues')}</span>
           </div>
         ) : (
-          
           <>
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-background">
@@ -263,7 +258,6 @@ export default function IssuesPage() {
                   const statusStyle = statusColors[status] || statusColors.new;
 
                   return (
-                    
                     <tr key={issue.id} className="border-b border-border last:border-0 hover:bg-surface-hover transition-colors duration-150">
                       <td className="px-4 py-3">
                         <div className="flex items-start">
@@ -279,7 +273,6 @@ export default function IssuesPage() {
                             </Link>
                             <p className="text-sm text-foreground mt-1">{issue.title}</p>
                             {issue.application_name && (
-                              
                               <p className="text-xs text-muted mt-1">
                                 {t('appApplicationname', { applicationName: issue.application_name })}
                               </p>
@@ -303,7 +296,6 @@ export default function IssuesPage() {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {issue.assignee_name ? (
-                          
                           <div className="flex items-center">
                             <div className="h-8 w-8 rounded-full bg-primary-subtle flex items-center justify-center text-sm font-medium text-primary">
                               {issue.assignee_name.charAt(0)}
@@ -313,7 +305,6 @@ export default function IssuesPage() {
                             </span>
                           </div>
                         ) : (
-                          
                           <span className="text-sm text-secondary italic">{t('unassigned')}</span>
                         )}
                       </td>
@@ -326,7 +317,6 @@ export default function IssuesPage() {
                       <td className="px-4 py-3 whitespace-nowrap text-end">
                         <DropdownMenu
                           trigger={
-                            
                             <button aria-label={t('actionsForNumber', { number: issue.issue_number })} className="text-muted hover:text-foreground p-1 rounded hover:bg-surface-hover">
                               <MoreHorizontal className="h-5 w-5" />
                             </button>
@@ -336,26 +326,23 @@ export default function IssuesPage() {
                             <Eye className="h-4 w-4 me-2" />
                             {t('viewDetails')}
                           </DropdownMenuItem>
-                          {canUpdate &&  <DropdownMenuItem onClick={() => router.push(`/issues/${issue.id}/edit`)}>
+                          {canUpdate && <DropdownMenuItem onClick={() => router.push(`/issues/${issue.id}/edit`)}>
                             <Edit className="h-4 w-4 me-2" />{' '}{t('edit')}
                           </DropdownMenuItem>}
                           {canUpdate && <DropdownMenuDivider />}
                           {canUpdate && issue.status !== 'in_progress' && (
-                            
                             <DropdownMenuItem onClick={() => handleStatusChange(issue.id, 'in_progress')}>
                               <CheckCircle className="h-4 w-4 me-2" />
                               {t('markInProgress')}
                             </DropdownMenuItem>
                           )}
                           {canUpdate && canResolve && ['assigned','in_progress','pending'].includes(issue.status) && (
-                            
                             <DropdownMenuItem onClick={() => handleStatusChange(issue.id, 'resolved')}>
                               <CheckCircle className="h-4 w-4 me-2" />
                               {t('markResolved')}
                             </DropdownMenuItem>
                           )}
                           {canUpdate && ['new','assigned','in_progress','pending','resolved'].includes(issue.status) && (
-                            
                             <DropdownMenuItem onClick={() => handleStatusChange(issue.id, 'closed')}>
                               <XCircle className="h-4 w-4 me-2" />
                               {t('closeIssue')}
@@ -370,7 +357,6 @@ export default function IssuesPage() {
             </table>
 
             {issues.length === 0 && (
-              
               <div className="text-center py-12">
                 <AlertCircle className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">{t('noIssuesFound')}</h3>

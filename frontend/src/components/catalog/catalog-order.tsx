@@ -89,7 +89,6 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -98,7 +97,6 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
 
   if (error || !item) {
     return (
-      
       <div className="flex flex-col items-center justify-center h-64">
         <AlertCircle className="h-12 w-12 text-error mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">{t('serviceNotFound')}</h2>
@@ -110,7 +108,6 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
 
   if (submitted) {
     return (
-      
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center max-w-md">
           <div className="flex justify-center mb-4">
@@ -121,7 +118,6 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
             {t('yourRequestForNameHasBeen', { name: item.name })}
           </p>
           {requestNumber && (
-            
             <p className="text-sm text-muted mb-6">
               {t('requestNumber')}{' '}<span className="font-medium">{requestNumber}</span>
             </p>
@@ -140,7 +136,6 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center space-x-4">
@@ -176,11 +171,10 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
           </div>
 
           {/* What's Included */}
-          {!!item.includes?.length &&  <div className="bg-surface rounded-lg shadow p-6">
+          {!!item.includes?.length && <div className="bg-surface rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">{t('whatsIncluded')}</h2>
             <ul className="space-y-2">
               {item.includes?.map((included: string, index: number) => (
-                
                 <li key={index} className="flex items-start">
                   <CheckCircle className="h-5 w-5 text-success me-2 flex-shrink-0 mt-0.5" />
                   <span className="text-secondary">{included}</span>
@@ -193,7 +187,7 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
           <form onSubmit={handleSubmit} className="bg-surface rounded-lg shadow p-6 space-y-6">
             <h2 className="text-lg font-semibold text-foreground">{t('requestDetails')}</h2>
 
-            {submitError &&  <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{submitError}</p>}
+            {submitError && <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">{submitError}</p>}
             <fieldset disabled={!!createdId || uploading} className="space-y-5">
               {visibleFields.map(field => <CatalogField key={field.id} option={field} value={values[field.id]} error={errors[field.id]}
                 onChange={value => {
@@ -236,7 +230,7 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
                   </dd>
                 </div>
               </div>
-              {item.popularity != null &&  <div className="flex items-center">
+              {item.popularity != null && <div className="flex items-center">
                 <Star className="h-5 w-5 text-yellow-400 me-3" />
                 <div>
                   <dt className="text-sm text-muted">{t('popularity')}</dt>
@@ -249,11 +243,10 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
           </div>
 
           {/* Requirements */}
-          {!!item.requirements?.length &&  <div className="bg-surface rounded-lg shadow p-6">
+          {!!item.requirements?.length && <div className="bg-surface rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">{t('requirements')}</h2>
             <ul className="space-y-2">
               {item.requirements?.map((req: string, index: number) => (
-                
                 <li key={index} className="flex items-start text-sm">
                   <AlertCircle className="h-4 w-4 text-warning me-2 flex-shrink-0 mt-0.5" />
                   <span className="text-secondary">{req}</span>
@@ -263,11 +256,10 @@ export default function CatalogOrder({ portal = false }: { portal?: boolean }) {
           </div>}
 
           {/* Related Items */}
-          {!!item.relatedItems?.length &&  <div className="bg-surface rounded-lg shadow p-6">
+          {!!item.relatedItems?.length && <div className="bg-surface rounded-lg shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">{t('relatedServices')}</h2>
             <ul className="space-y-3">
               {item.relatedItems?.map((related: { id: string; name: string; estimatedTime: string }) => (
-                
                 <li key={related.id}>
                   <Link
                     href={itemHref(related.id)}

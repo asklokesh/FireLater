@@ -45,10 +45,8 @@ export function DashboardViewControls({
   const [editing, setEditing] = useState<'create' | 'edit' | null>(null);
   if (!canManage && !views.length) return null;
   return (
-    
     <div className="dashboard-view-controls">
       {views.length > 0 && (
-        
         <label className="overview-select">
           <LayoutDashboard size={14} />
           <select
@@ -58,7 +56,6 @@ export function DashboardViewControls({
           >
             <option value="">{t('operationsOverview')}</option>
             {views.map((item) => (
-              
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
@@ -67,14 +64,12 @@ export function DashboardViewControls({
         </label>
       )}
       {canManage && (
-        
         <button className="overview-ask" onClick={() => setEditing('create')}>
           <Settings2 size={14} />
           {t('newView')}
         </button>
       )}
       {canManage && view?.owned && (
-        
         <button className="overview-ask" onClick={() => setEditing('edit')}>
           {t('editView')}
         </button>
@@ -144,7 +139,6 @@ function ViewEditor({
     setWidgets(next);
   }
   return (
-    
     <dialog
       ref={dialog}
       aria-labelledby="dashboard-view-heading"
@@ -176,7 +170,6 @@ function ViewEditor({
           {[...widgets, ...defaultPanels.filter((panel) => !widgets.includes(panel))].map((panel) => {
             const index = widgets.indexOf(panel);
             return (
-              
               <div className="view-editor-row" key={panel}>
                 <label>
                   <input
@@ -191,7 +184,6 @@ function ViewEditor({
                   {labels[panel]}
                 </label>
                 {index !== -1 && (
-                  
                   <span>
                     <button
                       type="button"
@@ -216,7 +208,6 @@ function ViewEditor({
           })}
         </fieldset>
         {widgets.includes('volume') && (
-          
           <label>
             {t('volumeDataSource')}
             <select
@@ -231,7 +222,6 @@ function ViewEditor({
           </label>
         )}
         {widgets.includes('activity') && (
-          
           <label>
             {t('recentActivityDataSource')}
             <select
@@ -251,7 +241,6 @@ function ViewEditor({
           {t('defaultVolumePeriod')}
           <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
             {[7, 14, 30].map((n) => (
-              
               <option key={n} value={n}>
                 {t('nDays', { n })}
               </option>
@@ -262,13 +251,11 @@ function ViewEditor({
           <input type="checkbox" checked={shared} onChange={(event) => setShared(event.target.checked)} />
           {t('shareWithWorkspace')}
         </label>
-        {shared &&  <p>{t('workspaceMembersWithDashboardAccessCan')}</p>}
-        {save.isError &&  <p role="alert">{t('theChangeCouldNotBeSaved')}</p>}
+        {shared && <p>{t('workspaceMembersWithDashboardAccessCan')}</p>}
+        {save.isError && <p role="alert">{t('theChangeCouldNotBeSaved')}</p>}
         {original && (
-          
           <div className="view-editor-removal">
             {deleteReview ? (
-              
               <>
                 <p>{t('deleteThisViewForEveryoneWho')}</p>
                 <button type="button" disabled={save.isPending} onClick={() => save.mutate('delete')}>
@@ -279,7 +266,6 @@ function ViewEditor({
                 </button>
               </>
             ) : (
-              
               <button type="button" onClick={() => setDeleteReview(true)}>
                 {t('deleteView')}
               </button>

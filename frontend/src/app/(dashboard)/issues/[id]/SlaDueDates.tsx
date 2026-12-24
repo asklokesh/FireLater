@@ -45,11 +45,9 @@ export function SlaDueDates({ issue }: { issue: Issue }) {
   ];
 
   return (
-    
     <>
       {targets.map(({ label, due, remaining, businessHours }) =>
         due ? (
-          
           <div key={label}>
             <dt className="text-sm font-medium text-muted">
               {label}
@@ -59,7 +57,6 @@ export function SlaDueDates({ issue }: { issue: Issue }) {
               {formatDue(due, businessHours ? (sla?.timezone ?? null) : null, locale)}
             </dd>
             {remaining !== undefined && remaining !== null && (
-              
               <dd className={`text-xs ${remaining < 0 ? 'text-error' : 'text-muted'}`}>
                 {formatRemaining(remaining, businessHours, t)}
                 {sla?.paused && t('clockPaused')}

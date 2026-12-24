@@ -33,20 +33,17 @@ function SearchResults({ query }: { query: string }) {
       return { services: services.data.data, items: [...open.data, ...closed.data] };
     },
   });
-  if (results.isPending) return  <p role="status" className="text-sm text-secondary">{t('searching')}</p>;
-  if (results.isError) return  <p role="alert" className="text-sm text-error">{getErrorMessage(results.error)}</p>;
+  if (results.isPending) return <p role="status" className="text-sm text-secondary">{t('searching')}</p>;
+  if (results.isError) return <p role="alert" className="text-sm text-error">{getErrorMessage(results.error)}</p>;
   const { services, items } = results.data;
   return (
-    
     <section aria-label={t('searchResults')} className="space-y-3">
-      {!services.length && !items.length &&  <p role="status" className="text-sm text-secondary">{t('nothingMatchesQuery', { query })}</p>}
+      {!services.length && !items.length && <p role="status" className="text-sm text-secondary">{t('nothingMatchesQuery', { query })}</p>}
       {!!services.length && (
-        
         <>
           <h2 className="text-lg font-semibold">{t('services')}</h2>
           <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
             {services.map((service) => (
-              
               <li key={service.id}>
                 <Link href={`/portal/request/${service.id}`} className="block break-words p-4 hover:bg-surface-hover">
                   {service.name}
@@ -57,7 +54,6 @@ function SearchResults({ query }: { query: string }) {
         </>
       )}
       {!!items.length && (
-        
         <>
           <h2 className="text-lg font-semibold">{t('myItems')}</h2>
           <ItemList items={items} label={t('matchingItems')} />
@@ -83,7 +79,6 @@ export default function PortalHome() {
   }
 
   return (
-    
     <>
       <h1 className="text-2xl font-semibold">{t('howCanWeHelp')}</h1>
       <form role="search" onSubmit={search} className="flex gap-2">
@@ -105,7 +100,6 @@ export default function PortalHome() {
       {query && <SearchResults query={query} />}
       <ul className="grid gap-3 sm:grid-cols-2">
         {actions.map(({ href, title, text, Icon }) => (
-          
           <li key={href}>
             <Link href={href} className="flex h-full gap-3 rounded-xl border border-border bg-surface p-4 hover:bg-surface-hover">
               <Icon className="mt-0.5 shrink-0 text-primary" size={20} aria-hidden="true" />
@@ -123,9 +117,9 @@ export default function PortalHome() {
           <h2 id="open-heading" className="text-lg font-semibold">{t('myOpenItems')}</h2>
           <Link href="/portal/items" className="text-sm text-primary underline">{t('viewAll')}</Link>
         </div>
-        {open.isPending &&  <p role="status" className="text-sm text-secondary">{t('loading')}</p>}
-        {open.isError &&  <p role="alert" className="text-sm text-error">{getErrorMessage(open.error)}</p>}
-        {open.data && !open.data.data.length &&  <p className="text-sm text-secondary">{t('youHaveNothingOpen')}</p>}
+        {open.isPending && <p role="status" className="text-sm text-secondary">{t('loading')}</p>}
+        {open.isError && <p role="alert" className="text-sm text-error">{getErrorMessage(open.error)}</p>}
+        {open.data && !open.data.data.length && <p className="text-sm text-secondary">{t('youHaveNothingOpen')}</p>}
         {!!open.data?.data.length && <ItemList items={open.data.data} label={t('openItems')} />}
       </section>
     </>

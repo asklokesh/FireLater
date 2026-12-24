@@ -9,7 +9,8 @@
     "workspace": "Espaço de trabalho",
     "signOut": "Sair",
     "portal": "Portal",
-    "signOutUser": "Sair da conta de {name}"
+    "signOutUser": "Sair da conta de {name}",
+    "home": "Início"
   },
   "list": {
     "reportAnIssue": "Relatar um problema",

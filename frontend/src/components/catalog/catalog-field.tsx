@@ -32,7 +32,6 @@ function DirectoryField({ option, value, onChange }: FieldProps) {
     },
   });
   return (
-    
     <>
       <select
         id={option.id}
@@ -43,14 +42,12 @@ function DirectoryField({ option, value, onChange }: FieldProps) {
       >
         <option value="">{directory.isLoading ? t('loadingChoices') : t('selectAnOption')}</option>
         {directory.data?.map((item) => (
-          
           <option key={item.id} value={item.id}>
             {item.name}
           </option>
         ))}
       </select>
       {directory.isError && (
-        
         <p role="alert" className="text-sm text-error">
           {t('unableToLoadChoices')}
         </p>
@@ -75,7 +72,6 @@ export default function CatalogField({ option, value, error, onChange }: FieldPr
   } else if (['select', 'radio', 'multi_select'].includes(option.type)) {
     const multiple = option.type === 'multi_select';
     field = (
-      
       <select
         {...attributes}
         multiple={multiple}
@@ -84,9 +80,8 @@ export default function CatalogField({ option, value, error, onChange }: FieldPr
           onChange(multiple ? Array.from(e.target.selectedOptions, (item) => item.value) : e.target.value)
         }
       >
-        {!multiple &&  <option value="">{t('selectAnOption')}</option>}
+        {!multiple && <option value="">{t('selectAnOption')}</option>}
         {option.choices?.map((item) => (
-          
           <option key={item.value} value={item.value}>
             {item.label}
           </option>
@@ -132,16 +127,14 @@ export default function CatalogField({ option, value, error, onChange }: FieldPr
     );
   }
   return (
-    
     <div>
       <label htmlFor={option.id} className="mb-1 block text-sm font-medium text-secondary">
         {option.name}
-        {option.required &&  <span className="ms-1 text-error">*</span>}
+        {option.required && <span className="ms-1 text-error">*</span>}
       </label>
       {field}
-      {option.helpText &&  <p className="mt-1 text-sm text-muted">{option.helpText}</p>}
+      {option.helpText && <p className="mt-1 text-sm text-muted">{option.helpText}</p>}
       {error && (
-        
         <p role="alert" className="mt-1 text-sm text-error">
           {error}
         </p>

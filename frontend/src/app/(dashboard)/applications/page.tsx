@@ -29,8 +29,8 @@ import { useApplications, useHealthDistribution, Application } from '@/hooks/use
 function FleetHealth() {
   const t = useTranslations('applications.list');
   const health = useHealthDistribution();
-  if (health.isLoading) return  <p role="status" className="p-4">{t('loadingHealthScores')}</p>;
-  if (health.isError) return  <p role="alert" className="p-4">{t('couldNotLoadHealthScores')}{' '}<button onClick={() => health.refetch()}>{t('retry')}</button></p>;
+  if (health.isLoading) return <p role="status" className="p-4">{t('loadingHealthScores')}</p>;
+  if (health.isError) return <p role="alert" className="p-4">{t('couldNotLoadHealthScores')}{' '}<button onClick={() => health.refetch()}>{t('retry')}</button></p>;
   return <HealthDistributionChart data={health.data?.distribution ?? []} title={t('healthScoreDistribution')} />;
 }
 
@@ -112,7 +112,6 @@ export default function ApplicationsPage() {
 
   if (error) {
     return (
-      
       <div className="bg-error-subtle border border-border rounded-lg p-6 text-center">
         <Server className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingApplications')}</h3>
@@ -122,7 +121,6 @@ export default function ApplicationsPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -140,7 +138,7 @@ export default function ApplicationsPage() {
         </Link>
       </div>
 
-      {canReadHealth &&  <details className="rounded-lg border border-border bg-surface p-4" onToggle={event=>setShowHealth(event.currentTarget.open)}>
+      {canReadHealth && <details className="rounded-lg border border-border bg-surface p-4" onToggle={event=>setShowHealth(event.currentTarget.open)}>
         <summary className="cursor-pointer font-medium">{t('fleetHealthDistribution')}</summary>
         {showHealth && <FleetHealth/>}
       </details>}
@@ -169,7 +167,6 @@ export default function ApplicationsPage() {
         </div>
 
         {showFilters && (
-          
           <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">{t('status')}</label>
@@ -218,13 +215,11 @@ export default function ApplicationsPage() {
 
       {/* Applications Grid */}
       {isLoading ? (
-        
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <span className="ms-2 text-muted">{t('loadingApplications')}</span>
         </div>
       ) : (
-        
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredApplications.map((app: Application) => {
@@ -232,7 +227,6 @@ export default function ApplicationsPage() {
               const statusStyle = statusColors[app.status] || statusColors.active;
 
               return (
-                
                 <Link
                   key={app.id}
                   href={`/applications/${app.id}`}
@@ -280,13 +274,11 @@ export default function ApplicationsPage() {
                         {tierStyle.label}
                       </span>
                       {app.lifecycle_stage && (
-                        
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-background text-secondary">
                           {lifecycleLabels[app.lifecycle_stage] || app.lifecycle_stage}
                         </span>
                       )}
                       {app.criticality && (
-                        
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-subtle text-primary">
                           {criticalityLabels[app.criticality] || app.criticality}
                         </span>
@@ -295,28 +287,24 @@ export default function ApplicationsPage() {
 
                     <div className="mt-4 pt-4 border-t border-border space-y-2 text-sm">
                       {app.owner_user_name && (
-                        
                         <div className="flex items-center text-secondary">
                           <Users className="h-4 w-4 me-2 text-muted" />
                           {t('ownerOwnerusername', { ownerUserName: app.owner_user_name })}
                         </div>
                       )}
                       {app.owner_group_name && (
-                        
                         <div className="flex items-center text-secondary">
                           <Building2 className="h-4 w-4 me-2 text-muted" />
                           {t('teamOwnergroupname', { ownerGroupName: app.owner_group_name })}
                         </div>
                       )}
                       {app.support_group_name && (
-                        
                         <div className="flex items-center text-secondary">
                           <Users className="h-4 w-4 me-2 text-muted" />
                           {t('supportSupportgroupname', { supportGroupName: app.support_group_name })}
                         </div>
                       )}
                       {app.environment_count != null && app.environment_count > 0 && (
-                        
                         <div className="flex items-center text-secondary">
                           <Server className="h-4 w-4 me-2 text-muted" />
                           {t('environmentcountEnvironments', { environmentCount: app.environment_count })}
@@ -330,7 +318,6 @@ export default function ApplicationsPage() {
           </div>
 
           {filteredApplications.length === 0 && (
-            
             <div className="bg-surface rounded-lg shadow-sm p-12 text-center">
               <Server className="h-12 w-12 text-muted mx-auto mb-4" />
               <h3 className="text-lg font-medium text-foreground mb-2">{t('noApplicationsFound')}</h3>
@@ -340,7 +327,6 @@ export default function ApplicationsPage() {
 
           {/* Pagination */}
           {pagination.totalPages > 1 && (
-            
             <div className="flex items-center justify-between">
               <div className="text-sm text-muted">
                 {t('showingCountOfTotalApplications', { count: filteredApplications.length, total: pagination.total })}

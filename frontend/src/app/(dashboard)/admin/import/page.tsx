@@ -110,9 +110,8 @@ export default function ImportPage() {
   const fileCount = job?.status === 'completed' ? job.summary?.attachmentsImported ?? 0 : preview?.attachmentCount ?? 0;
   const problems = (job?.status === 'completed' ? job.errors : preview?.errors) || [];
   if (history.isError && (history.error as { response?: { status: number } }).response?.status === 403)
-    return  <p role="alert">{t('workspaceAdministrationAccessIsRequiredTo')}</p>;
+    return <p role="alert">{t('workspaceAdministrationAccessIsRequiredTo')}</p>;
   return (
-    
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
         <h1 className="text-3xl font-semibold">{t('importRecords')}</h1>
@@ -134,7 +133,6 @@ export default function ImportPage() {
               }}
             >
               {Object.entries(formats).map(([value, format]) => (
-                
                 <option key={value} value={value}>
                   {format.label}
                 </option>
@@ -171,43 +169,36 @@ export default function ImportPage() {
         </Button>
       </form>
       {error && (
-        
         <p role="alert" className="rounded-lg bg-error-subtle p-3 text-error">
           {error}
         </p>
       )}
-      {detail.isError &&  <p role="alert">{t('unableToLoadThisImport')}</p>}
+      {detail.isError && <p role="alert">{t('unableToLoadThisImport')}</p>}
       {job && (
-        
         <section className="space-y-4 rounded-xl border border-border bg-surface p-5">
           <h2 className="text-xl font-medium">
             {job.status === 'completed' ? t('importResults') : t('preview')} · {job.fileName}
           </h2>
           {job.status === 'completed' ? (
-            
             <p role="status">
               {t('successfulrecordsImportedSkippedrecordsAlreadyImportedFailedrecords', { successfulRecords: job.successfulRecords, skippedRecords: job.skippedRecords, failedRecords: job.failedRecords })}
             </p>
           ) : (
-            
             <p>
               {t('validrecordsValidOfTotalrecordsRecords', { validRecords: preview?.validRecords ?? 0, totalRecords: job.totalRecords })}
             </p>
           )}
           {(preview?.historyCount !== undefined || job.summary?.historyImported !== undefined) && (
-            
             <p className="text-sm text-secondary">
               {t('importCounts', { eventCount, fileCount })}
             </p>
           )}
           {!!preview?.sampleRecords.length && (
-            
             <div className="overflow-auto">
               <table className="w-full text-start text-sm">
                 <thead>
                   <tr>
                     {[t('row'), t('externalId'), t('title'), t('priority'), t('status')].map((h) => (
-                      
                       <th className="border-b border-border p-2" key={h}>
                         {h}
                       </th>
@@ -216,12 +207,10 @@ export default function ImportPage() {
                 </thead>
                 <tbody>
                   {preview.sampleRecords.map((r) => (
-                    
                     <tr key={r.row}>
                       {[r.row, r.externalId, r.title, r.priority, r.status].map((v, i) => (
-                        
                         <td key={i} className="border-b border-border p-2">
-                          {i===2 && recordLinks.has(r.externalId) ?  <Link href={recordLinks.get(r.externalId)!} className="font-medium text-primary underline">{v}</Link> : v}
+                          {i===2 && recordLinks.has(r.externalId) ? <Link href={recordLinks.get(r.externalId)!} className="font-medium text-primary underline">{v}</Link> : v}
                         </td>
                       ))}
                     </tr>
@@ -231,12 +220,10 @@ export default function ImportPage() {
             </div>
           )}
           {!!problems.length && (
-            
             <details open>
               <summary className="text-sm font-semibold">{t('countRowErrors', { count: problems.length })}</summary>
               <ul className="mt-2 max-h-56 overflow-auto text-sm text-error">
                 {problems.map((e) => (
-                  
                   <li key={e.row}>
                     {t('rowRowMessage', { row: e.row, message: e.message })}
                   </li>
@@ -245,7 +232,6 @@ export default function ImportPage() {
             </details>
           )}
           {job.status === 'preview' && (
-            
             <div className="flex flex-wrap items-center gap-4">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={partial} onChange={(e) => setPartial(e.target.checked)} />
@@ -263,11 +249,10 @@ export default function ImportPage() {
       )}
       <section>
         <h2 className="mb-3 text-xl font-medium">{t('importHistory')}</h2>
-        {history.isPending &&  <p>{t('loadingHistory')}</p>}
-        {history.isError &&  <p role="alert">{t('unableToLoadImportHistory')}</p>}
-        {history.data?.length === 0 &&  <p className="text-sm text-muted">{t('noFilesHaveBeenUploaded')}</p>}
+        {history.isPending && <p>{t('loadingHistory')}</p>}
+        {history.isError && <p role="alert">{t('unableToLoadImportHistory')}</p>}
+        {history.data?.length === 0 && <p className="text-sm text-muted">{t('noFilesHaveBeenUploaded')}</p>}
         {history.data?.map((j) => (
-          
           <button
             key={j.id}
             onClick={() => {

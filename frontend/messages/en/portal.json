@@ -9,7 +9,8 @@
     "workspace": "Workspace",
     "signOut": "Sign out",
     "portal": "Portal",
-    "signOutUser": "Sign out {name}"
+    "signOutUser": "Sign out {name}",
+    "home": "Home"
   },
   "list": {
     "reportAnIssue": "Report an issue",

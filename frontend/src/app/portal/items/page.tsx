@@ -28,12 +28,10 @@ export default function MyItemsPage() {
   const pages = items.data?.pagination.totalPages ?? 1;
 
   return (
-    
     <>
       <h1 className="text-2xl font-semibold">{t('myItems')}</h1>
       <div role="group" aria-label={t('show')} className="flex gap-2">
         {tabs.map((tab) => (
-          
           <Button
             key={tab.state}
             variant={state === tab.state ? 'primary' : 'outline'}
@@ -47,12 +45,11 @@ export default function MyItemsPage() {
           </Button>
         ))}
       </div>
-      {items.isPending &&  <p role="status" className="text-sm text-secondary">{t('loading')}</p>}
-      {items.isError &&  <p role="alert" className="text-sm text-error">{getErrorMessage(items.error)}</p>}
-      {items.data && !items.data.data.length &&  <p className="text-sm text-secondary">{t('noStateItems', { state })}</p>}
+      {items.isPending && <p role="status" className="text-sm text-secondary">{t('loading')}</p>}
+      {items.isError && <p role="alert" className="text-sm text-error">{getErrorMessage(items.error)}</p>}
+      {items.data && !items.data.data.length && <p className="text-sm text-secondary">{t('noStateItems', { state })}</p>}
       {!!items.data?.data.length && <ItemList items={items.data.data} label={state === 'open' ? t('openItems') : t('closedItems')} />}
       {pages > 1 && (
-        
         <nav aria-label={t('pages')} className="flex flex-wrap items-center justify-between gap-3">
           <Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('previous')}</Button>
           <span role="status" className="text-sm text-secondary">{t('pagePageOfPages', { page, pages })}</span>

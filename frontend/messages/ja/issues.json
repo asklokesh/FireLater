@@ -24,7 +24,23 @@
     "edit": "編集",
     "tryAdjustingYourSearchOrFilters": "検索条件やフィルターを調整してください",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "errorLoadingIssues": "インシデントの読み込みエラー",
+    "manageAndTrackItIncidentsAnd": "IT のインシデントと問題を管理・追跡します",
+    "newIssue": "新規インシデント",
+    "searchByNumberOrTitle": "番号またはタイトルで検索...",
+    "allPriorities": "すべての優先度",
+    "allUsers": "すべてのユーザー",
+    "assignedToMe": "自分の担当",
+    "loadingIssues": "インシデントを読み込み中...",
+    "updated": "更新日時",
+    "appApplicationname": "アプリ: {applicationName}",
+    "markInProgress": "進行中にする",
+    "markResolved": "解決済みにする",
+    "closeIssue": "インシデントを完了",
+    "noIssuesFound": "インシデントが見つかりません",
+    "showingCountOfTotalIssues": "{total} 件中 {count} 件を表示",
+    "actionsForNumber": "{number} の操作"
   },
   "new": {
     "titleMustBeAtLeast5": "タイトルは 5 文字以上で入力してください",
@@ -88,7 +104,8 @@
     "created": "作成日時",
     "lastUpdated": "最終更新",
     "knownError": "既知のエラー",
-    "knowledgeBase": "ナレッジベース"
+    "knowledgeBase": "ナレッジベース",
+    "paused": "一時停止中"
   },
   "fields": {
     "title": "タイトル",

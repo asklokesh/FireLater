@@ -7,12 +7,33 @@
     "retry": "Réessayer",
     "scheduled": "Planifié",
     "previous": "Précédent",
-    "next": "Suivant"
+    "next": "Suivant",
+    "allWork": "Tous les travaux",
+    "openIssuesRequestsAndChangesAssigned": "Incidents, demandes et changements ouverts qui vous sont attribués.",
+    "refresh": "Actualiser",
+    "assignments": "Affectations",
+    "workType": "Type de travail",
+    "loadingYourAssignments": "Chargement de vos affectations…",
+    "noAssignmentsHere": "Aucune affectation",
+    "workAssignedToYouWillAppear": "Les travaux qui vous sont attribués apparaîtront ici.",
+    "due": "Échéance",
+    "pagePageOfValue": "Page {page} sur {value}"
   },
   "cabDetail": {
     "scheduled": "Planifié",
     "completed": "Terminé",
     "cancelled": "Annulé",
-    "myWork": "Mon travail"
+    "myWork": "Mon travail",
+    "inProgress": "En cours",
+    "invitationWithdrawn": "Invitation retirée",
+    "loadingInvitation": "Chargement de l’invitation…",
+    "thisInvitationIsUnavailableInThe": "Cette invitation n’est pas disponible dans cet espace.",
+    "numberChangeAdvisoryBoard": "{number} · Comité consultatif des changements",
+    "joinMeeting": "Rejoindre la réunion",
+    "yourAttendanceAttendance": "Votre présence · {attendance}",
+    "acceptInvitation": "Accepter l’invitation",
+    "decline": "Décliner",
+    "couldNotUpdateAttendanceTryAgain": "Impossible de mettre à jour la présence. Réessayez.",
+    "untilDate": " au {date}"
   }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useValueLabel } from '@/i18n/values';
 import { activeTranslator } from '@/i18n/active';
 
 import { useLocale, useTranslations } from 'next-intl';
@@ -95,6 +96,7 @@ const makeStatusLabels = (t: Translator): Record<string, string> => ({
 export default function IssueDetail({ edit = false }: { edit?: boolean }) {
   const locale = useLocale();
   const t = useTranslations('issues.detailIssueDetail');
+  const valueLabel = useValueLabel();
   const fieldNames = useTranslations('issues.fields');
   const priorityColors = useMemo(() => makePriorityColors(t), [t]);
   const statusLabels = useMemo(() => makeStatusLabels(t), [t]);
@@ -352,7 +354,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -361,7 +362,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
 
   if (!issue || (fetchError && !isEditing)) {
     return (
-      
       <div className="flex flex-col items-center justify-center h-64">
         <AlertCircle className="h-12 w-12 text-error mb-4" />
         <h2 className="text-xl font-semibold text-foreground mb-2">{t('issueNotFound')}</h2>
@@ -377,7 +377,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
   const priorityColor = priorityColors[currentPriority] || priorityColors.medium;
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -402,7 +401,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                 {statusLabels[currentStatus] || currentStatus}
               </span>
               {issue.sla?.paused && (
-                
                 <span
                   className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-warning-subtle text-warning"
                   title={t('theSlaClockIsStoppedWhile')}
@@ -412,7 +410,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
               )}
             </div>
             {!isEditing ? (
-              
               <p className="mt-1 text-lg text-secondary">{issue.title}</p>
             ) : null}
           </div>
@@ -421,7 +418,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
           {/* The API takes the UUID, also when the page was opened by issue number. */}
           {issue.id && <WatchButton resource="issues" id={issue.id} />}
           {isEditing ? (
-            
             <>
               <Button variant="outline" onClick={handleCancelEdit} disabled={savingEdit}>
                 <X className="h-4 w-4 me-2" />
@@ -437,7 +433,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
               </Button>
             </>
           ) : (
-            
             <Button variant="outline" onClick={handleStartEditing}>
               <Edit className="h-4 w-4 me-2" />
               {t('edit')}
@@ -447,12 +442,10 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
       </div>
 
       {isEditing && draft && draft.conflicts.length > 0 && (
-        
         <section aria-label={t('editConflicts')} className="space-y-3 rounded-md border border-warning/40 bg-warning-subtle p-4">
           <h2 className="font-semibold text-foreground">{t('chooseWhichChangesToSave')}</h2>
           <p className="text-sm text-secondary">{t('someoneElseEditedTheseFieldsWhile')}</p>
           {draft.conflicts.map(key => (
-            
             <div key={key} className="rounded-md border border-border bg-surface p-3">
               <h3 className="font-semibold">{makeIssueFieldLabels(fieldNames)[key]}</h3>
               <dl className="my-2 grid gap-2 text-sm sm:grid-cols-2">
@@ -469,7 +462,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
       )}
 
       {error && (
-        
         <div role="alert" className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-md">
           <AlertCircle className="h-4 w-4" />
           {error}
@@ -482,7 +474,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
           {/* Title & Description */}
           <div className="bg-surface rounded-xl shadow-sm p-6">
             {isEditing ? (
-              
               <div className="space-y-4">
                 <Input
                   id="title"
@@ -508,7 +499,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                 </div>
               </div>
             ) : (
-              
               <>
                 <h2 className="text-lg font-semibold text-foreground mb-4">{t('description')}</h2>
                 <RichText className="text-secondary" value={issue.description || t('noDescriptionProvided')} />
@@ -518,18 +508,15 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
 
           {/* Quick Actions - only show when not editing */}
           {!isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('actions')}</h2>
               <div className="flex flex-wrap gap-2">
                 {canEscalate && currentStatus !== 'closed' && currentStatus !== 'resolved' && (
-                  
                   <Button size="sm" variant="outline" onClick={handleEscalation} disabled={escalation.isPending}>
                     <AlertTriangle className="h-4 w-4 me-2" />{' '}{t('escalateIssue')}
                   </Button>
                 )}
                 {currentStatus === 'new' && (
-                  
                   <>
                     <Button size="sm" onClick={() => setShowAssignModal(true)} disabled={assignIssue.isPending}>
                       <User className="h-4 w-4 me-2" />
@@ -542,34 +529,30 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   </>
                 )}
                 {currentStatus === 'assigned' && (
-                  
                   <Button size="sm" onClick={() => handleStatusChange('in_progress')} disabled={changeStatus.isPending}>
                     <Play className="h-4 w-4 me-2" />
                     {t('startWorking')}
                   </Button>
                 )}
                 {currentStatus === 'in_progress' && (
-                  
                   <>
                     <Button size="sm" variant="outline" onClick={() => handleStatusChange('pending')} disabled={changeStatus.isPending}>
                       <Pause className="h-4 w-4 me-2" />
                       {t('putOnHold')}
                     </Button>
-                    {canResolve &&  <Button size="sm" onClick={() => handleStatusChange('resolved')} disabled={changeStatus.isPending}>
+                    {canResolve && <Button size="sm" onClick={() => handleStatusChange('resolved')} disabled={changeStatus.isPending}>
                       <CheckCircle className="h-4 w-4 me-2" />
                       {t('resolve')}
                     </Button>}
                   </>
                 )}
                 {currentStatus === 'pending' && (
-                  
                   <Button size="sm" onClick={() => handleStatusChange('in_progress')} disabled={changeStatus.isPending}>
                     <Play className="h-4 w-4 me-2" />
                     {t('resume')}
                   </Button>
                 )}
                 {currentStatus === 'resolved' && (
-                  
                   <>
                     <Button size="sm" onClick={() => handleStatusChange('closed')} disabled={changeStatus.isPending}>
                       <CheckCircle className="h-4 w-4 me-2" />
@@ -582,7 +565,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   </>
                 )}
                 {currentStatus !== 'closed' && currentStatus !== 'resolved' && (
-                  
                   <Button size="sm" variant="outline" onClick={() => handleStatusChange('closed')} disabled={changeStatus.isPending}>
                     <XCircle className="h-4 w-4 me-2" />
                     {t('close')}
@@ -592,15 +574,15 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
             </div>
           )}
 
-          {escalation.isSuccess &&  <p role="status" className="text-sm text-success">{t('escalationRecordedTheIssueTimelineShows')}</p>}
+          {escalation.isSuccess && <p role="status" className="text-sm text-success">{t('escalationRecordedTheIssueTimelineShows')}</p>}
           <ImportedHistory recordType="issues" id={issue.id} />
           <div id="issue-attachments" tabIndex={-1}><RecordAttachments entityType="issue" id={issue.id} /></div>
           <section className="bg-surface rounded-xl shadow-sm p-6" aria-label={t('issueTimeline')}>
             <h2 className="text-lg font-semibold text-foreground">{t('issueTimeline')}</h2>
-            {Boolean(issue.escalation_level) &&  <p className="mt-2 text-sm text-warning">{t('escalationLevelEscalationlevel', { escalationLevel: issue.escalation_level ?? '' })}</p>}
-            {history.isError &&  <p role="alert">{t('couldNotLoadTheIssueTimeline')}</p>}
+            {Boolean(issue.escalation_level) && <p className="mt-2 text-sm text-warning">{t('escalationLevelEscalationlevel', { escalationLevel: issue.escalation_level ?? '' })}</p>}
+            {history.isError && <p role="alert">{t('couldNotLoadTheIssueTimeline')}</p>}
             <ol className="mt-3 space-y-3">
-              {history.data?.map(entry =>  <li key={entry.id} className="border-s-2 border-border ps-3">
+              {history.data?.map(entry => <li key={entry.id} className="border-s-2 border-border ps-3">
                 <RichText className="text-sm text-foreground" value={entry.reason || (entry.from_status ? t('statusChangedTo', { status: statusLabels[entry.to_status] ?? entry.to_status }) : t('issueCreated'))} />
                 <p className="text-xs text-muted">{entry.changed_by_name ?? t('system')} · {formatDate(entry.created_at)}</p>
               </li>)}
@@ -623,8 +605,8 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
                   />
                   <div className="mt-2 flex justify-between items-center">
-                    {canWriteInternal &&  <a href="#issue-attachments" aria-label={t('goToIssueAttachments')} className="text-muted hover:text-secondary"><Paperclip className="h-5 w-5" /></a>}
-                    {canWriteInternal &&  <label className="me-auto inline-flex items-center gap-2 text-sm text-secondary">
+                    {canWriteInternal && <a href="#issue-attachments" aria-label={t('goToIssueAttachments')} className="text-muted hover:text-secondary"><Paperclip className="h-5 w-5" /></a>}
+                    {canWriteInternal && <label className="me-auto inline-flex items-center gap-2 text-sm text-secondary">
                       <input type="checkbox" checked={internalNote} onChange={e=>setInternalNote(e.target.checked)} />{' '}{t('internalNote')}
                     </label>}
                     <Button type="submit" size="sm" disabled={!newComment.trim() || addComment.isPending}>
@@ -639,14 +621,12 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
             {/* Comments List */}
             <div className="space-y-4">
               {commentsLoading ? (
-                
                 <div className="flex items-center justify-center py-4">
                   <Loader2 className="h-5 w-5 animate-spin text-muted" />
                   <span className="ms-2 text-sm text-muted">{t('loadingComments')}</span>
                 </div>
               ) : comments.length > 0 ? (
                 comments.map((comment: IssueComment) => (
-                  
                   <div key={comment.id} className="flex space-x-3">
                     <div className="flex-shrink-0 mt-1">
                       <MessageSquare className="h-4 w-4 text-primary" />
@@ -662,7 +642,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                       </div>
                       <RichText className="text-sm text-secondary mt-1" value={comment.content} />
                       {comment.is_internal && (
-                        
                         <span className="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium bg-warning-subtle text-warning">
                           {t('internalNote2')}
                         </span>
@@ -671,7 +650,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   </div>
                 ))
               ) : (
-                
                 <p className="text-sm text-muted">{t('noCommentsYet')}</p>
               )}
             </div>
@@ -684,7 +662,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
           <div className="bg-surface rounded-xl shadow-sm p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">{t('details')}</h2>
             {isEditing ? (
-              
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-secondary mb-1">{t('priority')}</label>
@@ -725,7 +702,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   >
                     <option value="">{t('unassigned')}</option>
                     {users.map((user: { id: string; name: string }) => (
-                      
                       <option key={user.id} value={user.id}>{user.name}</option>
                     ))}
                   </select>
@@ -740,7 +716,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   >
                     <option value="">{t('noGroup')}</option>
                     {groups.map((group: { id: string; name: string }) => (
-                      
                       <option key={group.id} value={group.id}>{group.name}</option>
                     ))}
                   </select>
@@ -755,20 +730,17 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   >
                     <option value="">{t('noApplication')}</option>
                     {applications.map((app: { id: string; name: string }) => (
-                      
                       <option key={app.id} value={app.id}>{app.name}</option>
                     ))}
                   </select>
                 </div>
               </div>
             ) : (
-              
               <dl className="space-y-4">
                 <div>
                   <dt className="text-sm font-medium text-muted">{t('assignedTo')}</dt>
                   <dd className="mt-1">
                     {issue.assignee_name ? (
-                      
                       <div className="flex items-center">
                         <div className="h-8 w-8 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
                           {issue.assignee_name.charAt(0)}
@@ -778,13 +750,11 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                             {issue.assignee_name}
                           </p>
                           {issue.assignee_email && (
-                            
                             <p className="text-xs text-muted">{issue.assignee_email}</p>
                           )}
                         </div>
                       </div>
                     ) : (
-                      
                       <span className="text-sm text-muted italic">{t('unassigned')}</span>
                     )}
                   </dd>
@@ -798,7 +768,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                 </div>
 
                 {issue.reporter_name && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('reporter')}</dt>
                     <dd className="mt-1">
@@ -811,7 +780,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                             {issue.reporter_name}
                           </p>
                           {issue.reporter_email && (
-                            
                             <p className="text-xs text-muted">{issue.reporter_email}</p>
                           )}
                         </div>
@@ -824,7 +792,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   <dt className="text-sm font-medium text-muted">{t('application')}</dt>
                   <dd className="mt-1 text-sm text-foreground">
                     {issue.application_id && issue.application_name ? (
-                      
                       <Link
                         href={`/applications/${issue.application_id}`}
                         className="text-primary hover:text-primary"
@@ -849,15 +816,13 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                 </div>
 
                 {issue.severity && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('severity')}</dt>
-                    <dd className="mt-1 text-sm text-foreground">{issue.severity}</dd>
+                    <dd className="mt-1 text-sm text-foreground">{issue.severity && valueLabel(issue.severity)}</dd>
                   </div>
                 )}
 
                 {issue.urgency && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('urgency')}</dt>
                     <dd className="mt-1 text-sm text-foreground capitalize">{issue.urgency}</dd>
@@ -865,7 +830,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                 )}
 
                 {issue.impact && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('impact')}</dt>
                     <dd className="mt-1 text-sm text-foreground capitalize">{issue.impact}</dd>
@@ -873,7 +837,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                 )}
 
                 {issue.sla_breached && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('slaStatus')}</dt>
                     <dd className="mt-1 text-sm text-error font-medium">{t('breached')}</dd>
@@ -885,7 +848,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
 
           {/* Dates Card - only show when not editing */}
           {!isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">{t('timeline')}</h2>
               <dl className="space-y-4">
@@ -898,7 +860,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   <dd className="mt-1 text-sm text-foreground">{formatDate(issue.updated_at)}</dd>
                 </div>
                 {issue.first_response_at && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('firstResponse')}</dt>
                     <dd className="mt-1 text-sm text-foreground">{formatDate(issue.first_response_at)}</dd>
@@ -906,7 +867,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                 )}
                 <SlaDueDates issue={issue} />
                 {issue.sla_breached_at && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('slaBreachedAt')}</dt>
                     <dd className="mt-1 text-sm text-error font-medium">
@@ -915,14 +875,12 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   </div>
                 )}
                 {issue.resolved_at && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('resolved')}</dt>
                     <dd className="mt-1 text-sm text-foreground">{formatDate(issue.resolved_at)}</dd>
                   </div>
                 )}
                 {issue.closed_at && (
-                  
                   <div>
                     <dt className="text-sm font-medium text-muted">{t('closed')}</dt>
                     <dd className="mt-1 text-sm text-foreground">{formatDate(issue.closed_at)}</dd>
@@ -934,12 +892,10 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
 
           {/* Linked Problem - only show when not editing */}
           {!isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-foreground">{t('linkedProblem')}</h2>
                 {!linkedProblem && (
-                  
                   <Button
                     size="sm"
                     variant="outline"
@@ -951,7 +907,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                 )}
               </div>
               {linkedProblem ? (
-                
                 <div className="space-y-3">
                   <Link
                     href={`/problems/${linkedProblem.id}`}
@@ -970,17 +925,15 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                             linkedProblem.status === 'resolved' ? 'bg-success-subtle text-success' :
                             'bg-warning-subtle text-warning'
                           }`}>
-                            {linkedProblem.status.replace(/_/g, ' ')}
+                            {valueLabel(linkedProblem.status)}
                           </span>
                           {linkedProblem.is_known_error && (
-                            
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-subtle text-primary">
                               {t('knownError')}
                             </span>
                           )}
                         </div>
                         {linkedProblem.workaround && (
-                          
                           <p className="text-xs text-muted mt-2">
                             <span className="font-medium">{t('workaround')}</span> {linkedProblem.workaround.substring(0, 100)}...
                           </p>
@@ -1005,7 +958,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   </div>
                 </div>
               ) : (
-                
                 <div className="text-sm text-muted">
                   {t('noLinkedProblemLinkThisIssue')}
                 </div>
@@ -1015,7 +967,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
 
           {/* Knowledge Base Articles - only show when not editing */}
           {!isEditing && (
-            
             <div className="bg-surface rounded-xl shadow-sm p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-foreground">{t('knowledgeBase')}</h2>
@@ -1029,10 +980,8 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                 </Button>
               </div>
               {linkedKBArticles.length > 0 ? (
-                
                 <div className="space-y-3">
                   {linkedKBArticles.map((article: KBArticle) => (
-                    
                     <Link
                       key={article.id}
                       href={`/knowledge-base/${article.id}`}
@@ -1045,7 +994,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                             {article.title}
                           </p>
                           {article.summary && (
-                            
                             <p className="text-xs text-muted mt-1 line-clamp-2">{richTextPreview(article.summary)}</p>
                           )}
                           <div className="flex items-center space-x-2 mt-1">
@@ -1064,7 +1012,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   ))}
                 </div>
               ) : (
-                
                 <div className="text-sm text-muted">
                   {t('noLinkedArticlesLinkKbArticles')}
                 </div>
@@ -1076,7 +1023,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
 
       {/* Assignment Modal */}
       {showAssignModal && (
-        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowAssignModal(false)} />
@@ -1093,7 +1039,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
               <p className="text-sm text-muted mb-4">{t('selectAUserToAssignThis')}</p>
               <div className="max-h-64 overflow-y-auto space-y-2">
                 {users.map((user: { id: string; name: string; email: string }) => (
-                  
                   <button
                     key={user.id}
                     onClick={() => handleAssign(user.id)}
@@ -1110,7 +1055,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   </button>
                 ))}
                 {users.length === 0 && (
-                  
                   <p className="text-sm text-muted text-center py-4">{t('noUsersAvailable')}</p>
                 )}
               </div>
@@ -1126,7 +1070,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
 
       {/* Link Problem Modal */}
       {showLinkProblemModal && (
-        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowLinkProblemModal(false)} />
@@ -1156,14 +1099,12 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   >
                     <option value="">{t('chooseAProblem')}</option>
                     {problems.map((problem: { id: string; problem_number: string; title: string; status: string }) => (
-                      
                       <option key={problem.id} value={problem.id}>
                         {problem.problem_number} - {plainField(problem.title)} ({problem.status})
                       </option>
                     ))}
                   </select>
                   {problems.length === 0 && (
-                    
                     <p className="mt-1 text-xs text-muted">
                       {t('noProblemsFound')}{' '}<Link href="/problems/new" className="text-primary hover:text-primary">{t('createANewProblem')}</Link>
                     </p>
@@ -1195,13 +1136,11 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   disabled={!selectedProblemId || linkToProblem.isPending}
                 >
                   {linkToProblem.isPending ? (
-                    
                     <>
                       <Loader2 className="h-4 w-4 me-2 animate-spin" />
                       {t('linking')}
                     </>
                   ) : (
-                    
                     <>
                       <Link2 className="h-4 w-4 me-2" />
                       {t('linkToProblem')}
@@ -1216,7 +1155,6 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
 
       {/* Link KB Article Modal */}
       {showLinkKBModal && (
-        
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4">
             <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setShowLinkKBModal(false)} />
@@ -1248,14 +1186,12 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                     {allKBArticles
                       .filter((article: KBArticle) => !linkedKBArticles.some((linked: KBArticle) => linked.id === article.id))
                       .map((article: KBArticle) => (
-                        
                         <option key={article.id} value={article.id}>
                           {article.title} ({article.type.replace(/_/g, ' ')})
                         </option>
                       ))}
                   </select>
                   {allKBArticles.length === 0 && (
-                    
                     <p className="mt-1 text-xs text-muted">
                       {t('noPublishedArticlesFound')}{' '}<Link href="/knowledge-base/new" className="text-primary hover:text-primary">{t('createANewArticle')}</Link>
                     </p>
@@ -1272,13 +1208,11 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   disabled={!selectedKBArticleId || linkKBArticle.isPending}
                 >
                   {linkKBArticle.isPending ? (
-                    
                     <>
                       <Loader2 className="h-4 w-4 me-2 animate-spin" />
                       {t('linking')}
                     </>
                   ) : (
-                    
                     <>
                       <BookOpen className="h-4 w-4 me-2" />
                       {t('linkArticle')}

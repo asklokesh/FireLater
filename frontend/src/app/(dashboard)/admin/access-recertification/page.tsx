@@ -200,7 +200,6 @@ export default function AccessRecertificationPage() {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -208,10 +207,8 @@ export default function AccessRecertificationPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {error && (
-        
         <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-xl">
           <XCircle className="h-4 w-4" />
           {error}
@@ -236,14 +233,12 @@ export default function AccessRecertificationPage() {
       </div>
 
       {campaigns.length === 0 ? (
-        
         <div className="bg-surface rounded-xl shadow-sm p-12 text-center">
           <UserCheck className="h-12 w-12 text-muted mx-auto mb-4" />
           <h3 className="text-lg font-medium text-foreground mb-2">{t('noCampaignsYet')}</h3>
           <p className="text-muted">{t('createYourFirstAccessRecertificationCampaign')}</p>
         </div>
       ) : (
-        
         <div className="space-y-4">
           {campaigns.map((campaign) => {
             const isExpanded = expandedCampaign === campaign.id;
@@ -252,7 +247,6 @@ export default function AccessRecertificationPage() {
               campaign.total_items > 0 ? Math.round((campaign.reviewed_items / campaign.total_items) * 100) : 0;
 
             return (
-              
               <div key={campaign.id} className="bg-surface rounded-xl shadow-sm overflow-hidden">
                 <button
                   onClick={() => handleExpandCampaign(campaign.id)}
@@ -267,7 +261,7 @@ export default function AccessRecertificationPage() {
                     <div className="hidden sm:flex items-center gap-6">
                       <div className="text-end">
                         <p className="text-sm font-medium text-foreground">{scopeLabels[campaign.scope_type]}</p>
-                        {campaign.scope_value &&  <p className="text-xs text-muted">{campaign.scope_value}</p>}
+                        {campaign.scope_value && <p className="text-xs text-muted">{campaign.scope_value}</p>}
                       </div>
                       <div className="text-end">
                         <p className="text-sm font-medium text-foreground">
@@ -285,7 +279,6 @@ export default function AccessRecertificationPage() {
                 </button>
 
                 {isExpanded && (
-                  
                   <div className="border-t border-border p-6 space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                       <div>
@@ -304,13 +297,11 @@ export default function AccessRecertificationPage() {
                       </div>
                       <div className="flex gap-2">
                         {campaign.status === 'draft' && (
-                          
                           <Button size="sm" onClick={() => handleLaunchCampaign(campaign.id)}>
                             {t('launch')}
                           </Button>
                         )}
                         {campaign.status === 'active' && (
-                          
                           <Button size="sm" variant="outline" onClick={() => handleCompleteCampaign(campaign.id)}>
                             {t('complete')}
                           </Button>
@@ -319,17 +310,14 @@ export default function AccessRecertificationPage() {
                     </div>
 
                     {loadingItems[campaign.id] ? (
-                      
                       <div className="flex items-center justify-center py-8">
                         <Loader2 className="h-6 w-6 animate-spin text-primary" />
                       </div>
                     ) : items.length === 0 ? (
-                      
                       <div className="text-center py-8">
                         <p className="text-muted">{t('noItemsToReview')}</p>
                       </div>
                     ) : (
-                      
                       <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-border">
                           <thead className="bg-background">
@@ -353,7 +341,6 @@ export default function AccessRecertificationPage() {
                           </thead>
                           <tbody className="divide-y divide-border">
                             {items.map((item) => (
-                              
                               <tr key={item.id} className="hover:bg-background">
                                 <td className="px-6 py-4 whitespace-nowrap">
                                   <div>
@@ -382,7 +369,6 @@ export default function AccessRecertificationPage() {
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                                   {item.decision ? (
-                                    
                                     <span
                                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                         item.decision === 'approved'
@@ -395,13 +381,11 @@ export default function AccessRecertificationPage() {
                                       {item.decision.charAt(0).toUpperCase() + item.decision.slice(1)}
                                     </span>
                                   ) : (
-                                    
                                     <span className="text-muted">{t('pending')}</span>
                                   )}
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-end space-x-2">
                                   {item.status === 'pending' && (
-                                    
                                     <>
                                       <button
                                         onClick={() => handleDecideItem(item.id, 'approved')}
@@ -435,7 +419,6 @@ export default function AccessRecertificationPage() {
       )}
 
       {showCreateModal && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-xl shadow-sm-lg max-w-md w-full mx-4">
             <div className="px-6 py-4 border-b border-border">
@@ -469,7 +452,6 @@ export default function AccessRecertificationPage() {
                   className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
                   {Object.entries(scopeLabels).map(([key, label]) => (
-                    
                     <option key={key} value={key}>
                       {label}
                     </option>
@@ -477,7 +459,6 @@ export default function AccessRecertificationPage() {
                 </select>
               </div>
               {createForm.scopeType !== 'all_users' && (
-                
                 <div>
                   <label className="block text-sm font-medium text-secondary mb-1">{t('scopeValue')}</label>
                   <input

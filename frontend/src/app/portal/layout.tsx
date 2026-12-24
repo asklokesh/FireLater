@@ -16,7 +16,7 @@ import { isPortalUser } from '@/lib/portal';
 import { useAuthStore } from '@/stores/auth';
 
 const makeLinks = (t: Translator) => [
-  { href: '/portal', label: 'Home' },
+  { href: '/portal', label: t('home') },
   { href: '/portal/items', label: t('myItems') },
   { href: '/portal/report', label: t('reportAnIssue') },
   { href: '/portal/request', label: t('requestSomething') },
@@ -43,12 +43,11 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   }, [notices]);
 
   if (!ready) {
-    return  <p role="status" className="p-8 text-center text-sm text-muted">{t('loading')}</p>;
+    return <p role="status" className="p-8 text-center text-sm text-muted">{t('loading')}</p>;
   }
   if (!isAuthenticated) return null;
 
   return (
-    
     <div className="min-h-dvh bg-background">
       <a href="#portal-main" className="skip-workspace">{t('skipToContent')}</a>
       <header className="border-b border-border bg-surface">
@@ -59,7 +58,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           </Link>
           <div className="ms-auto flex items-center gap-2">
             {!isPortalUser(user) && (
-              
               <Link href="/dashboard" className="rounded-md px-2 py-1 text-sm text-primary underline">
                 {t('workspace')}
               </Link>
@@ -84,7 +82,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               {links.map(({ href, label }) => {
                 const current = href === '/portal' ? pathname === href : pathname.startsWith(href);
                 return (
-                  
                   <li key={href}>
                     <Link
                       href={href}

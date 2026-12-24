@@ -46,7 +46,6 @@ export function Header() {
     };
   }, []);
   return (
-    
     <header className="workspace-header">
       <WorkspaceBreadcrumbs pathname={pathname} />
       <form className="workspace-search" role="search" onSubmit={(event) => {
@@ -71,8 +70,8 @@ export function Header() {
           <button className="workspace-create" aria-expanded={panel === 'create'} onClick={() => setPanel(panel === 'create' ? null : 'create')}>
             <Plus size={15} />{t('create')}<ChevronDown size={13} />
           </button>
-          {panel === 'create' &&  <div className="workspace-menu">
-            {createLinks.map(({ href, label, Icon }) =>  <Link href={href} key={href} onClick={() => setPanel(null)}><Icon size={15} />{label}</Link>)}
+          {panel === 'create' && <div className="workspace-menu">
+            {createLinks.map(({ href, label, Icon }) => <Link href={href} key={href} onClick={() => setPanel(null)}><Icon size={15} />{label}</Link>)}
           </div>}
         </div>
       </div>

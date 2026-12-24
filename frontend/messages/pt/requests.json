@@ -25,7 +25,8 @@
     "viewDetails": "Ver detalhes",
     "tryAdjustingYourSearchOrFilters": "Tente ajustar a pesquisa ou os filtros",
     "previous": "Anterior",
-    "next": "Próxima"
+    "next": "Próxima",
+    "allPriorities": "Todas as prioridades"
   },
   "approvals": {
     "critical": "Crítica",

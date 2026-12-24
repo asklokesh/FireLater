@@ -39,7 +39,8 @@
     "supportGroup": "Grupo de soporte",
     "lastUpdated": "Última actualización",
     "previous": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "newIssue": "Nueva incidencia"
   },
   "detailEdit": {
     "delete": "Eliminar",

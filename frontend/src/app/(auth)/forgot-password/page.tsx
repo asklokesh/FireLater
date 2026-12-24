@@ -57,7 +57,6 @@ export default function ForgotPasswordPage() {
 
   if (success) {
     return (
-      
       <AuthShell>
         <div className="text-center">
           <div className="flex justify-center mb-4">
@@ -88,7 +87,6 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    
     <AuthShell>
       <div>
         <div>
@@ -102,7 +100,6 @@ export default function ForgotPasswordPage() {
 
         <form className="space-y-6" onSubmit={handleSubmit}>
           {error && (
-            
             <div className="flex items-center gap-2 bg-error-subtle border border-error/20 text-error rounded-lg px-4 py-3 text-sm">
               <AlertCircle className="h-4 w-4 flex-shrink-0" />
               {error}

@@ -22,7 +22,11 @@
     "unassigned": "Sin asignar",
     "tryAdjustingYourSearchOrFilters": "Pruebe a ajustar la búsqueda o los filtros",
     "previous": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "searchByNumberOrTitle": "Buscar por número o título...",
+    "allPriorities": "Todas las prioridades",
+    "updated": "Actualizada",
+    "appApplicationname": "App: {applicationName}"
   },
   "new": {
     "titleMustBeAtLeast5": "El título debe tener al menos 5 caracteres",
@@ -87,7 +91,8 @@
     "application": "Aplicación",
     "created": "Creado",
     "lastUpdated": "Última actualización",
-    "saving": "Guardando..."
+    "saving": "Guardando...",
+    "markResolved": "Marcar como resuelta"
   },
   "fields": {
     "description": "Descripción",

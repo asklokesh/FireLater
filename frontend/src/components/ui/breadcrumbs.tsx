@@ -52,11 +52,9 @@ export function Breadcrumbs({ items, showHome = true, className = '' }: Breadcru
   }
 
   return (
-    
     <nav className={`flex items-center text-sm ${className}`} aria-label={t('breadcrumb')}>
       <ol className="flex items-center gap-1">
         {showHome && (
-          
           <li className="flex items-center">
             <Link
               href="/dashboard"
@@ -71,14 +69,11 @@ export function Breadcrumbs({ items, showHome = true, className = '' }: Breadcru
           const isLast = index === breadcrumbItems.length - 1;
 
           return (
-            
             <li key={index} className="flex items-center gap-1">
               {(showHome || index > 0) && <ChevronRight aria-hidden className="h-3.5 w-3.5 text-muted" />}
               {isLast || !item.href ? (
-                
                 <span aria-current={isLast ? "page" : undefined} className="text-foreground font-medium">{item.label}</span>
               ) : (
-                
                 <Link
                   href={item.href}
                   className="text-muted hover:text-secondary transition-colors duration-150"

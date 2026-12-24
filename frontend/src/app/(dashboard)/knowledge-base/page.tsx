@@ -97,7 +97,6 @@ export default function KnowledgeBasePage() {
 
   if (error) {
     return (
-      
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
         <AlertTriangle className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingKnowledgeBase')}</h3>
@@ -107,7 +106,6 @@ export default function KnowledgeBasePage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -193,7 +191,6 @@ export default function KnowledgeBasePage() {
         </div>
 
         {showFilters && (
-          
           <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">{t('status')}</label>
@@ -243,7 +240,6 @@ export default function KnowledgeBasePage() {
               >
                 <option value="all">{t('allCategories')}</option>
                 {categories.map((cat: KBCategory) => (
-                  
                   <option key={cat.id} value={cat.id}>{cat.name}</option>
                 ))}
               </select>
@@ -255,13 +251,11 @@ export default function KnowledgeBasePage() {
       {/* Articles List */}
       <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
         {isLoading ? (
-          
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ms-2 text-muted">{t('loadingArticles')}</span>
           </div>
         ) : (
-          
           <>
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-surface-hover">
@@ -299,7 +293,6 @@ export default function KnowledgeBasePage() {
                   const TypeIcon = typeIcons[articleType] || BookOpen;
 
                   return (
-                    
                     <tr key={article.id} className="hover:bg-surface-hover">
                       <td className="px-6 py-4">
                         <div className="flex items-start">
@@ -313,7 +306,6 @@ export default function KnowledgeBasePage() {
                             </Link>
                             <p className="text-sm text-foreground mt-1">{article.title}</p>
                             {article.summary && (
-                              
                               <p className="text-xs text-muted mt-1 line-clamp-1">
                                 {richTextPreview(article.summary)}
                               </p>
@@ -327,7 +319,6 @@ export default function KnowledgeBasePage() {
                             {typeLabels[articleType] || articleType}
                           </span>
                           {article.category_name && (
-                            
                             <>
                               <br />
                               <span className="text-xs text-muted">
@@ -350,7 +341,6 @@ export default function KnowledgeBasePage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {article.author_name ? (
-                          
                           <div className="flex items-center">
                             <div className="h-8 w-8 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
                               {article.author_name.charAt(0)}
@@ -360,7 +350,6 @@ export default function KnowledgeBasePage() {
                             </span>
                           </div>
                         ) : (
-                          
                           <span className="text-sm text-muted italic">{t('unknown')}</span>
                         )}
                       </td>
@@ -394,7 +383,6 @@ export default function KnowledgeBasePage() {
             </table>
 
             {articles.length === 0 && (
-              
               <div className="text-center py-12">
                 <BookOpen className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">{t('noArticlesFound')}</h3>

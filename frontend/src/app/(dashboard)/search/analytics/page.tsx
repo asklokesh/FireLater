@@ -14,11 +14,10 @@ const RANGES = [7, 30, 90] as const;
 
 function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    
     <div className="bg-surface rounded-xl shadow-sm p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-1 text-2xl font-bold text-foreground tabular-nums">{value}</p>
-      {hint &&  <p className="mt-0.5 text-xs text-muted">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
     </div>
   );
 }
@@ -36,25 +35,21 @@ function QueryTable({
 }) {
   const tr = useTranslations('search.analytics');
   return (
-    
     <div className="bg-surface rounded-xl shadow-sm p-4">
       <h2 className="text-sm font-semibold text-foreground mb-3">{title}</h2>
       {rows.length === 0 ? (
-        
         <p className="text-sm text-muted">{empty}</p>
       ) : (
-        
         <table className="w-full text-sm">
           <thead>
             <tr className="text-start text-xs text-muted">
               <th className="pb-2 font-medium">{tr('query')}</th>
               <th className="pb-2 font-medium text-end">{tr('searches')}</th>
-              {showAvg &&  <th className="pb-2 font-medium text-end">{tr('avgResults')}</th>}
+              {showAvg && <th className="pb-2 font-medium text-end">{tr('avgResults')}</th>}
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              
               <tr key={r.query} className="border-t border-border">
                 <td className="py-2 pe-2">
                   <Link href={`/search?q=${encodeURIComponent(r.query)}`} className="text-foreground hover:text-primary break-all">
@@ -62,7 +57,7 @@ function QueryTable({
                   </Link>
                 </td>
                 <td className="py-2 text-end tabular-nums">{r.count}</td>
-                {showAvg &&  <td className="py-2 text-end tabular-nums">{r.avgResults}</td>}
+                {showAvg && <td className="py-2 text-end tabular-nums">{r.avgResults}</td>}
               </tr>
             ))}
           </tbody>
@@ -81,7 +76,6 @@ export default function SearchAnalyticsPage() {
   const { data, isLoading, error } = useSearchAnalytics(days);
 
   return (
-    
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
@@ -94,7 +88,6 @@ export default function SearchAnalyticsPage() {
         </div>
         <div className="flex rounded-lg border border-border-strong overflow-hidden" role="group" aria-label={tr('timeRange')}>
           {RANGES.map((r) => (
-            
             <button
               key={r}
               type="button"
@@ -109,14 +102,12 @@ export default function SearchAnalyticsPage() {
       </div>
 
       {isLoading && (
-        
         <div className="flex justify-center p-10">
           <Loader2 className="h-6 w-6 animate-spin text-muted" aria-label={tr('loadingAnalytics')} />
         </div>
       )}
 
       {error && (
-        
         <div className="bg-error-subtle rounded-xl p-6 text-center" role="alert">
           <AlertTriangle className="h-8 w-8 text-error mx-auto mb-2" />
           <p className="text-error">{tr('couldNotLoadSearchAnalyticsYou')}</p>
@@ -124,7 +115,6 @@ export default function SearchAnalyticsPage() {
       )}
 
       {data && (
-        
         <>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <StatTile label={tr('searches')} value={data.totals.searches.toLocaleString(locale)} />
@@ -141,10 +131,8 @@ export default function SearchAnalyticsPage() {
           <div className="bg-surface rounded-xl shadow-sm p-4">
             <h2 className="text-sm font-semibold text-foreground mb-3">{tr('searchesPerDay')}</h2>
             {data.searchesPerDay.length === 0 ? (
-              
               <p className="text-sm text-muted">{tr('noSearchesInThisPeriod')}</p>
             ) : (
-              
               <div className="h-64" data-testid="searches-per-day-chart">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.searchesPerDay}>
@@ -172,15 +160,12 @@ export default function SearchAnalyticsPage() {
             <div className="bg-surface rounded-xl shadow-sm p-4">
               <h2 className="text-sm font-semibold text-foreground mb-3">{tr('recordTypesSearched')}</h2>
               {data.entityTypeUsage.length === 0 ? (
-                
                 <p className="text-sm text-muted">{tr('noData')}</p>
               ) : (
-                
                 <ul className="space-y-2">
                   {data.entityTypeUsage.map((u) => {
                     const max = data.entityTypeUsage[0].count || 1;
                     return (
-                      
                       <li key={u.entityType} className="text-sm">
                         <div className="flex justify-between">
                           <span>{ENTITY_LABELS[u.entityType as SearchEntityType] ?? u.entityType}</span>
@@ -198,13 +183,10 @@ export default function SearchAnalyticsPage() {
             <div className="bg-surface rounded-xl shadow-sm p-4">
               <h2 className="text-sm font-semibold text-foreground mb-3">{tr('mostUsedSavedSearches')}</h2>
               {data.topTemplates.length === 0 ? (
-                
                 <p className="text-sm text-muted">{tr('noSavedSearchesHaveBeenUsed')}</p>
               ) : (
-                
                 <ul className="space-y-1.5 text-sm">
                   {data.topTemplates.map((t) => (
-                    
                     <li key={t.id} className="flex justify-between">
                       <span className="truncate">{t.name}</span>
                       <span className="tabular-nums text-muted">{t.useCount}</span>

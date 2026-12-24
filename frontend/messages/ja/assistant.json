@@ -11,6 +11,8 @@
   },
   "workspaceAssistant": {
     "activate": "有効化",
-    "cancel": "キャンセル"
-  }
+    "cancel": "キャンセル",
+    "askFirelater": "FireLater に質問"
+  },
+  "providerForm": {}
 }

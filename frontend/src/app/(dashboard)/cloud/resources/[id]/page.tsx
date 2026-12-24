@@ -177,7 +177,6 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
 
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -186,7 +185,6 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
 
   if (error || !resource) {
     return (
-      
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
         <h3 className="text-lg font-medium text-error mb-2">{error || t('resourceNotFound')}</h3>
@@ -208,9 +206,8 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
   const StatusIcon = statusCfg.icon;
 
   return (
-    
     <div className="space-y-6">
-      {actionError &&  <p className="rounded-md bg-error-subtle p-3 text-sm text-error" role="alert">{actionError}</p>}
+      {actionError && <p className="rounded-md bg-error-subtle p-3 text-sm text-error" role="alert">{actionError}</p>}
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="flex items-start space-x-4">
@@ -300,10 +297,8 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
             </div>
             <div className="p-6">
               {Object.keys(resource.tags || {}).length > 0 ? (
-                
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(resource.tags).map(([key, value]) => (
-                    
                     <span
                       key={key}
                       className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-background text-secondary"
@@ -314,7 +309,6 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
                   ))}
                 </div>
               ) : (
-                
                 <p className="text-sm text-muted">{t('noTagsDefined')}</p>
               )}
             </div>
@@ -327,14 +321,12 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
             </div>
             <div className="p-6">
               {Object.keys(resource.metadata || {}).length > 0 ? (
-                
                 <div className="bg-background rounded-lg p-4 overflow-x-auto">
                   <pre className="text-sm text-secondary">
                     {JSON.stringify(resource.metadata, null, 2)}
                   </pre>
                 </div>
               ) : (
-                
                 <p className="text-sm text-muted">{t('noMetadataAvailable')}</p>
               )}
             </div>
@@ -350,7 +342,6 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
             </div>
             <div className="p-6">
               {resource.application_id ? (
-                
                 <div className="space-y-4">
                   <div className="flex items-center">
                     <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
@@ -364,7 +355,6 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
                         {resource.application_name}
                       </Link>
                       {resource.environment_name && (
-                        
                         <p className="text-xs text-muted">{resource.environment_name}</p>
                       )}
                     </div>
@@ -380,7 +370,6 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
                   </Button>
                 </div>
               ) : (
-                
                 <div className="space-y-4">
                   <p className="text-sm text-muted">
                     {t('thisResourceIsNotMappedTo')}
@@ -435,7 +424,7 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
               <Link className="block rounded-md border border-border p-2 text-sm text-primary hover:bg-surface-hover" href={`/cloud/accounts/${resource.cloud_account_id}`}>
                 {t('viewCloudAccount')}
               </Link>
-              {consoleUrl &&  <a className="flex items-center rounded-md border border-border p-2 text-sm text-primary hover:bg-surface-hover" href={consoleUrl} target="_blank" rel="noopener noreferrer">
+              {consoleUrl && <a className="flex items-center rounded-md border border-border p-2 text-sm text-primary hover:bg-surface-hover" href={consoleUrl} target="_blank" rel="noopener noreferrer">
                 <Globe className="me-2 h-4 w-4" />{t('openInCloudConsole')}
               </a>}
             </div>
@@ -445,7 +434,6 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
 
       {/* Map to Application Modal */}
       {showMapModal && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">{t('mapToApplication')}</h2>
@@ -461,7 +449,6 @@ function ResourceDetails({ resourceId }: { resourceId: string }) {
               >
                 <option value="">{t('selectAnApplication')}</option>
                 {applications.map((app) => (
-                  
                   <option key={app.id} value={app.id}>
                     {app.name} ({app.short_name})
                   </option>

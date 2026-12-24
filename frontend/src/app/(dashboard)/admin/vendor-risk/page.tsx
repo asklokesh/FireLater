@@ -138,7 +138,6 @@ export default function VendorRiskPage() {
   });
 
   return (
-    
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
@@ -165,7 +164,6 @@ export default function VendorRiskPage() {
       </div>
 
       {error && (
-        
         <div className="bg-error-subtle border border-error rounded-xl p-4 flex items-start space-x-3">
           <AlertCircle className="h-5 w-5 text-error mt-0.5" />
           <div className="flex-1">
@@ -199,22 +197,18 @@ export default function VendorRiskPage() {
       </div>
 
       {loading ? (
-        
         <div className="flex items-center justify-center py-12">
           <RefreshCw className="h-8 w-8 text-muted animate-spin" />
         </div>
       ) : filteredVendors.length === 0 ? (
-        
         <div className="text-center py-12 bg-surface border rounded-xl">
           <Building2 className="mx-auto h-12 w-12 text-muted" />
           <h3 className="mt-2 text-sm font-medium text-foreground">{t('noVendorsFound')}</h3>
           <p className="mt-1 text-sm text-muted">{t('getStartedByAddingYourFirst')}</p>
         </div>
       ) : (
-        
         <div className="space-y-2">
           {filteredVendors.map((vendor) => (
-            
             <div key={vendor.id} className="bg-surface border rounded-xl overflow-hidden">
               <div
                 className="px-6 py-4 hover:bg-surface-hover cursor-pointer flex items-center justify-between"
@@ -240,7 +234,6 @@ export default function VendorRiskPage() {
                   <div className="flex-1">
                     <h3 className="text-sm font-medium text-foreground">{vendor.name}</h3>
                     {vendor.description && (
-                      
                       <p className="text-sm text-muted mt-1">{vendor.description}</p>
                     )}
                   </div>
@@ -270,18 +263,15 @@ export default function VendorRiskPage() {
               </div>
 
               {expandedVendor === vendor.id && (
-                
                 <div className="border-t border-border px-6 py-4 bg-surface-hover space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     {vendor.website && (
-                      
                       <div>
                         <p className="text-xs font-medium text-secondary">{t('website')}</p>
                         <p className="text-sm text-primary mt-1">{vendor.website}</p>
                       </div>
                     )}
                     {vendor.contract_review_date && (
-                      
                       <div>
                         <p className="text-xs font-medium text-secondary">{t('lastContractReview')}</p>
                         <p className="text-sm text-foreground mt-1">
@@ -290,7 +280,6 @@ export default function VendorRiskPage() {
                       </div>
                     )}
                     {vendor.assessment_review_date && (
-                      
                       <div>
                         <p className="text-xs font-medium text-secondary">{t('lastAssessmentReview')}</p>
                         <p className="text-sm text-foreground mt-1">
@@ -301,7 +290,6 @@ export default function VendorRiskPage() {
                   </div>
 
                   {vendor.notes && (
-                    
                     <div>
                       <p className="text-xs font-medium text-secondary">{t('notes')}</p>
                       <p className="text-sm text-secondary mt-1">{vendor.notes}</p>
@@ -327,10 +315,8 @@ export default function VendorRiskPage() {
                     )}
 
                     {vendorReviews[vendor.id]?.length > 0 ? (
-                      
                       <div className="space-y-2">
                         {vendorReviews[vendor.id].map((review) => (
-                          
                           <div key={review.id} className="bg-surface border border-border rounded p-3 text-sm">
                             <div className="flex items-center justify-between">
                               <span className="font-medium text-foreground capitalize">{review.review_type.replace(/_/g, ' ')}</span>
@@ -341,7 +327,6 @@ export default function VendorRiskPage() {
                         ))}
                       </div>
                     ) : (
-                      
                       <p className="text-sm text-muted">{t('noReviewsScheduledYet')}</p>
                     )}
                   </div>
@@ -374,7 +359,6 @@ function StatCard({
   };
 
   return (
-    
     <div className={`border rounded-xl p-4 ${highlight ? colors[highlight] : 'bg-surface border-border'}`}>
       <p className="text-sm text-secondary">{label}</p>
       <p className="text-3xl font-semibold text-foreground mt-2">{value}</p>
@@ -391,7 +375,6 @@ function RiskTierBadge({ tier }: { tier: string }) {
   };
 
   return (
-    
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors[tier]}`}>
       {tier.charAt(0).toUpperCase() + tier.slice(1)}
     </span>
@@ -409,7 +392,6 @@ function CriticalityBadge({ criticality }: { criticality: string }) {
   const label = criticality.replace(/_/g, ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 
   return (
-    
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors[criticality]}`}>
       {label}
     </span>
@@ -430,7 +412,6 @@ function ReviewForm({
   });
 
   return (
-    
     <form
       onSubmit={(e) => {
         e.preventDefault();
@@ -515,7 +496,6 @@ function AddVendorModal({
   };
 
   return (
-    
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
         <div className="fixed inset-0 transition-opacity" onClick={onClose}>

@@ -64,7 +64,6 @@ export default function NewArticlePage() {
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -83,7 +82,6 @@ export default function NewArticlePage() {
       <form onSubmit={handleSubmit} className="bg-surface rounded-xl shadow-sm" role="form">
         <div className="p-6 space-y-6">
           {error && (
-            
             <div className="bg-error-subtle border border-error rounded-lg p-4 text-sm text-error">
               {error}
             </div>
@@ -184,7 +182,6 @@ export default function NewArticlePage() {
               >
                 <option value="">{tr('noCategory')}</option>
                 {categories.map((cat: KBCategory) => (
-                  
                   <option key={cat.id} value={cat.id}>{cat.name}</option>
                 ))}
               </select>
@@ -233,13 +230,11 @@ export default function NewArticlePage() {
           </Link>
           <Button type="submit" disabled={createArticle.isPending}>
             {createArticle.isPending ? (
-              
               <>
                 <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 {tr('creating')}
               </>
             ) : (
-              
               <>
                 <Save className="h-4 w-4 me-2" />
                 {tr('createArticle')}

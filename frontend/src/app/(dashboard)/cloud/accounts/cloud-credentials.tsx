@@ -18,16 +18,16 @@ export function credentialFields(provider: Provider, form: FormData, accountId: 
 
 export function CloudCredentials({ provider }: { provider: Provider }) {
   const t = useTranslations('cloud.accountsCloudCredentials');
-  return  <>
-        {provider === 'aws' ?  <>
+  return <>
+        {provider === 'aws' ? <>
           <Input name="accessKeyId" label={t('accessKeyId')} required autoComplete="off" />
           <Input name="secretAccessKey" label={t('secretAccessKey')} type="password" required autoComplete="new-password" />
           <Input name="region" label={t('awsRegion')} required defaultValue="us-east-1" />
-        </> : provider === 'azure' ?  <>
+        </> : provider === 'azure' ? <>
           <Input name="tenantId" label={t('directoryTenantId')} required />
           <Input name="clientId" label={t('applicationClientId')} required />
           <Input name="clientSecret" label={t('clientSecret')} type="password" required autoComplete="new-password" />
-        </> :  <>
+        </> : <>
           <Input name="clientEmail" label={t('serviceAccountEmail')} type="email" required />
           <label className="block text-sm font-medium text-secondary">{t('serviceAccountPrivateKey')}
             <textarea name="privateKey" required rows={3} spellCheck={false} autoComplete="off"

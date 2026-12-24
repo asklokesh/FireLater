@@ -126,7 +126,6 @@ export default function PAMPage() {
   ];
 
   return (
-    
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
@@ -148,7 +147,6 @@ export default function PAMPage() {
       </div>
 
       {error && (
-        
         <div className="bg-error-subtle border border-red-200 rounded-xl p-4 flex items-start space-x-3">
           <AlertCircle className="h-5 w-5 text-error mt-0.5" />
           <div className="flex-1">
@@ -163,7 +161,6 @@ export default function PAMPage() {
       <div className="border-b border-border">
         <nav className="-mb-px flex space-x-8">
           {tabs.map((tab) => (
-            
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
@@ -175,7 +172,6 @@ export default function PAMPage() {
             >
               <span>{tab.label}</span>
               {tab.count !== undefined && (
-                
                 <span
                   className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                     activeTab === tab.id ? 'bg-info-subtle text-foreground' : 'bg-background text-foreground'
@@ -190,7 +186,6 @@ export default function PAMPage() {
       </div>
 
       {loading ? (
-        
         <div className="flex items-center justify-center py-12">
           <RefreshCw className="h-8 w-8 text-muted animate-spin" />
         </div>
@@ -238,7 +233,6 @@ function StatCard({
   };
 
   return (
-    
     <div className={`border rounded-xl p-4 ${highlight ? colors[highlight] : 'bg-surface border-border'}`}>
       <p className="text-sm text-secondary">{label}</p>
       <p className="text-3xl font-semibold text-foreground mt-2">{value}</p>
@@ -261,7 +255,6 @@ function GrantsTable({
   const t = useTranslations('admin.pam');
   if (grants.length === 0) {
     return (
-      
       <div className="text-center py-12 bg-surface border rounded-xl">
         <Clock className="mx-auto h-12 w-12 text-muted" />
         <h3 className="mt-2 text-sm font-medium text-foreground">{t('noGrantsFound')}</h3>
@@ -271,7 +264,6 @@ function GrantsTable({
   }
 
   return (
-    
     <div className="bg-surface shadow-sm overflow-hidden sm:rounded-xl">
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-background">
@@ -283,7 +275,6 @@ function GrantsTable({
             <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('status')}</th>
             <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('requested')}</th>
             {status !== 'pending' && (
-              
               <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('expires')}</th>
             )}
             <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('actions')}</th>
@@ -291,7 +282,6 @@ function GrantsTable({
         </thead>
         <tbody className="bg-surface divide-y divide-border">
           {grants.map((grant) => (
-            
             <tr key={grant.id} className="hover:bg-background">
               <td className="px-6 py-4 whitespace-nowrap">
                 <div className="text-sm font-medium text-foreground">{grant.requester_email || grant.requester_id}</div>
@@ -316,14 +306,12 @@ function GrantsTable({
                 {new Date(grant.created_at).toLocaleDateString(locale)}
               </td>
               {status !== 'pending' && (
-                
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                   {grant.expires_at ? new Date(grant.expires_at).toLocaleDateString(locale) : '-'}
                 </td>
               )}
               <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                 {status === 'pending' && (
-                  
                   <>
                     <button
                       onClick={() => onApprove(grant.id)}
@@ -342,7 +330,6 @@ function GrantsTable({
                   </>
                 )}
                 {status === 'active' && (
-                  
                   <button
                     onClick={() => onRevoke(grant.id)}
                     className="text-error hover:text-error inline-flex items-center space-x-1"
@@ -364,7 +351,6 @@ function ConfigsTab({ configs, onEdit }: { configs: PrivilegeConfig[]; onEdit: (
   const t = useTranslations('admin.pam');
   if (configs.length === 0) {
     return (
-      
       <div className="text-center py-12 bg-surface border rounded-xl">
         <AlertCircle className="mx-auto h-12 w-12 text-muted" />
         <h3 className="mt-2 text-sm font-medium text-foreground">{t('noConfigurations')}</h3>
@@ -374,7 +360,6 @@ function ConfigsTab({ configs, onEdit }: { configs: PrivilegeConfig[]; onEdit: (
   }
 
   return (
-    
     <div className="bg-surface shadow-sm overflow-hidden sm:rounded-xl">
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-background">
@@ -389,7 +374,6 @@ function ConfigsTab({ configs, onEdit }: { configs: PrivilegeConfig[]; onEdit: (
         </thead>
         <tbody className="bg-surface divide-y divide-border">
           {configs.map((config) => (
-            
             <tr key={config.id} className="hover:bg-background">
               <td className="px-6 py-4 whitespace-nowrap">
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-info-subtle text-info">
@@ -464,7 +448,6 @@ function ConfigModal({
   };
 
   return (
-    
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
         <div className="fixed inset-0 transition-opacity" onClick={onClose}>

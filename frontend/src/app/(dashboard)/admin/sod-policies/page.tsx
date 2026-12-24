@@ -117,7 +117,6 @@ export default function SodPoliciesPage() {
   };
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -138,7 +137,6 @@ export default function SodPoliciesPage() {
 
       {/* Error Alert */}
       {error && (
-        
         <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-xl">
           <AlertCircle className="h-4 w-4 flex-shrink-0" />
           {error}
@@ -153,12 +151,10 @@ export default function SodPoliciesPage() {
 
       {/* Loading State */}
       {isLoading ? (
-        
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : (
-        
         <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
           <table className="min-w-full divide-y divide-border">
             <thead className="bg-background">
@@ -185,7 +181,6 @@ export default function SodPoliciesPage() {
             </thead>
             <tbody className="bg-surface divide-y divide-border">
               {policies.map((policy) => (
-                
                 <tr key={policy.id} className="hover:bg-surface-hover">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
                     {policy.conflicting_role_a}
@@ -202,12 +197,10 @@ export default function SodPoliciesPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {policy.is_active ? (
-                      
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-subtle text-success">
                         {t('active')}
                       </span>
                     ) : (
-                      
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-background text-foreground">
                         {t('inactive')}
                       </span>
@@ -239,7 +232,6 @@ export default function SodPoliciesPage() {
           </table>
 
           {policies.length === 0 && (
-            
             <div className="text-center py-12">
               <GitBranch className="h-12 w-12 text-muted mx-auto mb-4" />
               <h3 className="text-lg font-medium text-foreground mb-2">{t('noPoliciesFound')}</h3>
@@ -255,7 +247,6 @@ export default function SodPoliciesPage() {
 
       {/* Create Modal */}
       {showCreateModal && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-surface rounded-xl shadow-sm-xl max-w-md w-full max-h-[90vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
@@ -274,7 +265,6 @@ export default function SodPoliciesPage() {
             <form onSubmit={handleCreatePolicy} className="flex flex-col flex-1 overflow-hidden">
               <div className="flex-1 overflow-auto p-6 space-y-4">
                 {submitError && (
-                  
                   <div className="p-3 text-sm text-error bg-error-subtle rounded-xl flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
                     <div>{submitError}</div>
@@ -372,7 +362,6 @@ export default function SodPoliciesPage() {
 
       {/* Delete Confirmation */}
       {deleteConfirm && (
-        
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-surface rounded-xl shadow-sm-xl max-w-sm w-full">
             <div className="p-6">

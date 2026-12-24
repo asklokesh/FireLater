@@ -5,7 +5,6 @@ import { Home, Search } from 'lucide-react';
 export default function NotFound() {
   const t = useTranslations('app.notFoundView');
   return (
-    
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
       <div className="text-center max-w-md">
         <div className="mb-6">

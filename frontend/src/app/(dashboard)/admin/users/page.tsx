@@ -102,7 +102,6 @@ export default function UsersPage() {
 
   if (isLoading && users.length === 0) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -110,11 +109,9 @@ export default function UsersPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Error Alert */}
       {error && (
-        
         <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-lg">
           <XCircle className="h-4 w-4" />
           {error}
@@ -216,7 +213,6 @@ export default function UsersPage() {
         </div>
 
         {showFilters && (
-          
           <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">{t('role')}</label>
@@ -281,7 +277,6 @@ export default function UsersPage() {
               const roleConfig = roleColors[userRole] || roleColors.user;
               const statusConfig = statusColors[user.status] || statusColors.pending;
               return (
-                
                 <tr key={user.id} className="hover:bg-surface-hover">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
@@ -330,7 +325,6 @@ export default function UsersPage() {
         </table>
 
         {filteredUsers.length === 0 && (
-          
           <div className="text-center py-12">
             <User className="h-12 w-12 text-muted mx-auto mb-4" />
             <h3 className="text-lg font-medium text-foreground mb-2">{t('noUsersFound')}</h3>

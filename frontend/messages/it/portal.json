@@ -9,7 +9,8 @@
     "workspace": "Area di lavoro",
     "signOut": "Esci",
     "portal": "Portale",
-    "signOutUser": "Disconnetti {name}"
+    "signOutUser": "Disconnetti {name}",
+    "home": "Home"
   },
   "list": {
     "reportAnIssue": "Segnala un problema",

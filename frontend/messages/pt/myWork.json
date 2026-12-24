@@ -7,12 +7,33 @@
     "retry": "Tentar novamente",
     "scheduled": "Agendado",
     "previous": "Anterior",
-    "next": "Próxima"
+    "next": "Próxima",
+    "allWork": "Todos os itens",
+    "openIssuesRequestsAndChangesAssigned": "Incidentes, solicitações e mudanças abertos atribuídos a você.",
+    "refresh": "Atualizar",
+    "assignments": "Atribuições",
+    "workType": "Tipo de item",
+    "loadingYourAssignments": "Carregando suas atribuições…",
+    "noAssignmentsHere": "Nenhuma atribuição",
+    "workAssignedToYouWillAppear": "Os itens atribuídos a você aparecerão aqui.",
+    "due": "Vence",
+    "pagePageOfValue": "Página {page} de {value}"
   },
   "cabDetail": {
     "scheduled": "Agendado",
     "completed": "Concluído",
     "cancelled": "Cancelado",
-    "myWork": "Meu trabalho"
+    "myWork": "Meu trabalho",
+    "inProgress": "Em andamento",
+    "invitationWithdrawn": "Convite cancelado",
+    "loadingInvitation": "Carregando convite…",
+    "thisInvitationIsUnavailableInThe": "Este convite não está disponível neste espaço.",
+    "numberChangeAdvisoryBoard": "{number} · Comitê de mudanças",
+    "joinMeeting": "Entrar na reunião",
+    "yourAttendanceAttendance": "Sua presença · {attendance}",
+    "acceptInvitation": "Aceitar convite",
+    "decline": "Recusar",
+    "couldNotUpdateAttendanceTryAgain": "Não foi possível atualizar a presença. Tente novamente.",
+    "untilDate": " até {date}"
   }
 }

@@ -141,7 +141,6 @@ export default function WorkflowManagementPage() {
 
   if (loadingRules && rules.length === 0) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -149,7 +148,6 @@ export default function WorkflowManagementPage() {
   }
 
   return (
-    
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -159,13 +157,13 @@ export default function WorkflowManagementPage() {
             {t('createAndManageAutomationRulesFor')}
           </p>
         </div>
-        {canWrite &&  <Button onClick={() => setShowCreateModal(true)}>
+        {canWrite && <Button onClick={() => setShowCreateModal(true)}>
           <Plus className="h-4 w-4 me-2" />
           {t('createRule')}
         </Button>}
       </div>
 
-      {(actionError || (activeTab === 'rules' ? ruleError : logError)) &&  <p role="alert" className="text-sm text-error">
+      {(actionError || (activeTab === 'rules' ? ruleError : logError)) && <p role="alert" className="text-sm text-error">
         {actionError || getErrorMessage(activeTab === 'rules' ? ruleError : logError)}
       </p>}
 
@@ -254,7 +252,6 @@ export default function WorkflowManagementPage() {
       </div>
 
       {activeTab === 'rules' && (
-        
         <>
           {/* Filters */}
           <div className="bg-surface rounded-lg shadow p-4">
@@ -278,14 +275,13 @@ export default function WorkflowManagementPage() {
           {/* Rules List */}
           <div className="space-y-4">
             {rules.length === 0 ? (
-              
               <div className="bg-surface rounded-lg shadow p-12 text-center">
                 <WorkflowIcon className="h-12 w-12 text-muted mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">{t('noWorkflowRules')}</h3>
                 <p className="text-muted mb-4">
                   {t('createYourFirstAutomationRuleTo')}
                 </p>
-                {canWrite &&  <Button onClick={() => setShowCreateModal(true)}>
+                {canWrite && <Button onClick={() => setShowCreateModal(true)}>
                   <Plus className="h-4 w-4 me-2" />
                   {t('createRule')}
                 </Button>}
@@ -369,7 +365,6 @@ function RuleCard({
   const triggerTypeLabels = useMemo(() => makeTriggerTypeLabels(t), [t]);
   const actionTypeLabels = useMemo(() => makeActionTypeLabels(t), [t]);
   return (
-    
     <div className="bg-surface rounded-lg shadow">
       <div className="p-4 cursor-pointer hover:bg-surface-hover" onClick={onToggleExpand}>
         <div className="flex items-center justify-between">
@@ -394,7 +389,6 @@ function RuleCard({
                   {triggerTypeLabels[rule.trigger_type].label}
                 </span>
                 {!rule.is_active && (
-                  
                   <span className="px-2 py-0.5 text-xs font-medium bg-surface-hover text-secondary rounded">
                     {t('inactive')}
                   </span>
@@ -406,7 +400,7 @@ function RuleCard({
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            {canWrite &&  <Button
+            {canWrite && <Button
               variant="ghost"
               size="sm"
               onClick={(e) => {
@@ -422,7 +416,7 @@ function RuleCard({
                 <Play className="h-4 w-4 text-success" />
               )}
             </Button>}
-            {canWrite &&  <Button
+            {canWrite && <Button
               variant="ghost"
               size="sm"
               onClick={(e) => {
@@ -433,7 +427,7 @@ function RuleCard({
             >
               <Edit2 className="h-4 w-4" />
             </Button>}
-            {canWrite &&  <Button
+            {canWrite && <Button
               variant="ghost"
               size="sm"
               onClick={(e) => {
@@ -457,9 +451,8 @@ function RuleCard({
       </div>
 
       {isExpanded && (
-        
         <div className="border-t border-border p-4">
-          {rule.description &&  <p className="text-sm text-secondary mb-4">{rule.description}</p>}
+          {rule.description && <p className="text-sm text-secondary mb-4">{rule.description}</p>}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Conditions */}
@@ -469,16 +462,13 @@ function RuleCard({
                 {t('conditionsIf')}
               </h4>
               {rule.conditions && rule.conditions.length > 0 ? (
-                
                 <div className="space-y-2">
                   {rule.conditions.map((condition, idx) => (
-                    
                     <div
                       key={idx}
                       className="bg-surface-hover rounded-lg p-3 text-sm flex items-center gap-2"
                     >
                       {idx > 0 && (
-                        
                         <span className="text-xs font-medium text-muted">
                           {condition.logical_operator || t('and')}
                         </span>
@@ -494,7 +484,6 @@ function RuleCard({
                   ))}
                 </div>
               ) : (
-                
                 <p className="text-sm text-muted">{t('noConditionsAlwaysMatches')}</p>
               )}
             </div>
@@ -506,12 +495,10 @@ function RuleCard({
                 {t('actionsThen')}
               </h4>
               {rule.actions && rule.actions.length > 0 ? (
-                
                 <div className="space-y-2">
                   {[...rule.actions]
                     .sort((a, b) => a.order - b.order)
                     .map((action, idx) => (
-                      
                       <div key={idx} className="bg-info-subtle rounded-lg p-3 text-sm">
                         <div className="flex items-center gap-2">
                           <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-purple-200 text-info text-xs font-medium">
@@ -522,10 +509,8 @@ function RuleCard({
                           </span>
                         </div>
                         {Object.keys(action.parameters).length > 0 && (
-                          
                           <div className="mt-1 ms-7 text-xs text-muted">
                             {Object.entries(action.parameters).map(([key, value]) => (
-                              
                               <span key={key} className="me-2">
                                 {key}: {String(value)}
                               </span>
@@ -536,14 +521,12 @@ function RuleCard({
                     ))}
                 </div>
               ) : (
-                
                 <p className="text-sm text-muted">{t('noActionsConfigured')}</p>
               )}
             </div>
           </div>
 
           {rule.stop_on_match && (
-            
             <div className="mt-4 flex items-center text-sm text-orange-600">
               <AlertCircle className="h-4 w-4 me-2" />
               {t('stopsProcessingSubsequentRulesWhenThis')}
@@ -578,7 +561,6 @@ function ExecutionLogsPanel({
   const entityTypeLabels = useMemo(() => makeEntityTypeLabels(t), [t]);
   if (isLoading) {
     return (
-      
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
@@ -587,7 +569,6 @@ function ExecutionLogsPanel({
 
   if (logs.length === 0) {
     return (
-      
       <div className="bg-surface rounded-lg shadow p-12 text-center">
         <History className="h-12 w-12 text-muted mx-auto mb-4" />
         <h3 className="text-lg font-medium text-foreground mb-2">{t('noExecutionLogs')}</h3>
@@ -599,7 +580,6 @@ function ExecutionLogsPanel({
   }
 
   return (
-    
     <div className="bg-surface rounded-lg shadow overflow-hidden">
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-surface-hover">
@@ -623,7 +603,6 @@ function ExecutionLogsPanel({
         </thead>
         <tbody className="divide-y divide-border">
           {logs.map((log) => (
-            
             <tr key={log.id} className="hover:bg-surface-hover">
               <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                 {new Date(log.executed_at).toLocaleString(locale)}
@@ -636,19 +615,16 @@ function ExecutionLogsPanel({
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 {log.error ? (
-                  
                   <div><span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-error-subtle text-error">
                     <XCircle className="h-3 w-3 me-1" />
                     {t('failed')}
                   </span><p className="mt-1 max-w-sm whitespace-normal text-xs text-error">{log.error}</p></div>
                 ) : log.conditions_matched ? (
-                  
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success-subtle text-success">
                     <CheckCircle className="h-3 w-3 me-1" />
                     {t('executed')}
                   </span>
                 ) : (
-                  
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-surface-hover text-foreground">
                     {t('skipped')}
                   </span>

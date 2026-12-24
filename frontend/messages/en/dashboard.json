@@ -105,6 +105,8 @@
     "noHealthScoresAvailable": "No health scores available",
     "fleetAverageValueActiveApps": "Fleet average · {value} active apps",
     "loading": "Loading…",
-    "unavailable": "Unavailable"
+    "unavailable": "Unavailable",
+    "countCritical": "{count} critical",
+    "countScheduled": "{count} scheduled"
   }
 }
