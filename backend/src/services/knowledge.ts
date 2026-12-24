@@ -49,6 +49,12 @@ interface SearchFilters {
   offset?: number;
 }
 
+// Columns a history entry may name. Counters and timestamps are not edits.
+const HISTORY_FIELDS = [
+  'title', 'content', 'summary', 'type', 'status', 'visibility', 'category_id',
+  'reviewer_id', 'tags', 'keywords', 'related_problem_id', 'related_issue_id',
+];
+
 class KnowledgeService {
   async listArticles(
     tenantSlug: string,
@@ -324,8 +330,11 @@ class KnowledgeService {
         tags, keywords, related_problem_id, related_issue_id
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
       RETURNING *), history AS (
-        INSERT INTO ${schema}.kb_article_history (article_id,version,changed_by,action,content_snapshot)
-        SELECT id,version,author_id,'Created',content FROM created
+        INSERT INTO ${schema}.kb_article_history (article_id,version,changed_by,action,content_snapshot,changes)
+        SELECT id,version,author_id,'Created',content,jsonb_build_object('fields',
+          (SELECT COALESCE(jsonb_agg(key ORDER BY key),'[]'::jsonb) FROM jsonb_each(to_jsonb(created))
+            WHERE key = ANY($15::text[]) AND value NOT IN ('null'::jsonb,'[]'::jsonb)))
+        FROM created
       ) SELECT * FROM created`,
       [
         articleNumber,
@@ -341,7 +350,8 @@ class KnowledgeService {
         params.tags || [],
         params.keywords || [],
         params.relatedProblemId || null,
-        params.relatedIssueId || null
+        params.relatedIssueId || null,
+        HISTORY_FIELDS
       ]
     );
 
@@ -439,11 +449,18 @@ class KnowledgeService {
     const versionGuard = params.expectedVersion === undefined ? '' : ' AND a.version = $' + values.push(params.expectedVersion);
     const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
     if (params.status === 'published') updates.push('published_at = NOW()', 'last_reviewed_at = NOW()', 'published_by = ' + actorParameter);
+    const fieldsParameter = '$' + values.push(HISTORY_FIELDS);
+    // The locking subquery reads the row as it is just before this write, even after waiting for another one.
     const result = await pool.query(`
       WITH changed AS (UPDATE ${schema}.kb_articles AS a SET ${updates.join(', ')}
-        WHERE id = $${paramCount}${condition}${versionGuard} AND ${visible} RETURNING *),
-      history AS (INSERT INTO ${schema}.kb_article_history (article_id,version,changed_by,action,content_snapshot)
-        SELECT id,version,${actorParameter}::uuid,${actionParameter}::text,content FROM changed)
+        FROM (SELECT id AS previous_id, to_jsonb(p) AS previous_row
+          FROM ${schema}.kb_articles p WHERE id = $${paramCount} FOR UPDATE) AS previous
+        WHERE id = previous_id${condition}${versionGuard} AND ${visible} RETURNING a.*, previous_row),
+      history AS (INSERT INTO ${schema}.kb_article_history (article_id,version,changed_by,action,content_snapshot,changes)
+        SELECT id,version,${actorParameter}::uuid,${actionParameter}::text,content,jsonb_build_object('fields',
+          (SELECT COALESCE(jsonb_agg(key ORDER BY key),'[]'::jsonb) FROM jsonb_each(to_jsonb(changed))
+            WHERE key = ANY(${fieldsParameter}::text[]) AND value IS DISTINCT FROM previous_row -> key))
+        FROM changed)
       SELECT * FROM changed`, values);
     if (!result.rows.length) {
       const checkValues = [articleId];
@@ -459,7 +476,9 @@ class KnowledgeService {
     // Invalidate knowledge base cache for this tenant
     await this.invalidateCache(tenantSlug);
 
-    return result.rows[0];
+    const article = result.rows[0];
+    delete article.previous_row;
+    return article;
   }
 
   /**
@@ -502,7 +521,9 @@ class KnowledgeService {
     const schema = tenantService.getSchemaName(tenant);
     const values = [id];
     const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
-    const result = await pool.query(`SELECT h.id,h.article_id,h.version,h.changed_by,h.action,h.created_at,u.name AS changed_by_name
+    // Only the field names are returned: a link's target ID is not for every reader.
+    const result = await pool.query(`SELECT h.id,h.article_id,h.version,h.changed_by,h.action,h.created_at,u.name AS changed_by_name,
+        COALESCE(h.changes->'fields','[]'::jsonb) AS changed_fields
       FROM ${schema}.kb_articles a LEFT JOIN ${schema}.kb_article_history h ON h.article_id = a.id
       LEFT JOIN ${schema}.users u ON u.id=h.changed_by
       WHERE a.id=$1 AND ${visible} ORDER BY h.version DESC,h.created_at DESC`, values);
@@ -519,7 +540,7 @@ class KnowledgeService {
       const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
       const article = await client.query(`SELECT status FROM ${schema}.kb_articles a WHERE id=$1 AND ${visible} FOR UPDATE`, values);
       if (!article.rows.length) throw new NotFoundError('Article', id);
-      if (article.rows[0].status !== 'published') throw new ConflictError('Feedback is available on published articles.');
+      if (article.rows[0].status !== 'published') throw new BadRequestError('Feedback is available on published articles.');
       await client.query(`INSERT INTO ${schema}.kb_article_feedback (article_id,user_id,is_helpful,comment)
         VALUES ($1,$2,$3,$4) ON CONFLICT (article_id,user_id) DO UPDATE SET
         is_helpful=EXCLUDED.is_helpful,comment=EXCLUDED.comment`, [id, userId, helpful, comment ?? null]);
@@ -548,7 +569,8 @@ class KnowledgeService {
       changed AS (UPDATE ${schema}.kb_articles SET version=COALESCE(version,0)+1,updated_at=now()
         WHERE id IN (SELECT article_id FROM linked) RETURNING id,version),
       history AS (INSERT INTO ${schema}.kb_article_history(article_id,version,changed_by,action,changes)
-        SELECT id,version,$3,'Linked ${kind}',jsonb_build_object('targetId',$2::uuid) FROM changed)
+        SELECT id,version,$3,'Linked ${kind}',
+          jsonb_build_object('targetId',$2::uuid,'fields',jsonb_build_array('related_${kind}s')) FROM changed)
       SELECT EXISTS(SELECT FROM article) AS article, EXISTS(SELECT FROM target) AS target`, values);
     if (!result.rows[0].article) throw new NotFoundError('Article', id);
     if (!result.rows[0].target) throw new NotFoundError(kind, target);
