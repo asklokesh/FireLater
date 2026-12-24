@@ -5,6 +5,7 @@ import { logger } from '../../utils/logger.js';
 import { normalizeEventType } from '../ticket-templates.js';
 import { pool } from '../../config/database.js';
 import { tenantService } from '../tenant.js';
+import { DEFAULT_LANGUAGE, sayIn, type Language, type Say } from '../../i18n/index.js';
 
 // ============================================
 // SLACK MESSAGE BLOCKS
@@ -25,27 +26,27 @@ interface SlackMessage {
 }
 
 // Slack message templates
-const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMessage> = {
-  sla_breach: (data) => ({
-    text: `SLA Breach: Issue ${data.issueNumber} has breached its ${data.breachType} SLA`,
+const slackTemplates: Record<string, (data: Record<string, unknown>, say: Say) => SlackMessage> = {
+  sla_breach: (data, say) => ({
+    text: say`SLA Breach: Issue ${data.issueNumber} has breached its ${data.breachType} SLA`,
     blocks: [
       {
         type: 'header',
-        text: { type: 'plain_text', text: 'SLA Breach Alert', emoji: true },
+        text: { type: 'plain_text', text: say('SLA Breach Alert'), emoji: true },
       },
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Issue *${data.issueNumber}* has breached its *${data.breachType}* SLA.`,
+          text: say`Issue *${data.issueNumber}* has breached its *${data.breachType}* SLA.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Priority:*\n${(data.priority as string).toUpperCase()}` },
-          { type: 'mrkdwn', text: `*Breach Type:*\n${data.breachType} Time` },
-          { type: 'mrkdwn', text: `*Breached At:*\n${data.breachedAt}` },
+          { type: 'mrkdwn', text: say`*Priority:*\n${(data.priority as string).toUpperCase()}` },
+          { type: 'mrkdwn', text: say`*Breach Type:*\n${data.breachType} Time` },
+          { type: 'mrkdwn', text: say`*Breached At:*\n${data.breachedAt}` },
         ],
       },
       {
@@ -53,7 +54,7 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'View Issue', emoji: true },
+            text: { type: 'plain_text', text: say('View Issue'), emoji: true },
             url: `${data.baseUrl}/issues/${data.issueId}`,
             action_id: 'view_issue',
           },
@@ -63,21 +64,21 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#dc2626', blocks: [] }],
   }),
 
-  'issue.assigned': (data) => ({
-    text: `Issue ${data.issueNumber} has been assigned`,
+  'issue.assigned': (data, say) => ({
+    text: say`Issue ${data.issueNumber} has been assigned`,
     blocks: [
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Issue *${data.issueNumber}* has been assigned to <@${data.slackUserId || 'user'}>.`,
+          text: say`Issue *${data.issueNumber}* has been assigned to <@${data.slackUserId || 'user'}>.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Title:*\n${data.title}` },
-          { type: 'mrkdwn', text: `*Priority:*\n${(data.priority as string).toUpperCase()}` },
+          { type: 'mrkdwn', text: say`*Title:*\n${data.title}` },
+          { type: 'mrkdwn', text: say`*Priority:*\n${(data.priority as string).toUpperCase()}` },
         ],
       },
       {
@@ -85,7 +86,7 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'View Issue', emoji: true },
+            text: { type: 'plain_text', text: say('View Issue'), emoji: true },
             url: `${data.baseUrl}/issues/${data.issueId}`,
             action_id: 'view_issue',
           },
@@ -94,27 +95,27 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     ],
   }),
 
-  change_approval_required: (data) => ({
-    text: `Change ${data.changeId} requires approval`,
+  change_approval_required: (data, say) => ({
+    text: say`Change ${data.changeId} requires approval`,
     blocks: [
       {
         type: 'header',
-        text: { type: 'plain_text', text: 'Change Approval Required', emoji: true },
+        text: { type: 'plain_text', text: say('Change Approval Required'), emoji: true },
       },
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Change request *${data.changeId}* requires approval.`,
+          text: say`Change request *${data.changeId}* requires approval.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Title:*\n${data.title}` },
-          { type: 'mrkdwn', text: `*Risk Level:*\n${(data.riskLevel as string).toUpperCase()}` },
-          { type: 'mrkdwn', text: `*Scheduled:*\n${data.scheduledStart}` },
-          { type: 'mrkdwn', text: `*Requested By:*\n${data.requestedBy}` },
+          { type: 'mrkdwn', text: say`*Title:*\n${data.title}` },
+          { type: 'mrkdwn', text: say`*Risk Level:*\n${(data.riskLevel as string).toUpperCase()}` },
+          { type: 'mrkdwn', text: say`*Scheduled:*\n${data.scheduledStart}` },
+          { type: 'mrkdwn', text: say`*Requested By:*\n${data.requestedBy}` },
         ],
       },
       {
@@ -122,7 +123,7 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'Review Change', emoji: true },
+            text: { type: 'plain_text', text: say('Review Change'), emoji: true },
             url: `${data.baseUrl}/changes/${data.changeUuid}`,
             action_id: 'review_change',
           },
@@ -132,65 +133,65 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#d97706', blocks: [] }],
   }),
 
-  change_approved: (data) => ({
-    text: `Change ${data.changeId} has been approved`,
+  change_approved: (data, say) => ({
+    text: say`Change ${data.changeId} has been approved`,
     blocks: [
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Change *${data.changeId}* has been approved by ${data.approvedBy}.`,
+          text: say`Change *${data.changeId}* has been approved by ${data.approvedBy}.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Scheduled Start:*\n${data.scheduledStart}` },
+          { type: 'mrkdwn', text: say`*Scheduled Start:*\n${data.scheduledStart}` },
         ],
       },
     ],
     attachments: [{ color: '#16a34a', blocks: [] }],
   }),
 
-  change_rejected: (data) => ({
-    text: `Change ${data.changeId} has been rejected`,
+  change_rejected: (data, say) => ({
+    text: say`Change ${data.changeId} has been rejected`,
     blocks: [
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Change *${data.changeId}* has been rejected by ${data.rejectedBy}.`,
+          text: say`Change *${data.changeId}* has been rejected by ${data.rejectedBy}.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Reason:*\n${data.reason || 'No reason provided'}` },
+          { type: 'mrkdwn', text: say`*Reason:*\n${data.reason || say('No reason provided')}` },
         ],
       },
     ],
     attachments: [{ color: '#dc2626', blocks: [] }],
   }),
 
-  health_score_critical: (data) => ({
-    text: `Critical health score alert for ${data.appName}`,
+  health_score_critical: (data, say) => ({
+    text: say`Critical health score alert for ${data.appName}`,
     blocks: [
       {
         type: 'header',
-        text: { type: 'plain_text', text: 'Critical Health Score Alert', emoji: true },
+        text: { type: 'plain_text', text: say('Critical Health Score Alert'), emoji: true },
       },
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Application *${data.appName}* has a critical health score of *${data.score}/100*.`,
+          text: say`Application *${data.appName}* has a critical health score of *${data.score}/100*.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Trend:*\n${data.trend}` },
-          { type: 'mrkdwn', text: `*Tier:*\n${data.tier}` },
+          { type: 'mrkdwn', text: say`*Trend:*\n${data.trend}` },
+          { type: 'mrkdwn', text: say`*Tier:*\n${data.tier}` },
         ],
       },
       {
@@ -198,7 +199,7 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'View Application', emoji: true },
+            text: { type: 'plain_text', text: say('View Application'), emoji: true },
             url: `${data.baseUrl}/applications/${data.appId}`,
             action_id: 'view_application',
           },
@@ -208,14 +209,14 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#dc2626', blocks: [] }],
   }),
 
-  report_ready: (data) => ({
-    text: `Report "${data.reportName}" is ready`,
+  report_ready: (data, say) => ({
+    text: say`Report "${data.reportName}" is ready`,
     blocks: [
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Report *${data.reportName}* has been generated and is ready for download.`,
+          text: say`Report *${data.reportName}* has been generated and is ready for download.`,
         },
       },
       {
@@ -223,7 +224,7 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'View Report', emoji: true },
+            text: { type: 'plain_text', text: say('View Report'), emoji: true },
             url: `${data.baseUrl}/reports/${data.reportId}`,
             action_id: 'download_report',
           },
@@ -233,25 +234,25 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#2563eb', blocks: [] }],
   }),
 
-  oncall_shift_reminder: (data) => ({
-    text: `On-call shift reminder: Your shift starts soon`,
+  oncall_shift_reminder: (data, say) => ({
+    text: say`On-call shift reminder: Your shift starts soon`,
     blocks: [
       {
         type: 'header',
-        text: { type: 'plain_text', text: 'On-Call Shift Reminder', emoji: true },
+        text: { type: 'plain_text', text: say('On-Call Shift Reminder'), emoji: true },
       },
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Your on-call shift for *${data.scheduleName}* starts in *${data.timeUntil}*.`,
+          text: say`Your on-call shift for *${data.scheduleName}* starts in *${data.timeUntil}*.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Shift Starts:*\n${data.shiftStart}` },
-          { type: 'mrkdwn', text: `*Shift Ends:*\n${data.shiftEnd}` },
+          { type: 'mrkdwn', text: say`*Shift Starts:*\n${data.shiftStart}` },
+          { type: 'mrkdwn', text: say`*Shift Ends:*\n${data.shiftEnd}` },
         ],
       },
       {
@@ -259,13 +260,13 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'View Schedule', emoji: true },
+            text: { type: 'plain_text', text: say('View Schedule'), emoji: true },
             url: `${data.baseUrl}/oncall`,
             action_id: 'view_schedule',
           },
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'Request Swap', emoji: true },
+            text: { type: 'plain_text', text: say('Request Swap'), emoji: true },
             url: `${data.baseUrl}/oncall?tab=swaps`,
             action_id: 'request_swap',
           },
@@ -275,25 +276,25 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#2563eb', blocks: [] }],
   }),
 
-  shift_swap_request: (data) => ({
-    text: `Shift swap request from ${data.requesterName}`,
+  shift_swap_request: (data, say) => ({
+    text: say`Shift swap request from ${data.requesterName}`,
     blocks: [
       {
         type: 'header',
-        text: { type: 'plain_text', text: 'Shift Swap Request', emoji: true },
+        text: { type: 'plain_text', text: say('Shift Swap Request'), emoji: true },
       },
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `*${data.requesterName}* is requesting a shift swap for *${data.scheduleName}*.`,
+          text: say`*${data.requesterName}* is requesting a shift swap for *${data.scheduleName}*.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Original Shift:*\n${data.originalStart} - ${data.originalEnd}` },
-          { type: 'mrkdwn', text: `*Reason:*\n${data.reason || 'Not specified'}` },
+          { type: 'mrkdwn', text: say`*Original Shift:*\n${data.originalStart} - ${data.originalEnd}` },
+          { type: 'mrkdwn', text: say`*Reason:*\n${data.reason || say('Not specified')}` },
         ],
       },
       {
@@ -301,13 +302,13 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'Accept Swap', emoji: true },
+            text: { type: 'plain_text', text: say('Accept Swap'), emoji: true },
             url: `${data.baseUrl}/oncall?tab=swaps&action=accept&id=${data.swapId}`,
             action_id: 'accept_swap',
           },
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'View Details', emoji: true },
+            text: { type: 'plain_text', text: say('View Details'), emoji: true },
             url: `${data.baseUrl}/oncall?tab=swaps`,
             action_id: 'view_swap',
           },
@@ -317,45 +318,45 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#d97706', blocks: [] }],
   }),
 
-  shift_swap_accepted: (data) => ({
-    text: `Your shift swap has been accepted by ${data.accepterName}`,
+  shift_swap_accepted: (data, say) => ({
+    text: say`Your shift swap has been accepted by ${data.accepterName}`,
     blocks: [
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Your shift swap request for *${data.scheduleName}* has been accepted by *${data.accepterName}*.`,
+          text: say`Your shift swap request for *${data.scheduleName}* has been accepted by *${data.accepterName}*.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Original Shift:*\n${data.originalStart} - ${data.originalEnd}` },
+          { type: 'mrkdwn', text: say`*Original Shift:*\n${data.originalStart} - ${data.originalEnd}` },
         ],
       },
     ],
     attachments: [{ color: '#16a34a', blocks: [] }],
   }),
 
-  cab_meeting_reminder: (data) => ({
-    text: `CAB Meeting scheduled: ${data.meetingTitle}`,
+  cab_meeting_reminder: (data, say) => ({
+    text: say`CAB Meeting scheduled: ${data.meetingTitle}`,
     blocks: [
       {
         type: 'header',
-        text: { type: 'plain_text', text: 'CAB Meeting Reminder', emoji: true },
+        text: { type: 'plain_text', text: say('CAB Meeting Reminder'), emoji: true },
       },
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `A CAB meeting is scheduled for *${data.meetingDate}*.`,
+          text: say`A CAB meeting is scheduled for *${data.meetingDate}*.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Changes to Review:*\n${data.changeCount}` },
-          { type: 'mrkdwn', text: `*Location:*\n${data.location || 'Virtual'}` },
+          { type: 'mrkdwn', text: say`*Changes to Review:*\n${data.changeCount}` },
+          { type: 'mrkdwn', text: say`*Location:*\n${data.location || say('Virtual')}` },
         ],
       },
       {
@@ -363,13 +364,13 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'View Meeting', emoji: true },
+            text: { type: 'plain_text', text: say('View Meeting'), emoji: true },
             url: `${data.baseUrl}/my-work/cab/${data.meetingId}`,
             action_id: 'view_agenda',
           },
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'Join Meeting', emoji: true },
+            text: { type: 'plain_text', text: say('Join Meeting'), emoji: true },
             url: (data.meetingLink as string) || `${data.baseUrl}/my-work/cab/${data.meetingId}`,
             action_id: 'join_meeting',
           },
@@ -379,26 +380,26 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#7c3aed', blocks: [] }],
   }),
 
-  problem_rca_completed: (data) => ({
-    text: `RCA completed for problem ${data.problemNumber}`,
+  problem_rca_completed: (data, say) => ({
+    text: say`RCA completed for problem ${data.problemNumber}`,
     blocks: [
       {
         type: 'header',
-        text: { type: 'plain_text', text: 'Root Cause Analysis Completed', emoji: true },
+        text: { type: 'plain_text', text: say('Root Cause Analysis Completed'), emoji: true },
       },
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Root cause analysis has been completed for *${data.problemNumber}*.`,
+          text: say`Root cause analysis has been completed for *${data.problemNumber}*.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Title:*\n${data.title}` },
-          { type: 'mrkdwn', text: `*Root Cause:*\n${data.rootCause}` },
-          { type: 'mrkdwn', text: `*Analyzed By:*\n${data.analyzedBy}` },
+          { type: 'mrkdwn', text: say`*Title:*\n${data.title}` },
+          { type: 'mrkdwn', text: say`*Root Cause:*\n${data.rootCause}` },
+          { type: 'mrkdwn', text: say`*Analyzed By:*\n${data.analyzedBy}` },
         ],
       },
       {
@@ -406,7 +407,7 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'View RCA', emoji: true },
+            text: { type: 'plain_text', text: say('View RCA'), emoji: true },
             url: `${data.baseUrl}/problems/${data.problemId}`,
             action_id: 'view_rca',
           },
@@ -416,26 +417,26 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#0ea5e9', blocks: [] }],
   }),
 
-  issue_escalated: (data) => ({
-    text: `Issue ${data.issueNumber} has been escalated`,
+  issue_escalated: (data, say) => ({
+    text: say`Issue ${data.issueNumber} has been escalated`,
     blocks: [
       {
         type: 'header',
-        text: { type: 'plain_text', text: 'Issue Escalated', emoji: true },
+        text: { type: 'plain_text', text: say('Issue Escalated'), emoji: true },
       },
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `Issue *${data.issueNumber}* has been escalated to *${data.escalationLevel}*.`,
+          text: say`Issue *${data.issueNumber}* has been escalated to *${data.escalationLevel}*.`,
         },
       },
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Title:*\n${data.title}` },
-          { type: 'mrkdwn', text: `*Priority:*\n${(data.priority as string).toUpperCase()}` },
-          { type: 'mrkdwn', text: `*Reason:*\n${data.reason || 'SLA approaching breach'}` },
+          { type: 'mrkdwn', text: say`*Title:*\n${data.title}` },
+          { type: 'mrkdwn', text: say`*Priority:*\n${(data.priority as string).toUpperCase()}` },
+          { type: 'mrkdwn', text: say`*Reason:*\n${data.reason || say('SLA approaching breach')}` },
         ],
       },
       {
@@ -443,13 +444,13 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'Take Action', emoji: true },
+            text: { type: 'plain_text', text: say('Take Action'), emoji: true },
             url: `${data.baseUrl}/issues/${data.issueId}`,
             action_id: 'take_action',
           },
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'Acknowledge', emoji: true },
+            text: { type: 'plain_text', text: say('Acknowledge'), emoji: true },
             url: `${data.baseUrl}/issues/${data.issueId}?action=acknowledge`,
             action_id: 'acknowledge_issue',
           },
@@ -459,12 +460,12 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#dc2626', blocks: [] }],
   }),
 
-  daily_summary: (data) => ({
-    text: 'Daily ITSM Summary',
+  daily_summary: (data, say) => ({
+    text: say('Daily ITSM Summary'),
     blocks: [
       {
         type: 'header',
-        text: { type: 'plain_text', text: 'Daily ITSM Summary', emoji: true },
+        text: { type: 'plain_text', text: say('Daily ITSM Summary'), emoji: true },
       },
       {
         type: 'section',
@@ -476,10 +477,10 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
       {
         type: 'section',
         fields: [
-          { type: 'mrkdwn', text: `*Open Issues:*\n${data.openIssues}` },
-          { type: 'mrkdwn', text: `*Resolved Today:*\n${data.resolvedToday}` },
-          { type: 'mrkdwn', text: `*Pending Changes:*\n${data.pendingChanges}` },
-          { type: 'mrkdwn', text: `*SLA Breaches:*\n${data.slaBreaches}` },
+          { type: 'mrkdwn', text: say`*Open Issues:*\n${data.openIssues}` },
+          { type: 'mrkdwn', text: say`*Resolved Today:*\n${data.resolvedToday}` },
+          { type: 'mrkdwn', text: say`*Pending Changes:*\n${data.pendingChanges}` },
+          { type: 'mrkdwn', text: say`*SLA Breaches:*\n${data.slaBreaches}` },
         ],
       },
       {
@@ -487,7 +488,7 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'View Dashboard', emoji: true },
+            text: { type: 'plain_text', text: say('View Dashboard'), emoji: true },
             url: `${data.baseUrl}/dashboard`,
             action_id: 'view_dashboard',
           },
@@ -497,26 +498,26 @@ const slackTemplates: Record<string, (data: Record<string, unknown>) => SlackMes
     attachments: [{ color: '#2563eb', blocks: [] }],
   }),
 
-  default: (data) => ({
-    text: (data.message as string) || 'New notification from FireLater',
+  default: (data, say) => ({
+    text: (data.message as string) || say('New notification from FireLater'),
     blocks: [
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: (data.message as string) || 'You have a new notification.',
+          text: (data.message as string) || say('You have a new notification.'),
         },
       },
     ],
   }),
 };
 
-function buildSlackMessage(type: string, data: Record<string, unknown>): SlackMessage {
+function buildSlackMessage(type: string, data: Record<string, unknown>, language: Language = DEFAULT_LANGUAGE): SlackMessage {
   const baseUrl = notificationBaseUrl(config.isDev ? 'http://localhost:3000' : 'https://app.firelater.io');
   const templateData = { ...data, baseUrl };
 
   const templateFn = slackTemplates[normalizeEventType(type)] || slackTemplates.default;
-  return templateFn(templateData);
+  return templateFn(templateData, sayIn(language));
 }
 
 // ============================================
@@ -524,6 +525,8 @@ function buildSlackMessage(type: string, data: Record<string, unknown>): SlackMe
 // ============================================
 
 export interface SendSlackOptions {
+  /** Language of the people who read this message; English when unset. */
+  language?: Language;
   webhookUrl?: string;
   channel?: string;
   type: string;
@@ -556,7 +559,7 @@ class SlackService {
     }
 
     try {
-      const message = buildSlackMessage(type, data);
+      const message = buildSlackMessage(type, data, options.language);
       const response = await requestPublicWebhook(targetWebhookUrl, {
         method: 'POST',
         headers: {

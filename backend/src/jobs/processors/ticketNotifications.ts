@@ -7,7 +7,7 @@ import { captureJobFailure } from '../../lib/jobErrors.js';
 import { TICKET_QUEUE_NAME, ticketQueueConnection } from '../ticketNotificationQueue.js';
 import { tenantService } from '../../services/tenant.js';
 import { emailService } from '../../services/email.js';
-import { DEFAULT_LANGUAGE, languageOf, translate, translateMail, type Language } from '../../i18n/index.js';
+import { DEFAULT_LANGUAGE, languageOf, sayIn, sharedLanguage, translate, translateMail, type Language } from '../../i18n/index.js';
 import { slackService } from '../../services/slack/index.js';
 import type { TicketChange, TicketEventJob, TicketType } from '../../services/ticket-events.js';
 import {
@@ -522,12 +522,15 @@ const HEADLINES: Record<string, string> = {
  * What an incoming webhook may post. It goes to a shared channel that a
  * requester can be in, so it never carries a message body or comment.
  */
-function sharedHeadline(eventType: string, items: Item[]): string {
+function sharedHeadline(eventType: string, items: Item[], language: Language): string {
+  const say = sayIn(language);
   const [{ ticket }] = items;
-  if (items.length > 1) return `${items.length} ${SUMMARY_PHRASES[eventType] ?? `${ticket.type}s updated`}`
-    .replace(' to you', '');
+  if (items.length > 1) {
+    const phrase = (SUMMARY_PHRASES[eventType] ?? `${ticket.type}s updated`).replace(' to you', '');
+    return `${items.length} ${say(phrase)}`;
+  }
   const action = HEADLINES[eventType.slice(eventType.indexOf('.') + 1)] ?? 'was updated';
-  return `[${ticket.number}] ${oneLine(ticket.title)} ${action}`;
+  return `[${ticket.number}] ${oneLine(ticket.title)} ${say(action)}`;
 }
 
 export async function processTicketEvent(
@@ -603,6 +606,9 @@ export async function processTicketEvent(
   // Without a bot token, one webhook post per headline names everyone it is for.
   const shared = new Map<string, Array<{ user: Recipient; eventType: string; notificationId: string | null }>>();
 
+  // One webhook channel reads every headline, so they share one language.
+  const channelLanguage = sharedLanguage(recipients.map(({ user }) => user.preferred_language));
+
   for (const { user, eventType, items } of recipients) {
     const enabled = (type: Channel) => channelEnabled(channels, preferences, user.id, eventType, type);
     const language = languageOf(user.preferred_language) ?? DEFAULT_LANGUAGE;
@@ -634,7 +640,7 @@ export async function processTicketEvent(
         if (!enabled(channel) || delivered.has(`${user.id}|${eventType}|${channel}`)) continue;
         if (channel === 'slack' && !botToken) {
           if (webhookUrl) {
-            const headline = sharedHeadline(eventType, items);
+            const headline = sharedHeadline(eventType, items, channelLanguage);
             shared.set(headline, [...(shared.get(headline) ?? []), { user, eventType, notificationId }]);
           } else {
             await record(notificationId, channel, user.id, eventType, '', {
@@ -660,7 +666,8 @@ export async function processTicketEvent(
     const post = await slackService.send({
       webhookUrl,
       type: 'ticket_notification',
-      data: { message: escapeSlack(`${headline} (for ${oneLine(names)})`) },
+      data: { message: escapeSlack(sayIn(channelLanguage)`${headline} (for ${oneLine(names)})`) },
+      language: channelLanguage,
     });
     for (const { user, eventType, notificationId } of waiting) {
       await record(notificationId, 'slack', user.id, eventType, headline, {

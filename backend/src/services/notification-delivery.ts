@@ -3,7 +3,7 @@ import Handlebars from 'handlebars';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { emailService } from './email.js';
-import { DEFAULT_LANGUAGE, languageOf, textDirection, translate } from '../i18n/index.js';
+import { DEFAULT_LANGUAGE, languageOf, sayIn, textDirection, translate, type Language } from '../i18n/index.js';
 import { slackService } from './slack/index.js';
 import { teamsService } from './teams/index.js';
 import { requestPublicWebhook } from '../utils/public-webhook.js';
@@ -49,6 +49,8 @@ export interface PageMessage {
   /** Plain text; escaped here for each channel. */
   body: string;
   entityId: string;
+  /** Language of the people the page is for; English when unset. */
+  language?: Language;
 }
 
 /** A page must never block escalation, so every send is time limited. */
@@ -146,7 +148,7 @@ class NotificationDeliveryService {
         title: message.title.slice(0, 150),
         body: escapeSlack(message.body),
         metadata: {},
-        user: { id: '', email: '', name: '' },
+        user: { id: '', email: '', name: '', language: message.language },
       });
     }
 
@@ -161,6 +163,7 @@ class NotificationDeliveryService {
       type: 'oncall_alert',
       data: { message: channel === 'slack' ? escapeSlack(text) : text },
       tenantSlug,
+      language: message.language,
     });
     return { success: result.success, channelType: channel, error: result.error };
   }
@@ -353,6 +356,7 @@ class NotificationDeliveryService {
     config: Record<string, unknown>,
     notification: NotificationPayload
   ): Promise<DeliveryResult> {
+    const say = sayIn(languageOf(notification.user.language) ?? DEFAULT_LANGUAGE);
     const token = config.botToken as string;
     const defaultChannel = config.defaultChannel as string;
 
@@ -383,7 +387,7 @@ class NotificationDeliveryService {
           type: 'section',
           text: {
             type: 'mrkdwn',
-            text: notification.body || '_No additional details_',
+            text: notification.body || say('_No additional details_'),
           },
         },
       ];
@@ -441,6 +445,7 @@ class NotificationDeliveryService {
     config: Record<string, unknown>,
     notification: NotificationPayload
   ): Promise<DeliveryResult> {
+    const say = sayIn(languageOf(notification.user.language) ?? DEFAULT_LANGUAGE);
     const webhookUrl = config.webhookUrl as string;
 
     if (!webhookUrl) {
@@ -474,14 +479,14 @@ class NotificationDeliveryService {
               {
                 type: 'FactSet',
                 facts: [
-                  { title: 'Event', value: notification.eventType },
-                  { title: 'Entity', value: `${notification.entityType} ${notification.entityId || ''}`.trim() },
+                  { title: say('Event'), value: notification.eventType },
+                  { title: say('Entity'), value: `${notification.entityType} ${notification.entityId || ''}`.trim() },
                 ],
               },
             ],
             actions: notification.metadata?.url ? [{
               type: 'Action.OpenUrl',
-              title: 'View Details',
+              title: say('View Details'),
               url: notification.metadata.url,
             }] : undefined,
           },
@@ -521,6 +526,7 @@ class NotificationDeliveryService {
     config: Record<string, unknown>,
     notification: NotificationPayload
   ): Promise<DeliveryResult> {
+    const say = sayIn(languageOf(notification.user.language) ?? DEFAULT_LANGUAGE);
     const integrationKey = config.integrationKey as string;
     const severity = config.defaultSeverity as string || 'info';
 
@@ -563,7 +569,7 @@ class NotificationDeliveryService {
         },
         links: notification.metadata?.url ? [{
           href: notification.metadata.url,
-          text: 'View in FireLater',
+          text: say('View in FireLater'),
         }] : undefined,
       };
 

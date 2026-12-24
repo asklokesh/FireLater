@@ -1,3 +1,5 @@
+import { sayIn } from '../i18n/index.js';
+import { requestLanguage } from '../plugins/i18n.js';
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { requirePermission } from '../middleware/auth.js';
 import { validate } from '../middleware/validation.js';
@@ -133,9 +135,14 @@ const auditRoutes: FastifyPluginAsync = async (app) => {
   app.get(
     '/reports/templates',
     { preHandler: [requirePermission('admin:read'), validate({ query: noQuerySchema })] },
-    async () => ({
-      templates: Object.entries(AUDIT_REPORT_TEMPLATES).map(([id, meta]) => ({ id, ...meta })),
-    })
+    async (request: FastifyRequest) => {
+      const say = sayIn(requestLanguage(request));
+      return {
+        templates: Object.entries(AUDIT_REPORT_TEMPLATES).map(([id, meta]) => ({
+          id, ...meta, label: say(meta.label), description: say(meta.description),
+        })),
+      };
+    }
   );
 
   app.get<{ Params: { template: string }; Querystring: Record<string, string | undefined> }>(

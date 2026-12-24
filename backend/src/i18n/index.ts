@@ -141,3 +141,34 @@ export function localizeEmailTemplate<T extends { subject: string; body: string;
 
 /** Built-in notification wording (template source, before values are filled in). */
 export const translateMail = (language: Language, text: string) => mailText(language, text);
+
+/**
+ * Wording composed in code: chat messages, report files, stored notifications and catalog
+ * descriptions. Use it as a template tag, `say\`Issue ${number} was closed\``, or with a fixed
+ * string, `say('View Issue')`. The English is the key, with {0}, {1} where values go.
+ */
+export type Say = (wording: TemplateStringsArray | string, ...values: unknown[]) => string;
+
+const textKeys = new Map(Object.entries(en.text as Record<string, string>).map(([key, text]) => [text, key]));
+
+export function sayIn(language: Language): Say {
+  return (wording, ...values) => {
+    const source = typeof wording === 'string'
+      ? wording
+      : wording.reduce((text, part, index) => `${text}{${index - 1}}${part}`);
+    const key = language === DEFAULT_LANGUAGE ? undefined : textKeys.get(source);
+    const template = (key && catalogs[language].text?.[key]) || source;
+    return values.length
+      ? template.replace(/\{(\d+)\}/g, (match, index) => (Number(index) < values.length ? String(values[Number(index)]) : match))
+      : template;
+  };
+}
+
+/**
+ * The language for a message several people read, such as a chat channel: theirs when they all
+ * saved the same one, otherwise English.
+ */
+export function sharedLanguage(saved: Array<string | null | undefined>): Language {
+  const languages = new Set(saved.map((value) => languageOf(value) ?? DEFAULT_LANGUAGE));
+  return languages.size === 1 ? [...languages][0] : DEFAULT_LANGUAGE;
+}

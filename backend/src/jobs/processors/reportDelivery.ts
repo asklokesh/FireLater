@@ -1,3 +1,5 @@
+import { sayIn, sharedLanguage } from '../../i18n/index.js';
+import { userLanguageService } from '../../services/user-language.js';
 import { WebClient } from '@slack/web-api';
 import { pool } from '../../config/database.js';
 import { emailService } from '../../services/email/index.js';
@@ -27,9 +29,13 @@ export async function deliverReport(
   if (method === 'email') {
     if (!schedule.recipients.length) throw new Error('Add a report recipient.');
     const format = schedule.output_format === 'excel' ? 'xlsx' : (schedule.output_format as ExportFormat);
+    // One attachment for everyone, so headings use the language the recipients have in common.
+    const language = sharedLanguage(await Promise.all(
+      schedule.recipients.map((recipient) => userLanguageService.forEmail(tenant, recipient))));
     const file = await reportExportService.export(
       { title: name, generatedAt: new Date(), data: rows },
       format,
+      language,
     );
     const result = await emailService.send({
       to: schedule.recipients,
@@ -63,7 +69,9 @@ export async function deliverReport(
     const token = config.rows[0]?.config?.botToken;
     if (!token) throw new Error('Configure a Slack bot for this workspace to deliver scheduled reports.');
     const link = process.env.APP_BASE_URL?.replace(/\/$/, '');
-    const text = name + ' completed with ' + rows.length + ' rows.' + (link ? '\n' + link + '/reports' : '');
+    const language = sharedLanguage(await Promise.all(
+      (schedule.recipients ?? []).map((recipient) => userLanguageService.forEmail(tenant, recipient))));
+    const text = sayIn(language)`${name} completed with ${rows.length} rows.` + (link ? '\n' + link + '/reports' : '');
     await new WebClient(token, { retryConfig: { retries: 0 }, timeout: 15000 }).chat.postMessage({
       channel: schedule.slack_channel,
       text,
