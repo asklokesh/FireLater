@@ -1,8 +1,13 @@
 'use client';
 
+import { activeLocale } from '@/i18n/active';
+
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { useAdminLoad } from '../use-admin-load';
 
-import { Fragment, useState, useCallback } from 'react';
+import { useMemo, Fragment, useState, useCallback } from 'react';
 import {
   ScrollText,
   Loader2,
@@ -80,17 +85,17 @@ interface StorageStats {
 
 type TabType = 'trail' | 'alerts' | 'retention' | 'reports' | 'verify';
 
-const TABS: Array<{ id: TabType; label: string }> = [
-  { id: 'trail', label: 'Audit Trail' },
-  { id: 'alerts', label: 'Alerts' },
-  { id: 'retention', label: 'Retention' },
-  { id: 'reports', label: 'Compliance Reports' },
-  { id: 'verify', label: 'Chain Verification' },
+const makeTabs = (tr: Translator): Array<{ id: TabType; label: string }> => [
+  { id: 'trail', label: tr('auditTrail') },
+  { id: 'alerts', label: tr('alerts') },
+  { id: 'retention', label: tr('retention') },
+  { id: 'reports', label: tr('complianceReports') },
+  { id: 'verify', label: tr('chainVerification') },
 ];
 
-const REPORT_TEMPLATES = [
-  { id: 'audit_trail_soc2', label: 'SOC 2 audit trail' },
-  { id: 'audit_trail_iso27001', label: 'ISO 27001 audit trail' },
+const makeReportTemplates = (tr: Translator) => [
+  { id: 'audit_trail_soc2', label: tr('soc2AuditTrail') },
+  { id: 'audit_trail_iso27001', label: tr('iso27001AuditTrail') },
 ];
 
 const inputClass =
@@ -98,7 +103,7 @@ const inputClass =
 
 function formatDate(dateString: string) {
   try {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(activeLocale(), {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -134,6 +139,9 @@ function ErrorBanner({ message }: { message: string | null }) {
 }
 
 export default function AuditLogsPage() {
+  const tr = useTranslations('admin.auditLogs');
+  const TABS = useMemo(() => makeTabs(tr), [tr]);
+  const REPORT_TEMPLATES = useMemo(() => makeReportTemplates(tr), [tr]);
   const [activeTab, setActiveTab] = useState<TabType>('trail');
   const [error, setError] = useState<string | null>(null);
 
@@ -173,7 +181,7 @@ export default function AuditLogsPage() {
       setTotal(response.data?.total || 0);
       setError(null);
     },
-    err => setError(errorMessage(err, 'Failed to load audit logs')),
+    err => setError(errorMessage(err, tr('failedToLoadAuditLogs'))),
     activeTab === 'trail',
   );
 
@@ -186,7 +194,7 @@ export default function AuditLogsPage() {
       });
       downloadBlob(response.data, `audit-trail-${new Date().toISOString().split('T')[0]}.${format}`);
     } catch (err) {
-      setError(errorMessage(err, 'Failed to export audit trail'));
+      setError(errorMessage(err, tr('failedToExportAuditTrail')));
     }
   };
 
@@ -205,7 +213,7 @@ export default function AuditLogsPage() {
       setRules(rulesRes.data?.rules || []);
       setError(null);
     },
-    err => setError(errorMessage(err, 'Failed to load alerts')),
+    err => setError(errorMessage(err, tr('failedToLoadAlerts'))),
     activeTab === 'alerts',
   );
 
@@ -214,7 +222,7 @@ export default function AuditLogsPage() {
       await api.post(`/v1/audit/alerts/${id}/acknowledge`);
       loadAlerts();
     } catch (err) {
-      setError(errorMessage(err, 'Failed to acknowledge alert'));
+      setError(errorMessage(err, tr('failedToAcknowledgeAlert')));
     }
   };
 
@@ -223,7 +231,7 @@ export default function AuditLogsPage() {
       await api.patch(`/v1/audit/alert-rules/${rule.id}`, { enabled: !rule.enabled });
       loadAlerts();
     } catch (err) {
-      setError(errorMessage(err, 'Failed to update alert rule'));
+      setError(errorMessage(err, tr('failedToUpdateAlertRule')));
     }
   };
 
@@ -246,7 +254,7 @@ export default function AuditLogsPage() {
       setArchiveDays(config?.archive_after_days ? String(config.archive_after_days) : '');
       setError(null);
     },
-    err => setError(errorMessage(err, 'Failed to load retention settings')),
+    err => setError(errorMessage(err, tr('failedToLoadRetentionSettings'))),
     activeTab === 'retention',
   );
 
@@ -259,10 +267,10 @@ export default function AuditLogsPage() {
         retention_days: Number(retentionDays),
         archive_after_days: archiveDays ? Number(archiveDays) : null,
       });
-      setRetentionMessage('Retention policy saved');
+      setRetentionMessage(tr('retentionPolicySaved'));
       loadRetention();
     } catch (err) {
-      setError(errorMessage(err, 'Failed to save retention policy'));
+      setError(errorMessage(err, tr('failedToSaveRetentionPolicy')));
     } finally {
       setIsRetentionBusy(false);
     }
@@ -275,11 +283,11 @@ export default function AuditLogsPage() {
       const response = await api.post('/v1/audit/retention/run');
       const r = response.data?.result;
       setRetentionMessage(
-        `Archived ${r?.archived ?? 0}, purged ${(r?.purgedLive ?? 0) + (r?.purgedArchive ?? 0)} records`
+        tr('archivedArchivedPurgedValueRecords', { archived: r?.archived ?? 0, value: (r?.purgedLive ?? 0) + (r?.purgedArchive ?? 0) })
       );
       loadRetention();
     } catch (err) {
-      setError(errorMessage(err, 'Failed to run retention'));
+      setError(errorMessage(err, tr('failedToRunRetention')));
     } finally {
       setIsRetentionBusy(false);
     }
@@ -300,7 +308,7 @@ export default function AuditLogsPage() {
 
   const generateReport = async () => {
     if (!reportFrom || !reportTo) {
-      setError('Choose a start and end date for the report');
+      setError(tr('chooseAStartAndEndDate'));
       return;
     }
     try {
@@ -311,7 +319,7 @@ export default function AuditLogsPage() {
       });
       setReportSummary(response.data?.summary || null);
     } catch (err) {
-      setError(errorMessage(err, 'Failed to generate report'));
+      setError(errorMessage(err, tr('failedToGenerateReport')));
     } finally {
       setIsReportBusy(false);
     }
@@ -326,7 +334,7 @@ export default function AuditLogsPage() {
       });
       downloadBlob(response.data, `${reportTemplate}-${new Date().toISOString().split('T')[0]}.csv`);
     } catch (err) {
-      setError(errorMessage(err, 'Failed to download report'));
+      setError(errorMessage(err, tr('failedToDownloadReport')));
     }
   };
 
@@ -341,7 +349,7 @@ export default function AuditLogsPage() {
       const response = await api.get('/v1/audit/verify');
       setVerifyResult(response.data);
     } catch (err) {
-      setError(errorMessage(err, 'Failed to verify integrity'));
+      setError(errorMessage(err, tr('failedToVerifyIntegrity')));
     } finally {
       setIsVerifying(false);
     }
@@ -364,9 +372,9 @@ export default function AuditLogsPage() {
       <div className="flex items-center gap-3">
         <ScrollText className="h-8 w-8 text-secondary" />
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Audit Logs</h1>
+          <h1 className="text-2xl font-bold text-foreground">{tr('auditLogs')}</h1>
           <p className="mt-1 text-sm text-secondary">
-            Search system activity, review alerts, manage retention and export compliance evidence
+            {tr('searchSystemActivityReviewAlertsManage')}
           </p>
         </div>
       </div>
@@ -401,32 +409,32 @@ export default function AuditLogsPage() {
           <div className="bg-surface rounded-xl shadow-sm p-4 space-y-4">
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Search className="h-4 w-4 absolute left-3 top-3 text-muted" />
+                <Search className="h-4 w-4 absolute start-3 top-3 text-muted" />
                 <input
                   type="text"
-                  aria-label="Search audit logs"
-                  placeholder="Search user, entity, action or path"
+                  aria-label={tr('searchAuditLogs')}
+                  placeholder={tr('searchUserEntityActionOrPath')}
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
                     resetPage();
                   }}
-                  className={`${inputClass} pl-9`}
+                  className={`${inputClass} ps-9`}
                 />
               </div>
               <Button variant="outline" onClick={() => handleExport('csv')}>
-                <Download className="h-4 w-4 mr-2" />
-                Export CSV
+                <Download className="h-4 w-4 me-2" />
+                {tr('exportCsv')}
               </Button>
               <Button variant="outline" onClick={() => handleExport('json')}>
-                Export JSON
+                {tr('exportJson')}
               </Button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  <Calendar className="h-4 w-4 inline mr-1" />
-                  From
+                  <Calendar className="h-4 w-4 inline me-1" />
+                  {tr('from')}
                 </label>
                 <input
                   type="date"
@@ -440,8 +448,8 @@ export default function AuditLogsPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  <Calendar className="h-4 w-4 inline mr-1" />
-                  To
+                  <Calendar className="h-4 w-4 inline me-1" />
+                  {tr('to')}
                 </label>
                 <input
                   type="date"
@@ -455,8 +463,8 @@ export default function AuditLogsPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  <Zap className="h-4 w-4 inline mr-1" />
-                  Action
+                  <Zap className="h-4 w-4 inline me-1" />
+                  {tr('action')}
                 </label>
                 <select
                   value={actionFilter}
@@ -466,7 +474,7 @@ export default function AuditLogsPage() {
                   }}
                   className={inputClass}
                 >
-                  <option value="">All</option>
+                  <option value="">{tr('all')}</option>
                   {[
                     'create', 'update', 'delete', 'view', 'export', 'login', 'login_failed', 'logout',
                     'assign', 'approve', 'reject', 'escalate', 'permission_granted', 'permission_revoked',
@@ -480,8 +488,8 @@ export default function AuditLogsPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  <User className="h-4 w-4 inline mr-1" />
-                  Outcome
+                  <User className="h-4 w-4 inline me-1" />
+                  {tr('outcome')}
                 </label>
                 <select
                   value={outcomeFilter}
@@ -491,14 +499,14 @@ export default function AuditLogsPage() {
                   }}
                   className={inputClass}
                 >
-                  <option value="">All</option>
-                  <option value="success">success</option>
-                  <option value="failure">failure</option>
-                  <option value="denied">denied</option>
+                  <option value="">{tr('all')}</option>
+                  <option value="success">{tr('success')}</option>
+                  <option value="failure">{tr('failure')}</option>
+                  <option value="denied">{tr('denied')}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Severity</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{tr('severity')}</label>
                 <select
                   value={severityFilter}
                   onChange={(e) => {
@@ -507,7 +515,7 @@ export default function AuditLogsPage() {
                   }}
                   className={inputClass}
                 >
-                  <option value="">All</option>
+                  <option value="">{tr('all')}</option>
                   {['info', 'low', 'medium', 'high', 'critical'].map((s) => (
                     <option key={s} value={s}>
                       {s}
@@ -516,7 +524,7 @@ export default function AuditLogsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Source</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{tr('source')}</label>
                 <select
                   value={sourceFilter}
                   onChange={(e) => {
@@ -525,9 +533,9 @@ export default function AuditLogsPage() {
                   }}
                   className={inputClass}
                 >
-                  <option value="live">Live</option>
-                  <option value="archive">Archive</option>
-                  <option value="all">Live + archive</option>
+                  <option value="live">{tr('live')}</option>
+                  <option value="archive">{tr('archive')}</option>
+                  <option value="all">{tr('liveArchive')}</option>
                 </select>
               </div>
             </div>
@@ -542,10 +550,10 @@ export default function AuditLogsPage() {
               <table className="min-w-full divide-y divide-border">
                 <thead className="bg-background">
                   <tr>
-                    {['Timestamp', 'User', 'Action', 'Entity', 'Outcome', 'IP', 'Hash'].map((h) => (
+                    {[tr('timestamp'), tr('user'), tr('action'), tr('entity'), tr('outcome'), 'IP', tr('hash')].map((h) => (
                       <th
                         key={h}
-                        className="px-6 py-3 text-left text-xs font-medium text-secondary uppercase tracking-wider"
+                        className="px-6 py-3 text-start text-xs font-medium text-secondary uppercase tracking-wider"
                       >
                         {h}
                       </th>
@@ -566,7 +574,7 @@ export default function AuditLogsPage() {
                           {entry.user_email ? (
                             <span className="text-foreground font-medium">{entry.user_email}</span>
                           ) : (
-                            <span className="text-muted">System</span>
+                            <span className="text-muted">{tr('system')}</span>
                           )}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -600,7 +608,7 @@ export default function AuditLogsPage() {
                                   navigator.clipboard.writeText(entry.record_hash || '');
                                 }}
                                 className="text-muted hover:text-secondary"
-                                title="Copy hash"
+                                title={tr('copyHash')}
                               >
                                 <Copy className="h-4 w-4" />
                               </button>
@@ -615,16 +623,16 @@ export default function AuditLogsPage() {
                               <table className="text-xs">
                                 <thead>
                                   <tr className="text-secondary">
-                                    <th className="pr-6 text-left">Field</th>
-                                    <th className="pr-6 text-left">Old value</th>
-                                    <th className="text-left">New value</th>
+                                    <th className="pe-6 text-start">{tr('field')}</th>
+                                    <th className="pe-6 text-start">{tr('oldValue')}</th>
+                                    <th className="text-start">{tr('newValue')}</th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {entry.changed_fields.map((field) => (
                                     <tr key={field}>
-                                      <td className="pr-6 font-mono">{field}</td>
-                                      <td className="pr-6 font-mono">
+                                      <td className="pe-6 font-mono">{field}</td>
+                                      <td className="pe-6 font-mono">
                                         {JSON.stringify(entry.old_values?.[field] ?? null)}
                                       </td>
                                       <td className="font-mono">
@@ -635,7 +643,7 @@ export default function AuditLogsPage() {
                                 </tbody>
                               </table>
                             ) : (
-                              <span className="text-secondary">No field-level changes recorded</span>
+                              <span className="text-secondary">{tr('noFieldLevelChangesRecorded')}</span>
                             )}
                           </td>
                         </tr>
@@ -648,14 +656,14 @@ export default function AuditLogsPage() {
               {logs.length === 0 && (
                 <div className="text-center py-12">
                   <ScrollText className="h-12 w-12 text-muted mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-foreground mb-2">No audit log entries found</h3>
-                  <p className="text-secondary">Try adjusting your filters</p>
+                  <h3 className="text-lg font-medium text-foreground mb-2">{tr('noAuditLogEntriesFound')}</h3>
+                  <p className="text-secondary">{tr('tryAdjustingYourFilters')}</p>
                 </div>
               )}
 
               <div className="px-6 py-4 border-t border-border flex items-center justify-between">
                 <div className="text-sm text-secondary">
-                  Showing {logs.length} of {total} entries
+                  {tr('showingCountOfTotalEntries', { count: logs.length, total })}
                 </div>
                 <div className="flex space-x-2">
                   <Button
@@ -664,7 +672,7 @@ export default function AuditLogsPage() {
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
-                    Previous
+                    {tr('previous')}
                   </Button>
                   <Button
                     variant="outline"
@@ -672,7 +680,7 @@ export default function AuditLogsPage() {
                     disabled={page * limit >= total}
                     onClick={() => setPage((p) => p + 1)}
                   >
-                    Next
+                    {tr('next')}
                   </Button>
                 </div>
               </div>
@@ -687,10 +695,10 @@ export default function AuditLogsPage() {
           {isAlertsLoading && <Loader2 className="h-6 w-6 animate-spin text-primary" />}
           <div className="bg-surface rounded-xl shadow-sm p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-              <Bell className="h-5 w-5" /> Suspicious activity alerts
+              <Bell className="h-5 w-5" />{' '}{tr('suspiciousActivityAlerts')}
             </h2>
             {alerts.length === 0 ? (
-              <p className="text-sm text-secondary">No alerts have been raised.</p>
+              <p className="text-sm text-secondary">{tr('noAlertsHaveBeenRaised')}</p>
             ) : (
               <ul className="divide-y divide-border">
                 {alerts.map((alert) => (
@@ -701,16 +709,16 @@ export default function AuditLogsPage() {
                         <span className="text-xs text-secondary">({alert.severity})</span>
                       </p>
                       <p className="text-xs text-secondary">
-                        {alert.event_count} events
+                        {tr('eventcountEvents', { eventCount: alert.event_count })}
                         {alert.group_key ? ` for ${alert.group_key}` : ''} · {formatDate(alert.created_at)}
                       </p>
                     </div>
                     {alert.status === 'open' ? (
                       <Button variant="outline" size="sm" onClick={() => acknowledgeAlert(alert.id)}>
-                        Acknowledge
+                        {tr('acknowledge')}
                       </Button>
                     ) : (
-                      <span className="text-xs text-secondary">Acknowledged</span>
+                      <span className="text-xs text-secondary">{tr('acknowledged')}</span>
                     )}
                   </li>
                 ))}
@@ -719,19 +727,18 @@ export default function AuditLogsPage() {
           </div>
 
           <div className="bg-surface rounded-xl shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Alert rules</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-4">{tr('alertRules')}</h2>
             <ul className="divide-y divide-border">
               {rules.map((rule) => (
                 <li key={rule.id} className="py-3 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm font-medium text-foreground">{rule.name}</p>
                     <p className="text-xs text-secondary">
-                      {rule.threshold} events in {rule.window_minutes} min per {rule.group_by} ·{' '}
-                      {rule.severity}
+                      {tr('thresholdEventsInWindowminutesMinPer', { threshold: rule.threshold, windowMinutes: rule.window_minutes, groupBy: rule.group_by, severity: rule.severity })}
                     </p>
                   </div>
                   <Button variant="outline" size="sm" onClick={() => toggleRule(rule)}>
-                    {rule.enabled ? 'Disable' : 'Enable'}
+                    {rule.enabled ? tr('disable') : tr('enable')}
                   </Button>
                 </li>
               ))}
@@ -744,24 +751,23 @@ export default function AuditLogsPage() {
       {activeTab === 'retention' && (
         <div className="bg-surface rounded-xl shadow-sm p-6 space-y-6">
           <div>
-            <h2 className="text-lg font-semibold text-foreground">Retention and archival</h2>
+            <h2 className="text-lg font-semibold text-foreground">{tr('retentionAndArchival')}</h2>
             <p className="mt-1 text-sm text-secondary">
-              Records older than the archive window move to cold storage; records past the retention
-              period are purged unless they are under legal hold.
+              {tr('recordsOlderThanTheArchiveWindow')}
             </p>
           </div>
           {storage && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-background rounded-xl p-4">
-                <p className="text-sm text-secondary">Live records</p>
+                <p className="text-sm text-secondary">{tr('liveRecords')}</p>
                 <p className="text-2xl font-bold text-foreground">{storage.liveCount}</p>
               </div>
               <div className="bg-background rounded-xl p-4">
-                <p className="text-sm text-secondary">Archived records</p>
+                <p className="text-sm text-secondary">{tr('archivedRecords')}</p>
                 <p className="text-2xl font-bold text-foreground">{storage.archivedCount}</p>
               </div>
               <div className="bg-background rounded-xl p-4">
-                <p className="text-sm text-secondary">Under legal hold</p>
+                <p className="text-sm text-secondary">{tr('underLegalHold')}</p>
                 <p className="text-2xl font-bold text-foreground">{storage.legalHoldCount}</p>
               </div>
             </div>
@@ -770,7 +776,7 @@ export default function AuditLogsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl">
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  Retention (days, 30-3650)
+                  {tr('retentionDays303650')}
                 </label>
                 <input
                   type="number"
@@ -783,7 +789,7 @@ export default function AuditLogsPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary mb-1">
-                  Archive after (days, optional)
+                  {tr('archiveAfterDaysOptional')}
                 </label>
                 <input
                   type="number"
@@ -797,10 +803,10 @@ export default function AuditLogsPage() {
           )}
           <div className="flex items-center gap-3">
             <Button onClick={saveRetention} disabled={isRetentionBusy}>
-              Save policy
+              {tr('savePolicy')}
             </Button>
             <Button variant="outline" onClick={runRetention} disabled={isRetentionBusy}>
-              Run retention now
+              {tr('runRetentionNow')}
             </Button>
             {retentionMessage && <span className="text-sm text-success">{retentionMessage}</span>}
           </div>
@@ -811,14 +817,14 @@ export default function AuditLogsPage() {
       {activeTab === 'reports' && (
         <div className="bg-surface rounded-xl shadow-sm p-6 space-y-4">
           <div>
-            <h2 className="text-lg font-semibold text-foreground">Compliance audit trail reports</h2>
+            <h2 className="text-lg font-semibold text-foreground">{tr('complianceAuditTrailReports')}</h2>
             <p className="mt-1 text-sm text-secondary">
-              Every event is mapped to the SOC 2 or ISO 27001 control it provides evidence for.
+              {tr('everyEventIsMappedToThe')}
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl">
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Template</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{tr('template')}</label>
               <select
                 value={reportTemplate}
                 onChange={(e) => setReportTemplate(e.target.value)}
@@ -832,7 +838,7 @@ export default function AuditLogsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">From</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{tr('from')}</label>
               <input
                 type="date"
                 value={reportFrom}
@@ -841,7 +847,7 @@ export default function AuditLogsPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">To</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{tr('to')}</label>
               <input
                 type="date"
                 value={reportTo}
@@ -852,11 +858,11 @@ export default function AuditLogsPage() {
           </div>
           <div className="flex gap-3">
             <Button onClick={generateReport} disabled={isReportBusy}>
-              Generate
+              {tr('generate')}
             </Button>
             <Button variant="outline" onClick={downloadReport} disabled={!reportFrom || !reportTo}>
-              <Download className="h-4 w-4 mr-2" />
-              Download CSV
+              <Download className="h-4 w-4 me-2" />
+              {tr('downloadCsv')}
             </Button>
           </div>
           {reportSummary && (
@@ -872,13 +878,13 @@ export default function AuditLogsPage() {
         <div className="bg-surface rounded-xl shadow-sm p-6 space-y-4">
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-foreground">Verify Log Chain Integrity</h2>
+              <h2 className="text-lg font-semibold text-foreground">{tr('verifyLogChainIntegrity')}</h2>
               <p className="mt-1 text-sm text-secondary">
-                Verify that no audit record has been modified (SHA-256 hash chain)
+                {tr('verifyThatNoAuditRecordHas')}
               </p>
             </div>
             <Button onClick={handleVerifyIntegrity} isLoading={isVerifying} disabled={isVerifying}>
-              Verify Integrity
+              {tr('verifyIntegrity')}
             </Button>
           </div>
           {verifyResult && (
@@ -894,12 +900,12 @@ export default function AuditLogsPage() {
               )}
               <div>
                 <p className="font-medium">
-                  {verifyResult.valid ? 'Chain Integrity Verified' : 'Chain Integrity Failed'}
+                  {verifyResult.valid ? tr('chainIntegrityVerified') : tr('chainIntegrityFailed')}
                 </p>
                 <p className="text-sm mt-1">
                   {verifyResult.valid
-                    ? `${verifyResult.checkedCount} records verified.`
-                    : `Tampering detected at sequence ${verifyResult.firstBrokenSequence}.`}
+                    ? tr('checkedcountRecordsVerified', { checkedCount: verifyResult.checkedCount })
+                    : tr('tamperingDetectedAtSequenceFirstbrokensequence', { firstBrokenSequence: verifyResult.firstBrokenSequence ?? '' })}
                 </p>
               </div>
             </div>

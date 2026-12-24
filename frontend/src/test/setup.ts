@@ -10,6 +10,33 @@ afterEach(() => {
   cleanup();
 });
 
+// Components rendered without a NextIntlClientProvider get the English messages, the same text
+// they showed before translation. A real provider, when a test adds one, is used unchanged.
+vi.mock('next-intl', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('next-intl')>();
+  const { englishMessages } = await import('@/i18n/messages');
+  const translators = new Map<string, unknown>();
+  const useTranslations = (namespace?: string) => {
+    try {
+      return actual.useTranslations(namespace as never);
+    } catch {
+      const key = namespace ?? '';
+      if (!translators.has(key)) {
+        translators.set(key, actual.createTranslator({ locale: 'en', messages: englishMessages, namespace: namespace as never }));
+      }
+      return translators.get(key);
+    }
+  };
+  const useLocale = () => {
+    try {
+      return actual.useLocale();
+    } catch {
+      return 'en';
+    }
+  };
+  return { ...actual, useTranslations, useLocale };
+});
+
 // Mock Next.js router
 vi.mock('next/navigation', () => ({
   useRouter() {

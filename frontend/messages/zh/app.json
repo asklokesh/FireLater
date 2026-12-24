@@ -1,0 +1,20 @@
+{
+  "errorView": {
+    "applicationError": "应用程序错误",
+    "weEncounteredAnUnexpectedErrorOur": "发生了意外错误，我们的团队已收到通知。",
+    "somethingWentWrong": "出错了",
+    "thereWasAProblemLoadingThis": "加载此页面时出现问题，请重试。"
+  },
+  "notFoundView": {
+    "pageNotFound": "未找到页面",
+    "thePageYouAreLookingFor": "您要查找的页面不存在或已移动。",
+    "goToDashboard": "前往仪表板",
+    "viewIssues": "查看事件",
+    "needHelp": "需要帮助？",
+    "checkTheKnowledgeBase": "查看知识库"
+  },
+  "metadata": {
+    "title": "FireLater · 服务运营",
+    "description": "在一个运营工作区中管理服务交付、基础设施健康状况和变更。"
+  }
+}

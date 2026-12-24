@@ -1,6 +1,9 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
+import { useMemo, useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { usePermission } from '@/stores/auth';
 import {
@@ -95,14 +98,14 @@ const severityColors: Record<string, { bg: string; text: string }> = {
   critical: { bg: 'bg-error-subtle', text: 'text-error' },
 };
 
-const swapStatusColors: Record<ShiftSwapStatus, { bg: string; text: string; label: string }> = {
-  pending: { bg: 'bg-warning-subtle', text: 'text-warning', label: 'Pending' },
-  accepted: { bg: 'bg-success-subtle', text: 'text-success', label: 'Accepted' },
-  rejected: { bg: 'bg-error-subtle', text: 'text-error', label: 'Rejected' },
-  cancelled: { bg: 'bg-background', text: 'text-foreground', label: 'Cancelled' },
-  expired: { bg: 'bg-background', text: 'text-secondary', label: 'Expired' },
-  completed: { bg: 'bg-primary-subtle', text: 'text-primary', label: 'Completed' },
-};
+const makeSwapStatusColors = (t: Translator): Record<ShiftSwapStatus, { bg: string; text: string; label: string }> => ({
+  pending: { bg: 'bg-warning-subtle', text: 'text-warning', label: t('pending') },
+  accepted: { bg: 'bg-success-subtle', text: 'text-success', label: t('accepted') },
+  rejected: { bg: 'bg-error-subtle', text: 'text-error', label: t('rejected') },
+  cancelled: { bg: 'bg-background', text: 'text-foreground', label: t('cancelled') },
+  expired: { bg: 'bg-background', text: 'text-secondary', label: t('expired') },
+  completed: { bg: 'bg-primary-subtle', text: 'text-primary', label: t('completed') },
+});
 
 // Create Swap Request Dialog
 function CreateSwapDialog({
@@ -116,6 +119,7 @@ function CreateSwapDialog({
   schedules: OncallSchedule[];
   users: { id: string; name: string; email?: string }[];
 }) {
+  const t = useTranslations('oncall.list');
   const [formData, setFormData] = useState({
     scheduleId: '',
     originalStart: '',
@@ -133,23 +137,23 @@ function CreateSwapDialog({
     const newErrors: Record<string, string> = {};
 
     if (!formData.scheduleId) {
-      newErrors.scheduleId = 'Please select a schedule';
+      newErrors.scheduleId = t('pleaseSelectASchedule');
     }
     if (!formData.originalStart) {
-      newErrors.originalStart = 'Start date/time is required';
+      newErrors.originalStart = t('startDateTimeIsRequired');
     }
     if (!formData.originalEnd) {
-      newErrors.originalEnd = 'End date/time is required';
+      newErrors.originalEnd = t('endDateTimeIsRequired');
     }
     if (formData.originalStart && formData.originalEnd) {
       const start = new Date(formData.originalStart);
       const end = new Date(formData.originalEnd);
       if (end <= start) {
-        newErrors.originalEnd = 'End must be after start';
+        newErrors.originalEnd = t('endMustBeAfterStart');
       }
     }
     if (formData.offerToSpecific && !formData.offeredToUserId) {
-      newErrors.offeredToUserId = 'Please select a user';
+      newErrors.offeredToUserId = t('pleaseSelectAUser');
     }
 
     setErrors(newErrors);
@@ -191,7 +195,7 @@ function CreateSwapDialog({
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
       <div className="relative bg-surface rounded-xl shadow-sm w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-4 border-b border-border">
-          <h2 className="text-lg font-semibold text-foreground">Request Shift Swap</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('requestShiftSwap')}</h2>
           <button onClick={onClose} className="p-1 hover:bg-surface-hover rounded">
             <X className="h-5 w-5 text-muted" />
           </button>
@@ -200,7 +204,7 @@ function CreateSwapDialog({
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
           <div>
             <label className="block text-sm font-medium text-secondary mb-1">
-              Schedule <span className="text-error">*</span>
+              {t('schedule')}{' '}<span className="text-error">*</span>
             </label>
             <select
               value={formData.scheduleId}
@@ -209,7 +213,7 @@ function CreateSwapDialog({
                 errors.scheduleId ? 'border-error' : 'border-border-strong'
               }`}
             >
-              <option value="">Select a schedule</option>
+              <option value="">{t('selectASchedule')}</option>
               {schedules.map((schedule) => (
                 <option key={schedule.id} value={schedule.id}>
                   {schedule.name}
@@ -222,7 +226,7 @@ function CreateSwapDialog({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Shift Start <span className="text-error">*</span>
+                {t('shiftStart')}{' '}<span className="text-error">*</span>
               </label>
               <input
                 type="datetime-local"
@@ -236,7 +240,7 @@ function CreateSwapDialog({
             </div>
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Shift End <span className="text-error">*</span>
+                {t('shiftEnd')}{' '}<span className="text-error">*</span>
               </label>
               <input
                 type="datetime-local"
@@ -259,14 +263,14 @@ function CreateSwapDialog({
               className="h-4 w-4 text-primary focus:ring-primary/20 border-border rounded"
             />
             <label htmlFor="offerToSpecific" className="text-sm text-secondary">
-              Offer to a specific person
+              {t('offerToASpecificPerson')}
             </label>
           </div>
 
           {formData.offerToSpecific && (
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Offer To <span className="text-error">*</span>
+                {t('offerTo')}{' '}<span className="text-error">*</span>
               </label>
               <select
                 value={formData.offeredToUserId}
@@ -275,7 +279,7 @@ function CreateSwapDialog({
                   errors.offeredToUserId ? 'border-error' : 'border-border-strong'
                 }`}
               >
-                <option value="">Select a user</option>
+                <option value="">{t('selectAUser')}</option>
                 {users.map((user) => (
                   <option key={user.id} value={user.id}>
                     {user.name} {user.email ? `(${user.email})` : ''}
@@ -287,34 +291,34 @@ function CreateSwapDialog({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1">Reason</label>
+            <label className="block text-sm font-medium text-secondary mb-1">{t('reason')}</label>
             <textarea
               value={formData.reason}
               onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
               rows={3}
-              placeholder="Why do you need to swap this shift?"
+              placeholder={t('whyDoYouNeedToSwap')}
               className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1">Request Expires At</label>
+            <label className="block text-sm font-medium text-secondary mb-1">{t('requestExpiresAt')}</label>
             <input
               type="datetime-local"
               value={formData.expiresAt}
               onChange={(e) => setFormData({ ...formData, expiresAt: e.target.value })}
               className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
-            <p className="mt-1 text-xs text-muted">Leave empty for no expiration</p>
+            <p className="mt-1 text-xs text-muted">{t('leaveEmptyForNoExpiration')}</p>
           </div>
 
           <div className="flex justify-end space-x-3 pt-4 border-t border-border">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button type="submit" isLoading={createSwap.isPending}>
-              <Send className="h-4 w-4 mr-2" />
-              Submit Request
+              <Send className="h-4 w-4 me-2" />
+              {t('submitRequest')}
             </Button>
           </div>
         </form>
@@ -335,6 +339,9 @@ function SwapDetailDialog({
   onClose: () => void;
   isMyRequest: boolean;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('oncall.list');
+  const swapStatusColors = useMemo(() => makeSwapStatusColors(t), [t]);
   const [acceptMessage, setAcceptMessage] = useState('');
   const [rejectMessage, setRejectMessage] = useState('');
   const [showAcceptForm, setShowAcceptForm] = useState(false);
@@ -347,7 +354,7 @@ function SwapDetailDialog({
   if (!isOpen || !swap) return null;
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -395,7 +402,7 @@ function SwapDetailDialog({
           <div className="flex items-center space-x-3">
             <ArrowRightLeft className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Swap Request {swap.swap_number}
+              {t('swapRequestSwapnumber', { swapNumber: swap.swap_number })}
             </h2>
           </div>
           <button onClick={onClose} className="p-1 hover:bg-surface-hover rounded">
@@ -406,7 +413,7 @@ function SwapDetailDialog({
         <div className="p-4 space-y-4">
           {/* Status Badge */}
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted">Status</span>
+            <span className="text-sm text-muted">{t('status')}</span>
             <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${status.bg} ${status.text}`}>
               {status.label}
             </span>
@@ -414,32 +421,32 @@ function SwapDetailDialog({
 
           {/* Schedule */}
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted">Schedule</span>
+            <span className="text-sm text-muted">{t('schedule')}</span>
             <span className="text-sm font-medium text-foreground">{swap.schedule_name}</span>
           </div>
 
           {/* Shift Dates */}
           <div className="bg-surface-hover rounded-lg p-3 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted">Shift Start</span>
+              <span className="text-sm text-muted">{t('shiftStart')}</span>
               <span className="text-sm font-medium text-foreground">{formatDate(swap.original_start)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted">Shift End</span>
+              <span className="text-sm text-muted">{t('shiftEnd')}</span>
               <span className="text-sm font-medium text-foreground">{formatDate(swap.original_end)}</span>
             </div>
           </div>
 
           {/* Requester */}
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted">Requested By</span>
+            <span className="text-sm text-muted">{t('requestedBy')}</span>
             <span className="text-sm font-medium text-foreground">{swap.requester_name}</span>
           </div>
 
           {/* Offered To */}
           {swap.offered_to_name && (
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted">Offered To</span>
+              <span className="text-sm text-muted">{t('offeredTo')}</span>
               <span className="text-sm font-medium text-foreground">{swap.offered_to_name}</span>
             </div>
           )}
@@ -447,7 +454,7 @@ function SwapDetailDialog({
           {/* Accepter */}
           {swap.accepter_name && (
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted">Accepted By</span>
+              <span className="text-sm text-muted">{t('acceptedBy')}</span>
               <span className="text-sm font-medium text-success">{swap.accepter_name}</span>
             </div>
           )}
@@ -455,7 +462,7 @@ function SwapDetailDialog({
           {/* Reason */}
           {swap.reason && (
             <div>
-              <span className="text-sm text-muted">Reason</span>
+              <span className="text-sm text-muted">{t('reason')}</span>
               <p className="mt-1 text-sm text-foreground bg-surface-hover rounded-lg p-2">{swap.reason}</p>
             </div>
           )}
@@ -463,29 +470,29 @@ function SwapDetailDialog({
           {/* Expires At */}
           {swap.expires_at && (
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted">Expires At</span>
+              <span className="text-sm text-muted">{t('expiresAt')}</span>
               <span className="text-sm font-medium text-foreground">{formatDate(swap.expires_at)}</span>
             </div>
           )}
 
           {/* Timeline */}
           <div className="border-t border-border pt-4">
-            <h4 className="text-sm font-medium text-foreground mb-3">Timeline</h4>
+            <h4 className="text-sm font-medium text-foreground mb-3">{t('timeline')}</h4>
             <div className="space-y-2 text-sm">
               <div className="flex items-center space-x-2 text-secondary">
                 <Clock className="h-4 w-4" />
-                <span>Created {formatDate(swap.created_at)}</span>
+                <span>{t('createdDate', { date: formatDate(swap.created_at) })}</span>
               </div>
               {swap.status === 'accepted' && swap.responded_at && (
                 <div className="flex items-center space-x-2 text-success">
                   <Check className="h-4 w-4" />
-                  <span>Accepted {formatDate(swap.responded_at)}</span>
+                  <span>{t('acceptedDate', { date: formatDate(swap.responded_at) })}</span>
                 </div>
               )}
               {swap.status === 'rejected' && swap.responded_at && (
                 <div className="flex items-center space-x-2 text-error">
                   <XCircle className="h-4 w-4" />
-                  <span>Rejected {formatDate(swap.responded_at)}</span>
+                  <span>{t('rejectedDate', { date: formatDate(swap.responded_at) })}</span>
                 </div>
               )}
             </div>
@@ -494,12 +501,12 @@ function SwapDetailDialog({
           {/* Accept Form */}
           {showAcceptForm && canAcceptOrReject && (
             <div className="border-t border-border pt-4 space-y-3">
-              <label className="block text-sm font-medium text-secondary">Message (optional)</label>
+              <label className="block text-sm font-medium text-secondary">{t('messageOptional')}</label>
               <textarea
                 value={acceptMessage}
                 onChange={(e) => setAcceptMessage(e.target.value)}
                 rows={2}
-                placeholder="Add a message..."
+                placeholder={t('addAMessage')}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm"
               />
               <div className="flex justify-end space-x-2">
@@ -509,7 +516,7 @@ function SwapDetailDialog({
                   size="sm"
                   onClick={() => setShowAcceptForm(false)}
                 >
-                  Back
+                  {t('back')}
                 </Button>
                 <Button
                   type="button"
@@ -517,8 +524,8 @@ function SwapDetailDialog({
                   onClick={handleAccept}
                   isLoading={acceptSwap.isPending}
                 >
-                  <Check className="h-4 w-4 mr-1" />
-                  Confirm Accept
+                  <Check className="h-4 w-4 me-1" />
+                  {t('confirmAccept')}
                 </Button>
               </div>
             </div>
@@ -527,12 +534,12 @@ function SwapDetailDialog({
           {/* Reject Form */}
           {showRejectForm && canAcceptOrReject && (
             <div className="border-t border-border pt-4 space-y-3">
-              <label className="block text-sm font-medium text-secondary">Reason for rejection (optional)</label>
+              <label className="block text-sm font-medium text-secondary">{t('reasonForRejectionOptional')}</label>
               <textarea
                 value={rejectMessage}
                 onChange={(e) => setRejectMessage(e.target.value)}
                 rows={2}
-                placeholder="Add a reason..."
+                placeholder={t('addAReason')}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm"
               />
               <div className="flex justify-end space-x-2">
@@ -542,7 +549,7 @@ function SwapDetailDialog({
                   size="sm"
                   onClick={() => setShowRejectForm(false)}
                 >
-                  Back
+                  {t('back')}
                 </Button>
                 <Button
                   type="button"
@@ -551,8 +558,8 @@ function SwapDetailDialog({
                   onClick={handleReject}
                   isLoading={rejectSwap.isPending}
                 >
-                  <XCircle className="h-4 w-4 mr-1" />
-                  Confirm Reject
+                  <XCircle className="h-4 w-4 me-1" />
+                  {t('confirmReject')}
                 </Button>
               </div>
             </div>
@@ -568,8 +575,8 @@ function SwapDetailDialog({
                   onClick={handleCancel}
                   isLoading={cancelSwap.isPending}
                 >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Cancel Request
+                  <Trash2 className="h-4 w-4 me-2" />
+                  {t('cancelRequest')}
                 </Button>
               )}
               {canAcceptOrReject && (
@@ -579,18 +586,18 @@ function SwapDetailDialog({
                     variant="outline"
                     onClick={() => setShowRejectForm(true)}
                   >
-                    <XCircle className="h-4 w-4 mr-2" />
-                    Reject
+                    <XCircle className="h-4 w-4 me-2" />
+                    {t('reject')}
                   </Button>
                   <Button type="button" onClick={() => setShowAcceptForm(true)}>
-                    <Check className="h-4 w-4 mr-2" />
-                    Accept
+                    <Check className="h-4 w-4 me-2" />
+                    {t('accept')}
                   </Button>
                 </>
               )}
               {!canCancel && !canAcceptOrReject && (
                 <Button type="button" variant="outline" onClick={onClose}>
-                  Close
+                  {t('close')}
                 </Button>
               )}
             </div>
@@ -603,6 +610,9 @@ function SwapDetailDialog({
 
 // Shift Swaps Tab Component
 function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
+  const locale = useLocale();
+  const t = useTranslations('oncall.list');
+  const swapStatusColors = useMemo(() => makeSwapStatusColors(t), [t]);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [selectedSwap, setSelectedSwap] = useState<ShiftSwapRequest | null>(null);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
@@ -622,7 +632,7 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
   const rejectSwap = useRejectSwap();
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -637,7 +647,7 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
   };
 
   const handleQuickCancel = async (id: string) => {
-    if (confirm('Are you sure you want to cancel this swap request?')) {
+    if (confirm(t('areYouSureYouWantTo'))) {
       await cancelSwap.mutateAsync(id);
     }
   };
@@ -663,9 +673,9 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                 : 'text-secondary hover:bg-surface-hover'
             }`}
           >
-            My Requests
+            {t('myRequests')}
             {myRequests.length > 0 && (
-              <span className="ml-2 bg-primary text-white px-2 py-0.5 rounded-full text-xs">
+              <span className="ms-2 bg-primary text-white px-2 py-0.5 rounded-full text-xs">
                 {myRequests.length}
               </span>
             )}
@@ -678,17 +688,17 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                 : 'text-secondary hover:bg-surface-hover'
             }`}
           >
-            Available Swaps
+            {t('availableSwaps')}
             {availableSwaps.length > 0 && (
-              <span className="ml-2 bg-success text-white px-2 py-0.5 rounded-full text-xs">
+              <span className="ms-2 bg-success text-white px-2 py-0.5 rounded-full text-xs">
                 {availableSwaps.length}
               </span>
             )}
           </button>
         </div>
         <Button onClick={() => setShowCreateDialog(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Request Swap
+          <Plus className="h-4 w-4 me-2" />
+          {t('requestSwap')}
         </Button>
       </div>
 
@@ -696,13 +706,13 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
       {activeSection === 'my-requests' && (
         <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-semibold text-foreground">My Swap Requests</h2>
-            <p className="mt-1 text-sm text-muted">Swap requests you have created</p>
+            <h2 className="text-lg font-semibold text-foreground">{t('mySwapRequests')}</h2>
+            <p className="mt-1 text-sm text-muted">{t('swapRequestsYouHaveCreated')}</p>
           </div>
           {myRequestsLoading ? (
             <div className="flex items-center justify-center h-48">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <span className="ml-2 text-muted">Loading your requests...</span>
+              <span className="ms-2 text-muted">{t('loadingYourRequests')}</span>
             </div>
           ) : myRequests.length > 0 ? (
             <ul className="divide-y divide-border">
@@ -721,19 +731,19 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                         </div>
                         <div className="mt-1 flex items-center space-x-4 text-sm text-secondary">
                           <span className="flex items-center">
-                            <Calendar className="h-4 w-4 mr-1" />
+                            <Calendar className="h-4 w-4 me-1" />
                             {formatDate(swap.original_start)} - {formatDate(swap.original_end)}
                           </span>
                           {swap.offered_to_name && (
                             <span className="flex items-center">
-                              <User className="h-4 w-4 mr-1" />
-                              Offered to: {swap.offered_to_name}
+                              <User className="h-4 w-4 me-1" />
+                              {t('offeredToOfferedtoname', { offeredToName: swap.offered_to_name })}
                             </span>
                           )}
                           {swap.accepter_name && (
                             <span className="flex items-center text-success">
-                              <Check className="h-4 w-4 mr-1" />
-                              Accepted by: {swap.accepter_name}
+                              <Check className="h-4 w-4 me-1" />
+                              {t('acceptedByAcceptername', { accepterName: swap.accepter_name })}
                             </span>
                           )}
                         </div>
@@ -765,11 +775,11 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
           ) : (
             <div className="text-center py-12">
               <ArrowRightLeft className="h-12 w-12 text-muted mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">No swap requests</h3>
-              <p className="text-muted mb-4">You have not created any swap requests yet</p>
+              <h3 className="text-lg font-medium text-foreground mb-2">{t('noSwapRequests')}</h3>
+              <p className="text-muted mb-4">{t('youHaveNotCreatedAnySwap')}</p>
               <Button onClick={() => setShowCreateDialog(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Request Swap
+                <Plus className="h-4 w-4 me-2" />
+                {t('requestSwap')}
               </Button>
             </div>
           )}
@@ -780,13 +790,13 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
       {activeSection === 'available' && (
         <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-semibold text-foreground">Available Swaps</h2>
-            <p className="mt-1 text-sm text-muted">Swap requests you can accept</p>
+            <h2 className="text-lg font-semibold text-foreground">{t('availableSwaps')}</h2>
+            <p className="mt-1 text-sm text-muted">{t('swapRequestsYouCanAccept')}</p>
           </div>
           {availableLoading ? (
             <div className="flex items-center justify-center h-48">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <span className="ml-2 text-muted">Loading available swaps...</span>
+              <span className="ms-2 text-muted">{t('loadingAvailableSwaps')}</span>
             </div>
           ) : availableSwaps.length > 0 ? (
             <ul className="divide-y divide-border">
@@ -800,17 +810,17 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                       </div>
                       <div className="mt-1 flex items-center space-x-4 text-sm text-secondary">
                         <span className="flex items-center">
-                          <User className="h-4 w-4 mr-1" />
+                          <User className="h-4 w-4 me-1" />
                           {swap.requester_name}
                         </span>
                         <span className="flex items-center">
-                          <Calendar className="h-4 w-4 mr-1" />
+                          <Calendar className="h-4 w-4 me-1" />
                           {formatDate(swap.original_start)} - {formatDate(swap.original_end)}
                         </span>
                         {swap.expires_at && (
                           <span className="flex items-center text-warning">
-                            <Clock className="h-4 w-4 mr-1" />
-                            Expires: {formatDate(swap.expires_at)}
+                            <Clock className="h-4 w-4 me-1" />
+                            {t('expiresDate', { date: formatDate(swap.expires_at) })}
                           </span>
                         )}
                       </div>
@@ -825,16 +835,16 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
                         onClick={() => handleQuickReject(swap.id)}
                         isLoading={rejectSwap.isPending}
                       >
-                        <XCircle className="h-4 w-4 mr-1 text-error" />
-                        Reject
+                        <XCircle className="h-4 w-4 me-1 text-error" />
+                        {t('reject')}
                       </Button>
                       <Button
                         size="sm"
                         onClick={() => handleQuickAccept(swap.id)}
                         isLoading={acceptSwap.isPending}
                       >
-                        <Check className="h-4 w-4 mr-1" />
-                        Accept
+                        <Check className="h-4 w-4 me-1" />
+                        {t('accept')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -851,8 +861,8 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
           ) : (
             <div className="text-center py-12">
               <ArrowRightLeft className="h-12 w-12 text-muted mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">No available swaps</h3>
-              <p className="text-muted">There are no swap requests available for you to accept</p>
+              <h3 className="text-lg font-medium text-foreground mb-2">{t('noAvailableSwaps')}</h3>
+              <p className="text-muted">{t('thereAreNoSwapRequestsAvailable')}</p>
             </div>
           )}
         </div>
@@ -881,6 +891,8 @@ function ShiftSwapsTab({ schedules }: { schedules: OncallSchedule[] }) {
 }
 
 export default function OnCallPage() {
+  const locale = useLocale();
+  const t = useTranslations('oncall.list');
   const canManage = usePermission('oncall:manage');
   const [activeTab, setActiveTab] = useState<'schedules' | 'incidents' | 'shifts' | 'swaps'>('schedules');
 
@@ -907,7 +919,7 @@ export default function OnCallPage() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -916,24 +928,24 @@ export default function OnCallPage() {
   };
 
   const formatTimeRemaining = (dateString?: string) => {
-    if (!dateString) return 'No rotation scheduled';
+    if (!dateString) return t('noRotationScheduled');
     const date = new Date(dateString);
     const now = new Date();
     const diffMs = date.getTime() - now.getTime();
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffDays = Math.floor(diffHours / 24);
 
-    if (diffDays > 0) return `${diffDays}d ${diffHours % 24}h remaining`;
-    if (diffHours > 0) return `${diffHours}h remaining`;
-    return 'Ending soon';
+    if (diffDays > 0) return t('diffdaysDValueHRemaining', { diffDays, value: diffHours % 24 });
+    if (diffHours > 0) return t('diffhoursHRemaining', { diffHours });
+    return t('endingSoon');
   };
 
   if (schedulesError) {
     return (
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
         <Phone className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading on-call data</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingOnCallData')}</h3>
+        <p className="text-error">{t('pleaseTryRefreshingThePage')}</p>
       </div>
     );
   }
@@ -943,14 +955,14 @@ export default function OnCallPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">On-Call Management</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('onCallManagement')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Manage on-call schedules and incidents
+            {t('manageOnCallSchedulesAndIncidents')}
           </p>
         </div>
         {canManage && <Link href="/oncall/schedules/new" className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-fg">
-            <Plus className="h-4 w-4 mr-2" />
-            New Schedule
+            <Plus className="h-4 w-4 me-2" />
+            {t('newSchedule')}
           </Link>}
       </div>
 
@@ -958,9 +970,9 @@ export default function OnCallPage() {
       {!issuesLoading && activeIncidents.length > 0 && (
         <div className="bg-error-subtle border border-error rounded-lg p-4">
           <div className="flex items-center">
-            <AlertTriangle className="h-5 w-5 text-error mr-2" />
+            <AlertTriangle className="h-5 w-5 text-error me-2" />
             <span className="font-medium text-error">
-              {activeIncidents.length} Active Incident{activeIncidents.length > 1 ? 's' : ''}
+              {t('activeIncidentCount', { count: activeIncidents.length })}
             </span>
           </div>
           <div className="mt-2 space-y-2">
@@ -982,7 +994,7 @@ export default function OnCallPage() {
                 </div>
                 <div className="flex items-center space-x-2">
                   {!incident.acknowledged_at && (
-                    <span className="text-xs text-error font-medium">UNACKNOWLEDGED</span>
+                    <span className="text-xs text-error font-medium">{t('unacknowledged')}</span>
                   )}
                   <ChevronRight className="h-4 w-4 text-muted" />
                 </div>
@@ -1003,7 +1015,7 @@ export default function OnCallPage() {
                 : 'border-transparent text-secondary hover:text-foreground hover:border-border-strong'
             }`}
           >
-            Schedules
+            {t('schedules')}
           </button>
           <button
             onClick={() => setActiveTab('incidents')}
@@ -1013,9 +1025,9 @@ export default function OnCallPage() {
                 : 'border-transparent text-secondary hover:text-foreground hover:border-border-strong'
             }`}
           >
-            Incidents
+            {t('incidents')}
             {activeIncidents.length > 0 && (
-              <span className="ml-2 bg-error-subtle text-error py-0.5 px-2 rounded-full text-xs">
+              <span className="ms-2 bg-error-subtle text-error py-0.5 px-2 rounded-full text-xs">
                 {activeIncidents.length}
               </span>
             )}
@@ -1028,7 +1040,7 @@ export default function OnCallPage() {
                 : 'border-transparent text-secondary hover:text-foreground hover:border-border-strong'
             }`}
           >
-            Who is On-Call
+            {t('whoIsOnCall')}
           </button>
           <button
             onClick={() => setActiveTab('swaps')}
@@ -1038,8 +1050,8 @@ export default function OnCallPage() {
                 : 'border-transparent text-secondary hover:text-foreground hover:border-border-strong'
             }`}
           >
-            <ArrowRightLeft className="h-4 w-4 mr-1" />
-            Shift Swaps
+            <ArrowRightLeft className="h-4 w-4 me-1" />
+            {t('shiftSwaps')}
           </button>
         </nav>
       </div>
@@ -1049,7 +1061,7 @@ export default function OnCallPage() {
         schedulesLoading ? (
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <span className="ml-2 text-muted">Loading schedules...</span>
+            <span className="ms-2 text-muted">{t('loadingSchedules')}</span>
           </div>
         ) : schedules.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1069,7 +1081,7 @@ export default function OnCallPage() {
                 </div>
 
                 <h3 className="mt-4 font-semibold text-foreground">{schedule.name}</h3>
-                <p className="mt-1 text-sm text-muted">{schedule.description || 'No description'}</p>
+                <p className="mt-1 text-sm text-muted">{schedule.description || t('noDescription')}</p>
 
                 <div className="mt-4 space-y-3">
                   {schedule.current_on_call ? (
@@ -1077,23 +1089,23 @@ export default function OnCallPage() {
                       <div className="h-8 w-8 rounded-full bg-success flex items-center justify-center text-white text-sm font-medium">
                         {schedule.current_on_call.name?.charAt(0) || '?'}
                       </div>
-                      <div className="ml-3">
+                      <div className="ms-3">
                         <p className="text-sm font-medium text-foreground">
                           {schedule.current_on_call.name}
                         </p>
-                        <p className="text-xs text-muted">Currently on-call</p>
+                        <p className="text-xs text-muted">{t('currentlyOnCall')}</p>
                       </div>
                     </div>
                   ) : (
                     <div className="flex items-center text-sm text-muted">
-                      <User className="h-4 w-4 mr-2" />
-                      No one currently on-call
+                      <User className="h-4 w-4 me-2" />
+                      {t('noOneCurrentlyOnCall')}
                     </div>
                   )}
 
                   <div className="flex items-center text-sm text-muted">
-                    <Shield className="h-4 w-4 mr-2" />
-                    {schedule.escalation_policy?.name || 'No escalation policy'}
+                    <Shield className="h-4 w-4 me-2" />
+                    {schedule.escalation_policy?.name || t('noEscalationPolicy')}
                   </div>
                 </div>
               </Link>
@@ -1102,11 +1114,11 @@ export default function OnCallPage() {
         ) : (
           <div className="bg-surface rounded-xl shadow-sm p-12 text-center">
             <Phone className="h-12 w-12 text-muted mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-foreground mb-2">No schedules found</h3>
-            <p className="text-muted">Create your first on-call schedule</p>
+            <h3 className="text-lg font-medium text-foreground mb-2">{t('noSchedulesFound')}</h3>
+            <p className="text-muted">{t('createYourFirstOnCallSchedule')}</p>
             {canManage && <Link href="/oncall/schedules/new" className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-fg">
-                <Plus className="h-4 w-4 mr-2" />
-                New Schedule
+                <Plus className="h-4 w-4 me-2" />
+                {t('newSchedule')}
               </Link>}
           </div>
         )
@@ -1118,7 +1130,7 @@ export default function OnCallPage() {
           {issuesLoading ? (
             <div className="flex items-center justify-center h-48">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <span className="ml-2 text-muted">Loading incidents...</span>
+              <span className="ms-2 text-muted">{t('loadingIncidents')}</span>
             </div>
           ) : activeIncidents.length > 0 ? (
             <ul className="divide-y divide-border">
@@ -1147,20 +1159,20 @@ export default function OnCallPage() {
                         </div>
                         <div className="mt-1 flex items-center space-x-4 text-sm text-secondary">
                           <span className="flex items-center">
-                            <User className="h-4 w-4 mr-1" />
-                            {incident.assigned_to?.name || 'Unassigned'}
+                            <User className="h-4 w-4 me-1" />
+                            {incident.assigned_to?.name || t('unassigned')}
                           </span>
                           <span className="flex items-center">
-                            <Clock className="h-4 w-4 mr-1" />
-                            Opened {formatDate(incident.created_at)}
+                            <Clock className="h-4 w-4 me-1" />
+                            {t('openedDate', { date: formatDate(incident.created_at) })}
                           </span>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
                         {incident.acknowledged_at ? (
-                          <span className="text-xs text-success font-medium">ACKNOWLEDGED</span>
+                          <span className="text-xs text-success font-medium">{t('acknowledged')}</span>
                         ) : (
-                          <span className="text-xs text-error font-medium">UNACKNOWLEDGED</span>
+                          <span className="text-xs text-error font-medium">{t('unacknowledged')}</span>
                         )}
                         <ChevronRight className="h-4 w-4 text-muted" />
                       </div>
@@ -1172,8 +1184,8 @@ export default function OnCallPage() {
           ) : (
             <div className="text-center py-12">
               <Phone className="h-12 w-12 text-muted mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">No active incidents</h3>
-              <p className="text-muted">All systems operational</p>
+              <h3 className="text-lg font-medium text-foreground mb-2">{t('noActiveIncidents')}</h3>
+              <p className="text-muted">{t('allSystemsOperational')}</p>
             </div>
           )}
         </div>
@@ -1183,12 +1195,12 @@ export default function OnCallPage() {
       {activeTab === 'shifts' && (
         <div className="bg-surface rounded-xl shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-semibold text-foreground">Currently On-Call</h2>
+            <h2 className="text-lg font-semibold text-foreground">{t('currentlyOnCall2')}</h2>
           </div>
           {whoIsOnCallLoading ? (
             <div className="flex items-center justify-center h-48">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <span className="ml-2 text-muted">Loading on-call information...</span>
+              <span className="ms-2 text-muted">{t('loadingOnCallInformation')}</span>
             </div>
           ) : whoIsOnCall.length > 0 ? (
             <ul className="divide-y divide-border">
@@ -1199,25 +1211,25 @@ export default function OnCallPage() {
                       <p className="font-medium text-foreground">{entry.schedule_name}</p>
                       {entry.user ? (
                         <div className="mt-1 flex items-center text-sm text-secondary">
-                          <User className="h-4 w-4 mr-1" />
+                          <User className="h-4 w-4 me-1" />
                           {entry.user.name}
                           {entry.user.phone && (
-                            <span className="ml-2">({entry.user.phone})</span>
+                            <span className="ms-2">({entry.user.phone})</span>
                           )}
                         </div>
                       ) : (
-                        <p className="mt-1 text-sm text-muted italic">No one currently on-call</p>
+                        <p className="mt-1 text-sm text-muted italic">{t('noOneCurrentlyOnCall')}</p>
                       )}
                       {entry.end_time && (
                         <div className="mt-1 flex items-center text-sm text-secondary">
-                          <Calendar className="h-4 w-4 mr-1" />
-                          Until {formatDate(entry.end_time)}
+                          <Calendar className="h-4 w-4 me-1" />
+                          {t('untilDate', { date: formatDate(entry.end_time) })}
                         </div>
                       )}
                     </div>
                     <Link href={`/oncall/schedules/${entry.schedule_id}`}>
                       <Button variant="outline" size="sm">
-                        View Schedule
+                        {t('viewSchedule')}
                       </Button>
                     </Link>
                   </div>
@@ -1227,8 +1239,8 @@ export default function OnCallPage() {
           ) : (
             <div className="text-center py-12">
               <Calendar className="h-12 w-12 text-muted mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">No on-call entries</h3>
-              <p className="text-muted">Set up schedules to see who is on-call</p>
+              <h3 className="text-lg font-medium text-foreground mb-2">{t('noOnCallEntries')}</h3>
+              <p className="text-muted">{t('setUpSchedulesToSeeWho')}</p>
             </div>
           )}
         </div>

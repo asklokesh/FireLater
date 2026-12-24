@@ -1,3 +1,4 @@
+import type { Translator } from '@/i18n/types';
 import type { Problem } from '@/hooks/useApi';
 import { plainField, richTextForEdit } from '@/lib/rich-text';
 
@@ -12,16 +13,16 @@ const columns = {
   applicationId: 'application_id',
 } as const;
 export type ProblemField = keyof typeof columns;
-export const problemLabels: Record<ProblemField, string> = {
-  title: 'Title',
-  description: 'Description',
-  priority: 'Priority',
-  impact: 'Impact',
-  urgency: 'Urgency',
-  assignedTo: 'Assignee',
-  assignedGroup: 'Assignment group',
-  applicationId: 'Application',
-};
+export const makeProblemLabels = (t: Translator): Record<ProblemField, string> => ({
+  title: t('title'),
+  description: t('description'),
+  priority: t('priority'),
+  impact: t('impact'),
+  urgency: t('urgency'),
+  assignedTo: t('assignee'),
+  assignedGroup: t('assignmentGroup'),
+  applicationId: t('application'),
+});
 export function problemFields(problem?: Problem) {
   return {
     title: plainField(problem?.title ?? ''),

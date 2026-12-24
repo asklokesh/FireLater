@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -27,6 +29,9 @@ interface Comment { id: string; content: string; user_name?: string | null; crea
 const control = 'w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-foreground';
 
 function TicketView({ type, id }: { type: TicketType; id: string }) {
+  const locale = useLocale();
+  const t = useTranslations('portal.itemsDetail');
+  const statusNames = useTranslations('portal.status');
   const client = useQueryClient();
   const path = '/v1' + ticketPath(type, id);
   const key = ['portal', 'ticket', type, id];
@@ -69,19 +74,19 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
     },
   });
 
-  if (ticket.isPending) return <p role="status" className="text-sm text-secondary">Loading…</p>;
+  if (ticket.isPending) return <p role="status" className="text-sm text-secondary">{t('loading')}</p>;
   if (ticket.isError) {
     return (
       <>
         <p role="alert" className="text-sm text-error">{getErrorMessage(ticket.error)}</p>
-        <Link href="/portal/items" className="text-primary underline">Back to my items</Link>
+        <Link href="/portal/items" className="text-primary underline">{t('backToMyItems')}</Link>
       </>
     );
   }
 
   const record = ticket.data;
   const closed = CLOSED_STATUSES[type].includes(record.status);
-  const title = record.title ?? record.catalog_item_name ?? 'Service request';
+  const title = record.title ?? record.catalog_item_name ?? t('serviceRequest');
   const details = type === 'issue' ? record.description : record.notes;
 
   function submit(event: FormEvent) {
@@ -93,13 +98,13 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
     <>
       <header className="space-y-2">
         <p className="text-xs text-muted">
-          {record.issue_number ?? record.request_number} · Opened{' '}
-          <time dateTime={record.created_at}>{new Date(record.created_at).toLocaleString()}</time>
+          {t('issuenumberOpened', { issueNumber: record.issue_number ?? record.request_number ?? '' })}{' '}
+          <time dateTime={record.created_at}>{new Date(record.created_at).toLocaleString(locale)}</time>
         </p>
         <h1 className="break-words text-2xl font-semibold">{title}</h1>
         <p>
           <span className="rounded-full bg-info-subtle px-3 py-1 text-sm font-medium text-info">
-            {plainStatus(type, record.status)}
+            {plainStatus(type, record.status, statusNames)}
           </span>
         </p>
       </header>
@@ -107,28 +112,28 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
       {details && <RichText className="text-secondary" value={details} />}
       {closed && record.resolution_notes && (
         <section className="rounded-xl border border-border bg-success-subtle p-4">
-          <h2 className="text-sm font-semibold">How it was resolved</h2>
+          <h2 className="text-sm font-semibold">{t('howItWasResolved')}</h2>
           <RichText value={record.resolution_notes} />
         </section>
       )}
 
       <section aria-labelledby="conversation-heading" className="space-y-3">
-        <h2 id="conversation-heading" className="text-lg font-semibold">Conversation</h2>
+        <h2 id="conversation-heading" className="text-lg font-semibold">{t('conversation')}</h2>
         {comments.isError && <p role="alert" className="text-sm text-error">{getErrorMessage(comments.error)}</p>}
-        {comments.data && !comments.data.length && <p className="text-sm text-secondary">No replies yet.</p>}
+        {comments.data && !comments.data.length && <p className="text-sm text-secondary">{t('noRepliesYet')}</p>}
         <ul className="space-y-3">
           {comments.data?.map((comment) => (
             <li key={comment.id} className="rounded-xl border border-border bg-surface p-4">
               <p className="mb-1 text-xs text-muted">
-                {comment.user_name ?? 'Service desk'} ·{' '}
-                <time dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleString()}</time>
+                {comment.user_name ?? t('serviceDesk')} ·{' '}
+                <time dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleString(locale)}</time>
               </p>
               <RichText value={comment.content} />
             </li>
           ))}
         </ul>
         <form onSubmit={submit} className="space-y-2">
-          <label htmlFor="reply" className="block text-sm font-medium text-secondary">Your reply</label>
+          <label htmlFor="reply" className="block text-sm font-medium text-secondary">{t('yourReply')}</label>
           <textarea
             id="reply"
             rows={3}
@@ -139,16 +144,16 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
             className={control}
           />
           {send.isError && <p role="alert" className="text-sm text-error">{getErrorMessage(send.error)}</p>}
-          <Button type="submit" isLoading={send.isPending} disabled={!reply.trim()}>Send reply</Button>
+          <Button type="submit" isLoading={send.isPending} disabled={!reply.trim()}>{t('sendReply')}</Button>
         </form>
       </section>
 
       <RecordAttachments entityType={type} id={record.id} />
 
-      <section aria-label="Ticket actions" className="space-y-3">
+      <section aria-label={t('ticketActions')} className="space-y-3">
         {act.isError && <p role="alert" className="text-sm text-error">{getErrorMessage(act.error)}</p>}
         {!closed && !cancelling && (
-          <Button variant="outline" onClick={() => setCancelling(true)}>Cancel this {type}</Button>
+          <Button variant="outline" onClick={() => setCancelling(true)}>{t('cancelThisType', { type })}</Button>
         )}
         {!closed && cancelling && (
           <form
@@ -158,10 +163,10 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
               act.mutate('cancel');
             }}
           >
-            <p className="text-sm font-medium">Cancel this {type}?</p>
+            <p className="text-sm font-medium">{t('cancelThisType2', { type })}</p>
             {type === 'request' && (
               <div>
-                <label htmlFor="reason" className="mb-1 block text-sm text-secondary">Why?</label>
+                <label htmlFor="reason" className="mb-1 block text-sm text-secondary">{t('why')}</label>
                 <input
                   id="reason"
                   required
@@ -175,15 +180,15 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="danger" isLoading={act.isPending} autoFocus={type === 'issue'}>
-                Yes, cancel it
+                {t('yesCancelIt')}
               </Button>
-              <Button type="button" variant="ghost" onClick={() => setCancelling(false)}>Keep it</Button>
+              <Button type="button" variant="ghost" onClick={() => setCancelling(false)}>{t('keepIt')}</Button>
             </div>
           </form>
         )}
         {closed && record.status !== 'rejected' && (
           <Button variant="outline" isLoading={act.isPending} onClick={() => act.mutate('reopen')}>
-            Reopen
+            {t('reopen')}
           </Button>
         )}
       </section>
@@ -192,9 +197,10 @@ function TicketView({ type, id }: { type: TicketType; id: string }) {
 }
 
 export default function PortalTicketPage() {
+  const t = useTranslations('portal.itemsDetail');
   const { type, id } = useParams<{ type: string; id: string }>();
   if (type !== 'issue' && type !== 'request') {
-    return <p role="alert">This page does not exist.</p>;
+    return <p role="alert">{t('thisPageDoesNotExist')}</p>;
   }
   return <TicketView key={type + id} type={type} id={id} />;
 }

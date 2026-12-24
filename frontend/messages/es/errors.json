@@ -1,0 +1,25 @@
+{
+  "client": {
+    "loginFailed": "Error al iniciar sesión",
+    "formerUser": "Usuario anterior",
+    "sessionChanged": "La sesión ha cambiado."
+  },
+  "codes": {
+    "BAD_REQUEST": "No se pudo procesar la solicitud. Revise los datos e inténtelo de nuevo.",
+    "VALIDATION_ERROR": "Parte de la información no es válida. Revísela e inténtelo de nuevo.",
+    "UNAUTHORIZED": "Su sesión ha caducado. Vuelva a iniciar sesión.",
+    "FORBIDDEN": "No tiene permiso para realizar esta acción.",
+    "NOT_FOUND": "No se encontró el elemento solicitado.",
+    "CONFLICT": "Esta acción entra en conflicto con el estado actual. Actualice e inténtelo de nuevo.",
+    "RATE_LIMITED": "Demasiadas solicitudes. Espere un momento e inténtelo de nuevo.",
+    "TENANT_ERROR": "No pudimos determinar su organización. Vuelva a iniciar sesión.",
+    "TIMEOUT": "La solicitud tardó demasiado. Inténtelo de nuevo.",
+    "SERVICE_UNAVAILABLE": "El servicio no está disponible temporalmente. Inténtelo en breve.",
+    "DATABASE_ERROR": "Tuvimos problemas para acceder a sus datos. Inténtelo de nuevo.",
+    "CACHE_ERROR": "Se produjo un problema temporal. Inténtelo de nuevo.",
+    "EXTERNAL_SERVICE_ERROR": "Un servicio externo no respondió correctamente. Inténtelo más tarde.",
+    "INTERNAL_ERROR": "Algo ha fallado por nuestra parte. Inténtelo de nuevo.",
+    "NETWORK_ERROR": "No se puede conectar con el servidor. Compruebe su conexión e inténtelo de nuevo.",
+    "UNEXPECTED": "Se ha producido un error inesperado. Inténtelo de nuevo."
+  }
+}

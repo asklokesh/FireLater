@@ -1,0 +1,32 @@
+{
+  "issueTrendsChart": {
+    "noDataAvailable": "אין נתונים זמינים",
+    "opened7d": "נפתחו (7 ימים)",
+    "resolved7d": "נפתרו (7 ימים)",
+    "netChange": "שינוי נטו",
+    "issueTrends": "מגמות תקלות",
+    "seriesOpened": "נפתחו",
+    "seriesResolved": "נפתרו"
+  },
+  "healthDistributionChart": {
+    "critical025": "קריטי (0-25)",
+    "poor2650": "ירוד (26-50)",
+    "fair5175": "סביר (51-75)",
+    "good7690": "טוב (76-90)",
+    "excellent91100": "מצוין (91-100)",
+    "criticalBelow50": "קריטי (מתחת ל-50)",
+    "warning5074": "אזהרה (50–74)",
+    "good7589": "טוב (75–89)",
+    "excellent90100": "מצוין (90–100)",
+    "noDataAvailable": "אין נתונים זמינים",
+    "totalApps": "סך כל היישומים",
+    "healthy": "תקינים",
+    "critical": "קריטית",
+    "labelCountAppsValue": "{label}: {count} יישומים ({value}%)",
+    "poor": "ירוד",
+    "fair": "סביר",
+    "good": "טוב",
+    "excellent": "מצוין",
+    "applicationHealthDistribution": "התפלגות תקינות היישומים"
+  }
+}

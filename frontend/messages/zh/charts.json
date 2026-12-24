@@ -1,0 +1,32 @@
+{
+  "issueTrendsChart": {
+    "noDataAvailable": "暂无数据",
+    "opened7d": "新建（7 天）",
+    "resolved7d": "已解决（7 天）",
+    "netChange": "净变化",
+    "issueTrends": "事件趋势",
+    "seriesOpened": "新建",
+    "seriesResolved": "已解决"
+  },
+  "healthDistributionChart": {
+    "critical025": "紧急 (0-25)",
+    "poor2650": "差 (26-50)",
+    "fair5175": "一般 (51-75)",
+    "good7690": "良好 (76-90)",
+    "excellent91100": "优秀 (91-100)",
+    "criticalBelow50": "紧急（低于 50）",
+    "warning5074": "预警 (50–74)",
+    "good7589": "良好 (75–89)",
+    "excellent90100": "优秀 (90–100)",
+    "noDataAvailable": "暂无数据",
+    "totalApps": "应用程序总数",
+    "healthy": "健康",
+    "critical": "紧急",
+    "labelCountAppsValue": "{label}：{count} 个应用程序（{value}%）",
+    "poor": "差",
+    "fair": "一般",
+    "good": "良好",
+    "excellent": "优秀",
+    "applicationHealthDistribution": "应用程序健康状况分布"
+  }
+}

@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { useAdminLoad } from '../use-admin-load';
 
 import { useState, useCallback } from 'react';
@@ -35,6 +37,8 @@ const statusColors: Record<string, { bg: string; text: string; icon: LucideIcon 
 };
 
 export default function MakerCheckerPage() {
+  const locale = useLocale();
+  const t = useTranslations('admin.makerChecker');
   const user = useAuthStore((state) => state.user);
 
   const [requests, setRequests] = useState<MakerCheckerRequest[]>([]);
@@ -58,7 +62,7 @@ export default function MakerCheckerPage() {
       setRequests(response.data.operations);
       setError(null);
     },
-    err => setError(err instanceof Error ? err.message : 'Failed to load requests'),
+    err => setError(err instanceof Error ? err.message : t('failedToLoadRequests')),
   );
 
   const handleApprove = async (requestId: string) => {
@@ -72,14 +76,14 @@ export default function MakerCheckerPage() {
         comment: approvingComment,
       });
 
-      setSuccessMessage('Request approved successfully');
+      setSuccessMessage(t('requestApprovedSuccessfully'));
       setTimeout(() => setSuccessMessage(null), 3000);
       setApprovingRequestId(null);
       setApprovingComment('');
 
       loadRequests();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to approve request';
+      const message = err instanceof Error ? err.message : t('failedToApproveRequest');
       setError(message);
     } finally {
       setIsSubmitting(null);
@@ -97,14 +101,14 @@ export default function MakerCheckerPage() {
         comment: rejectingReason,
       });
 
-      setSuccessMessage('Request rejected successfully');
+      setSuccessMessage(t('requestRejectedSuccessfully'));
       setTimeout(() => setSuccessMessage(null), 3000);
       setRejectingRequestId(null);
       setRejectingReason('');
 
       loadRequests();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to reject request';
+      const message = err instanceof Error ? err.message : t('failedToRejectRequest');
       setError(message);
     } finally {
       setIsSubmitting(null);
@@ -112,7 +116,7 @@ export default function MakerCheckerPage() {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -144,7 +148,7 @@ export default function MakerCheckerPage() {
             onClick={() => setError(null)}
             className="text-error hover:text-error font-medium"
           >
-            Dismiss
+            {t('dismiss')}
           </button>
         </div>
       )}
@@ -160,9 +164,9 @@ export default function MakerCheckerPage() {
         <div className="flex items-center gap-3">
           <CheckSquare className="h-8 w-8 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Maker-Checker Approvals</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t('makerCheckerApprovals')}</h1>
             <p className="mt-1 text-sm text-muted">
-              Dual-approval workflow for high-risk changes (SOX ITGC requirement)
+              {t('dualApprovalWorkflowForHighRisk')}
             </p>
           </div>
         </div>
@@ -205,7 +209,7 @@ export default function MakerCheckerPage() {
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.text}`}
                       >
-                        <StatusIcon className="h-3 w-3 mr-1" />
+                        <StatusIcon className="h-3 w-3 me-1" />
                         {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
                       </span>
                     </div>
@@ -215,7 +219,7 @@ export default function MakerCheckerPage() {
                       </h3>
                     )}
                     <p className="mt-1 text-sm text-muted">
-                      Entity ID: {request.entity_id}
+                      {t('entityIdEntityid', { entityId: request.entity_id ?? '' })}
                     </p>
                   </div>
                 </div>
@@ -223,25 +227,25 @@ export default function MakerCheckerPage() {
                 {/* Submitter and Dates */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-3 border-t border-b border-border">
                   <div>
-                    <p className="text-xs text-muted uppercase">Submitter</p>
+                    <p className="text-xs text-muted uppercase">{t('submitter')}</p>
                     <p className="text-sm font-medium text-foreground">{request.maker_email}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted uppercase">Created</p>
+                    <p className="text-xs text-muted uppercase">{t('created')}</p>
                     <p className="text-sm font-medium text-foreground">
                       {formatDate(request.created_at)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted uppercase">Expires</p>
+                    <p className="text-xs text-muted uppercase">{t('expires')}</p>
                     <p className="text-sm font-medium text-foreground">
-                      {request.expires_at ? formatDate(request.expires_at) : 'Never'}
+                      {request.expires_at ? formatDate(request.expires_at) : t('never')}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted uppercase">Approvals</p>
+                    <p className="text-xs text-muted uppercase">{t('approvals')}</p>
                     <p className="text-sm font-medium text-foreground">
-                      {request.status === 'approved' ? '1 of 1' : '0 of 1'}
+                      {request.status === 'approved' ? t('n1Of1') : t('n0Of1')}
                     </p>
                   </div>
                 </div>
@@ -249,7 +253,7 @@ export default function MakerCheckerPage() {
                 {/* Approvals List */}
                 {request.decided_at && (
                   <div className="rounded-lg border border-border p-3 text-sm">
-                    <strong>Decision</strong>
+                    <strong>{t('decision')}</strong>
                     <p>{request.status} · {request.checker_email} · {formatDate(request.decided_at)}</p>
                     {request.checker_comment && <p>{request.checker_comment}</p>}
                   </div>
@@ -262,12 +266,12 @@ export default function MakerCheckerPage() {
                     {approvingRequestId === request.id ? (
                       <div className="space-y-2 p-3 bg-primary-subtle rounded-xl">
                         <label className="block text-sm font-medium text-secondary">
-                          Approval Comment (optional)
+                          {t('approvalCommentOptional')}
                         </label>
                         <textarea
                           value={approvingComment}
                           onChange={(e) => setApprovingComment(e.target.value)}
-                          placeholder="Add a comment..."
+                          placeholder={t('addAComment')}
                           className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                           rows={3}
                         />
@@ -281,7 +285,7 @@ export default function MakerCheckerPage() {
                             size="sm"
                             disabled={isSubmitting === request.id}
                           >
-                            Cancel
+                            {t('cancel')}
                           </Button>
                           <Button
                             onClick={() => handleApprove(request.id)}
@@ -289,9 +293,9 @@ export default function MakerCheckerPage() {
                             disabled={isSubmitting === request.id}
                           >
                             {isSubmitting === request.id && (
-                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              <Loader2 className="h-4 w-4 me-2 animate-spin" />
                             )}
-                            Confirm Approve
+                            {t('confirmApprove')}
                           </Button>
                         </div>
                       </div>
@@ -301,7 +305,7 @@ export default function MakerCheckerPage() {
                         className="w-full bg-primary hover:bg-success"
                         disabled={isSubmitting !== null}
                       >
-                        Approve
+                        {t('approve')}
                       </Button>
                     )}
 
@@ -309,12 +313,12 @@ export default function MakerCheckerPage() {
                     {rejectingRequestId === request.id ? (
                       <div className="space-y-2 p-3 bg-error-subtle rounded-xl">
                         <label className="block text-sm font-medium text-secondary">
-                          Rejection Reason
+                          {t('rejectionReason')}
                         </label>
                         <textarea
                           value={rejectingReason}
                           onChange={(e) => setRejectingReason(e.target.value)}
-                          placeholder="Explain why you're rejecting this request..."
+                          placeholder={t('explainWhyYoureRejectingThisRequest')}
                           className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-error"
                           rows={3}
                         />
@@ -328,7 +332,7 @@ export default function MakerCheckerPage() {
                             size="sm"
                             disabled={isSubmitting === request.id}
                           >
-                            Cancel
+                            {t('cancel')}
                           </Button>
                           <Button
                             onClick={() => handleReject(request.id)}
@@ -337,9 +341,9 @@ export default function MakerCheckerPage() {
                             className="bg-primary hover:bg-error"
                           >
                             {isSubmitting === request.id && (
-                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              <Loader2 className="h-4 w-4 me-2 animate-spin" />
                             )}
-                            Confirm Reject
+                            {t('confirmReject')}
                           </Button>
                         </div>
                       </div>
@@ -350,7 +354,7 @@ export default function MakerCheckerPage() {
                         className="w-full text-error border-red-300 hover:bg-error-subtle"
                         disabled={isSubmitting !== null}
                       >
-                        Reject
+                        {t('reject')}
                       </Button>
                     )}
                   </div>
@@ -363,12 +367,12 @@ export default function MakerCheckerPage() {
         <div className="text-center py-12 bg-surface rounded-xl shadow-sm">
           <CheckSquare className="h-12 w-12 text-muted mx-auto mb-4" />
           <h3 className="text-lg font-medium text-foreground mb-2">
-            No {filterStatus !== 'all' ? filterStatus : ''} approvals
+            {t('no')}{' '}{filterStatus !== 'all' ? filterStatus : ''}{' '}{t('approvals2')}
           </h3>
           <p className="text-muted">
             {filterStatus === 'pending'
-              ? 'No pending requests awaiting approval'
-              : `No ${filterStatus} requests at this time`}
+              ? t('noPendingRequestsAwaitingApproval')
+              : t('noFilterstatusRequestsAtThisTime', { filterStatus })}
           </p>
         </div>
       )}

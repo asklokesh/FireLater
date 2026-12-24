@@ -1,3 +1,5 @@
+import { sayIn } from '../i18n/index.js';
+import { requestLanguage } from '../plugins/i18n.js';
 import { FastifyInstance } from 'fastify';
 import {
   complianceReportsService,
@@ -38,10 +40,13 @@ async function registerRoutes(app: FastifyInstance) {
   app.get(
     '/types',
     { preHandler: [requirePermission('admin:read')] },
-    async (_request, reply) => {
+    async (request, reply) => {
+      const say = sayIn(requestLanguage(request));
       const types = (Object.keys(REPORT_TYPE_META) as ReportType[]).map((key) => ({
         type: key,
         ...REPORT_TYPE_META[key],
+        label: say(REPORT_TYPE_META[key].label),
+        description: say(REPORT_TYPE_META[key].description),
       }));
 
       reply.send({ types });

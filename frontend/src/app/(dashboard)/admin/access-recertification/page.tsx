@@ -1,8 +1,11 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { useAdminLoad } from '../use-admin-load';
 
-import { useState, useCallback } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import {
   UserCheck,
   Plus,
@@ -51,14 +54,17 @@ const statusColors: Record<string, { bg: string; text: string }> = {
 
 type ScopeType = 'all_users' | 'role' | 'group' | 'resource';
 
-const scopeLabels: Record<ScopeType, string> = {
-  all_users: 'All Users',
-  role: 'By Role',
-  group: 'By Group',
-  resource: 'By Resource',
-};
+const makeScopeLabels = (t: Translator): Record<ScopeType, string> => ({
+  all_users: t('allUsers'),
+  role: t('byRole'),
+  group: t('byGroup'),
+  resource: t('byResource'),
+});
 
 export default function AccessRecertificationPage() {
+  const locale = useLocale();
+  const t = useTranslations('admin.accessRecertification');
+  const scopeLabels = useMemo(() => makeScopeLabels(t), [t]);
   const user = useAuthStore((state) => state.user);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +91,7 @@ export default function AccessRecertificationPage() {
       setCampaigns(response.data.data || []);
       setError(null);
     },
-    err => setError(err instanceof Error ? err.message : 'Failed to load campaigns'),
+    err => setError(err instanceof Error ? err.message : t('failedToLoadCampaigns')),
   );
 
   const loadCampaignItems = async (campaignId: string) => {
@@ -99,7 +105,7 @@ export default function AccessRecertificationPage() {
         [campaignId]: response.data.data || [],
       }));
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load items';
+      const message = err instanceof Error ? err.message : t('failedToLoadItems');
       setError(message);
     } finally {
       setLoadingItems((prev) => ({ ...prev, [campaignId]: false }));
@@ -140,7 +146,7 @@ export default function AccessRecertificationPage() {
       });
       loadCampaigns();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create campaign';
+      const message = err instanceof Error ? err.message : t('failedToCreateCampaign');
       setError(message);
     } finally {
       setIsCreating(false);
@@ -152,7 +158,7 @@ export default function AccessRecertificationPage() {
       await api.post(`/v1/recertification/campaigns/${campaignId}/launch`);
       loadCampaigns();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to launch campaign';
+      const message = err instanceof Error ? err.message : t('failedToLaunchCampaign');
       setError(message);
     }
   };
@@ -162,7 +168,7 @@ export default function AccessRecertificationPage() {
       await api.post(`/v1/recertification/campaigns/${campaignId}/complete`);
       loadCampaigns();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to complete campaign';
+      const message = err instanceof Error ? err.message : t('failedToCompleteCampaign');
       setError(message);
     }
   };
@@ -179,13 +185,13 @@ export default function AccessRecertificationPage() {
         await loadCampaignItems(expandedCampaign);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to decide item';
+      const message = err instanceof Error ? err.message : t('failedToDecideItem');
       setError(message);
     }
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -206,8 +212,8 @@ export default function AccessRecertificationPage() {
         <div className="flex items-center gap-2 p-4 text-sm text-error bg-error-subtle rounded-xl">
           <XCircle className="h-4 w-4" />
           {error}
-          <button onClick={() => setError(null)} className="ml-auto text-error hover:text-error">
-            Dismiss
+          <button onClick={() => setError(null)} className="ms-auto text-error hover:text-error">
+            {t('dismiss')}
           </button>
         </div>
       )}
@@ -216,21 +222,21 @@ export default function AccessRecertificationPage() {
         <div className="flex items-center gap-2">
           <UserCheck className="h-6 w-6 text-secondary" />
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Access Recertification</h1>
-            <p className="text-sm text-muted">Periodic user access reviews for SOX ITGC and GLBA compliance</p>
+            <h1 className="text-2xl font-bold text-foreground">{t('accessRecertification')}</h1>
+            <p className="text-sm text-muted">{t('periodicUserAccessReviewsForSox')}</p>
           </div>
         </div>
         <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          New Campaign
+          <Plus className="h-4 w-4 me-2" />
+          {t('newCampaign')}
         </Button>
       </div>
 
       {campaigns.length === 0 ? (
         <div className="bg-surface rounded-xl shadow-sm p-12 text-center">
           <UserCheck className="h-12 w-12 text-muted mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-foreground mb-2">No campaigns yet</h3>
-          <p className="text-muted">Create your first access recertification campaign</p>
+          <h3 className="text-lg font-medium text-foreground mb-2">{t('noCampaignsYet')}</h3>
+          <p className="text-muted">{t('createYourFirstAccessRecertificationCampaign')}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -248,20 +254,20 @@ export default function AccessRecertificationPage() {
                 >
                   <div className="flex items-center gap-4 flex-1">
                     {isExpanded ? <ChevronDown className="h-5 w-5 text-muted" /> : <ChevronRight className="h-5 w-5 text-muted" />}
-                    <div className="text-left flex-1">
+                    <div className="text-start flex-1">
                       <h3 className="font-medium text-foreground">{campaign.name}</h3>
                       <p className="text-sm text-muted">{campaign.description}</p>
                     </div>
                     <div className="hidden sm:flex items-center gap-6">
-                      <div className="text-right">
+                      <div className="text-end">
                         <p className="text-sm font-medium text-foreground">{scopeLabels[campaign.scope_type]}</p>
                         {campaign.scope_value && <p className="text-xs text-muted">{campaign.scope_value}</p>}
                       </div>
-                      <div className="text-right">
+                      <div className="text-end">
                         <p className="text-sm font-medium text-foreground">
                           {campaign.reviewed_items}/{campaign.total_items}
                         </p>
-                        <p className="text-xs text-muted">{progressPercent}% reviewed</p>
+                        <p className="text-xs text-muted">{t('progresspercentReviewed', { progressPercent })}</p>
                       </div>
                       <div>
                         <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${statusColors[campaign.status].bg} ${statusColors[campaign.status].text}`}>
@@ -276,15 +282,15 @@ export default function AccessRecertificationPage() {
                   <div className="border-t border-border p-6 space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                       <div>
-                        <p className="text-xs text-muted uppercase tracking-wider">Due Date</p>
+                        <p className="text-xs text-muted uppercase tracking-wider">{t('dueDate')}</p>
                         <p className="text-sm font-medium text-foreground">{formatDate(campaign.due_date)}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted uppercase tracking-wider">Owner</p>
+                        <p className="text-xs text-muted uppercase tracking-wider">{t('owner')}</p>
                         <p className="text-sm font-medium text-foreground">{campaign.owner_email}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted uppercase tracking-wider">Progress</p>
+                        <p className="text-xs text-muted uppercase tracking-wider">{t('progress')}</p>
                         <div className="mt-1 w-full bg-surface-hover rounded-full h-2">
                           <div className="bg-primary h-2 rounded-full" style={{ width: `${progressPercent}%` }} />
                         </div>
@@ -292,12 +298,12 @@ export default function AccessRecertificationPage() {
                       <div className="flex gap-2">
                         {campaign.status === 'draft' && (
                           <Button size="sm" onClick={() => handleLaunchCampaign(campaign.id)}>
-                            Launch
+                            {t('launch')}
                           </Button>
                         )}
                         {campaign.status === 'active' && (
                           <Button size="sm" variant="outline" onClick={() => handleCompleteCampaign(campaign.id)}>
-                            Complete
+                            {t('complete')}
                           </Button>
                         )}
                       </div>
@@ -309,27 +315,27 @@ export default function AccessRecertificationPage() {
                       </div>
                     ) : items.length === 0 ? (
                       <div className="text-center py-8">
-                        <p className="text-muted">No items to review</p>
+                        <p className="text-muted">{t('noItemsToReview')}</p>
                       </div>
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-border">
                           <thead className="bg-background">
                             <tr>
-                              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                User
+                              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                                {t('user')}
                               </th>
-                              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                Resource
+                              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                                {t('resource')}
                               </th>
-                              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                Status
+                              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                                {t('status')}
                               </th>
-                              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                Decision
+                              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                                {t('decision')}
                               </th>
-                              <th className="px-6 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                                Actions
+                              <th className="px-6 py-3 text-end text-xs font-medium text-muted uppercase tracking-wider">
+                                {t('actions')}
                               </th>
                             </tr>
                           </thead>
@@ -375,25 +381,25 @@ export default function AccessRecertificationPage() {
                                       {item.decision.charAt(0).toUpperCase() + item.decision.slice(1)}
                                     </span>
                                   ) : (
-                                    <span className="text-muted">Pending</span>
+                                    <span className="text-muted">{t('pending')}</span>
                                   )}
                                 </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-right space-x-2">
+                                <td className="px-6 py-4 whitespace-nowrap text-end space-x-2">
                                   {item.status === 'pending' && (
                                     <>
                                       <button
                                         onClick={() => handleDecideItem(item.id, 'approved')}
                                         className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-medium bg-success-subtle text-success hover:bg-success-subtle"
                                       >
-                                        <Check className="h-3 w-3 mr-1" />
-                                        Approve
+                                        <Check className="h-3 w-3 me-1" />
+                                        {t('approve')}
                                       </button>
                                       <button
                                         onClick={() => handleDecideItem(item.id, 'revoked')}
                                         className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-medium bg-error-subtle text-error hover:bg-error-subtle"
                                       >
-                                        <X className="h-3 w-3 mr-1" />
-                                        Revoke
+                                        <X className="h-3 w-3 me-1" />
+                                        {t('revoke')}
                                       </button>
                                     </>
                                   )}
@@ -416,11 +422,11 @@ export default function AccessRecertificationPage() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-xl shadow-sm-lg max-w-md w-full mx-4">
             <div className="px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground">Create Campaign</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('createCampaign')}</h2>
             </div>
             <form onSubmit={handleCreateCampaign} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Campaign Name</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('campaignName')}</label>
                 <input
                   type="text"
                   required
@@ -430,7 +436,7 @@ export default function AccessRecertificationPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Description</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('description')}</label>
                 <textarea
                   value={createForm.description}
                   onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
@@ -439,7 +445,7 @@ export default function AccessRecertificationPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Scope Type</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('scopeType')}</label>
                 <select
                   value={createForm.scopeType}
                   onChange={(e) => setCreateForm({ ...createForm, scopeType: e.target.value as ScopeType })}
@@ -454,18 +460,18 @@ export default function AccessRecertificationPage() {
               </div>
               {createForm.scopeType !== 'all_users' && (
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1">Scope Value</label>
+                  <label className="block text-sm font-medium text-secondary mb-1">{t('scopeValue')}</label>
                   <input
                     type="text"
                     value={createForm.scopeValue}
                     onChange={(e) => setCreateForm({ ...createForm, scopeValue: e.target.value })}
-                    placeholder={`Enter ${createForm.scopeType}`}
+                    placeholder={t('enterScopetype', { scopeType: createForm.scopeType })}
                     className="w-full px-3 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   />
                 </div>
               )}
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Owner Email</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('ownerEmail')}</label>
                 <input
                   type="email"
                   required
@@ -475,7 +481,7 @@ export default function AccessRecertificationPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1">Due Date</label>
+                <label className="block text-sm font-medium text-secondary mb-1">{t('dueDate')}</label>
                 <input
                   type="date"
                   required
@@ -491,11 +497,11 @@ export default function AccessRecertificationPage() {
                   onClick={() => setShowCreateModal(false)}
                   className="flex-1"
                 >
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button type="submit" disabled={isCreating} className="flex-1">
-                  {isCreating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  Create
+                  {isCreating && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
+                  {t('create')}
                 </Button>
               </div>
             </form>

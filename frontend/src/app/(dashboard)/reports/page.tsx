@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -100,9 +102,12 @@ const typeColors: Record<string, string> = {
 };
 
 export default function ReportsPage() {
-  return <Suspense fallback={<p>Loading reports…</p>}><ReportList /></Suspense>;
+  const tr = useTranslations('reports.list');
+  return <Suspense fallback={<p>{tr('loadingReports')}</p>}><ReportList /></Suspense>;
 }
 function ReportList() {
+  const locale = useLocale();
+  const tr = useTranslations('reports.list');
   const search = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<TabType>(search.get('tab') === 'scheduled' ? 'scheduled' : 'templates');
@@ -129,7 +134,7 @@ function ReportList() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -141,8 +146,8 @@ function ReportList() {
   const formatFileSize = (bytes?: number) => {
     if (!bytes) return '-';
     if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes < 1024 * 1024) return tr('valueKb', { value: (bytes / 1024).toFixed(1) });
+    return tr('valueMb', { value: (bytes / (1024 * 1024)).toFixed(1) });
   };
 
   const handleRunReport = async (templateId: string) => {
@@ -201,26 +206,26 @@ function ReportList() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Reports</h1>
-          <p className="mt-1 text-sm text-muted">Generate and schedule reports</p>
+          <h1 className="text-2xl font-bold text-foreground">{tr('reports')}</h1>
+          <p className="mt-1 text-sm text-muted">{tr('generateAndScheduleReports')}</p>
         </div>
         <Link href="/reports/builder">
           <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            Create Report
+            <Plus className="h-4 w-4 me-2" />
+            {tr('createReport')}
           </Button>
         </Link>
       </div>
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
         <input
           type="text"
-          placeholder="Search reports..."
+          placeholder={tr('searchReports')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-10 pr-4 py-2 border border-border-strong rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          className="w-full ps-10 pe-4 py-2 border border-border-strong rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
         />
       </div>
 
@@ -235,9 +240,9 @@ function ReportList() {
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
-            Report Templates
+            {tr('reportTemplates')}
             {templates.length > 0 && (
-              <span className="ml-2 bg-background text-secondary px-2 py-0.5 rounded-full text-xs">
+              <span className="ms-2 bg-background text-secondary px-2 py-0.5 rounded-full text-xs">
                 {templates.length}
               </span>
             )}
@@ -250,7 +255,7 @@ function ReportList() {
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
-            Report History
+            {tr('reportHistory')}
           </button>
           <button
             onClick={() => setActiveTab('scheduled')}
@@ -260,10 +265,10 @@ function ReportList() {
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
-            Scheduled Reports
+            {tr('scheduledReports')}
             {schedules.filter((s) => s.is_active).length > 0 && (
-              <span className="ml-2 bg-success-subtle text-success px-2 py-0.5 rounded-full text-xs">
-                {schedules.filter((s) => s.is_active).length} active
+              <span className="ms-2 bg-success-subtle text-success px-2 py-0.5 rounded-full text-xs">
+                {tr('countActive', { count: schedules.filter((s) => s.is_active).length })}
               </span>
             )}
           </button>
@@ -280,15 +285,15 @@ function ReportList() {
           ) : filteredTemplates.length === 0 ? (
             <div className="text-center py-12 bg-surface rounded-lg shadow">
               <FileText className="mx-auto h-12 w-12 text-muted" />
-              <h3 className="mt-2 text-sm font-medium text-foreground">No report templates</h3>
+              <h3 className="mt-2 text-sm font-medium text-foreground">{tr('noReportTemplates')}</h3>
               <p className="mt-1 text-sm text-muted">
-                Get started by creating a new report template.
+                {tr('getStartedByCreatingANew')}
               </p>
               <div className="mt-6">
                 <Link href="/reports/builder">
                   <Button>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create Report
+                    <Plus className="h-4 w-4 me-2" />
+                    {tr('createReport')}
                   </Button>
                 </Link>
               </div>
@@ -308,31 +313,31 @@ function ReportList() {
                         <button className="text-muted hover:text-secondary p-1">
                           <MoreHorizontal className="h-5 w-5" />
                         </button>
-                        <div className="absolute right-0 mt-1 w-48 bg-surface rounded-lg shadow-lg border border-border hidden group-hover:block z-10">
+                        <div className="absolute end-0 mt-1 w-48 bg-surface rounded-lg shadow-lg border border-border hidden group-hover:block z-10">
                           <Link
                             href={`/reports/${template.id}`}
                             className="block px-4 py-2 text-sm text-secondary hover:bg-background"
                           >
-                            <Edit className="h-4 w-4 inline mr-2" />
-                            Edit
+                            <Edit className="h-4 w-4 inline me-2" />
+                            {tr('edit')}
                           </Link>
                           <button
                             onClick={() => setShowDeleteConfirm(template.id)}
-                            className="w-full text-left px-4 py-2 text-sm text-error hover:bg-error-subtle"
+                            className="w-full text-start px-4 py-2 text-sm text-error hover:bg-error-subtle"
                           >
-                            <Trash2 className="h-4 w-4 inline mr-2" />
-                            Delete
+                            <Trash2 className="h-4 w-4 inline me-2" />
+                            {tr('delete')}
                           </button>
                         </div>
                       </div>
                     </div>
                     <h3 className="mt-4 font-medium text-foreground">{template.name}</h3>
                     <p className="mt-1 text-sm text-muted line-clamp-2">
-                      {template.description || 'No description'}
+                      {template.description || tr('noDescription')}
                     </p>
                     <div className="mt-4 flex items-center text-xs text-muted">
-                      <Clock className="h-3 w-3 mr-1" />
-                      Updated {formatDate(template.updated_at)}
+                      <Clock className="h-3 w-3 me-1" />
+                      {tr('updatedDate', { date: formatDate(template.updated_at) })}
                     </div>
                     <div className="mt-4 flex space-x-2">
                       <Button
@@ -342,11 +347,11 @@ function ReportList() {
                         disabled={executeReport.isPending}
                       >
                         {executeReport.isPending ? (
-                          <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                          <Loader2 className="h-4 w-4 me-1 animate-spin" />
                         ) : (
-                          <Play className="h-4 w-4 mr-1" />
+                          <Play className="h-4 w-4 me-1" />
                         )}
-                        Run Now
+                        {tr('runNow')}
                       </Button>
                       <Link href={`/reports/${template.id}/schedule`}>
                         <Button size="sm" variant="outline">
@@ -372,30 +377,30 @@ function ReportList() {
           ) : executions.length === 0 ? (
             <div className="text-center py-12">
               <Clock className="mx-auto h-12 w-12 text-muted" />
-              <h3 className="mt-2 text-sm font-medium text-foreground">No report history</h3>
-              <p className="mt-1 text-sm text-muted">Run a report to see execution history.</p>
+              <h3 className="mt-2 text-sm font-medium text-foreground">{tr('noReportHistory')}</h3>
+              <p className="mt-1 text-sm text-muted">{tr('runAReportToSeeExecution')}</p>
             </div>
           ) : (
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-background">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Report
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('report')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Status
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('status')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Generated
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('generated')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Format
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('format')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Size
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('size')}
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                    Actions
+                  <th className="px-6 py-3 text-end text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('actions')}
                   </th>
                 </tr>
               </thead>
@@ -406,15 +411,15 @@ function ReportList() {
                     <tr key={execution.id} className="hover:bg-background">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <FileText className="h-5 w-5 text-muted mr-3" />
+                          <FileText className="h-5 w-5 text-muted me-3" />
                           <span className="text-sm font-medium text-foreground">
-                            {execution.template_name || 'Unknown Report'}
+                            {execution.template_name || tr('unknownReport')}
                           </span>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`flex items-center text-sm ${statusColors[execution.status]}`}>
-                          <StatusIcon className="h-4 w-4 mr-1" />
+                          <StatusIcon className="h-4 w-4 me-1" />
                           {execution.status.charAt(0).toUpperCase() + execution.status.slice(1)}
                         </span>
                         {execution.error_message && (
@@ -436,14 +441,14 @@ function ReportList() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                         {formatFileSize(execution.file_size)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                      <td className="px-6 py-4 whitespace-nowrap text-end">
                         {execution.status === 'completed' && (
                           <button
-                            onClick={() => reportsApi.downloadExecution(execution.id, execution.output_format).catch(() => window.alert('Unable to download the report.'))}
+                            onClick={() => reportsApi.downloadExecution(execution.id, execution.output_format).catch(() => window.alert(tr('unableToDownloadTheReport')))}
                             className="inline-flex items-center px-3 py-1.5 border border-border-strong rounded-lg text-sm font-medium text-secondary bg-surface hover:bg-background"
                           >
-                            <Download className="h-4 w-4 mr-1" />
-                            Download
+                            <Download className="h-4 w-4 me-1" />
+                            {tr('download')}
                           </button>
                         )}
                       </td>
@@ -466,32 +471,32 @@ function ReportList() {
           ) : schedules.length === 0 ? (
             <div className="text-center py-12">
               <Calendar className="mx-auto h-12 w-12 text-muted" />
-              <h3 className="mt-2 text-sm font-medium text-foreground">No scheduled reports</h3>
+              <h3 className="mt-2 text-sm font-medium text-foreground">{tr('noScheduledReports')}</h3>
               <p className="mt-1 text-sm text-muted">
-                Schedule a report from the templates tab.
+                {tr('scheduleAReportFromTheTemplates')}
               </p>
             </div>
           ) : (
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-background">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Report
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('report')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Schedule
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('schedule')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Delivery
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('delivery')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Next Run
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('nextRun')}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                    Status
+                  <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('status')}
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                    Actions
+                  <th className="px-6 py-3 text-end text-xs font-medium text-muted uppercase tracking-wider">
+                    {tr('actions')}
                   </th>
                 </tr>
               </thead>
@@ -512,7 +517,7 @@ function ReportList() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm text-muted">
-                        <span className="capitalize">{schedule.delivery_method === 'workspace' ? 'Workspace history' : schedule.delivery_method}</span>
+                        <span className="capitalize">{schedule.delivery_method === 'workspace' ? tr('workspaceHistory') : schedule.delivery_method}</span>
                         {schedule.recipients.length > 0 && (
                           <p className="text-xs text-muted">
                             {schedule.recipients.slice(0, 2).join(', ')}
@@ -524,7 +529,7 @@ function ReportList() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                       {schedule.next_run_at ? formatDate(schedule.next_run_at) : '-'}
                       {schedule.last_run_status && <p className={schedule.last_run_status === 'failed' ? 'text-error text-xs' : 'text-xs text-muted'}>
-                        Last run {schedule.last_run_status}{schedule.last_run_at && ' · ' + formatDate(schedule.last_run_at)}
+                        {tr('lastRunLastrunstatus', { lastRunStatus: schedule.last_run_status })}{schedule.last_run_at && ' · ' + formatDate(schedule.last_run_at)}
                         {schedule.last_run_error && <span className="block whitespace-normal">{schedule.last_run_error}</span>}
                       </p>}
                     </td>
@@ -536,10 +541,10 @@ function ReportList() {
                             : 'bg-background text-foreground'
                         }`}
                       >
-                        {schedule.is_active ? 'Active' : 'Paused'}
+                        {schedule.is_active ? tr('active') : tr('paused')}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                    <td className="px-6 py-4 whitespace-nowrap text-end">
                       <div className="flex items-center justify-end space-x-2">
                         <button
                           onClick={() => handleToggleSchedule(schedule)}
@@ -548,7 +553,7 @@ function ReportList() {
                               ? 'text-warning hover:bg-warning-subtle'
                               : 'text-success hover:bg-success-subtle'
                           }`}
-                          title={schedule.is_active ? 'Pause' : 'Activate'}
+                          title={schedule.is_active ? tr('pause') : tr('activate')}
                         >
                           {schedule.is_active ? (
                             <Pause className="h-4 w-4" />
@@ -585,16 +590,16 @@ function ReportList() {
             <div className="fixed inset-0 transition-opacity" onClick={() => setShowDeleteConfirm(null)}>
               <div className="absolute inset-0 bg-background0 opacity-75" />
             </div>
-            <div className="inline-block bg-surface rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:p-6 sm:max-w-lg sm:w-full">
+            <div className="inline-block bg-surface rounded-lg px-4 pt-5 pb-4 text-start overflow-hidden shadow-xl transform transition-all sm:my-8 sm:p-6 sm:max-w-lg sm:w-full">
               <div className="sm:flex sm:items-start">
                 <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-error-subtle sm:mx-0 sm:h-10 sm:w-10">
                   <Trash2 className="h-6 w-6 text-error" />
                 </div>
-                <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                  <h3 className="text-lg leading-6 font-medium text-foreground">Delete Confirmation</h3>
+                <div className="mt-3 text-center sm:mt-0 sm:ms-4 sm:text-start">
+                  <h3 className="text-lg leading-6 font-medium text-foreground">{tr('deleteConfirmation')}</h3>
                   <div className="mt-2">
                     <p className="text-sm text-muted">
-                      Are you sure you want to delete this item? This action cannot be undone.
+                      {tr('areYouSureYouWantTo')}
                     </p>
                   </div>
                 </div>
@@ -609,16 +614,16 @@ function ReportList() {
                       handleDeleteSchedule(showDeleteConfirm);
                     }
                   }}
-                  className="w-full inline-flex justify-center rounded-lg border border-transparent shadow-sm px-4 py-2 bg-primary text-base font-medium text-white hover:bg-error focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-error sm:ml-3 sm:w-auto sm:text-sm"
+                  className="w-full inline-flex justify-center rounded-lg border border-transparent shadow-sm px-4 py-2 bg-primary text-base font-medium text-white hover:bg-error focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-error sm:ms-3 sm:w-auto sm:text-sm"
                 >
-                  Delete
+                  {tr('delete')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowDeleteConfirm(null)}
                   className="mt-3 w-full inline-flex justify-center rounded-lg border border-border-strong shadow-sm px-4 py-2 bg-surface text-base font-medium text-secondary hover:bg-background focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary/20 focus:border-primary sm:mt-0 sm:w-auto sm:text-sm"
                 >
-                  Cancel
+                  {tr('cancel')}
                 </button>
               </div>
             </div>

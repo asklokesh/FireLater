@@ -1,12 +1,15 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { isAxiosError } from 'axios';
 import { mergeDraftFields } from '@/lib/edit-draft';
 import { richTextForEdit } from '@/lib/rich-text';
 
 import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -72,17 +75,19 @@ function applicationFields(data?: ApplicationData) {
 }
 
 type ApplicationField = keyof ReturnType<typeof applicationFields>;
-const labels: Record<ApplicationField, string> = {
-  name: 'application name', shortName: 'short name', description: 'description', ownerId: 'owner',
+const makeLabels = (t: Translator): Record<ApplicationField, string> => ({
+  name: t('applicationName'), shortName: 'short name', description: 'description', ownerId: 'owner',
   supportGroupId: 'support group', environment: 'environment', criticality: 'criticality', tier: 'service tier',
   url: 'application URL', documentationUrl: 'documentation URL', version: 'version', status: 'status',
-};
+});
 
 const metadataKeys: Partial<Record<ApplicationField, string>> = {
   shortName: 'short_name', url: 'url', documentationUrl: 'documentation_url', version: 'version',
 };
 
 export default function EditApplicationPage() {
+  const t = useTranslations('applications.detailEdit');
+  const labels = useMemo(() => makeLabels(t), [t]);
   const params = useParams();
   const router = useRouter();
   const appId = params.id as string;
@@ -109,12 +114,12 @@ export default function EditApplicationPage() {
     }).catch((err) => {
       if (signal?.aborted) return;
       console.error('Failed to load application:', err);
-      setError('Failed to load application');
+      setError(t('failedToLoadApplication'));
     }).finally(() => {
       if (signal?.aborted) return;
       setIsLoading(false);
     });
-  }, [appId]);
+  }, [appId, t]);
 
   const loadReferenceData = useCallback((signal?: AbortSignal) => {
     return Promise.all([
@@ -143,11 +148,11 @@ export default function EditApplicationPage() {
 
     // Validation
     if (!formData.name.trim()) {
-      setError('Application name is required');
+      setError(t('applicationNameIsRequired'));
       return;
     }
     if (!formData.shortName.trim()) {
-      setError('Short name is required');
+      setError(t('shortNameIsRequired'));
       return;
     }
 
@@ -188,9 +193,9 @@ export default function EditApplicationPage() {
           if (merged.conflicts.length) return;
         }
       }
-      setError('This application changed again. Your draft is available to save.');
+      setError(t('thisApplicationChangedAgainYourDraft'));
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to update application';
+      const message = err instanceof Error ? err.message : t('failedToUpdateApplication');
       setError(message);
     } finally {
       setIsSubmitting(false);
@@ -203,7 +208,7 @@ export default function EditApplicationPage() {
       await applicationsApi.delete(appId);
       router.push('/applications');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to delete application';
+      const message = err instanceof Error ? err.message : t('failedToDeleteApplication');
       setError(message);
       setShowDeleteConfirm(false);
     } finally {
@@ -223,10 +228,10 @@ export default function EditApplicationPage() {
     return (
       <div className="flex flex-col items-center justify-center h-64">
         <AlertCircle className="h-12 w-12 text-error mb-4" />
-        <h2 className="text-xl font-semibold text-foreground mb-2">Application not found</h2>
-        <p className="text-muted mb-4">The application you are looking for does not exist.</p>
+        <h2 className="text-xl font-semibold text-foreground mb-2">{t('applicationNotFound')}</h2>
+        <p className="text-muted mb-4">{t('theApplicationYouAreLookingFor')}</p>
         <Link href="/applications">
-          <Button>Back to Applications</Button>
+          <Button>{t('backToApplications')}</Button>
         </Link>
       </div>
     );
@@ -243,9 +248,9 @@ export default function EditApplicationPage() {
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={application.name} />Edit Application</h1>
+            <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={application.name} />{t('editApplication')}</h1>
             <p className="mt-1 text-sm text-muted">
-              Update {application.name} settings
+              {t('updateNameSettings', { name: application.name })}
             </p>
           </div>
         </div>
@@ -253,8 +258,8 @@ export default function EditApplicationPage() {
           variant="danger"
           onClick={() => setShowDeleteConfirm(true)}
         >
-          <Trash2 className="h-4 w-4 mr-2" />
-          Delete
+          <Trash2 className="h-4 w-4 me-2" />
+          {t('delete')}
         </Button>
       </div>
 
@@ -263,22 +268,22 @@ export default function EditApplicationPage() {
         {/* Error Alert */}
         {error && (
           <div className="bg-error-subtle border border-border rounded-lg p-4 flex items-start">
-            <AlertCircle className="h-5 w-5 text-error mr-3 flex-shrink-0 mt-0.5" />
+            <AlertCircle className="h-5 w-5 text-error me-3 flex-shrink-0 mt-0.5" />
             <p className="text-sm text-error">{error}</p>
           </div>
         )}
 
-        {conflicts.length > 0 && <section aria-label="Conflicting changes" className="rounded-xl border border-border bg-surface p-4">
-          <h2 className="font-semibold">Choose which changes to save</h2>
+        {conflicts.length > 0 && <section aria-label={t('conflictingChanges')} className="rounded-xl border border-border bg-surface p-4">
+          <h2 className="font-semibold">{t('chooseWhichChangesToSave')}</h2>
           {conflicts.map(key => <div key={key} className="mt-3">
-            <p>Your {labels[key]}: {formData[key] || 'None'}</p>
-            <p>Latest {labels[key]}: {applicationFields(application)[key] || 'None'}</p>
+            <p>{t('yourValueValue2', { value: labels[key], value2: formData[key] || t('none') })}</p>
+            <p>{t('latestValueValue2', { value: labels[key], value2: applicationFields(application)[key] || t('none') })}</p>
             <div className="mt-2 flex gap-2">
-              <Button type="button" variant="outline" onClick={() => setConflicts(fields => fields.filter(field => field !== key))}>Keep my {labels[key]}</Button>
+              <Button type="button" variant="outline" onClick={() => setConflicts(fields => fields.filter(field => field !== key))}>{t('keepMyValue', { value: labels[key] })}</Button>
               <Button type="button" variant="outline" onClick={() => {
                 setFormData(current => ({ ...current, [key]: applicationFields(application)[key] }));
                 setConflicts(fields => fields.filter(field => field !== key));
-              }}>Use latest {labels[key]}</Button>
+              }}>{t('useLatestValue', { value: labels[key] })}</Button>
             </div>
           </div>)}
         </section>}
@@ -286,50 +291,50 @@ export default function EditApplicationPage() {
         {/* Basic Information */}
         <div className="bg-surface rounded-xl shadow-sm">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-medium text-foreground">Basic Information</h2>
+            <h2 className="text-lg font-medium text-foreground">{t('basicInformation')}</h2>
           </div>
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Input
-                label="Application Name"
+                label={t('applicationName2')}
                 value={formData.name}
                 onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
-                placeholder="Customer Portal"
+                placeholder={t('customerPortal')}
                 minLength={2}
                 maxLength={255}
                 required
               />
               <div>
                 <label htmlFor="application-shortName" className="block text-sm font-medium text-secondary mb-1">
-                  Short Name
-                  <span className="text-error ml-1">*</span>
+                  {t('shortName')}
+                  <span className="text-error ms-1">*</span>
                 </label>
                 <input id="application-shortName"
                   type="text"
                   value={formData.shortName}
                   onChange={(e) => setFormData((p) => ({ ...p, shortName: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '') }))}
-                  placeholder="CUST-PORTAL"
+                  placeholder={t('custPortal')}
                   maxLength={20}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   required
                 />
-                <p className="mt-1 text-xs text-muted">Uppercase letters, numbers, hyphens only</p>
+                <p className="mt-1 text-xs text-muted">{t('uppercaseLettersNumbersHyphensOnly')}</p>
               </div>
             </div>
 
             <div>
-              <label htmlFor="application-description" className="block text-sm font-medium text-secondary mb-1">Description</label>
+              <label htmlFor="application-description" className="block text-sm font-medium text-secondary mb-1">{t('description')}</label>
               <textarea id="application-description"
                 value={formData.description}
                 onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
                 rows={3}
-                placeholder="Describe the application's purpose and functionality..."
+                placeholder={t('describeTheApplicationsPurposeAndFunctionality')}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
             <div>
-              <label htmlFor="application-version" className="block text-sm font-medium text-secondary mb-1">Version</label>
+              <label htmlFor="application-version" className="block text-sm font-medium text-secondary mb-1">{t('version')}</label>
               <input id="application-version"
                 type="text"
                 value={formData.version}
@@ -344,55 +349,55 @@ export default function EditApplicationPage() {
         {/* Classification */}
         <div className="bg-surface rounded-xl shadow-sm">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-medium text-foreground">Classification</h2>
+            <h2 className="text-lg font-medium text-foreground">{t('classification')}</h2>
           </div>
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="application-environment" className="block text-sm font-medium text-secondary mb-1">Environment</label>
+                <label htmlFor="application-environment" className="block text-sm font-medium text-secondary mb-1">{t('environment')}</label>
                 <select id="application-environment"
                   value={formData.environment}
                   onChange={(e) => setFormData((p) => ({ ...p, environment: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="production">Production</option>
-                  <option value="staging">Staging</option>
-                  <option value="development">Development</option>
-                  <option value="sunset">Sunset</option>
+                  <option value="production">{t('production')}</option>
+                  <option value="staging">{t('staging')}</option>
+                  <option value="development">{t('development')}</option>
+                  <option value="sunset">{t('sunset')}</option>
                 </select>
               </div>
 
               <div>
-                <label htmlFor="application-criticality" className="block text-sm font-medium text-secondary mb-1">Criticality</label>
+                <label htmlFor="application-criticality" className="block text-sm font-medium text-secondary mb-1">{t('criticality')}</label>
                 <select id="application-criticality"
                   value={formData.criticality}
                   onChange={(e) => setFormData((p) => ({ ...p, criticality: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="mission_critical">Critical - Business critical, no downtime allowed</option>
-                  <option value="business_critical">High - Important for daily operations</option>
-                  <option value="business_operational">Medium - Standard business application</option>
-                  <option value="administrative">Low - Non-essential, limited impact if unavailable</option>
+                  <option value="mission_critical">{t('criticalBusinessCriticalNoDowntimeAllowed')}</option>
+                  <option value="business_critical">{t('highImportantForDailyOperations')}</option>
+                  <option value="business_operational">{t('mediumStandardBusinessApplication')}</option>
+                  <option value="administrative">{t('lowNonEssentialLimitedImpactIf')}</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <label className="mb-3 block text-sm font-medium text-secondary">Service tier
+              <label className="mb-3 block text-sm font-medium text-secondary">{t('serviceTier')}
                 <select value={formData.tier} onChange={e => setFormData(p => ({ ...p, tier: e.target.value as typeof p.tier }))}
                   className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm">
                   {['P1', 'P2', 'P3', 'P4'].map(tier => <option value={tier} key={tier}>{tier}</option>)}
                 </select>
               </label>
-              <label htmlFor="application-status" className="block text-sm font-medium text-secondary mb-1">Status</label>
+              <label htmlFor="application-status" className="block text-sm font-medium text-secondary mb-1">{t('status')}</label>
               <select id="application-status"
                 value={formData.status}
                 onChange={(e) => setFormData((p) => ({ ...p, status: e.target.value }))}
                 className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="deprecated">Deprecated</option>
+                <option value="active">{t('active')}</option>
+                <option value="inactive">{t('inactive')}</option>
+                <option value="deprecated">{t('deprecated')}</option>
               </select>
             </div>
           </div>
@@ -401,18 +406,18 @@ export default function EditApplicationPage() {
         {/* Ownership */}
         <div className="bg-surface rounded-xl shadow-sm">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-medium text-foreground">Ownership</h2>
+            <h2 className="text-lg font-medium text-foreground">{t('ownership')}</h2>
           </div>
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="application-ownerId" className="block text-sm font-medium text-secondary mb-1">Application Owner</label>
+                <label htmlFor="application-ownerId" className="block text-sm font-medium text-secondary mb-1">{t('applicationOwner')}</label>
                 <select id="application-ownerId"
                   value={formData.ownerId}
                   onChange={(e) => setFormData((p) => ({ ...p, ownerId: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="">Select owner...</option>
+                  <option value="">{t('selectOwner')}</option>
                   {users.map((user) => (
                     <option key={user.id} value={user.id}>
                       {user.name} ({user.email})
@@ -422,13 +427,13 @@ export default function EditApplicationPage() {
               </div>
 
               <div>
-                <label htmlFor="application-supportGroupId" className="block text-sm font-medium text-secondary mb-1">Support Group</label>
+                <label htmlFor="application-supportGroupId" className="block text-sm font-medium text-secondary mb-1">{t('supportGroup')}</label>
                 <select id="application-supportGroupId"
                   value={formData.supportGroupId}
                   onChange={(e) => setFormData((p) => ({ ...p, supportGroupId: e.target.value }))}
                   className="w-full px-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="">Select support group...</option>
+                  <option value="">{t('selectSupportGroup')}</option>
                   {groups.map((group) => (
                     <option key={group.id} value={group.id}>
                       {group.name}
@@ -439,10 +444,9 @@ export default function EditApplicationPage() {
             </div>
 
             <div className="flex items-start p-3 bg-primary-subtle rounded-lg">
-              <Info className="h-5 w-5 text-primary mr-2 flex-shrink-0 mt-0.5" />
+              <Info className="h-5 w-5 text-primary me-2 flex-shrink-0 mt-0.5" />
               <p className="text-sm text-primary">
-                The application owner is responsible for approving changes and managing the application lifecycle.
-                The support group handles incidents and support requests.
+                {t('theApplicationOwnerIsResponsibleFor')}
               </p>
             </div>
           </div>
@@ -451,11 +455,11 @@ export default function EditApplicationPage() {
         {/* URLs */}
         <div className="bg-surface rounded-xl shadow-sm">
           <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-medium text-foreground">URLs & Links</h2>
+            <h2 className="text-lg font-medium text-foreground">{t('urlsLinks')}</h2>
           </div>
           <div className="p-6 space-y-4">
             <Input
-              label="Application URL"
+              label={t('applicationUrl')}
               type="url"
               value={formData.url}
               onChange={(e) => setFormData((p) => ({ ...p, url: e.target.value }))}
@@ -463,7 +467,7 @@ export default function EditApplicationPage() {
             />
 
             <Input
-              label="Documentation URL"
+              label={t('documentationUrl')}
               type="url"
               value={formData.documentationUrl}
               onChange={(e) => setFormData((p) => ({ ...p, documentationUrl: e.target.value }))}
@@ -476,16 +480,16 @@ export default function EditApplicationPage() {
         <div className="flex items-center justify-end space-x-4">
           <Link href={`/applications/${appId}`}>
             <Button type="button" variant="outline">
-              Cancel
+              {t('cancel')}
             </Button>
           </Link>
           <Button type="submit" disabled={isSubmitting || conflicts.length > 0}>
             {isSubmitting ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Save className="h-4 w-4 mr-2" />
+              <Save className="h-4 w-4 me-2" />
             )}
-            Save Changes
+            {t('saveChanges')}
           </Button>
         </div>
       </form>
@@ -498,11 +502,10 @@ export default function EditApplicationPage() {
               <div className="h-10 w-10 rounded-full bg-error-subtle flex items-center justify-center flex-shrink-0">
                 <AlertCircle className="h-5 w-5 text-error" />
               </div>
-              <div className="ml-4">
-                <h3 className="text-lg font-medium text-foreground">Delete Application</h3>
+              <div className="ms-4">
+                <h3 className="text-lg font-medium text-foreground">{t('deleteApplication')}</h3>
                 <p className="mt-2 text-sm text-muted">
-                  Are you sure you want to delete <strong>{application.name}</strong>?
-                  This action cannot be undone and will remove all associated data.
+                  {t('areYouSureYouWantTo')}{' '}<strong>{application.name}</strong>{t('thisActionCannotBeUndoneAnd')}
                 </p>
               </div>
             </div>
@@ -512,7 +515,7 @@ export default function EditApplicationPage() {
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={isDeleting}
               >
-                Cancel
+                {t('cancel')}
               </Button>
               <Button
                 variant="danger"
@@ -520,11 +523,11 @@ export default function EditApplicationPage() {
                 disabled={isDeleting}
               >
                 {isDeleting ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 ) : (
-                  <Trash2 className="h-4 w-4 mr-2" />
+                  <Trash2 className="h-4 w-4 me-2" />
                 )}
-                Delete Application
+                {t('deleteApplication')}
               </Button>
             </div>
           </div>

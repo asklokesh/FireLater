@@ -1,5 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+import { activeTranslator } from '@/i18n/active';
+
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { routeTitle } from './sidebar';
@@ -22,36 +26,45 @@ export function RecordBreadcrumb({ name }: { name: string }) {
 }
 
 const folders = new Set(['/cloud/accounts', '/cloud/resources', '/oncall/schedules']);
-const labels: Record<string, string> = {
-  new: 'New', edit: 'Edit', builder: 'Report builder', admin: 'Administration', schedule: 'Schedule',
-};
-const entities: Record<string, string> = {
-  issues: 'Issue', requests: 'Request', changes: 'Change', problems: 'Problem', applications: 'Application',
-  catalog: 'Catalog item', 'knowledge-base': 'Knowledge article', reports: 'Report', accounts: 'Cloud account',
-  resources: 'Cloud resource', schedules: 'On-call schedule',
-};
+const makeLabels = (t: Translator): Record<string, string> => ({
+  new: t('new'), edit: t('edit'), builder: t('reportBuilder'), admin: t('administration'), schedule: t('schedule'),
+});
+const makeEntities = (t: Translator): Record<string, string> => ({
+  issues: t('issue'), requests: t('request'), changes: t('change'), problems: t('problem'), applications: t('application'),
+  catalog: t('catalogItem'), 'knowledge-base': t('knowledgeArticle'), reports: t('report'), accounts: t('cloudAccount'),
+  resources: t('cloudResource'), schedules: t('onCallSchedule'),
+});
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
-export function workspaceBreadcrumbItems(pathname: string, record: string) {
+export function workspaceBreadcrumbItems(
+  pathname: string,
+  record: string,
+  t: Translator = activeTranslator('layout.workspaceBreadcrumbs'),
+  sidebar?: Translator,
+) {
+  const labels = makeLabels(t);
+  const entities = makeEntities(t);
   const parts = pathname.split('/').filter(Boolean);
   const items: Array<{label: string; href?: string}> = [];
   for (const [index, part] of parts.entries()) {
     const path = '/' + parts.slice(0, index + 1).join('/');
     if (folders.has(path)) continue;
     if (part === 'schedule' && parts[0] === 'reports' && index === 2) {
-      items.push({ label: parts.length > 3 ? 'Edit schedule' : 'Schedule' });
+      items.push({ label: parts.length > 3 ? t('editSchedule') : t('schedule') });
       break;
     }
     const entity = entities[parts[index - 1]];
     const label = uuid.test(part) || (entity && /^\d+$/.test(part))
-      ? record || entity || 'Record'
-      : labels[part] || routeTitle(path);
+      ? record || entity || t('record')
+      : labels[part] || routeTitle(path, sidebar);
     items.push({ label, href: path === '/admin' ? undefined : path });
   }
   return items;
 }
 
 export function WorkspaceBreadcrumbs({ pathname }: { pathname: string }) {
+  const t = useTranslations('layout.workspaceBreadcrumbs');
+  const sidebar = useTranslations('layout.sidebar');
   const record = useContext(LabelContext)?.label ?? '';
-  return <Breadcrumbs items={workspaceBreadcrumbItems(pathname, record)} className="workspace-crumb" />;
+  return <Breadcrumbs items={workspaceBreadcrumbItems(pathname, record, t, sidebar)} className="workspace-crumb" />;
 }

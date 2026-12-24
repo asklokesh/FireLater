@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ReactNode } from 'react';
 import { LucideIcon, Inbox, Plus } from 'lucide-react';
 
@@ -75,18 +77,19 @@ interface NoResultsProps {
 }
 
 export function NoResults({ query, onClear }: NoResultsProps) {
+  const t = useTranslations('ui.emptyState');
   return (
     <EmptyState
-      title="No results found"
+      title={t('noResultsFound')}
       description={
         query
-          ? `No items match "${query}". Try adjusting your search or filters.`
-          : 'No items match your current filters.'
+          ? t('noItemsMatchQueryTryAdjusting', { query })
+          : t('noItemsMatchYourCurrentFilters')
       }
       action={
         onClear
           ? {
-              label: 'Clear filters',
+              label: t('clearFilters'),
               onClick: onClear,
             }
           : undefined

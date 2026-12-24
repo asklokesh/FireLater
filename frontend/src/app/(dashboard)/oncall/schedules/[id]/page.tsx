@@ -1,10 +1,12 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { Temporal } from '@js-temporal/polyfill';
 import { useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { usePermission } from '@/stores/auth';
-import { defaultRotation, RotationFields, rotationPayload, rotationLabels, type Rotation } from '@/components/oncall-schedule-fields';
+import { defaultRotation, RotationFields, rotationPayload, makeRotationLabels, type Rotation } from '@/components/oncall-schedule-fields';
 import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -85,6 +87,9 @@ interface GroupData {
 }
 
 export default function ScheduleEditorPage() {
+  const locale = useLocale();
+  const t = useTranslations('oncall.schedulesDetail');
+  const rotation = useTranslations('shared.oncallScheduleFields');
   const client = useQueryClient();
   const refreshLists = () => client.invalidateQueries({ queryKey: ['oncall'] });
   const canManage = usePermission('oncall:manage');
@@ -125,7 +130,7 @@ export default function ScheduleEditorPage() {
   // Override modal
   const [showOverrideModal, setShowOverrideModal] = useState(false);
   const [shiftKind, setShiftKind] = useState<'primary' | 'override'>('override');
-  const shiftAction = shiftKind === 'override' ? 'Create Override' : 'Schedule shift';
+  const shiftAction = shiftKind === 'override' ? t('createOverride') : t('scheduleShift');
   function openShift(kind: 'primary' | 'override') {
     setActionError('');
     setShiftKind(kind);
@@ -161,12 +166,12 @@ export default function ScheduleEditorPage() {
     }).catch((err) => {
       if (signal?.aborted) return;
       console.error('Failed to load schedule:', err);
-      setError('Failed to load schedule');
+      setError(t('failedToLoadSchedule'));
     }).finally(() => {
       if (signal?.aborted) return;
       setIsLoading(false);
     });
-  }, [scheduleId]);
+  }, [scheduleId, t]);
 
   const loadRotationMembers = useCallback((signal?: AbortSignal) => {
     return oncallApi.getRotations(scheduleId).then((response) => {
@@ -231,7 +236,7 @@ export default function ScheduleEditorPage() {
     try {
       if (!canManage) return;
       if (editForm.name.trim().length < 2 || !editForm.handoff_time || editForm.rotation_length < 1 || editForm.rotation_length > 52) {
-        setActionError('Enter a schedule name, a handoff time and a rotation length between 1 and 52.');
+        setActionError(t('enterAScheduleNameAHandoff'));
         return;
       }
       setActionError('');
@@ -283,7 +288,7 @@ export default function ScheduleEditorPage() {
   }
 
   const handleRemoveMember = async (rotationId: string) => {
-    if (!canManage || !confirm('Are you sure you want to remove this member from the rotation?')) return;
+    if (!canManage || !confirm(t('areYouSureYouWantTo'))) return;
 
     try {
       setActionError('');
@@ -304,7 +309,7 @@ export default function ScheduleEditorPage() {
       const start = Temporal.PlainDateTime.from(`${overrideForm.startDate}T${overrideForm.startTime}`).toZonedDateTime(zone);
       const end = Temporal.PlainDateTime.from(`${overrideForm.endDate}T${overrideForm.endTime}`).toZonedDateTime(zone);
       if (end.epochMilliseconds <= start.epochMilliseconds) {
-        setActionError('The shift must end after its start.');
+        setActionError(t('theShiftMustEndAfterIts'));
         return;
       }
       setIsCreatingOverride(true);
@@ -356,9 +361,9 @@ export default function ScheduleEditorPage() {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-xl p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">{error || 'Schedule not found'}</h3>
+        <h3 className="text-lg font-medium text-error mb-2">{error || t('scheduleNotFound')}</h3>
         <Link href="/oncall">
-          <Button variant="outline">Back to On-Call</Button>
+          <Button variant="outline">{t('backToOnCall')}</Button>
         </Link>
       </div>
     );
@@ -389,7 +394,7 @@ export default function ScheduleEditorPage() {
             <div className="flex items-center space-x-3">
               <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={schedule.name} />
                 {isEditing ? (
-                  <Input aria-label="Schedule name" maxLength={255}
+                  <Input aria-label={t('scheduleName')} maxLength={255}
                     value={editForm.name}
                     onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
                     className="text-2xl font-bold"
@@ -401,11 +406,11 @@ export default function ScheduleEditorPage() {
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
                 schedule.is_active ? 'bg-success-subtle text-success' : 'bg-background text-foreground'
               }`}>
-                {schedule.is_active ? 'Active' : 'Inactive'}
+                {schedule.is_active ? t('active') : t('inactive')}
               </span>
             </div>
             <p className="mt-1 text-sm text-muted">
-              {rotationLabels[schedule.rotation_type]} rotation | {schedule.timezone}
+              {t('valueRotationTimezone', { value: makeRotationLabels(rotation)[schedule.rotation_type], timezone: schedule.timezone })}
             </p>
           </div>
         </div>
@@ -413,18 +418,18 @@ export default function ScheduleEditorPage() {
           {isEditing ? (
             <>
               <Button variant="outline" onClick={() => setIsEditing(false)}>
-                <X className="h-4 w-4 mr-2" />
-                Cancel
+                <X className="h-4 w-4 me-2" />
+                {t('cancel')}
               </Button>
               <Button onClick={handleSave} disabled={isSaving}>
-                {isSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-                Save
+                {isSaving ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Save className="h-4 w-4 me-2" />}
+                {t('save')}
               </Button>
             </>
           ) : (
             <Button disabled={!canManage} onClick={() => setIsEditing(true)}>
-              <Edit className="h-4 w-4 mr-2" />
-              Edit Schedule
+              <Edit className="h-4 w-4 me-2" />
+              {t('editSchedule')}
             </Button>
           )}
         </div>
@@ -437,30 +442,30 @@ export default function ScheduleEditorPage() {
           <div className="bg-surface rounded-xl shadow-sm">
             <div className="px-4 sm:px-6 py-4 border-b border-border flex flex-wrap gap-2 items-center justify-between">
               <div className="flex items-center space-x-4">
-                <button aria-label="Previous week" onClick={() => navigateWeek('prev')} className="p-1 hover:bg-background rounded">
+                <button aria-label={t('previousWeek')} onClick={() => navigateWeek('prev')} className="p-1 hover:bg-background rounded">
                   <ChevronLeft className="h-5 w-5 text-secondary" />
                 </button>
                 <h2 className="text-lg font-medium text-foreground">
-                  {weekDays[0].toLocaleString('en-US', { month: 'long', year: 'numeric' })}
+                  {weekDays[0].toLocaleString(locale, { month: 'long', year: 'numeric' })}
                 </h2>
-                <button aria-label="Next week" onClick={() => navigateWeek('next')} className="p-1 hover:bg-background rounded">
+                <button aria-label={t('nextWeek')} onClick={() => navigateWeek('next')} className="p-1 hover:bg-background rounded">
                   <ChevronRight className="h-5 w-5 text-secondary" />
                 </button>
               </div>
               <div className="flex items-center space-x-2">
                 <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>
-                  Today
+                  {t('today')}
                 </Button>
-                <Button variant="outline" disabled={!canManage} onClick={() => openShift('primary')}>Add shift</Button>
+                <Button variant="outline" disabled={!canManage} onClick={() => openShift('primary')}>{t('addShift')}</Button>
                 <Button disabled={!canManage} onClick={() => openShift('override')}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Override
+                  <Plus className="h-4 w-4 me-2" />
+                  {t('addOverride')}
                 </Button>
               </div>
             </div>
 
             {/* Calendar Grid */}
-            <div role="region" aria-label="Weekly coverage" className="p-3 sm:p-6 overflow-x-auto">
+            <div role="region" aria-label={t('weeklyCoverage')} className="p-3 sm:p-6 overflow-x-auto">
               <div className="grid min-w-[28rem] grid-cols-7 gap-2">
                 {weekDays.map((day) => {
                   const dayShifts = shiftsForDay(day, zone);
@@ -474,7 +479,7 @@ export default function ScheduleEditorPage() {
                       }`}
                     >
                       <div className="text-xs text-muted">
-                        {day.toLocaleString('en-US', { weekday: 'short' })}
+                        {day.toLocaleString(locale, { weekday: 'short' })}
                       </div>
                       <div className={`text-lg font-medium ${today ? 'text-primary' : 'text-foreground'}`}>
                         {day.day}
@@ -484,9 +489,9 @@ export default function ScheduleEditorPage() {
                           (shift.shift_type === 'override' || shift.is_override) ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'
                         }`}>
                           <div className="font-medium">{shift.user_name}</div>
-                          {shift.generated && <div className="text-xs opacity-75">Rotation</div>}
+                          {shift.generated && <div className="text-xs opacity-75">{t('rotation')}</div>}
                           {(shift.shift_type === 'override' || shift.is_override) && (
-                            <div className="text-xs opacity-75">Override</div>
+                            <div className="text-xs opacity-75">{t('override')}</div>
                           )}
                         </div>
                       ))}
@@ -500,10 +505,10 @@ export default function ScheduleEditorPage() {
           {/* Edit Form (when editing) */}
           {isEditing && (
             <div className="bg-surface rounded-xl shadow-sm p-6">
-              <h3 className="text-lg font-medium text-foreground mb-4">Schedule Settings</h3>
+              <h3 className="text-lg font-medium text-foreground mb-4">{t('scheduleSettings')}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="schedule-description">Description</label>
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="schedule-description">{t('description')}</label>
                   <textarea id="schedule-description"
                     value={editForm.description}
                     onChange={(e) => setEditForm((p) => ({ ...p, description: e.target.value }))}
@@ -513,13 +518,13 @@ export default function ScheduleEditorPage() {
                 </div>
                 <RotationFields value={editForm} change={patch => setEditForm(p => ({ ...p, ...patch }))} />
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="schedule-group">Assignment Group</label>
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="schedule-group">{t('assignmentGroup')}</label>
                   <select id="schedule-group" disabled={!canReadGroups}
                     value={editForm.group_id}
                     onChange={(e) => setEditForm((p) => ({ ...p, group_id: e.target.value }))}
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
-                    <option value="">No group</option>
+                    <option value="">{t('noGroup')}</option>
                     {!canReadGroups && schedule.group_id && <option value={schedule.group_id}>{schedule.group_name}</option>}
                     {groups.map((group) => (
                       <option key={group.id} value={group.id}>{group.name}</option>
@@ -532,10 +537,10 @@ export default function ScheduleEditorPage() {
                     id="is_active"
                     checked={editForm.is_active}
                     onChange={(e) => setEditForm((p) => ({ ...p, is_active: e.target.checked }))}
-                    className="h-4 w-4 text-primary rounded mr-2"
+                    className="h-4 w-4 text-primary rounded me-2"
                   />
                   <label htmlFor="is_active" className="text-sm font-medium text-secondary">
-                    Schedule is active
+                    {t('scheduleIsActive')}
                   </label>
                 </div>
               </div>
@@ -547,8 +552,8 @@ export default function ScheduleEditorPage() {
         <div className="space-y-6">
           <div className="bg-surface rounded-xl shadow-sm">
             <div className="px-4 sm:px-6 py-4 border-b border-border flex flex-wrap gap-2 items-center justify-between">
-              <h3 className="text-lg font-medium text-foreground">Rotation Members</h3>
-              <Button aria-label="Add rotation member" size="sm" disabled={!canManage} onClick={() => setShowAddMember(true)}>
+              <h3 className="text-lg font-medium text-foreground">{t('rotationMembers')}</h3>
+              <Button aria-label={t('addRotationMember')} size="sm" disabled={!canManage} onClick={() => setShowAddMember(true)}>
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
@@ -556,10 +561,10 @@ export default function ScheduleEditorPage() {
               {rotationMembers.length === 0 ? (
                 <div className="text-center py-8">
                   <Users className="h-12 w-12 text-muted mx-auto mb-4" />
-                  <p className="text-muted">No members in rotation</p>
+                  <p className="text-muted">{t('noMembersInRotation')}</p>
                   <Button variant="outline" className="mt-4" disabled={!canManage} onClick={() => setShowAddMember(true)}>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Member
+                    <Plus className="h-4 w-4 me-2" />
+                    {t('addMember')}
                   </Button>
                 </div>
               ) : (
@@ -573,18 +578,18 @@ export default function ScheduleEditorPage() {
                         <div className="h-8 w-8 rounded-full bg-primary-subtle flex items-center justify-center text-sm font-medium text-primary">
                           {idx + 1}
                         </div>
-                        <div className="ml-3">
+                        <div className="ms-3">
                           <div className="text-sm font-medium text-foreground">{member.user_name}</div>
                           <div className="text-xs text-muted">{member.user_email}</div>
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
-                        <button aria-label={'Move ' + member.user_name + ' earlier'} disabled={!canManage || idx === 0}
+                        <button aria-label={t('moveNameEarlier', { name: member.user_name })} disabled={!canManage || idx === 0}
                           onClick={() => moveMember(member.id, idx)} className="rounded p-1 disabled:opacity-30"><ChevronUp size={16} /></button>
-                        <button aria-label={'Move ' + member.user_name + ' later'} disabled={!canManage || idx === rotationMembers.length - 1}
+                        <button aria-label={t('moveNameLater', { name: member.user_name })} disabled={!canManage || idx === rotationMembers.length - 1}
                           onClick={() => moveMember(member.id, idx + 2)} className="rounded p-1 disabled:opacity-30"><ChevronDown size={16} /></button>
                       <button
-                        aria-label={'Remove ' + member.user_name} disabled={!canManage} onClick={() => handleRemoveMember(member.id)}
+                        aria-label={t('removeName', { name: member.user_name })} disabled={!canManage} onClick={() => handleRemoveMember(member.id)}
                         className="text-error hover:text-error"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -600,7 +605,7 @@ export default function ScheduleEditorPage() {
           {/* Who's On-Call Now */}
           <div className="bg-surface rounded-xl shadow-sm">
             <div className="px-6 py-4 border-b border-border">
-              <h3 className="text-lg font-medium text-foreground">Currently On-Call</h3>
+              <h3 className="text-lg font-medium text-foreground">{t('currentlyOnCall')}</h3>
             </div>
             <div className="p-6">
               {shifts.find((s) => {
@@ -617,12 +622,12 @@ export default function ScheduleEditorPage() {
                       <div className="h-12 w-12 rounded-full bg-success-subtle flex items-center justify-center">
                         <Phone className="h-6 w-6 text-success" />
                       </div>
-                      <div className="ml-4">
+                      <div className="ms-4">
                         <div className="font-medium text-foreground">{currentShift.user_name}</div>
                         <div className="text-sm text-muted">{currentShift.user_email}</div>
                         {(currentShift.shift_type === 'override' || currentShift.is_override) && (
                           <span className="text-xs bg-warning-subtle text-warning px-2 py-0.5 rounded">
-                            Override
+                            {t('override')}
                           </span>
                         )}
                       </div>
@@ -630,7 +635,7 @@ export default function ScheduleEditorPage() {
                   );
                 })()
               ) : (
-                <p className="text-muted text-center">No one currently on-call</p>
+                <p className="text-muted text-center">{t('noOneCurrentlyOnCall')}</p>
               )}
             </div>
           </div>
@@ -638,32 +643,32 @@ export default function ScheduleEditorPage() {
           {/* Schedule Info */}
           <div className="bg-surface rounded-xl shadow-sm">
             <div className="px-6 py-4 border-b border-border">
-              <h3 className="text-lg font-medium text-foreground">Schedule Info</h3>
+              <h3 className="text-lg font-medium text-foreground">{t('scheduleInfo')}</h3>
             </div>
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted">Rotation</span>
+                <span className="text-muted">{t('rotation')}</span>
                 <span className="font-medium text-foreground flex items-center">
-                  <RefreshCw className="h-4 w-4 mr-1 text-muted" />
-                  {rotationLabels[schedule.rotation_type]}
+                  <RefreshCw className="h-4 w-4 me-1 text-muted" />
+                  {makeRotationLabels(rotation)[schedule.rotation_type]}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted">Handoff</span>
+                <span className="text-muted">{t('handoff')}</span>
                 <span className="font-medium text-foreground flex items-center">
-                  <Clock className="h-4 w-4 mr-1 text-muted" />
+                  <Clock className="h-4 w-4 me-1 text-muted" />
                   {schedule.handoff_time}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted">Timezone</span>
+                <span className="text-muted">{t('timezone')}</span>
                 <span className="font-medium text-foreground">{schedule.timezone}</span>
               </div>
               {schedule.group_name && (
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted">Group</span>
+                  <span className="text-muted">{t('group')}</span>
                   <span className="font-medium text-foreground flex items-center">
-                    <Users className="h-4 w-4 mr-1 text-muted" />
+                    <Users className="h-4 w-4 me-1 text-muted" />
                     {schedule.group_name}
                   </span>
                 </div>
@@ -677,30 +682,30 @@ export default function ScheduleEditorPage() {
       {showAddMember && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" className="bg-surface rounded-xl shadow-xl max-w-md w-full max-h-[90dvh] overflow-auto mx-4 p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4" id="schedule-dialog-title">Add Rotation Member</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-4" id="schedule-dialog-title">{t('addRotationMember2')}</h2>
             {actionError && <p role="alert" className="text-error">{actionError}</p>}
             <div className="mb-4">
-              <label className="block text-sm font-medium text-secondary mb-1" htmlFor="rotation-user">Select User</label>
+              <label className="block text-sm font-medium text-secondary mb-1" htmlFor="rotation-user">{t('selectUser')}</label>
               {canReadUsers ? <select id="rotation-user"
                 value={selectedUserId}
                 onChange={(e) => setSelectedUserId(e.target.value)}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
-                <option value="">Select a user...</option>
+                <option value="">{t('selectAUser')}</option>
                 {availableUsers.map((user) => (
                   <option key={user.id} value={user.id}>
                     {user.name} ({user.email})
                   </option>
                 ))}
-              </select> : <Input id="rotation-user" value={selectedUserId} onChange={e => setSelectedUserId(e.target.value)} placeholder="Workspace user ID" />}
+              </select> : <Input id="rotation-user" value={selectedUserId} onChange={e => setSelectedUserId(e.target.value)} placeholder={t('workspaceUserId')} />}
             </div>
             <div className="flex justify-end space-x-3">
               <Button variant="outline" onClick={() => setShowAddMember(false)}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button onClick={handleAddMember} disabled={!selectedUserId || isAddingMember}>
-                {isAddingMember ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-                Add Member
+                {isAddingMember ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Plus className="h-4 w-4 me-2" />}
+                {t('addMember')}
               </Button>
             </div>
           </div>
@@ -713,29 +718,29 @@ export default function ScheduleEditorPage() {
           <div role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" className="bg-surface rounded-xl shadow-xl max-w-md w-full max-h-[90dvh] overflow-auto mx-4 p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4" id="schedule-dialog-title">{shiftAction}</h2>
             {actionError && <p role="alert" className="text-error">{actionError}</p>}
-            <p className="mb-3 text-xs text-secondary">Enter times in {zone}.</p>
+            <p className="mb-3 text-xs text-secondary">{t('enterTimesInZone', { zone })}</p>
             <p className="text-sm text-secondary mb-4">
-              {shiftKind === 'override' ? 'Create a temporary override to assign someone else to be on-call for a specific period.' : 'Assign an on-call responder for this period.'}
+              {shiftKind === 'override' ? t('createATemporaryOverrideToAssign') : t('assignAnOnCallResponderFor')}
             </p>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-user">User</label>
+                <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-user">{t('user')}</label>
                 {canReadUsers ? <select id="override-user"
                   value={overrideForm.userId}
                   onChange={(e) => setOverrideForm((p) => ({ ...p, userId: e.target.value }))}
                   className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
-                  <option value="">Select a user...</option>
+                  <option value="">{t('selectAUser')}</option>
                   {users.map((user) => (
                     <option key={user.id} value={user.id}>
                       {user.name}
                     </option>
                   ))}
-                </select> : <Input id="override-user" value={overrideForm.userId} onChange={e => setOverrideForm(p => ({ ...p, userId: e.target.value }))} placeholder="Workspace user ID" />}
+                </select> : <Input id="override-user" value={overrideForm.userId} onChange={e => setOverrideForm(p => ({ ...p, userId: e.target.value }))} placeholder={t('workspaceUserId')} />}
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-start-date">Start Date</label>
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-start-date">{t('startDate')}</label>
                   <input id="override-start-date"
                     type="date"
                     value={overrideForm.startDate}
@@ -744,7 +749,7 @@ export default function ScheduleEditorPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-start-time">Start Time</label>
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-start-time">{t('startTime')}</label>
                   <input id="override-start-time"
                     type="time"
                     value={overrideForm.startTime}
@@ -755,7 +760,7 @@ export default function ScheduleEditorPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-end-date">End Date</label>
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-end-date">{t('endDate')}</label>
                   <input id="override-end-date"
                     type="date"
                     value={overrideForm.endDate}
@@ -764,7 +769,7 @@ export default function ScheduleEditorPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-end-time">End Time</label>
+                  <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-end-time">{t('endTime')}</label>
                   <input id="override-end-time"
                     type="time"
                     value={overrideForm.endTime}
@@ -774,25 +779,25 @@ export default function ScheduleEditorPage() {
                 </div>
               </div>
               {shiftKind === 'override' && <div>
-                <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-notes">Notes (optional)</label>
+                <label className="block text-sm font-medium text-secondary mb-1" htmlFor="override-notes">{t('notesOptional')}</label>
                 <textarea id="override-notes"
                   value={overrideForm.notes}
                   onChange={(e) => setOverrideForm((p) => ({ ...p, notes: e.target.value }))}
                   rows={2}
-                  placeholder="Reason for override..."
+                  placeholder={t('reasonForOverride')}
                   className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>}
             </div>
             <div className="flex justify-end space-x-3 mt-6">
               <Button variant="outline" onClick={() => setShowOverrideModal(false)}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button
                 onClick={handleCreateOverride}
                 disabled={!overrideForm.userId || !overrideForm.startDate || !overrideForm.endDate || isCreatingOverride}
               >
-                {isCreatingOverride ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+                {isCreatingOverride ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Plus className="h-4 w-4 me-2" />}
                 {shiftAction}
               </Button>
             </div>

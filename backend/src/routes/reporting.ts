@@ -1,3 +1,5 @@
+import { sayIn } from '../i18n/index.js';
+import { requestLanguage } from '../plugins/i18n.js';
 import { reportExportService, type ExportFormat } from '../services/report-export.js';
 import { FastifyInstance, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -239,7 +241,8 @@ export default async function reportingRoutes(app: FastifyInstance) {
     const row = await reportExecutionService.findById(request.user.tenantSlug,request.params.id,viewer(request));
     if (!row?.result_data) return reply.code(404).send({message:'Report output not found'});
     const format = (row.output_format === 'excel' ? 'xlsx' : row.output_format) as ExportFormat;
-    const result = await reportExportService.export({title:'Service operations report',generatedAt:new Date(row.created_at),data:row.result_data.rows},format);
+    const language = requestLanguage(request);
+    const result = await reportExportService.export({title:sayIn(language)('Service operations report'),generatedAt:new Date(row.created_at),data:row.result_data.rows},format,language);
     return reply.type(result.mimeType).header('Content-Disposition',`attachment; filename="report-${row.id}${result.extension}"`).send(result.content);
   });
 

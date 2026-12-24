@@ -35,6 +35,7 @@ interface LoginResult {
 }
 
 interface User {
+  preferred_language?: string | null;
   id: string;
   email: string;
   name: string;
@@ -43,6 +44,10 @@ interface User {
   password_hash: string | null;
   auth_provider: string;
 }
+
+/** Lets API messages follow the saved language without a lookup on each request. */
+const languageClaim = (user: { preferred_language?: string | null }) =>
+  user.preferred_language ? { lang: user.preferred_language } : {};
 
 export class AuthService {
   private refreshTokenExpiry = parseDurationSeconds(config.jwt.refreshExpiry, 7 * 24 * 60 * 60) * 1000;
@@ -162,6 +167,7 @@ export class AuthService {
       tenantId: tenant.id,
       tenantSlug: params.tenantSlug,
       email: user.email,
+      ...languageClaim(user),
       roles,
       sid: session.id,
       rtv: tokenVersion,
@@ -270,7 +276,7 @@ export class AuthService {
     }
 
     const userResult = await pool.query(
-      `SELECT u.id, u.email, u.status, u.refresh_token_version,
+      `SELECT u.id, u.email, u.status, u.refresh_token_version, u.preferred_language,
               (SELECT session_version FROM ${schema}.directory_users WHERE user_id = u.id) AS directory_version,
               COALESCE(array_agg(r.name) FILTER (WHERE r.name IS NOT NULL), '{}') AS roles
        FROM ${schema}.users u
@@ -387,6 +393,7 @@ export class AuthService {
       tenantSlug,
       email: user.email,
       ...(user.directory_version ? { directoryVersion: user.directory_version } : {}),
+      ...languageClaim(user),
       roles,
       sid: activeSession.id,
       rtv: user.refresh_token_version,

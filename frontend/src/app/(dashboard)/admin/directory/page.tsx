@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Network } from 'lucide-react';
@@ -26,6 +28,8 @@ interface Preview {
 const inputClass = 'mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground';
 const panel = 'rounded-xl border border-border bg-surface p-5 space-y-4';
 export default function DirectoryPage() {
+  const locale = useLocale();
+  const t = useTranslations('admin.directory');
   const admin = usePermission('admin:write');
   const tenant = useAuthStore((s) => s.user?.tenantSlug);
   const cache = useQueryClient();
@@ -56,11 +60,11 @@ export default function DirectoryPage() {
   if (!admin)
     return (
       <main className={panel}>
-        <h1 className="text-2xl font-semibold">Directory provisioning</h1>
-        <p>Workspace administrator access is required.</p>
+        <h1 className="text-2xl font-semibold">{t('directoryProvisioning')}</h1>
+        <p>{t('workspaceAdministratorAccessIsRequired')}</p>
       </main>
     );
-  if (settings.isLoading) return <p role="status">Loading directory settings…</p>;
+  if (settings.isLoading) return <p role="status">{t('loadingDirectorySettings')}</p>;
   if (!config) return <p role="alert">{getErrorMessage(settings.error)}</p>;
   const endpoint = new URL(
     '/scim/v2/' + encodeURIComponent(tenant ?? ''),
@@ -78,15 +82,15 @@ export default function DirectoryPage() {
       });
       form.reset();
       setPreview(null);
-      return 'Microsoft Graph settings saved.';
+      return t('microsoftGraphSettingsSaved');
     });
   };
   return (
     <main className="mx-auto max-w-5xl space-y-6">
       <header>
-        <h1 className="text-3xl font-semibold text-foreground">Directory provisioning</h1>
+        <h1 className="text-3xl font-semibold text-foreground">{t('directoryProvisioning')}</h1>
         <p className="mt-2 text-secondary">
-          Manage Microsoft Entra users and group memberships in this workspace.
+          {t('manageMicrosoftEntraUsersAndGroup')}
         </p>
       </header>
       {action.isError && (
@@ -102,19 +106,17 @@ export default function DirectoryPage() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <section className={panel}>
           <KeyRound size={22} />
-          <h2 className="text-xl font-semibold">Automatic provisioning</h2>
+          <h2 className="text-xl font-semibold">{t('automaticProvisioning')}</h2>
           <p className="text-sm text-secondary">
-            In the Entra enterprise application, open Provisioning. Enter this tenant URL and a FireLater
-            secret token, then test the connection and assign the users and groups to provision.
+            {t('inTheEntraEnterpriseApplicationOpen')}
           </p>
           <label className="block text-sm font-medium">
-            SCIM tenant URL
+            {t('scimTenantUrl')}
             <input readOnly value={endpoint} className={inputClass} onFocus={(e) => e.target.select()} />
           </label>
           <p className="text-sm">
-            {config.token_enabled ? 'Provisioning token enabled' : 'Provisioning token inactive'} ·{' '}
-            {config.users} {config.users === 1 ? 'user' : 'users'} · {config.groups}{' '}
-            {config.groups === 1 ? 'group' : 'groups'}
+            {config.token_enabled ? t('provisioningTokenEnabled') : t('provisioningTokenInactive')} ·{' '}
+            {t('userCount', { count: config.users })} · {t('groupCount', { count: config.groups })}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -127,15 +129,15 @@ export default function DirectoryPage() {
                 invoke(async () => {
                   const response = await api.post('/v1/directory/token', {});
                   showToken(response.data.token);
-                  return 'Copy the token into Entra before leaving this page.';
+                  return t('copyTheTokenIntoEntraBefore');
                 });
               }}
             >
               {confirm === 'rotate'
-                ? 'Confirm token rotation'
+                ? t('confirmTokenRotation')
                 : config.token_enabled
-                  ? 'Rotate token'
-                  : 'Generate token'}
+                  ? t('rotateToken')
+                  : t('generateToken')}
             </Button>
             {config.token_enabled && (
               <Button
@@ -149,18 +151,18 @@ export default function DirectoryPage() {
                   invoke(async () => {
                     await api.delete('/v1/directory/token');
                     showToken('');
-                    return 'Provisioning token revoked.';
+                    return t('provisioningTokenRevoked');
                   });
                 }}
               >
-                {confirm === 'revoke' ? 'Confirm revocation' : 'Revoke token'}
+                {confirm === 'revoke' ? t('confirmRevocation') : t('revokeToken')}
               </Button>
             )}
           </div>
           {token && (
             <div>
               <label className="block text-sm">
-                New secret token
+                {t('newSecretToken')}
                 <input
                   className={inputClass}
                   type="password"
@@ -175,14 +177,14 @@ export default function DirectoryPage() {
                   onClick={() => {
                     navigator.clipboard
                       .writeText(token)
-                      .then(() => setNotice('Token copied.'))
-                      .catch(() => setNotice('Select the secret token field and copy it manually.'));
+                      .then(() => setNotice(t('tokenCopied')))
+                      .catch(() => setNotice(t('selectTheSecretTokenFieldAnd')));
                   }}
                 >
-                  Copy token
+                  {t('copyToken')}
                 </Button>
                 <Button variant="outline" onClick={() => showToken('')}>
-                  Dismiss token
+                  {t('dismissToken')}
                 </Button>
               </div>
             </div>
@@ -190,34 +192,33 @@ export default function DirectoryPage() {
         </section>
         <section className={panel}>
           <Network size={22} />
-          <h2 className="text-xl font-semibold">Microsoft Graph connection</h2>
+          <h2 className="text-xl font-semibold">{t('microsoftGraphConnection')}</h2>
           <p className="text-sm text-secondary">
-            For administrator-reviewed reconciliation, register an application in Entra. Grant and consent to
-            the application permissions User.Read.All and Group.Read.All.
+            {t('forAdministratorReviewedReconciliationRegisterAn')}
           </p>
           <form className="space-y-3" onSubmit={save} key={config.client_id ?? 'new'}>
             <label className="block text-sm font-medium">
-              Directory tenant ID
+              {t('directoryTenantId')}
               <input name="tenantId" defaultValue={config.tenant_id ?? ''} className={inputClass} required />
             </label>
             <label className="block text-sm font-medium">
-              Application client ID
+              {t('applicationClientId')}
               <input name="clientId" defaultValue={config.client_id ?? ''} className={inputClass} required />
             </label>
             <label className="block text-sm font-medium">
-              Client secret
+              {t('clientSecret')}
               <input
                 name="secret"
                 type="password"
                 autoComplete="new-password"
-                placeholder={config.graph_configured ? 'Stored securely' : ''}
+                placeholder={config.graph_configured ? t('storedSecurely') : ''}
                 className={inputClass}
                 required={!config.graph_configured}
               />
             </label>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={action.isPending}>
-                Save connection
+                {t('saveConnection')}
               </Button>
               {config.graph_configured && (
                 <Button
@@ -227,11 +228,11 @@ export default function DirectoryPage() {
                   onClick={() =>
                     invoke(async () => {
                       await api.post('/v1/directory/test', {});
-                      return 'Microsoft Graph can read users and groups.';
+                      return t('microsoftGraphCanReadUsersAnd');
                     })
                   }
                 >
-                  Test connection
+                  {t('testConnection')}
                 </Button>
               )}
             </div>
@@ -248,23 +249,22 @@ export default function DirectoryPage() {
                 invoke(async () => {
                   await api.delete('/v1/directory/connection');
                   setPreview(null);
-                  return 'Microsoft Graph disconnected.';
+                  return t('microsoftGraphDisconnected');
                 });
               }}
             >
-              {confirm === 'disconnect' ? 'Confirm disconnect' : 'Disconnect Graph'}
+              {confirm === 'disconnect' ? t('confirmDisconnect') : t('disconnectGraph')}
             </Button>
           )}
         </section>
       </div>
       <section className={panel}>
-        <h2 className="text-xl font-semibold">Review directory changes</h2>
+        <h2 className="text-xl font-semibold">{t('reviewDirectoryChanges')}</h2>
         <p className="text-sm text-secondary">
-          Compare this workspace with the connected Microsoft directory. New users receive the Requester role.
-          Review name conflicts and deactivations before applying the preview.
+          {t('compareThisWorkspaceWithTheConnected')}
         </p>
         {config.reconciled_at && (
-          <p className="text-sm">Last applied {new Date(config.reconciled_at).toLocaleString()}</p>
+          <p className="text-sm">{t('lastAppliedDate', { date: new Date(config.reconciled_at).toLocaleString(locale) })}</p>
         )}
         <Button
           disabled={!config.graph_configured || action.isPending}
@@ -274,27 +274,26 @@ export default function DirectoryPage() {
               const response = await api.post<Preview>('/v1/directory/preview', {});
               setPreview(response.data);
               setPage(0);
-              return 'Directory preview ready.';
+              return t('directoryPreviewReady');
             })
           }
         >
-          Preview changes
+          {t('previewChanges')}
         </Button>
         {preview && (
           <div className="space-y-3">
             <p className="font-medium">
-              {preview.changes.length} changes across {preview.users} directory users and {preview.groups}{' '}
-              groups
+              {t('countChangesAcrossUsersDirectoryUsers', { count: preview.changes.length, users: preview.users, groups: preview.groups })}
             </p>
             {preview.changes.length > 0 && (
               <>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
+                  <table className="w-full text-start text-sm">
                     <thead>
                       <tr>
-                        <th>Resource</th>
-                        <th>Name</th>
-                        <th>Change</th>
+                        <th>{t('resource')}</th>
+                        <th>{t('name')}</th>
+                        <th>{t('change')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -314,17 +313,17 @@ export default function DirectoryPage() {
                 {preview.changes.length > 50 && (
                   <div className="flex items-center gap-3">
                     <Button variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                      Previous
+                      {t('previous')}
                     </Button>
                     <span>
-                      Page {page + 1} of {Math.ceil(preview.changes.length / 50)}
+                      {t('pageValueOfValue2', { value: page + 1, value2: Math.ceil(preview.changes.length / 50) })}
                     </span>
                     <Button
                       variant="outline"
                       disabled={(page + 1) * 50 >= preview.changes.length}
                       onClick={() => setPage((p) => p + 1)}
                     >
-                      Next
+                      {t('next')}
                     </Button>
                   </div>
                 )}
@@ -334,11 +333,11 @@ export default function DirectoryPage() {
                     invoke(async () => {
                       const r = await api.post('/v1/directory/apply', { previewId: preview.id });
                       setPreview(null);
-                      return r.data.applied + ' directory changes applied.';
+                      return t('directoryChangesAppliedCount', { count: r.data.applied });
                     })
                   }
                 >
-                  Apply reviewed changes
+                  {t('applyReviewedChanges')}
                 </Button>
               </>
             )}

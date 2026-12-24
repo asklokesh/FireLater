@@ -1,0 +1,10 @@
+{
+  "themeProvider": {
+    "switchToValueMode": "التبديل إلى الوضع {value, select, light {الفاتح} dark {الداكن} other {النظام}}",
+    "light": "فاتح",
+    "dark": "داكن",
+    "system": "النظام",
+    "colorScheme": "نظام الألوان",
+    "appearance": "المظهر"
+  }
+}

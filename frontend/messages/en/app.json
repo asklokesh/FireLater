@@ -1,0 +1,20 @@
+{
+  "errorView": {
+    "applicationError": "Application Error",
+    "weEncounteredAnUnexpectedErrorOur": "We encountered an unexpected error. Our team has been notified.",
+    "somethingWentWrong": "Something went wrong",
+    "thereWasAProblemLoadingThis": "There was a problem loading this page. Please try again."
+  },
+  "notFoundView": {
+    "pageNotFound": "Page Not Found",
+    "thePageYouAreLookingFor": "The page you are looking for does not exist or has been moved.",
+    "goToDashboard": "Go to Dashboard",
+    "viewIssues": "View Issues",
+    "needHelp": "Need help?",
+    "checkTheKnowledgeBase": "Check the Knowledge Base"
+  },
+  "metadata": {
+    "title": "FireLater · Service operations",
+    "description": "Manage service delivery, infrastructure health and change in one operations workspace."
+  }
+}

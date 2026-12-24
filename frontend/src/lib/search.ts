@@ -1,3 +1,5 @@
+import type { Translator } from '@/i18n/types';
+import { activeTranslator } from '@/i18n/active';
 import type {
   SearchEntityType,
   SearchFilterCondition,
@@ -36,33 +38,33 @@ export function splitHighlights(snippet: string): HighlightSegment[] {
   return segments;
 }
 
-export const ENTITY_LABELS: Record<SearchEntityType, string> = {
-  issue: 'Issues',
-  problem: 'Problems',
-  change: 'Changes',
-  knowledge: 'Knowledge Base',
-};
+export const entityLabels = (t: Translator = activeTranslator('search.labels')): Record<SearchEntityType, string> => ({
+  issue: t('entityIssue'),
+  problem: t('entityProblem'),
+  change: t('entityChange'),
+  knowledge: t('entityKnowledge'),
+});
 
-export const ENTITY_SINGULAR: Record<SearchEntityType, string> = {
-  issue: 'Issue',
-  problem: 'Problem',
-  change: 'Change',
-  knowledge: 'Article',
-};
+export const entitySingular = (t: Translator = activeTranslator('search.labels')): Record<SearchEntityType, string> => ({
+  issue: t('singleIssue'),
+  problem: t('singleProblem'),
+  change: t('singleChange'),
+  knowledge: t('singleKnowledge'),
+});
 
-export const OPERATOR_LABELS: Record<SearchFilterOperator, string> = {
-  eq: 'is',
-  neq: 'is not',
-  in: 'is any of',
-  nin: 'is none of',
-  gt: 'after',
-  gte: 'on or after',
-  lt: 'before',
-  lte: 'on or before',
-  contains: 'contains',
-  is_null: 'is empty',
-  not_null: 'is not empty',
-};
+export const operatorLabels = (t: Translator = activeTranslator('search.labels')): Record<SearchFilterOperator, string> => ({
+  eq: t('operatorEq'),
+  neq: t('operatorNeq'),
+  in: t('operatorIn'),
+  nin: t('operatorNin'),
+  gt: t('operatorGt'),
+  gte: t('operatorGte'),
+  lt: t('operatorLt'),
+  lte: t('operatorLte'),
+  contains: t('operatorContains'),
+  is_null: t('operatorIsNull'),
+  not_null: t('operatorNotNull'),
+});
 
 export const OPERATORS_BY_FIELD_TYPE: Record<SearchFieldType, SearchFilterOperator[]> = {
   text: ['eq', 'neq', 'in', 'nin', 'contains', 'is_null', 'not_null'],

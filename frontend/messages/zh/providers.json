@@ -1,0 +1,10 @@
+{
+  "themeProvider": {
+    "switchToValueMode": "切换到{value, select, light {浅色} dark {深色} other {系统}}模式",
+    "light": "浅色",
+    "dark": "深色",
+    "system": "跟随系统",
+    "colorScheme": "配色方案",
+    "appearance": "外观"
+  }
+}

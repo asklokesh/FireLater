@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -12,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useCreateKBArticle, useKBCategories, KBCategory } from '@/hooks/useApi';
 
 export default function NewArticlePage() {
+  const tr = useTranslations('knowledgeBase.new');
   const router = useRouter();
   const { data: categoriesData } = useKBCategories();
   const categories = categoriesData ?? [];
@@ -35,11 +38,11 @@ export default function NewArticlePage() {
     setError(null);
 
     if (!formData.title.trim() || formData.title.length < 5) {
-      setError('Title must be at least 5 characters');
+      setError(tr('titleMustBeAtLeast5'));
       return;
     }
     if (!formData.content.trim() || formData.content.length < 10) {
-      setError('Content must be at least 10 characters');
+      setError(tr('contentMustBeAtLeast10'));
       return;
     }
 
@@ -56,7 +59,7 @@ export default function NewArticlePage() {
       });
       router.push('/knowledge-base');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create article');
+      setError(err instanceof Error ? err.message : tr('failedToCreateArticle'));
     }
   };
 
@@ -69,8 +72,8 @@ export default function NewArticlePage() {
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">New Article</h1>
-            <p className="mt-1 text-sm text-muted">Create a new knowledge base article</p>
+            <h1 className="text-2xl font-bold text-foreground">{tr('newArticle')}</h1>
+            <p className="mt-1 text-sm text-muted">{tr('createANewKnowledgeBaseArticle')}</p>
           </div>
         </div>
       </div>
@@ -87,7 +90,7 @@ export default function NewArticlePage() {
           {/* Title */}
           <div>
             <label htmlFor="title" className="block text-sm font-medium text-secondary mb-1">
-              Title <span className="text-error">*</span>
+              {tr('title')}{' '}<span className="text-error">*</span>
             </label>
             <input
               id="title"
@@ -95,7 +98,7 @@ export default function NewArticlePage() {
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               className="w-full px-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              placeholder="Enter article title"
+              placeholder={tr('enterArticleTitle')}
               required
             />
           </div>
@@ -103,7 +106,7 @@ export default function NewArticlePage() {
           {/* Summary */}
           <div>
             <label htmlFor="summary" className="block text-sm font-medium text-secondary mb-1">
-              Summary
+              {tr('summary')}
             </label>
             <textarea
               id="summary"
@@ -111,14 +114,14 @@ export default function NewArticlePage() {
               onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
               rows={2}
               className="w-full px-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              placeholder="Brief summary of the article"
+              placeholder={tr('briefSummaryOfTheArticle')}
             />
           </div>
 
           {/* Content */}
           <div>
             <label htmlFor="content" className="block text-sm font-medium text-secondary mb-1">
-              Content <span className="text-error">*</span>
+              {tr('content')}{' '}<span className="text-error">*</span>
             </label>
             <textarea
               id="content"
@@ -126,17 +129,17 @@ export default function NewArticlePage() {
               onChange={(e) => setFormData({ ...formData, content: e.target.value })}
               rows={12}
               className="w-full px-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary font-mono"
-              placeholder="Article content (Markdown supported)"
+              placeholder={tr('articleContentMarkdownSupported')}
               required
             />
-            <p className="mt-1 text-xs text-muted">Supports Markdown formatting</p>
+            <p className="mt-1 text-xs text-muted">{tr('supportsMarkdownFormatting')}</p>
           </div>
 
           {/* Type and Visibility */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label htmlFor="type" className="block text-sm font-medium text-secondary mb-1">
-                Article Type
+                {tr('articleType')}
               </label>
               <select
                 id="type"
@@ -144,17 +147,17 @@ export default function NewArticlePage() {
                 onChange={(e) => setFormData({ ...formData, type: e.target.value as typeof formData.type })}
                 className="w-full px-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="how_to">How-To Guide</option>
-                <option value="troubleshooting">Troubleshooting</option>
-                <option value="faq">FAQ</option>
-                <option value="reference">Reference</option>
-                <option value="policy">Policy</option>
-                <option value="known_error">Known Error</option>
+                <option value="how_to">{tr('howToGuide')}</option>
+                <option value="troubleshooting">{tr('troubleshooting')}</option>
+                <option value="faq">{tr('faq')}</option>
+                <option value="reference">{tr('reference')}</option>
+                <option value="policy">{tr('policy')}</option>
+                <option value="known_error">{tr('knownError')}</option>
               </select>
             </div>
             <div>
               <label htmlFor="visibility" className="block text-sm font-medium text-secondary mb-1">
-                Visibility
+                {tr('visibility')}
               </label>
               <select
                 id="visibility"
@@ -162,14 +165,14 @@ export default function NewArticlePage() {
                 onChange={(e) => setFormData({ ...formData, visibility: e.target.value as typeof formData.visibility })}
                 className="w-full px-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="public">Public</option>
-                <option value="internal">Internal</option>
-                <option value="restricted">Restricted</option>
+                <option value="public">{tr('public')}</option>
+                <option value="internal">{tr('internal')}</option>
+                <option value="restricted">{tr('restricted')}</option>
               </select>
             </div>
             <div>
               <label htmlFor="category" className="block text-sm font-medium text-secondary mb-1">
-                Category
+                {tr('category')}
               </label>
               <select
                 id="category"
@@ -177,7 +180,7 @@ export default function NewArticlePage() {
                 onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
                 className="w-full px-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="">No Category</option>
+                <option value="">{tr('noCategory')}</option>
                 {categories.map((cat: KBCategory) => (
                   <option key={cat.id} value={cat.id}>{cat.name}</option>
                 ))}
@@ -189,7 +192,7 @@ export default function NewArticlePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="tags" className="block text-sm font-medium text-secondary mb-1">
-                Tags
+                {tr('tags')}
               </label>
               <input
                 id="tags"
@@ -197,13 +200,13 @@ export default function NewArticlePage() {
                 value={formData.tags}
                 onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
                 className="w-full px-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                placeholder="tag1, tag2, tag3"
+                placeholder={tr('tag1Tag2Tag3')}
               />
-              <p className="mt-1 text-xs text-muted">Comma-separated list</p>
+              <p className="mt-1 text-xs text-muted">{tr('commaSeparatedList')}</p>
             </div>
             <div>
               <label htmlFor="keywords" className="block text-sm font-medium text-secondary mb-1">
-                Keywords
+                {tr('keywords')}
               </label>
               <input
                 id="keywords"
@@ -211,9 +214,9 @@ export default function NewArticlePage() {
                 value={formData.keywords}
                 onChange={(e) => setFormData({ ...formData, keywords: e.target.value })}
                 className="w-full px-4 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                placeholder="keyword1, keyword2, keyword3"
+                placeholder={tr('keyword1Keyword2Keyword3')}
               />
-              <p className="mt-1 text-xs text-muted">Comma-separated list for search</p>
+              <p className="mt-1 text-xs text-muted">{tr('commaSeparatedListForSearch')}</p>
             </div>
           </div>
         </div>
@@ -222,19 +225,19 @@ export default function NewArticlePage() {
         <div className="px-6 py-4 border-t border-border flex justify-end space-x-3">
           <Link href="/knowledge-base">
             <Button variant="outline" type="button">
-              Cancel
+              {tr('cancel')}
             </Button>
           </Link>
           <Button type="submit" disabled={createArticle.isPending}>
             {createArticle.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Creating...
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
+                {tr('creating')}
               </>
             ) : (
               <>
-                <Save className="h-4 w-4 mr-2" />
-                Create Article
+                <Save className="h-4 w-4 me-2" />
+                {tr('createArticle')}
               </>
             )}
           </Button>

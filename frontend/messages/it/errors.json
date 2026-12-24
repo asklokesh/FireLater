@@ -1,0 +1,25 @@
+{
+  "client": {
+    "loginFailed": "Accesso non riuscito",
+    "formerUser": "Utente precedente",
+    "sessionChanged": "La sessione è cambiata."
+  },
+  "codes": {
+    "BAD_REQUEST": "Impossibile elaborare la richiesta. Controlla i dati e riprova.",
+    "VALIDATION_ERROR": "Alcune informazioni non sono valide. Controllale e riprova.",
+    "UNAUTHORIZED": "La sessione è scaduta. Accedi di nuovo.",
+    "FORBIDDEN": "Non hai l’autorizzazione per eseguire questa azione.",
+    "NOT_FOUND": "L’elemento richiesto non è stato trovato.",
+    "CONFLICT": "L’azione è in conflitto con lo stato attuale. Aggiorna e riprova.",
+    "RATE_LIMITED": "Troppe richieste. Attendi un momento e riprova.",
+    "TENANT_ERROR": "Impossibile determinare la tua organizzazione. Accedi di nuovo.",
+    "TIMEOUT": "La richiesta ha impiegato troppo tempo. Riprova.",
+    "SERVICE_UNAVAILABLE": "Il servizio è temporaneamente non disponibile. Riprova tra poco.",
+    "DATABASE_ERROR": "Problema nell’accesso ai tuoi dati. Riprova.",
+    "CACHE_ERROR": "Si è verificato un problema temporaneo. Riprova.",
+    "EXTERNAL_SERVICE_ERROR": "Un servizio esterno non ha risposto correttamente. Riprova più tardi.",
+    "INTERNAL_ERROR": "Qualcosa è andato storto da parte nostra. Riprova.",
+    "NETWORK_ERROR": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
+    "UNEXPECTED": "Si è verificato un errore imprevisto. Riprova."
+  }
+}

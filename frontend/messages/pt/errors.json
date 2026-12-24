@@ -1,0 +1,25 @@
+{
+  "client": {
+    "loginFailed": "Falha no login",
+    "formerUser": "Ex-usuário",
+    "sessionChanged": "A sessão mudou."
+  },
+  "codes": {
+    "BAD_REQUEST": "Não foi possível processar a solicitação. Verifique os dados e tente novamente.",
+    "VALIDATION_ERROR": "Algumas informações são inválidas. Revise e tente novamente.",
+    "UNAUTHORIZED": "Sua sessão expirou. Entre novamente.",
+    "FORBIDDEN": "Você não tem permissão para realizar esta ação.",
+    "NOT_FOUND": "O item solicitado não foi encontrado.",
+    "CONFLICT": "Esta ação conflita com o estado atual. Atualize e tente novamente.",
+    "RATE_LIMITED": "Muitas solicitações. Aguarde um momento e tente novamente.",
+    "TENANT_ERROR": "Não foi possível identificar sua organização. Entre novamente.",
+    "TIMEOUT": "A solicitação demorou demais. Tente novamente.",
+    "SERVICE_UNAVAILABLE": "O serviço está temporariamente indisponível. Tente novamente em instantes.",
+    "DATABASE_ERROR": "Tivemos problemas para acessar seus dados. Tente novamente.",
+    "CACHE_ERROR": "Ocorreu um problema temporário. Tente novamente.",
+    "EXTERNAL_SERVICE_ERROR": "Um serviço externo não respondeu corretamente. Tente mais tarde.",
+    "INTERNAL_ERROR": "Algo deu errado do nosso lado. Tente novamente.",
+    "NETWORK_ERROR": "Não foi possível acessar o servidor. Verifique sua conexão e tente novamente.",
+    "UNEXPECTED": "Ocorreu um erro inesperado. Tente novamente."
+  }
+}

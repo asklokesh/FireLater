@@ -11,6 +11,7 @@ import { testConnection, closeDatabase } from './config/database.js';
 import { testRedisConnection, closeRedis, redis } from './config/redis.js';
 import { logger } from './utils/logger.js';
 import errorHandlerPlugin from './plugins/errorHandler.js';
+import i18nPlugin from './plugins/i18n.js';
 import { skipRateLimitDuringOutage } from './middleware/rateLimitOutage.js';
 import { initErrorTracking } from './lib/errorTracking.js';
 import { registerDefaultRecoveryHandlers } from './lib/errorRecovery.js';
@@ -494,6 +495,7 @@ async function registerErrorHandler() {
   await initErrorTracking();
   registerDefaultRecoveryHandlers();
   await app.register(errorHandlerPlugin);
+  await app.register(i18nPlugin);
 }
 
 async function start() {

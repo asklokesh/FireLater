@@ -1,3 +1,5 @@
+import type { Translator } from '@/i18n/types';
+import { activeTranslator } from '@/i18n/active';
 import { api, type PaginatedResponse } from './api';
 
 export type TicketType = 'issue' | 'request';
@@ -22,29 +24,31 @@ export function homeFor(user: { roles?: string[] } | null | undefined) {
   return isPortalUser(user) ? '/portal' : '/dashboard';
 }
 
+// Message keys under portal.status.
 const PLAIN_STATUS: Record<TicketType, Record<string, string>> = {
   issue: {
-    new: 'Received',
-    assigned: 'With the service desk',
-    in_progress: 'Being worked on',
-    pending: 'On hold',
-    resolved: 'Resolved',
-    closed: 'Closed',
-    cancelled: 'Cancelled',
+    new: 'issueNew',
+    assigned: 'issueAssigned',
+    in_progress: 'issueInProgress',
+    pending: 'issuePending',
+    resolved: 'issueResolved',
+    closed: 'issueClosed',
+    cancelled: 'issueCancelled',
   },
   request: {
-    submitted: 'Received',
-    pending_approval: 'Waiting for approval',
-    approved: 'Approved, waiting to start',
-    in_progress: 'Being worked on',
-    completed: 'Completed',
-    rejected: 'Declined',
-    cancelled: 'Cancelled',
+    submitted: 'requestSubmitted',
+    pending_approval: 'requestPendingApproval',
+    approved: 'requestApproved',
+    in_progress: 'requestInProgress',
+    completed: 'requestCompleted',
+    rejected: 'requestRejected',
+    cancelled: 'requestCancelled',
   },
 };
 
-export function plainStatus(type: TicketType, status: string) {
-  return PLAIN_STATUS[type][status] ?? status.replace(/_/g, ' ');
+export function plainStatus(type: TicketType, status: string, t: Translator = activeTranslator('portal.status')) {
+  const key = PLAIN_STATUS[type][status];
+  return key ? t(key) : status.replace(/_/g, ' ');
 }
 
 export const CLOSED_STATUSES: Record<TicketType, string[]> = {

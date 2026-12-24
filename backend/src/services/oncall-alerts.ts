@@ -8,6 +8,8 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '.
 import { logger } from '../utils/logger.js';
 import { getOffset } from '../utils/pagination.js';
 import type { PaginationParams } from '../types/index.js';
+import { DEFAULT_LANGUAGE, languageOf, sharedLanguage, translate } from '../i18n/index.js';
+import { userLanguageService } from './user-language.js';
 
 // ============================================
 // ON-CALL ALERTS
@@ -597,7 +599,9 @@ class OncallAlertService {
       `SELECT a.status, i.issue_number, i.title, i.priority, i.status AS issue_status, i.id AS issue_id,
               app.name AS application_name,
               (SELECT string_agg(u.name, ', ' ORDER BY u.name) FROM ${schema}.users u
-                WHERE u.id = ANY($2::uuid[])) AS recipient_names
+                WHERE u.id = ANY($2::uuid[])) AS recipient_names,
+              (SELECT array_agg(u.preferred_language) FROM ${schema}.users u
+                WHERE u.id = ANY($2::uuid[])) AS recipient_languages
        FROM ${schema}.oncall_alerts a
        LEFT JOIN ${schema}.issues i ON i.id = a.issue_id
        LEFT JOIN ${schema}.applications app ON app.id = a.application_id
@@ -610,24 +614,29 @@ class OncallAlertService {
     if (!alert || alert.status !== (exhausted ? 'exhausted' : 'triggered')) return;
     if (!alert.issue_id || isClosedIssueStatus(alert.issue_status)) return;
 
+    // An email goes to one person, in their language. A chat channel is shared: it reads in the
+    // language the paged people have in common, else English.
+    const language = row.channel === 'email' && row.email
+      ? languageOf(await userLanguageService.forEmail(tenantSlug, row.email)) ?? DEFAULT_LANGUAGE
+      : sharedLanguage(alert.recipient_languages ?? []);
+    const say = (key: string, params?: Record<string, string | number>) => translate(language, 'email', key, params);
     const lines = [
-      `Application: ${alert.application_name ?? 'unknown'}`,
-      exhausted
-        ? 'Nobody acknowledged this alert. Escalation has stopped.'
-        : `Escalation step ${row.step_number}, repeat ${row.cycle}`,
+      say('pageApplication', { name: alert.application_name ?? say('pageUnknown') }),
+      exhausted ? say('pageExhausted') : say('pageStep', { step: String(row.step_number), cycle: String(row.cycle) }),
     ];
     if (row.channel !== 'email') {
-      lines.push(`Paged: ${alert.recipient_names ?? 'nobody is on call for this step'}`);
+      lines.push(say('pagePaged', { names: alert.recipient_names ?? say('pageNobody') }));
     }
-    lines.push(`Acknowledge: POST /v1/oncall/alerts/${alertId}/acknowledge`);
+    lines.push(say('pageAcknowledge', { how: `POST /v1/oncall/alerts/${alertId}/acknowledge` }));
 
     const result = await notificationDeliveryService.deliverPage(
       tenantSlug,
       row.channel,
       {
-        title: `${exhausted ? 'Unacknowledged alert' : 'On-call page'}: ${alert.issue_number} (${alert.priority}) ${alert.title}`,
+        title: `${say(exhausted ? 'pageUnacknowledged' : 'pageTitle')}: ${alert.issue_number} (${alert.priority}) ${alert.title}`,
         body: lines.join('\n'),
         entityId: alertId,
+        language,
       },
       row.email ?? undefined
     );

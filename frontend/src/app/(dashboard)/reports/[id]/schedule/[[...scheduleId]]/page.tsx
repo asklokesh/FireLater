@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { RecordBreadcrumb } from '@/components/layout/workspace-breadcrumbs';
 
 import { useState, type FormEvent } from 'react';
@@ -15,6 +17,7 @@ type Frequency = 'daily' | 'weekly' | 'monthly' | 'custom';
 type Method = 'workspace' | 'email' | 'slack' | 'webhook';
 const selectStyle = 'mt-1 w-full border border-border-strong rounded-lg px-3 py-2 bg-surface text-sm';
 export default function ScheduleReportPage() {
+  const t = useTranslations('reports.detailScheduleDetail');
   const { id, scheduleId } = useParams<{ id: string; scheduleId?: string[] }>();
   const current = scheduleId?.[0];
   const template = useQuery({ queryKey: ['report-template', id], queryFn: () => reportsApi.getTemplate(id) });
@@ -23,13 +26,13 @@ export default function ScheduleReportPage() {
     queryFn: () => reportsApi.getSchedule(current!),
     enabled: Boolean(current),
   });
-  if (template.isLoading || (current && schedule.isLoading)) return <p>Loading report…</p>;
+  if (template.isLoading || (current && schedule.isLoading)) return <p>{t('loadingReport')}</p>;
   if (template.isError || (current && (schedule.isError || schedule.data?.template_id !== id)))
     return (
       <p role="alert">
-        Report or schedule unavailable.{' '}
+        {t('reportOrScheduleUnavailable')}{' '}
         <Link className="text-primary" href="/reports">
-          Back to reports
+          {t('backToReports')}
         </Link>
       </p>
     );
@@ -39,6 +42,7 @@ export default function ScheduleReportPage() {
 type Schedule = { name: string; schedule_type: Frequency; cron_expression?: string; timezone: string; delivery_method: Method;
   output_format: string; slack_channel?: string; webhook_url?: string; recipients: string[] };
 function ScheduleForm({ id, current, templateName, item }: { id: string; current?: string; templateName: string; item?: Schedule }) {
+  const t = useTranslations('reports.detailScheduleDetail');
   const router = useRouter();
   const client = useQueryClient();
   const [name, setName] = useState(item?.name || '');
@@ -78,7 +82,7 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
       await client.invalidateQueries({ queryKey: ['reports'] });
       router.push('/reports?tab=scheduled');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save schedule');
+      setError(err instanceof Error ? err.message : t('couldNotSaveSchedule'));
     } finally {
       setSaving(false);
     }
@@ -86,15 +90,15 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
   return (
     <div className="max-w-2xl space-y-5">
       <div className="text-sm flex items-center gap-2 text-secondary">
-        <Link href="/reports">Reports</Link>
+        <Link href="/reports">{t('reports')}</Link>
         <ChevronRight size={14} />
         {templateName}
       </div>
-      <h1 className="text-3xl"><RecordBreadcrumb name={templateName} />{current ? 'Edit report schedule' : 'Schedule a report'}</h1>
+      <h1 className="text-3xl"><RecordBreadcrumb name={templateName} />{current ? t('editReportSchedule') : t('scheduleAReport')}</h1>
       <form onSubmit={submit} className="bg-surface border border-border rounded-xl p-5 space-y-4">
         <Input
           id="schedule-name"
-          label="Schedule name"
+          label={t('scheduleName')}
           required
           maxLength={255}
           value={name}
@@ -102,21 +106,21 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
-            Frequency
+            {t('frequency')}
             <select
               className={selectStyle}
               value={frequency}
               onChange={(e) => setFrequency(e.target.value as Frequency)}
             >
-              <option value="daily">Daily at 08:00</option>
-              <option value="weekly">Mondays at 08:00</option>
-              <option value="monthly">First of each month at 08:00</option>
-              <option value="custom">Custom cron expression</option>
+              <option value="daily">{t('dailyAt0800')}</option>
+              <option value="weekly">{t('mondaysAt0800')}</option>
+              <option value="monthly">{t('firstOfEachMonthAt08')}</option>
+              <option value="custom">{t('customCronExpression')}</option>
             </select>
           </label>
           <Input
             id="schedule-zone"
-            label="Time zone"
+            label={t('timeZone')}
             value={timezone}
             required
             onChange={(e) => setTimezone(e.target.value)}
@@ -125,7 +129,7 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
         {frequency === 'custom' && (
           <Input
             id="cron"
-            label="Cron expression"
+            label={t('cronExpression')}
             required
             value={cron}
             onChange={(e) => setCron(e.target.value)}
@@ -133,7 +137,7 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
-            Delivery method
+            {t('deliveryMethod')}
             <select
               className={selectStyle}
               value={method}
@@ -142,14 +146,14 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
                 setDestination('');
               }}
             >
-              <option value="workspace">Workspace history</option>
-              <option value="email">Email</option>
-              <option value="webhook">Webhook</option>
-              <option value="slack">Slack</option>
+              <option value="workspace">{t('workspaceHistory')}</option>
+              <option value="email">{t('email')}</option>
+              <option value="webhook">{t('webhook')}</option>
+              <option value="slack">{t('slack')}</option>
             </select>
           </label>
           <label className="text-sm">
-            Format
+            {t('format')}
             <select className={selectStyle} value={format} onChange={(e) => setFormat(e.target.value)}>
               {['csv', 'json', 'pdf', 'excel'].map((f) => (
                 <option value={f} key={f}>
@@ -163,10 +167,10 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
           <Input
             id="recipients"
             label={
-              method === 'email' ? 'Email recipients' : method === 'slack' ? 'Slack channel' : 'Webhook URL'
+              method === 'email' ? t('emailRecipients') : method === 'slack' ? t('slackChannel') : t('webhookUrl')
             }
             type={method === 'email' ? 'email' : method === 'webhook' ? 'url' : 'text'}
-            placeholder={method === 'email' ? 'ops@example.com, team@example.com' : undefined}
+            placeholder={method === 'email' ? t('opsExampleComTeamExampleCom') : undefined}
             multiple={method === 'email'}
             required
             value={destination}
@@ -181,10 +185,10 @@ function ScheduleForm({ id, current, templateName, item }: { id: string; current
         <div className="flex items-center gap-4">
           <Button type="submit" isLoading={saving}>
             <CalendarClock size={16} />
-            Save schedule
+            {t('saveSchedule')}
           </Button>
           <Link href="/reports" className="text-sm text-secondary">
-            Cancel
+            {t('cancel')}
           </Link>
         </div>
       </form>

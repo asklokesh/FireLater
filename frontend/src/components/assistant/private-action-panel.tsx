@@ -1,5 +1,9 @@
 'use client';
 
+import { activeTranslator } from '@/i18n/active';
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -39,11 +43,12 @@ function branchName(schema: Schema, index: number) {
     schema.title ||
     (discriminator
       ? String(discriminator.const).toUpperCase()
-      : caption(schema.type?.toString() ?? 'Option ' + (index + 1)))
+      : caption(schema.type?.toString() ?? activeTranslator('assistant.privateActions')('option', { number: index + 1 })))
   );
 }
 
 function SchemaInput({ schema, path, fields, set, needed = false }: InputProps) {
+  const t = useTranslations('assistant.privateActionPanel');
   const id = useId();
   const [visible, setVisible] = useState(false);
   const name = path.split('.').at(-1)!;
@@ -80,7 +85,7 @@ function SchemaInput({ schema, path, fields, set, needed = false }: InputProps) 
     <>
       {variants.length > 1 && (
         <label className={s.label}>
-          {path === 'body' ? 'Configuration type' : title + ' format'}
+          {path === 'body' ? t('configurationType') : t('titleFormat', { title })}
           <select
             className={s.input}
             value={fields['branch:' + path] || '0'}
@@ -113,7 +118,7 @@ function SchemaInput({ schema, path, fields, set, needed = false }: InputProps) 
           {label}
           {active.enum || kind === 'boolean' ? (
             <select {...props} className={s.input}>
-              <option value="">{needed ? 'Choose a value' : 'Default'}</option>
+              <option value="">{needed ? t('chooseAValue') : t('default')}</option>
               {(active.enum ?? [true, false]).map((value) => (
                 <option key={String(value)} value={String(value)}>
                   {String(value)}
@@ -128,8 +133,8 @@ function SchemaInput({ schema, path, fields, set, needed = false }: InputProps) 
               placeholder={
                 json
                   ? kind === 'array'
-                    ? 'JSON list, e.g. ["value"]'
-                    : 'JSON object, e.g. {"name":"value"}'
+                    ? t('jsonListEGValue')
+                    : t('jsonObjectEGNameValue')
                   : undefined
               }
               maxLength={active.maxLength}
@@ -157,15 +162,14 @@ function SchemaInput({ schema, path, fields, set, needed = false }: InputProps) 
           {active.description && <small className={s.fieldHint}>{active.description}</small>}
           {secret && (
             <button type="button" className={s.resultLink} onClick={() => setVisible(!visible)}>
-              {visible ? 'Hide' : 'Show'} {title.toLowerCase()}
+              {visible ? t('hide') : t('show')} {title.toLowerCase()}
             </button>
           )}
         </div>
       )}
       {nullable(schema) && (
         <label className={s.nullField}>
-          <input type="checkbox" checked={empty} onChange={(e) => set('null:' + path, String(e.target.checked))} />{' '}
-          Clear {title.toLowerCase()}
+          <input type="checkbox" checked={empty} onChange={(e) => set('null:' + path, String(e.target.checked))} />{' '}{t('clearValue', { value: title.toLowerCase() })}
         </label>
       )}
     </>
@@ -199,25 +203,27 @@ function download(blob: Blob, header?: string) {
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
-function requestError(err: unknown) {
+function requestError(err: unknown, t: Translator) {
   const status = isAxiosError(err) ? err.response?.status : undefined;
   if (status === 401 || status === 403)
-    return 'Your session lacks access to this action. Check your workspace or sign in again.';
-  if (status === 404) return 'The requested record could not be found in your workspace.';
+    return t('errorYourSessionLacksAccess');
+  if (status === 404) return t('errorTheRequestedRecordCould');
   if (status === 400 || status === 422)
-    return 'The workspace rejected these inputs. Check the field values and try again.';
+    return t('errorTheWorkspaceRejectedThese');
   if (status === 409)
-    return 'The action conflicts with the current record. Refresh its workspace page and review it again.';
-  if (status === 413) return 'This file exceeds the workspace upload limit.';
-  if (status === 429) return 'Your workspace is receiving too many requests. Try again shortly.';
-  return 'The action could not be verified. Check the record before trying again.';
+    return t('errorTheActionConflictsWith');
+  if (status === 413) return t('errorThisFileExceedsThe');
+  if (status === 429) return t('errorYourWorkspaceIsReceiving');
+  return t('errorTheActionCouldNot');
 }
 
 function Review({ action, input }: { action: PrivateAction; input: LocalInput }) {
+  const locale = useLocale();
+  const t = useTranslations('assistant.privateActionPanel');
   return (
-    <section className={s.review} aria-label="Review private action">
+    <section className={s.review} aria-label={t('reviewPrivateAction')}>
       <h4>
-        <LockKeyhole size={15} /> Review action
+        <LockKeyhole size={15} />{' '}{t('reviewAction')}
       </h4>
       <div className={s.endpoint}>
         <b>{action.method}</b> <code>{input.url}</code>
@@ -228,18 +234,18 @@ function Review({ action, input }: { action: PrivateAction; input: LocalInput })
             <dt>{caption(key)}</dt>
             <dd>
               {sensitive.test(key)
-                ? 'Hidden'
+                ? t('hidden')
                 : typeof value === 'object' && value !== null
-                  ? 'Structured value entered'
+                  ? t('structuredValueEntered')
                   : String(value)}
             </dd>
           </div>
         ))}
         {input.file && (
           <div>
-            <dt>File</dt>
+            <dt>{t('file')}</dt>
             <dd>
-              {input.file.name} · {input.file.size.toLocaleString()} bytes
+              {t('filenameDateBytes', { fileName: input.file.name, date: input.file.size.toLocaleString(locale) })}
             </dd>
           </div>
         )}
@@ -256,6 +262,8 @@ interface FormProps {
 }
 
 function ActionForm({ action, catalog, identity, cancel }: FormProps) {
+  const locale = useLocale();
+  const t = useTranslations('assistant.privateActionPanel');
   const [fields, setFields] = useState<Fields>({});
   const [file, setFile] = useState<File>();
   const [review, setReview] = useState<LocalInput>();
@@ -295,7 +303,7 @@ function ActionForm({ action, catalog, identity, cancel }: FormProps) {
       if (!read)
         void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'private-operations' });
     } catch (err) {
-      setError(requestError(err));
+      setError(requestError(err, t));
     } finally {
       lock.current = false;
       setBusy(false);
@@ -310,25 +318,25 @@ function ActionForm({ action, catalog, identity, cancel }: FormProps) {
       if (read) void execute();
       else setReview(input);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Check the form values.');
+      setError(err instanceof Error ? err.message : t('checkTheFormValues'));
     }
   }
   if (result)
     return (
       <section className={s.privateResult}>
         <h4 role="status">
-          <Check size={16} /> {result.downloaded ? 'Download started' : 'Action completed'}
+          <Check size={16} /> {result.downloaded ? t('downloadStarted') : t('actionCompleted')}
         </h4>
         {result.data != null && (
           <details>
-            <summary>Show private result</summary>
-            <pre className={s.payload} tabIndex={0} aria-label="Private result">
+            <summary>{t('showPrivateResult')}</summary>
+            <pre className={s.payload} tabIndex={0} aria-label={t('privateResult')}>
               {JSON.stringify(result.data, null, 2)}
             </pre>
           </details>
         )}
         <button type="button" className={s.quiet} onClick={cancel}>
-          Done
+          {t('done')}
         </button>
       </section>
     );
@@ -345,7 +353,7 @@ function ActionForm({ action, catalog, identity, cancel }: FormProps) {
           {schema.body && <SchemaInput schema={schema.body} path="body" fields={fields} set={set} />}
           {action.encoding === 'multipart' && (
             <label className={s.label}>
-              File *
+              {t('file2')}
               <input
                 type="file"
                 className={s.fileInput}
@@ -356,7 +364,7 @@ function ActionForm({ action, catalog, identity, cancel }: FormProps) {
               />
               {file && (
                 <small className={s.fieldHint}>
-                  {file.name} · {file.size.toLocaleString()} bytes
+                  {t('nameDateBytes', { name: file.name, date: file.size.toLocaleString(locale) })}
                 </small>
               )}
             </label>
@@ -373,7 +381,7 @@ function ActionForm({ action, catalog, identity, cancel }: FormProps) {
           <>
             <button type="button" className={s.primary} disabled={busy} onClick={() => void execute()}>
               <Check size={15} />
-              {busy ? 'Running…' : 'Confirm and run'}
+              {busy ? t('running') : t('confirmAndRun')}
             </button>
             <button
               type="button"
@@ -384,23 +392,23 @@ function ActionForm({ action, catalog, identity, cancel }: FormProps) {
                 setError('');
               }}
             >
-              Edit inputs
+              {t('editInputs')}
             </button>
           </>
         ) : (
           <button type="submit" className={s.primary} disabled={busy}>
             {action.responseType === 'download' && <Download size={15} />}
             {busy
-              ? 'Running…'
+              ? t('running')
               : read
                 ? action.responseType === 'download'
-                  ? 'Download file'
-                  : 'Run private action'
-                : 'Review action'}
+                  ? t('downloadFile')
+                  : t('runPrivateAction')
+                : t('reviewAction')}
           </button>
         )}
         <button type="button" className={s.quiet} disabled={busy} onClick={cancel}>
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>
@@ -416,6 +424,7 @@ interface Props {
 }
 
 export function PrivateActionPanel({ identity, isAdmin, initialOperation, initialFilter = '', openLink }: Props) {
+  const t = useTranslations('assistant.privateActionPanel');
   const [selected, setSelected] = useState(initialOperation);
   const [filter, setFilter] = useState(initialFilter);
   const catalog = useQuery({
@@ -436,7 +445,7 @@ export function PrivateActionPanel({ identity, isAdmin, initialOperation, initia
         signal,
       });
       if (!data.action || data.action.operation !== selected || !isPrivateAction(data.action))
-        throw new Error('Action unavailable.');
+        throw new Error(activeTranslator('assistant.privateActions')('actionUnavailable'));
       return data.action;
     },
     enabled: !!selected && !!allowed,
@@ -451,27 +460,27 @@ export function PrivateActionPanel({ identity, isAdmin, initialOperation, initia
   return (
     <div className={s.settings} data-assistant-private="">
       <p className={s.privateNote}>
-        <LockKeyhole size={15} /> Inputs and results stay out of your AI conversation.
+        <LockKeyhole size={15} />{' '}{t('inputsAndResultsStayOutOf')}
       </p>
       {selected ? (
         <>
           <button type="button" className={s.resultLink} onClick={() => setSelected(undefined)}>
-            <ArrowLeft size={14} /> Browse actions
+            <ArrowLeft size={14} />{' '}{t('browseActions')}
           </button>
           {catalog.isPending || (allowed && detail.isPending) ? (
             <p role="status" className={s.loading}>
-              Loading action…
+              {t('loadingAction')}
             </p>
           ) : !allowed || detail.isError || !action ? (
             <p role="alert" className={s.error}>
-              This action is unavailable in your workspace.
+              {t('thisActionIsUnavailableInYour')}
             </p>
           ) : (
             <>
               <h3>{action.title}</h3>
               {action.destination && allowedDestination(action.destination, isAdmin) && (
                 <button className={s.resultLink} onClick={() => openLink(action.destination!)}>
-                  Open workspace page <ArrowUpRight size={14} />
+                  {t('openWorkspacePage')}{' '}<ArrowUpRight size={14} />
                 </button>
               )}
               <ActionForm
@@ -486,26 +495,26 @@ export function PrivateActionPanel({ identity, isAdmin, initialOperation, initia
         </>
       ) : (
         <>
-          <h3>Workspace actions</h3>
+          <h3>{t('workspaceActions')}</h3>
           <label className={s.privateSearch}>
             <Search size={16} />
             <input
-              aria-label="Search private actions"
+              aria-label={t('searchPrivateActions')}
               type="search"
-              placeholder="Search actions"
+              placeholder={t('searchActions')}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
           </label>
           {catalog.isPending ? (
             <p role="status" className={s.loading}>
-              Loading your actions…
+              {t('loadingYourActions')}
             </p>
           ) : catalog.isError ? (
             <p role="alert" className={s.error}>
-              Could not load your actions.{' '}
+              {t('couldNotLoadYourActions')}{' '}
               <button type="button" onClick={() => void catalog.refetch()}>
-                Retry
+                {t('retry')}
               </button>
             </p>
           ) : (
@@ -521,7 +530,7 @@ export function PrivateActionPanel({ identity, isAdmin, initialOperation, initia
                   </button>
                 ))
               ) : (
-                <p role="status">No matching actions.</p>
+                <p role="status">{t('noMatchingActions')}</p>
               )}
             </div>
           )}

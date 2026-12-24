@@ -3,6 +3,7 @@ import { tenantService } from './tenant.js';
 import { notificationDeliveryService } from './notification-delivery.js';
 import { NotFoundError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
+import { DEFAULT_LANGUAGE, languageOf, translate, type Language } from '../i18n/index.js';
 
 export async function getCabInvitation(tenant: string, meetingId: string, userId: string) {
   const s = tenantService.getSchemaName(tenant);
@@ -26,6 +27,21 @@ export async function getCabInvitation(tenant: string, meetingId: string, userId
   return rows[0];
 }
 
+const CAB_SUBJECTS: Record<string, string> = {
+  invited: 'cabInvited', withdrawn: 'cabWithdrawn', attendance_updated: 'cabAttendanceUpdated',
+  cancelled: 'cabCancelled', updated: 'cabUpdated',
+};
+
+/** The stored title is "<what happened> · <meeting>" in English; only the first part is ours to translate. */
+export function localizedCabTitle(
+  notice: { title: string; metadata?: { action?: string; title?: string } },
+  language: Language,
+) {
+  const key = CAB_SUBJECTS[notice.metadata?.action ?? ''];
+  if (language === DEFAULT_LANGUAGE || !key || !notice.metadata?.title) return notice.title;
+  return `${translate(language, 'email', key)} · ${notice.metadata.title}`;
+}
+
 export async function deliverCabInvitations(tenant: string) {
   const s = tenantService.getSchemaName(tenant);
   const { rows } = await pool.query(`WITH due AS (
@@ -35,7 +51,7 @@ export async function deliverCabInvitations(tenant: string) {
     UPDATE ${s}.cab_invitation_deliveries d SET status='delivering',attempts=attempts+1,due_at=now()+interval '5 minutes'
     FROM due WHERE (d.notice_id,d.channel_id)=(due.notice_id,due.channel_id)
     RETURNING d.notice_id,d.channel_id,d.attempts
-  ) SELECT d.*,n.user_id,n.title,n.body,n.metadata,n.entity_id,u.name,u.email,c.type,c.config,
+  ) SELECT d.*,n.user_id,n.title,n.body,n.metadata,n.entity_id,u.name,u.email,u.preferred_language,c.type,c.config,
     (u.status='active' AND c.is_active AND coalesce(p.enabled,c.is_default)) AS enabled
     FROM claimed d JOIN ${s}.notifications n ON n.id=d.notice_id JOIN ${s}.users u ON u.id=n.user_id
     JOIN ${s}.notification_channels c ON c.id=d.channel_id LEFT JOIN ${s}.notification_preferences p
@@ -53,9 +69,9 @@ export async function deliverCabInvitations(tenant: string) {
           eventType: 'cab.invitation',
           entityType: 'cab_meeting',
           entityId: row.entity_id,
-          title: row.title,
+          title: localizedCabTitle(row, languageOf(row.preferred_language) ?? DEFAULT_LANGUAGE),
           body: row.body + ' · ' + row.metadata.startsAt + '\n' + url,
-          user: { id: row.user_id, name: row.name, email: row.email },
+          user: { id: row.user_id, name: row.name, email: row.email, language: row.preferred_language },
           metadata: { ...row.metadata, url },
         };
         try {

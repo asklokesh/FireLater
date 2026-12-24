@@ -1,0 +1,45 @@
+{
+  "emptyState": {
+    "noResultsFound": "Nenhum resultado encontrado",
+    "noItemsMatchQueryTryAdjusting": "Nenhum item corresponde a \"{query}\". Tente ajustar a pesquisa ou os filtros.",
+    "noItemsMatchYourCurrentFilters": "Nenhum item corresponde aos filtros atuais.",
+    "clearFilters": "Limpar filtros"
+  },
+  "breadcrumbs": {
+    "dashboard": "Painel",
+    "issues": "Incidentes",
+    "changes": "Mudanças",
+    "serviceCatalog": "Catálogo de serviços",
+    "applications": "Aplicativos",
+    "cloudResources": "Recursos de nuvem",
+    "onCall": "Plantão",
+    "reports": "Relatórios",
+    "admin": "Administrador",
+    "users": "Usuários",
+    "groups": "Grupos",
+    "roles": "Funções",
+    "settings": "Configurações",
+    "new": "Novo",
+    "edit": "Editar",
+    "requests": "Solicitações",
+    "schedules": "Agendamentos",
+    "resources": "Recursos",
+    "accounts": "Contas",
+    "breadcrumb": "Trilha de navegação"
+  },
+  "loading": {
+    "loading": "Carregando",
+    "loadingTable": "Carregando tabela",
+    "loadingCards": "Carregando cartões",
+    "loadingEllipsis": "Carregando..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "Algo deu errado",
+    "anUnexpectedErrorOccurred": "Ocorreu um erro inesperado",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "Ocorreu um erro inesperado. Tente novamente.",
+    "tryAgain": "Tentar novamente",
+    "goHome": "Ir para o início",
+    "errorCode": "Código do erro: {code}",
+    "reference": "(referência {requestId})"
+  }
+}

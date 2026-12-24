@@ -7,6 +7,7 @@ import { captureJobFailure } from '../../lib/jobErrors.js';
 import { TICKET_QUEUE_NAME, ticketQueueConnection } from '../ticketNotificationQueue.js';
 import { tenantService } from '../../services/tenant.js';
 import { emailService } from '../../services/email.js';
+import { DEFAULT_LANGUAGE, languageOf, sayIn, sharedLanguage, translate, translateMail, type Language } from '../../i18n/index.js';
 import { slackService } from '../../services/slack/index.js';
 import type { TicketChange, TicketEventJob, TicketType } from '../../services/ticket-events.js';
 import {
@@ -53,6 +54,8 @@ interface Recipient {
   permissions: string[];
   is_admin: boolean;
   is_portal: boolean;
+  /** The recipient's saved language, if they chose one. */
+  preferred_language?: string | null;
 }
 
 interface ChannelRow {
@@ -176,7 +179,7 @@ async function loadGroupMembers(schema: string, changes: TicketChange[]): Promis
 async function loadUsers(schema: string, ids: string[]): Promise<Map<string, Recipient>> {
   if (ids.length === 0) return new Map();
   const result = await pool.query(
-    `SELECT u.id, u.email, u.name, u.slack_user_id,
+    `SELECT u.id, u.email, u.name, u.slack_user_id, u.preferred_language,
             ARRAY(SELECT DISTINCT p.resource || ':' || p.action
                   FROM ${schema}.user_roles ur
                   JOIN ${schema}.role_permissions rp ON rp.role_id = ur.role_id
@@ -379,8 +382,12 @@ function buildMessage(
   eventType: string,
   items: Item[],
   channel: Channel,
-  context: { actorName: string; userName: string; templates: Map<string, TicketTemplate>; replyTo?: string; eventId: string }
+  context: {
+    actorName: string; userName: string; templates: Map<string, TicketTemplate>; replyTo?: string; eventId: string;
+    language: Language;
+  }
 ): Message {
+  const { language } = context;
   const [{ ticket, comment }] = items;
   const metadata: Record<string, unknown> = { eventId: context.eventId };
 
@@ -388,15 +395,15 @@ function buildMessage(
     const directly = items.some((i) => !i.viaGroup);
     let phrase = SUMMARY_PHRASES[eventType] ?? `${ticket.type}s updated`;
     if (!directly) phrase = phrase.replace('assigned to you', 'assigned to your group');
-    const subject = `${items.length} ${phrase}`;
+    const subject = `${items.length} ${translateMail(language, phrase)}`;
     const lines = items.slice(0, SUMMARY_LIST_LIMIT).map((i) => `${i.ticket.number} ${oneLine(i.ticket.title)}`);
-    if (items.length > lines.length) lines.push(`and ${items.length - lines.length} more`);
+    if (items.length > lines.length) lines.push(translate(language, 'email', 'andMore', { count: items.length - lines.length }));
     const text = `${subject}:\n${lines.join('\n')}`;
     // No ticket number in the subject and no reply address: a reply has no single ticket to go to.
     return {
       subject,
       text,
-      html: wrapHtml(Handlebars.escapeExpression(text), ticketUrl(ticket.type), `View ${ticket.type}s`),
+      html: wrapHtml(Handlebars.escapeExpression(text), ticketUrl(ticket.type), translate(language, 'email', ticket.type === 'issue' ? 'viewIssues' : 'viewRequests')),
       entityType: ticket.type,
       entityId: null,
       metadata: { ...metadata, count: items.length, ticketIds: items.slice(0, SUMMARY_LIST_LIMIT).map((i) => i.ticket.id) },
@@ -404,7 +411,11 @@ function buildMessage(
   }
 
   const fallback = TICKET_TEMPLATES[eventType] ?? { subject: '{{ticket_number}}', body: '{{title}}' };
-  const rendered = renderTemplate(context.templates.get(`${eventType}|${channel}`) ?? fallback, fallback, {
+  // Tenant wording is sent as written; only the built-in wording is translated.
+  const stored = context.templates.get(`${eventType}|${channel}`);
+  const builtIn = !stored || (stored.subject === fallback.subject && stored.body === fallback.body);
+  const localized = { subject: translateMail(language, fallback.subject), body: translateMail(language, fallback.body) };
+  const rendered = renderTemplate(builtIn ? localized : stored, localized, {
     ticket_number: ticket.number,
     issue_number: ticket.type === 'issue' ? ticket.number : '',
     request_number: ticket.type === 'request' ? ticket.number : '',
@@ -428,7 +439,7 @@ function buildMessage(
   return {
     subject,
     text: rendered.text,
-    html: wrapHtml(rendered.htmlBody, ticketUrl(ticket.type, ticket.id), `View ${ticket.number}`),
+    html: wrapHtml(rendered.htmlBody, ticketUrl(ticket.type, ticket.id), translate(language, 'email', 'viewTicket', { number: ticket.number })),
     replyTo: context.replyTo,
     entityType: ticket.type,
     entityId: ticket.id,
@@ -511,12 +522,15 @@ const HEADLINES: Record<string, string> = {
  * What an incoming webhook may post. It goes to a shared channel that a
  * requester can be in, so it never carries a message body or comment.
  */
-function sharedHeadline(eventType: string, items: Item[]): string {
+function sharedHeadline(eventType: string, items: Item[], language: Language): string {
+  const say = sayIn(language);
   const [{ ticket }] = items;
-  if (items.length > 1) return `${items.length} ${SUMMARY_PHRASES[eventType] ?? `${ticket.type}s updated`}`
-    .replace(' to you', '');
+  if (items.length > 1) {
+    const phrase = (SUMMARY_PHRASES[eventType] ?? `${ticket.type}s updated`).replace(' to you', '');
+    return `${items.length} ${say(phrase)}`;
+  }
   const action = HEADLINES[eventType.slice(eventType.indexOf('.') + 1)] ?? 'was updated';
-  return `[${ticket.number}] ${oneLine(ticket.title)} ${action}`;
+  return `[${ticket.number}] ${oneLine(ticket.title)} ${say(action)}`;
 }
 
 export async function processTicketEvent(
@@ -592,9 +606,13 @@ export async function processTicketEvent(
   // Without a bot token, one webhook post per headline names everyone it is for.
   const shared = new Map<string, Array<{ user: Recipient; eventType: string; notificationId: string | null }>>();
 
+  // One webhook channel reads every headline, so they share one language.
+  const channelLanguage = sharedLanguage(recipients.map(({ user }) => user.preferred_language));
+
   for (const { user, eventType, items } of recipients) {
     const enabled = (type: Channel) => channelEnabled(channels, preferences, user.id, eventType, type);
-    const context = { actorName, userName: user.name, templates, replyTo, eventId: job.eventId };
+    const language = languageOf(user.preferred_language) ?? DEFAULT_LANGUAGE;
+    const context = { actorName, userName: user.name, templates, replyTo, eventId: job.eventId, language };
     results.recipients++;
 
     try {
@@ -622,7 +640,7 @@ export async function processTicketEvent(
         if (!enabled(channel) || delivered.has(`${user.id}|${eventType}|${channel}`)) continue;
         if (channel === 'slack' && !botToken) {
           if (webhookUrl) {
-            const headline = sharedHeadline(eventType, items);
+            const headline = sharedHeadline(eventType, items, channelLanguage);
             shared.set(headline, [...(shared.get(headline) ?? []), { user, eventType, notificationId }]);
           } else {
             await record(notificationId, channel, user.id, eventType, '', {
@@ -648,7 +666,8 @@ export async function processTicketEvent(
     const post = await slackService.send({
       webhookUrl,
       type: 'ticket_notification',
-      data: { message: escapeSlack(`${headline} (for ${oneLine(names)})`) },
+      data: { message: escapeSlack(sayIn(channelLanguage)`${headline} (for ${oneLine(names)})`) },
+      language: channelLanguage,
     });
     for (const { user, eventType, notificationId } of waiting) {
       await record(notificationId, 'slack', user.id, eventType, headline, {

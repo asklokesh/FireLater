@@ -1,11 +1,13 @@
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
 import { Input } from '@/components/ui/input';
 
-export const providers = {
-  aws: { label: 'Amazon Web Services', account: 'AWS account ID' },
-  azure: { label: 'Microsoft Azure', account: 'Subscription ID' },
-  gcp: { label: 'Google Cloud', account: 'Project ID' },
-};
-export type Provider = keyof typeof providers;
+export const makeProviders = (t: Translator) => ({
+  aws: { label: t('amazonWebServices'), account: t('awsAccountId') },
+  azure: { label: t('microsoftAzure'), account: t('subscriptionId') },
+  gcp: { label: t('googleCloud'), account: t('projectId') },
+});
+export type Provider = keyof ReturnType<typeof makeProviders>;
 
 export function credentialFields(provider: Provider, form: FormData, accountId: string) {
   const field = (name: string) => String(form.get(name) || '').trim();
@@ -15,18 +17,19 @@ export function credentialFields(provider: Provider, form: FormData, accountId: 
 }
 
 export function CloudCredentials({ provider }: { provider: Provider }) {
+  const t = useTranslations('cloud.accountsCloudCredentials');
   return <>
         {provider === 'aws' ? <>
-          <Input name="accessKeyId" label="Access key ID" required autoComplete="off" />
-          <Input name="secretAccessKey" label="Secret access key" type="password" required autoComplete="new-password" />
-          <Input name="region" label="AWS region" required defaultValue="us-east-1" />
+          <Input name="accessKeyId" label={t('accessKeyId')} required autoComplete="off" />
+          <Input name="secretAccessKey" label={t('secretAccessKey')} type="password" required autoComplete="new-password" />
+          <Input name="region" label={t('awsRegion')} required defaultValue="us-east-1" />
         </> : provider === 'azure' ? <>
-          <Input name="tenantId" label="Directory (tenant) ID" required />
-          <Input name="clientId" label="Application (client) ID" required />
-          <Input name="clientSecret" label="Client secret" type="password" required autoComplete="new-password" />
+          <Input name="tenantId" label={t('directoryTenantId')} required />
+          <Input name="clientId" label={t('applicationClientId')} required />
+          <Input name="clientSecret" label={t('clientSecret')} type="password" required autoComplete="new-password" />
         </> : <>
-          <Input name="clientEmail" label="Service account email" type="email" required />
-          <label className="block text-sm font-medium text-secondary">Service account private key
+          <Input name="clientEmail" label={t('serviceAccountEmail')} type="email" required />
+          <label className="block text-sm font-medium text-secondary">{t('serviceAccountPrivateKey')}
             <textarea name="privateKey" required rows={3} spellCheck={false} autoComplete="off"
               className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface p-2 font-mono text-xs" /></label>
         </>}
