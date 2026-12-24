@@ -1,12 +1,12 @@
 {
   "workFeed": {
-    "issues": "الحوادث",
-    "changes": "التغييرات",
-    "requests": "الطلبات",
     "recentActivity": "النشاط الأخير",
     "workCreatedInTheLast7": "الأعمال المنشأة خلال آخر 7 أيام",
     "filterActivityType": "تصفية حسب نوع النشاط",
     "allTypes": "كل الأنواع",
+    "issues": "الحوادث",
+    "changes": "التغييرات",
+    "requests": "الطلبات",
     "loadingActivity": "جارٍ تحميل النشاط…",
     "couldNotLoadRecentActivity": "تعذّر تحميل النشاط الأخير.",
     "noRecentActivityForThisSelection": "لا يوجد نشاط حديث لهذا التحديد.",
@@ -19,10 +19,6 @@
     "risklevelRisk": "المخاطر: {riskLevel}"
   },
   "dashboardViews": {
-    "issues": "الحوادث",
-    "changes": "التغييرات",
-    "requests": "الطلبات",
-    "cancel": "إلغاء",
     "workVolume": "حجم العمل",
     "priorityDistribution": "التوزيع حسب الأولوية",
     "recentActivity": "النشاط الأخير",
@@ -36,8 +32,11 @@
     "viewName": "اسم العرض",
     "panelsAndDisplayOrder": "اللوحات وترتيب العرض",
     "volumeDataSource": "مصدر بيانات الحجم",
+    "issues": "الحوادث",
+    "changes": "التغييرات",
     "recentActivityDataSource": "مصدر بيانات النشاط الأخير",
     "allWork": "كل الأعمال",
+    "requests": "الطلبات",
     "defaultVolumePeriod": "فترة الحجم الافتراضية",
     "nDays": "{n} يومًا",
     "shareWithWorkspace": "مشاركة مع مساحة العمل",
@@ -47,25 +46,27 @@
     "confirmDelete": "تأكيد الحذف",
     "keepView": "الإبقاء على العرض",
     "deleteView": "حذف العرض",
+    "cancel": "إلغاء",
     "saveView": "حفظ العرض",
     "movePanelUp": "نقل {panel} لأعلى",
     "movePanelDown": "نقل {panel} لأسفل"
   },
   "issueVolume": {
-    "resolved": "تم الحل",
-    "created": "تاريخ الإنشاء",
     "loadingTrends": "جارٍ تحميل الاتجاهات…",
     "couldNotLoadChangeVolume": "تعذّر تحميل حجم التغييرات.",
     "successful": "ناجحة",
+    "resolved": "تم الحل",
     "change": "تغيير",
     "issue": "حادث",
-    "createdValueCreatedAndResolvedValue2": "أُنشئ {created} {value} و{resolved} {value2} في هذه الفترة",
+    "created": "تاريخ الإنشاء",
     "noActivity": "لا يوجد نشاط {kind, select, change {تغييرات} other {حوادث}} في هذه الفترة.",
-    "seriesCreated": "المنشأة"
+    "seriesCreated": "المنشأة",
+    "volumeSummary": "في هذه الفترة: أُنشئ {created} {kind, select, change {تغييرًا ونجح} other {حادثًا وحُل}} {resolved}"
+  },
+  "priorityMix": {
+    "openIssues": "حوادث مفتوحة"
   },
   "list": {
-    "retry": "إعادة المحاولة",
-    "loading": "جارٍ التحميل…",
     "loadingDashboard": "جارٍ تحميل لوحة المعلومات…",
     "openIssues": "الحوادث المفتوحة",
     "activeChanges": "التغييرات النشطة",
@@ -96,6 +97,7 @@
     "refreshDashboard": "تحديث لوحة المعلومات",
     "askAssistant": "اسأل المساعد",
     "savedViewsCouldNotBeLoaded": "تعذّر تحميل العروض المحفوظة.",
+    "retry": "إعادة المحاولة",
     "thisViewIsUnavailable": "هذا العرض غير متاح.",
     "openOperationsOverview": "فتح النظرة العامة",
     "couldNotLoadTheOverviewMetrics": "تعذّر تحميل المقاييس.",
@@ -103,11 +105,9 @@
     "loadingScores": "جارٍ تحميل الدرجات…",
     "noHealthScoresAvailable": "لا توجد درجات سلامة",
     "fleetAverageValueActiveApps": "المتوسط العام · {value} تطبيقات نشطة",
+    "loading": "جارٍ التحميل…",
     "unavailable": "غير متاح",
     "countCritical": "{count} حرجة",
     "countScheduled": "{count} مجدولة"
-  },
-  "priorityMix": {
-    "openIssues": "حوادث مفتوحة"
   }
 }

@@ -49,8 +49,6 @@
     "filters": "Filters",
     "try": "Try",
     "or": "or",
-    "thisSearchAlsoIncludesCountNested": "This search also includes {count} nested filter group",
-    "fromASavedSearch": "from a saved search.",
     "refine": "Refine",
     "clearAll": "Clear all",
     "type": "Type",
@@ -72,7 +70,8 @@
     "updatedDate": "Updated {date}",
     "previous": "Previous",
     "pagePageOfTotalpages": "Page {page} of {totalPages}",
-    "next": "Next"
+    "next": "Next",
+    "nestedGroups": "This search also includes {count} nested filter {count, plural, =1 {group} other {groups}} from a saved search."
   },
   "analytics": {
     "query": "Query",

@@ -1,12 +1,12 @@
 {
   "workFeed": {
-    "issues": "インシデント",
-    "changes": "変更",
-    "requests": "リクエスト",
     "recentActivity": "最近のアクティビティ",
     "workCreatedInTheLast7": "過去 7 日間に作成された作業",
     "filterActivityType": "アクティビティの種類で絞り込む",
     "allTypes": "すべての種類",
+    "issues": "インシデント",
+    "changes": "変更",
+    "requests": "リクエスト",
     "loadingActivity": "アクティビティを読み込み中…",
     "couldNotLoadRecentActivity": "最近のアクティビティを読み込めませんでした。",
     "noRecentActivityForThisSelection": "この条件の最近のアクティビティはありません。",
@@ -19,10 +19,6 @@
     "risklevelRisk": "リスク: {riskLevel}"
   },
   "dashboardViews": {
-    "issues": "インシデント",
-    "changes": "変更",
-    "requests": "リクエスト",
-    "cancel": "キャンセル",
     "workVolume": "作業量",
     "priorityDistribution": "優先度の分布",
     "recentActivity": "最近のアクティビティ",
@@ -36,8 +32,11 @@
     "viewName": "ビュー名",
     "panelsAndDisplayOrder": "パネルと表示順",
     "volumeDataSource": "作業量のデータソース",
+    "issues": "インシデント",
+    "changes": "変更",
     "recentActivityDataSource": "最近のアクティビティのデータソース",
     "allWork": "すべての作業",
+    "requests": "リクエスト",
     "defaultVolumePeriod": "作業量の既定期間",
     "nDays": "{n} 日間",
     "shareWithWorkspace": "ワークスペースで共有",
@@ -47,25 +46,27 @@
     "confirmDelete": "削除を確定",
     "keepView": "ビューを残す",
     "deleteView": "ビューを削除",
+    "cancel": "キャンセル",
     "saveView": "ビューを保存",
     "movePanelUp": "{panel} を上へ",
     "movePanelDown": "{panel} を下へ"
   },
   "issueVolume": {
-    "resolved": "解決済み",
-    "created": "作成日時",
     "loadingTrends": "傾向を読み込み中…",
     "couldNotLoadChangeVolume": "変更件数を読み込めませんでした。",
     "successful": "成功",
+    "resolved": "解決済み",
     "change": "変更",
     "issue": "インシデント",
-    "createdValueCreatedAndResolvedValue2": "この期間に {created} {value}を作成、{resolved} {value2}",
+    "created": "作成日時",
     "noActivity": "この期間の{kind, select, change {変更} other {インシデント}}の動きはありません。",
-    "seriesCreated": "作成"
+    "seriesCreated": "作成",
+    "volumeSummary": "この期間の{kind, select, change {変更} other {インシデント}}: 作成 {created} 件、{kind, select, change {成功} other {解決}} {resolved} 件"
+  },
+  "priorityMix": {
+    "openIssues": "未解決のインシデント"
   },
   "list": {
-    "retry": "再試行",
-    "loading": "読み込み中…",
     "loadingDashboard": "ダッシュボードを読み込み中…",
     "openIssues": "未解決のインシデント",
     "activeChanges": "進行中の変更",
@@ -96,6 +97,7 @@
     "refreshDashboard": "ダッシュボードを更新",
     "askAssistant": "アシスタントに質問",
     "savedViewsCouldNotBeLoaded": "保存したビューを読み込めませんでした。",
+    "retry": "再試行",
     "thisViewIsUnavailable": "このビューは利用できません。",
     "openOperationsOverview": "運用の概要を開く",
     "couldNotLoadTheOverviewMetrics": "指標を読み込めませんでした。",
@@ -103,11 +105,9 @@
     "loadingScores": "スコアを読み込み中…",
     "noHealthScoresAvailable": "ヘルススコアはありません",
     "fleetAverageValueActiveApps": "全体平均 · 稼働中 {value} アプリ",
+    "loading": "読み込み中…",
     "unavailable": "利用不可",
     "countCritical": "緊急 {count} 件",
     "countScheduled": "予定 {count} 件"
-  },
-  "priorityMix": {
-    "openIssues": "未解決のインシデント"
   }
 }

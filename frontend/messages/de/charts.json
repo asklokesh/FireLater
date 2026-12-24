@@ -1,9 +1,32 @@
 {
-  "healthDistributionChart": {
-    "critical": "Kritisch"
-  },
   "issueTrendsChart": {
+    "noDataAvailable": "Keine Daten verfügbar",
+    "opened7d": "Eröffnet (7 T.)",
+    "resolved7d": "Gelöst (7 T.)",
+    "netChange": "Nettoveränderung",
+    "issueTrends": "Vorfalltrends",
     "seriesOpened": "Eröffnet",
     "seriesResolved": "Gelöst"
+  },
+  "healthDistributionChart": {
+    "critical025": "Kritisch (0-25)",
+    "poor2650": "Schlecht (26-50)",
+    "fair5175": "Ausreichend (51-75)",
+    "good7690": "Gut (76-90)",
+    "excellent91100": "Ausgezeichnet (91-100)",
+    "criticalBelow50": "Kritisch (unter 50)",
+    "warning5074": "Warnung (50–74)",
+    "good7589": "Gut (75–89)",
+    "excellent90100": "Ausgezeichnet (90–100)",
+    "noDataAvailable": "Keine Daten verfügbar",
+    "totalApps": "Anwendungen gesamt",
+    "healthy": "Fehlerfrei",
+    "critical": "Kritisch",
+    "labelCountAppsValue": "{label}: {count} Anwendungen ({value}%)",
+    "poor": "Schlecht",
+    "fair": "Ausreichend",
+    "good": "Gut",
+    "excellent": "Ausgezeichnet",
+    "applicationHealthDistribution": "Zustandsverteilung der Anwendungen"
   }
 }

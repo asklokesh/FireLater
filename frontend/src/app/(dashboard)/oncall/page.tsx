@@ -972,7 +972,7 @@ export default function OnCallPage() {
           <div className="flex items-center">
             <AlertTriangle className="h-5 w-5 text-error me-2" />
             <span className="font-medium text-error">
-              {t('countActiveIncident', { count: activeIncidents.length })}{activeIncidents.length > 1 ? 's' : ''}
+              {t('activeIncidentCount', { count: activeIncidents.length })}
             </span>
           </div>
           <div className="mt-2 space-y-2">

@@ -1,6 +1,8 @@
 {
   "client": {
-    "loginFailed": "Falha no login"
+    "loginFailed": "Falha no login",
+    "formerUser": "Ex-usuário",
+    "sessionChanged": "A sessão mudou."
   },
   "codes": {
     "BAD_REQUEST": "Não foi possível processar a solicitação. Verifique os dados e tente novamente.",

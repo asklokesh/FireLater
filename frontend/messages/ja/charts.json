@@ -1,9 +1,32 @@
 {
-  "healthDistributionChart": {
-    "critical": "緊急"
-  },
   "issueTrendsChart": {
+    "noDataAvailable": "データがありません",
+    "opened7d": "起票 (7 日間)",
+    "resolved7d": "解決 (7 日間)",
+    "netChange": "純増減",
+    "issueTrends": "インシデントの傾向",
     "seriesOpened": "起票",
     "seriesResolved": "解決"
+  },
+  "healthDistributionChart": {
+    "critical025": "危険 (0-25)",
+    "poor2650": "不良 (26-50)",
+    "fair5175": "普通 (51-75)",
+    "good7690": "良好 (76-90)",
+    "excellent91100": "非常に良好 (91-100)",
+    "criticalBelow50": "危険 (50 未満)",
+    "warning5074": "警告 (50–74)",
+    "good7589": "良好 (75–89)",
+    "excellent90100": "非常に良好 (90–100)",
+    "noDataAvailable": "データがありません",
+    "totalApps": "アプリ総数",
+    "healthy": "正常",
+    "critical": "緊急",
+    "labelCountAppsValue": "{label}: {count} 件のアプリ ({value}%)",
+    "poor": "不良",
+    "fair": "普通",
+    "good": "良好",
+    "excellent": "非常に良好",
+    "applicationHealthDistribution": "アプリケーションのヘルス分布"
   }
 }

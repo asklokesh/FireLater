@@ -1,6 +1,8 @@
 {
   "client": {
-    "loginFailed": "Anmeldung fehlgeschlagen"
+    "loginFailed": "Anmeldung fehlgeschlagen",
+    "formerUser": "Ehemaliger Benutzer",
+    "sessionChanged": "Die Sitzung hat sich geändert."
   },
   "codes": {
     "BAD_REQUEST": "Die Anfrage konnte nicht verarbeitet werden. Prüfen Sie Ihre Eingaben und versuchen Sie es erneut.",

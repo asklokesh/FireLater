@@ -1,6 +1,8 @@
 {
   "client": {
-    "loginFailed": "הכניסה נכשלה"
+    "loginFailed": "הכניסה נכשלה",
+    "formerUser": "משתמש לשעבר",
+    "sessionChanged": "ההפעלה השתנתה."
   },
   "codes": {
     "BAD_REQUEST": "לא ניתן היה לעבד את הבקשה. בדקו את הקלט ונסו שוב.",

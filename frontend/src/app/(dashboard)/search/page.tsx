@@ -237,7 +237,7 @@ function SearchPageContent() {
             />
             {nested.length > 0 && (
               <p className="mt-3 text-xs text-muted">
-                {tr('thisSearchAlsoIncludesCountNested', { count: nested.length })}{nested.length > 1 ? 's' : ''}{' '}{tr('fromASavedSearch')}
+                {tr('nestedGroups', { count: nested.length })}
               </p>
             )}
           </div>

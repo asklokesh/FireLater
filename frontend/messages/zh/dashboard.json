@@ -1,12 +1,12 @@
 {
   "workFeed": {
-    "issues": "事件",
-    "changes": "变更",
-    "requests": "请求",
     "recentActivity": "最近活动",
     "workCreatedInTheLast7": "最近 7 天创建的工作",
     "filterActivityType": "按活动类型筛选",
     "allTypes": "所有类型",
+    "issues": "事件",
+    "changes": "变更",
+    "requests": "请求",
     "loadingActivity": "正在加载活动…",
     "couldNotLoadRecentActivity": "无法加载最近活动。",
     "noRecentActivityForThisSelection": "所选范围内没有最近活动。",
@@ -19,10 +19,6 @@
     "risklevelRisk": "风险：{riskLevel}"
   },
   "dashboardViews": {
-    "issues": "事件",
-    "changes": "变更",
-    "requests": "请求",
-    "cancel": "取消",
     "workVolume": "工作量",
     "priorityDistribution": "优先级分布",
     "recentActivity": "最近活动",
@@ -36,8 +32,11 @@
     "viewName": "视图名称",
     "panelsAndDisplayOrder": "面板和显示顺序",
     "volumeDataSource": "工作量数据源",
+    "issues": "事件",
+    "changes": "变更",
     "recentActivityDataSource": "最近活动数据源",
     "allWork": "全部工作",
+    "requests": "请求",
     "defaultVolumePeriod": "默认统计周期",
     "nDays": "{n} 天",
     "shareWithWorkspace": "与工作区共享",
@@ -47,25 +46,27 @@
     "confirmDelete": "确认删除",
     "keepView": "保留视图",
     "deleteView": "删除视图",
+    "cancel": "取消",
     "saveView": "保存视图",
     "movePanelUp": "上移{panel}",
     "movePanelDown": "下移{panel}"
   },
   "issueVolume": {
-    "resolved": "已解决",
-    "created": "创建时间",
     "loadingTrends": "正在加载趋势…",
     "couldNotLoadChangeVolume": "无法加载变更数量。",
     "successful": "成功",
+    "resolved": "已解决",
     "change": "变更",
     "issue": "事件",
-    "createdValueCreatedAndResolvedValue2": "本期创建 {created} {value}，{resolved} {value2}",
+    "created": "创建时间",
     "noActivity": "本期没有{kind, select, change {变更} other {事件}}活动。",
-    "seriesCreated": "已创建"
+    "seriesCreated": "已创建",
+    "volumeSummary": "本期{kind, select, change {变更} other {事件}}：创建 {created} 个，{kind, select, change {成功} other {解决}} {resolved} 个"
+  },
+  "priorityMix": {
+    "openIssues": "未结事件"
   },
   "list": {
-    "retry": "重试",
-    "loading": "加载中…",
     "loadingDashboard": "正在加载仪表板…",
     "openIssues": "未结事件",
     "activeChanges": "进行中的变更",
@@ -96,6 +97,7 @@
     "refreshDashboard": "刷新仪表板",
     "askAssistant": "咨询助手",
     "savedViewsCouldNotBeLoaded": "无法加载已保存的视图。",
+    "retry": "重试",
     "thisViewIsUnavailable": "此视图不可用。",
     "openOperationsOverview": "打开运营概览",
     "couldNotLoadTheOverviewMetrics": "无法加载指标。",
@@ -103,11 +105,9 @@
     "loadingScores": "正在加载评分…",
     "noHealthScoresAvailable": "暂无健康评分",
     "fleetAverageValueActiveApps": "整体平均 · {value} 个活跃应用",
+    "loading": "加载中…",
     "unavailable": "不可用",
     "countCritical": "紧急 {count} 个",
     "countScheduled": "已计划 {count} 个"
-  },
-  "priorityMix": {
-    "openIssues": "未结事件"
   }
 }

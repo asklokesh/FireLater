@@ -1,10 +1,20 @@
 {
+  "emptyState": {
+    "noResultsFound": "No se encontraron resultados",
+    "noItemsMatchQueryTryAdjusting": "Ningún elemento coincide con \"{query}\". Pruebe a ajustar la búsqueda o los filtros.",
+    "noItemsMatchYourCurrentFilters": "Ningún elemento coincide con los filtros actuales.",
+    "clearFilters": "Borrar filtros"
+  },
   "breadcrumbs": {
+    "dashboard": "Panel",
     "issues": "Incidencias",
     "changes": "Cambios",
     "serviceCatalog": "Catálogo de servicios",
     "applications": "Aplicaciones",
+    "cloudResources": "Recursos en la nube",
+    "onCall": "Guardia",
     "reports": "Informes",
+    "admin": "Administrador",
     "users": "Usuarios",
     "groups": "Grupos",
     "roles": "Roles",
@@ -12,7 +22,10 @@
     "new": "Nuevo",
     "edit": "Editar",
     "requests": "Solicitudes",
-    "resources": "Recursos"
+    "schedules": "Programaciones",
+    "resources": "Recursos",
+    "accounts": "Cuentas",
+    "breadcrumb": "Ruta de navegación"
   },
   "loading": {
     "loading": "Cargando",

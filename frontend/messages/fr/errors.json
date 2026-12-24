@@ -1,6 +1,8 @@
 {
   "client": {
-    "loginFailed": "Échec de la connexion"
+    "loginFailed": "Échec de la connexion",
+    "formerUser": "Ancien utilisateur",
+    "sessionChanged": "La session a changé."
   },
   "codes": {
     "BAD_REQUEST": "La demande n’a pas pu être traitée. Vérifiez votre saisie et réessayez.",

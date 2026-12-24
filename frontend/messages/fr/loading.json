@@ -1,1 +1,5 @@
-{}
+{
+  "view": {
+    "loadingPage": "Chargement de la page..."
+  }
+}

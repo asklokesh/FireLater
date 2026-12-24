@@ -59,9 +59,9 @@
     "change": "change",
     "issue": "issue",
     "created": "Created",
-    "createdValueCreatedAndResolvedValue2": "{created} {value} created and {resolved} {value2} in this period",
     "noActivity": "No {kind, select, change {change} other {issue}} activity in this period.",
-    "seriesCreated": "Created"
+    "seriesCreated": "Created",
+    "volumeSummary": "{created} {kind, select, change {changes} other {issues}} created and {resolved} {kind, select, change {successful} other {resolved}} in this period"
   },
   "priorityMix": {
     "openIssues": "open issues"

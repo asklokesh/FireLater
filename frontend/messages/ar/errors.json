@@ -1,6 +1,8 @@
 {
   "client": {
-    "loginFailed": "فشل تسجيل الدخول"
+    "loginFailed": "فشل تسجيل الدخول",
+    "formerUser": "مستخدم سابق",
+    "sessionChanged": "تغيّرت الجلسة."
   },
   "codes": {
     "BAD_REQUEST": "تعذّرت معالجة الطلب. تحقّق من المدخلات وحاول مرة أخرى.",

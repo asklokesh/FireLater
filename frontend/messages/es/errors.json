@@ -1,6 +1,8 @@
 {
   "client": {
-    "loginFailed": "Error al iniciar sesión"
+    "loginFailed": "Error al iniciar sesión",
+    "formerUser": "Usuario anterior",
+    "sessionChanged": "La sesión ha cambiado."
   },
   "codes": {
     "BAD_REQUEST": "No se pudo procesar la solicitud. Revise los datos e inténtelo de nuevo.",

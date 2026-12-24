@@ -71,7 +71,6 @@
     "onCallManagement": "On-Call Management",
     "manageOnCallSchedulesAndIncidents": "Manage on-call schedules and incidents",
     "newSchedule": "New Schedule",
-    "countActiveIncident": "{count} Active Incident",
     "unacknowledged": "UNACKNOWLEDGED",
     "schedules": "Schedules",
     "incidents": "Incidents",
@@ -95,7 +94,8 @@
     "untilDate": "Until {date}",
     "viewSchedule": "View Schedule",
     "noOnCallEntries": "No on-call entries",
-    "setUpSchedulesToSeeWho": "Set up schedules to see who is on-call"
+    "setUpSchedulesToSeeWho": "Set up schedules to see who is on-call",
+    "activeIncidentCount": "{count} Active {count, plural, =0 {Incident} =1 {Incident} other {Incidents}}"
   },
   "schedulesNew": {
     "scheduleManagementPermissionIsRequiredTo": "Schedule management permission is required to create a schedule.",

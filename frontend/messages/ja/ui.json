@@ -1,10 +1,20 @@
 {
+  "emptyState": {
+    "noResultsFound": "結果が見つかりません",
+    "noItemsMatchQueryTryAdjusting": "\"{query}\" に一致する項目はありません。検索やフィルターを調整してください。",
+    "noItemsMatchYourCurrentFilters": "現在のフィルターに一致する項目はありません。",
+    "clearFilters": "フィルターをクリア"
+  },
   "breadcrumbs": {
+    "dashboard": "ダッシュボード",
     "issues": "インシデント",
     "changes": "変更",
     "serviceCatalog": "サービスカタログ",
     "applications": "アプリケーション",
+    "cloudResources": "クラウドリソース",
+    "onCall": "オンコール",
     "reports": "レポート",
+    "admin": "管理者",
     "users": "ユーザー",
     "groups": "グループ",
     "roles": "ロール",
@@ -12,7 +22,10 @@
     "new": "新規",
     "edit": "編集",
     "requests": "リクエスト",
-    "resources": "リソース"
+    "schedules": "スケジュール",
+    "resources": "リソース",
+    "accounts": "アカウント",
+    "breadcrumb": "パンくずリスト"
   },
   "loading": {
     "loading": "読み込み中",

@@ -71,5 +71,9 @@
     "serviceRequest": "Service Request",
     "submittedDate": "Submitted: {date}",
     "noServiceRequestsYet": "No service requests yet"
+  },
+  "estimate": {
+    "variable": "Variable",
+    "businessDays": "{days} business {days, plural, =1 {day} other {days}}"
   }
 }

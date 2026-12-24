@@ -1,10 +1,20 @@
 {
+  "emptyState": {
+    "noResultsFound": "לא נמצאו תוצאות",
+    "noItemsMatchQueryTryAdjusting": "אין פריטים התואמים ל-\"{query}\". כדאי לנסות לשנות את החיפוש או המסננים.",
+    "noItemsMatchYourCurrentFilters": "אין פריטים התואמים למסננים הנוכחיים.",
+    "clearFilters": "ניקוי המסננים"
+  },
   "breadcrumbs": {
+    "dashboard": "לוח בקרה",
     "issues": "תקלות",
     "changes": "שינויים",
     "serviceCatalog": "קטלוג שירותים",
     "applications": "יישומים",
+    "cloudResources": "משאבי ענן",
+    "onCall": "כוננות",
     "reports": "דוחות",
+    "admin": "מנהל מערכת",
     "users": "משתמשים",
     "groups": "קבוצות",
     "roles": "תפקידים",
@@ -12,7 +22,10 @@
     "new": "חדש",
     "edit": "עריכה",
     "requests": "בקשות",
-    "resources": "משאבים"
+    "schedules": "תזמונים",
+    "resources": "משאבים",
+    "accounts": "חשבונות",
+    "breadcrumb": "נתיב ניווט"
   },
   "loading": {
     "loading": "בטעינה",

@@ -1,12 +1,12 @@
 {
   "workFeed": {
-    "issues": "Vorfälle",
-    "changes": "Änderungen",
-    "requests": "Anfragen",
     "recentActivity": "Letzte Aktivitäten",
     "workCreatedInTheLast7": "In den letzten 7 Tagen erstellte Vorgänge",
     "filterActivityType": "Aktivitätstyp filtern",
     "allTypes": "Alle Typen",
+    "issues": "Vorfälle",
+    "changes": "Änderungen",
+    "requests": "Anfragen",
     "loadingActivity": "Aktivitäten werden geladen…",
     "couldNotLoadRecentActivity": "Letzte Aktivitäten konnten nicht geladen werden.",
     "noRecentActivityForThisSelection": "Keine aktuellen Aktivitäten für diese Auswahl.",
@@ -19,10 +19,6 @@
     "risklevelRisk": "Risiko: {riskLevel}"
   },
   "dashboardViews": {
-    "issues": "Vorfälle",
-    "changes": "Änderungen",
-    "requests": "Anfragen",
-    "cancel": "Abbrechen",
     "workVolume": "Arbeitsvolumen",
     "priorityDistribution": "Verteilung nach Priorität",
     "recentActivity": "Letzte Aktivitäten",
@@ -36,8 +32,11 @@
     "viewName": "Name der Ansicht",
     "panelsAndDisplayOrder": "Bereiche und Anzeigereihenfolge",
     "volumeDataSource": "Datenquelle für das Volumen",
+    "issues": "Vorfälle",
+    "changes": "Änderungen",
     "recentActivityDataSource": "Datenquelle für letzte Aktivitäten",
     "allWork": "Alle Vorgänge",
+    "requests": "Anfragen",
     "defaultVolumePeriod": "Standardzeitraum für das Volumen",
     "nDays": "{n} Tage",
     "shareWithWorkspace": "Mit dem Arbeitsbereich teilen",
@@ -47,25 +46,27 @@
     "confirmDelete": "Löschen bestätigen",
     "keepView": "Ansicht behalten",
     "deleteView": "Ansicht löschen",
+    "cancel": "Abbrechen",
     "saveView": "Ansicht speichern",
     "movePanelUp": "{panel} nach oben",
     "movePanelDown": "{panel} nach unten"
   },
   "issueVolume": {
-    "resolved": "Gelöst",
-    "created": "Erstellt",
     "loadingTrends": "Trends werden geladen…",
     "couldNotLoadChangeVolume": "Änderungsvolumen konnte nicht geladen werden.",
     "successful": "Erfolgreich",
+    "resolved": "Gelöst",
     "change": "Änderung",
     "issue": "Vorfall",
-    "createdValueCreatedAndResolvedValue2": "{created} {value} erstellt und {resolved} {value2} in diesem Zeitraum",
+    "created": "Erstellt",
     "noActivity": "Keine {kind, select, change {Änderungsaktivität} other {Vorfallaktivität}} in diesem Zeitraum.",
-    "seriesCreated": "Erstellt"
+    "seriesCreated": "Erstellt",
+    "volumeSummary": "{created} {kind, select, change {Änderungen erstellt und {resolved} erfolgreich} other {Vorfälle erstellt und {resolved} gelöst}} in diesem Zeitraum"
+  },
+  "priorityMix": {
+    "openIssues": "offene Vorfälle"
   },
   "list": {
-    "retry": "Erneut versuchen",
-    "loading": "Wird geladen…",
     "loadingDashboard": "Dashboard wird geladen…",
     "openIssues": "Offene Vorfälle",
     "activeChanges": "Aktive Änderungen",
@@ -96,6 +97,7 @@
     "refreshDashboard": "Dashboard aktualisieren",
     "askAssistant": "Assistenten fragen",
     "savedViewsCouldNotBeLoaded": "Gespeicherte Ansichten konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
     "thisViewIsUnavailable": "Diese Ansicht ist nicht verfügbar.",
     "openOperationsOverview": "Betriebsübersicht öffnen",
     "couldNotLoadTheOverviewMetrics": "Kennzahlen konnten nicht geladen werden.",
@@ -103,11 +105,9 @@
     "loadingScores": "Werte werden geladen…",
     "noHealthScoresAvailable": "Keine Zustandswerte verfügbar",
     "fleetAverageValueActiveApps": "Durchschnitt · {value} aktive Anwendungen",
+    "loading": "Wird geladen…",
     "unavailable": "Nicht verfügbar",
     "countCritical": "{count} kritisch",
     "countScheduled": "{count} geplant"
-  },
-  "priorityMix": {
-    "openIssues": "offene Vorfälle"
   }
 }

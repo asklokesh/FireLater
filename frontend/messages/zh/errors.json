@@ -1,6 +1,8 @@
 {
   "client": {
-    "loginFailed": "登录失败"
+    "loginFailed": "登录失败",
+    "formerUser": "前用户",
+    "sessionChanged": "会话已更改。"
   },
   "codes": {
     "BAD_REQUEST": "无法处理请求，请检查输入后重试。",

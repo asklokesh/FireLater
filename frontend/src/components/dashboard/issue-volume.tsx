@@ -77,7 +77,7 @@ export function IssueVolume({ data, changes = false }: { data: TrendPoint[]; cha
       </div>
       <div
         className="volume-chart"
-        aria-label={t('createdValueCreatedAndResolvedValue2', { created, value: changes ? 'changes' : 'issues', resolved, value2: completedLabel.toLowerCase() })}
+        aria-label={t('volumeSummary', { created, resolved, kind: changes ? 'change' : 'issue' })}
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <ComposedChart data={points} margin={{ left: 0, right: 22, top: 8, bottom: 0 }} accessibilityLayer>

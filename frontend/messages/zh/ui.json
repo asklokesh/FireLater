@@ -1,10 +1,20 @@
 {
+  "emptyState": {
+    "noResultsFound": "未找到结果",
+    "noItemsMatchQueryTryAdjusting": "没有与“{query}”匹配的项目。请尝试调整搜索条件或筛选器。",
+    "noItemsMatchYourCurrentFilters": "没有与当前筛选器匹配的项目。",
+    "clearFilters": "清除筛选器"
+  },
   "breadcrumbs": {
+    "dashboard": "仪表板",
     "issues": "事件",
     "changes": "变更",
     "serviceCatalog": "服务目录",
     "applications": "应用程序",
+    "cloudResources": "云资源",
+    "onCall": "值班",
     "reports": "报表",
+    "admin": "管理员",
     "users": "用户",
     "groups": "群组",
     "roles": "角色",
@@ -12,7 +22,10 @@
     "new": "新建",
     "edit": "编辑",
     "requests": "请求",
-    "resources": "资源"
+    "schedules": "计划",
+    "resources": "资源",
+    "accounts": "账户",
+    "breadcrumb": "面包屑导航"
   },
   "loading": {
     "loading": "加载中",
