@@ -99,7 +99,7 @@ npm run test:watch    # Watch mode
 npm run test:coverage # Coverage report
 ```
 
-The on-call paging integration test is skipped unless it is given a PostgreSQL and a Redis it may write to (use throwaway ones):
+The on-call paging integration test starts its own throwaway PostgreSQL and Redis when `initdb`, `pg_ctl` and `redis-server` are on `PATH`, and is skipped otherwise. To run it against servers you started (use throwaway ones):
 ```bash
 ONCALL_IT_DATABASE_URL=postgres://user:password@127.0.0.1:<port>/postgres \
 ONCALL_IT_REDIS_URL=redis://127.0.0.1:<port> npm run test
