@@ -38,7 +38,7 @@ export const getRefreshTokenCookieOptions = () => ({
 });
 
 /** Who is calling: IP, User-Agent and the optional client device id (header or body). */
-const clientContext = (request: FastifyRequest, bodyDeviceId?: string): ClientContext => {
+export const clientContext = (request: FastifyRequest, bodyDeviceId?: string): ClientContext => {
   const header = request.headers['x-device-id'];
   return {
     ipAddress: request.ip,
@@ -102,7 +102,7 @@ export default async function authRoutes(app: FastifyInstance) {
           tenantSlug,
           email: body.email,
           password: body.password,
-          context: clientContext(request),
+          context: clientContext(request, body.deviceId),
         },
         (payload) => app.jwt.sign(payload)
       );
@@ -134,7 +134,7 @@ export default async function authRoutes(app: FastifyInstance) {
           tenantSlug: body.tenantSlug,
           email: body.adminEmail,
           password: body.adminPassword,
-          context: clientContext(request),
+          context: clientContext(request, body.deviceId),
         },
         (payload) => app.jwt.sign(payload)
       );
@@ -299,7 +299,7 @@ export default async function authRoutes(app: FastifyInstance) {
     preHandler: [authenticate, validate({ body: changePasswordSchema })],
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     const body = request.body as ChangePasswordInput;
-    const { userId, tenantSlug } = request.user;
+    const { userId, tenantSlug, email } = request.user;
     const schema = tenantService.getSchemaName(tenantSlug);
 
     await authService.changePassword(
@@ -307,7 +307,9 @@ export default async function authRoutes(app: FastifyInstance) {
       body.oldPassword,
       body.newPassword,
       schema,
-      tenantSlug
+      tenantSlug,
+      clientContext(request),
+      email
     );
 
     reply.clearCookie('refreshToken', { path: '/' });
@@ -419,7 +421,7 @@ export default async function authRoutes(app: FastifyInstance) {
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     const body = request.body as ResetPasswordInput;
 
-    await authService.resetPassword(body.tenant, body.token, body.newPassword);
+    await authService.resetPassword(body.tenant, body.token, body.newPassword, clientContext(request));
 
     reply.send({ message: 'Password has been reset successfully. You can now login with your new password.' });
   });

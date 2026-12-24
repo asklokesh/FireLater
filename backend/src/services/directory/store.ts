@@ -3,6 +3,8 @@ import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import { pool } from '../../config/database.js';
 import { tenantService } from '../tenant.js';
+import { auditService } from '../audit.js';
+import { tokenRevocation } from '../token-revocation.js';
 import {
   BadRequestError,
   ConflictError,
@@ -32,6 +34,8 @@ export interface Directory {
   db: PoolClient;
   s: string;
   changed?: boolean;
+  /** Sign-ins ended by this transaction, audited once it has committed. */
+  revoked?: Array<{ userId: string; sessionIds: string[]; tokens: number }>;
 }
 export const externalId = z.string().trim().min(1).max(255);
 const name = z.string().trim().min(1).max(255);
@@ -137,6 +141,16 @@ export async function directoryTx<T>(tenant: string, action: (d: Directory) => P
     const dir: Directory = { db, s };
     const result = await action(dir);
     await db.query('COMMIT');
+    for (const { userId, sessionIds, tokens } of dir.revoked ?? []) {
+      await Promise.all(sessionIds.map((sessionId) => tokenRevocation.revokeSession(tenant, sessionId)));
+      void auditService.logSafe(tenant, {
+        action: 'token_revoked',
+        entityType: 'auth',
+        userId,
+        entityId: userId,
+        metadata: { reason: 'directory_sync', targetUserId: userId, sessions: sessionIds.length, tokens },
+      });
+    }
     if (dir.changed)
       await Promise.allSettled(
         ['users', 'groups'].map((area) => cacheService.invalidateTenant(tenant, area)),
@@ -298,11 +312,19 @@ export async function saveUser(d: Directory, body: unknown, id?: string) {
       CASE WHEN EXISTS(SELECT 1 FROM ${s}.users WHERE id=$1 AND (email<>$3 OR status<>$4)) THEN 1 ELSE 0 END WHERE user_id=$1`,
       [id, u.externalId ?? null, u.userName, u.active ? 'active' : 'inactive'],
     );
-    await db.query(
-      `UPDATE ${s}.refresh_tokens SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL AND
-      (NOT $2::boolean OR EXISTS (SELECT 1 FROM ${s}.users WHERE id=$1 AND email<>$3))`,
+    const ended = `WHERE user_id=$1 AND revoked_at IS NULL AND
+      (NOT $2::boolean OR EXISTS (SELECT 1 FROM ${s}.users WHERE id=$1 AND email<>$3))`;
+    const tokens = await db.query(`UPDATE ${s}.refresh_tokens SET revoked_at=now() ${ended}`, [id, u.active, u.userName]);
+    const sessions = await db.query(
+      `UPDATE ${s}.auth_sessions SET revoked_at=now(),revoked_reason='directory_sync' ${ended} RETURNING id`,
       [id, u.active, u.userName],
     );
+    if (tokens.rowCount || sessions.rowCount)
+      (d.revoked ??= []).push({
+        userId: id!,
+        sessionIds: sessions.rows.map((row) => row.id as string),
+        tokens: tokens.rowCount ?? 0,
+      });
     await db.query(`UPDATE ${s}.users SET email=$2,name=$3,status=$4,updated_at=now() WHERE id=$1`, [
       id,
       u.userName,

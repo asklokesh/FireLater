@@ -245,4 +245,22 @@ describe.skipIf(!DB_URL)('refresh token lifecycle on PostgreSQL', () => {
     const res = await app.inject({ method: 'GET', url: '/v1/auth/audit' });
     expect(res.statusCode).toBe(401);
   });
+
+  it('binds a registration to the deviceId sent in its body, so its first refresh is accepted', async () => {
+    // Signed directly: earlier tests change the admin's password
+    const tenantId = (await tenantService.findBySlug(slug))!.id;
+    const access = app.jwt.sign({ userId, tenantSlug: slug, tenantId, email, roles: ['admin'] });
+    const headers = { 'user-agent': UA, 'x-tenant-slug': slug };
+    const registered = await app.inject({
+      method: 'POST', url: '/v1/auth/register',
+      headers: { ...headers, authorization: `Bearer ${access}` },
+      payload: { email: `joiner@${slug}.test`, password, name: 'Joiner', deviceId: 'tablet-1' },
+    });
+    expect(registered.statusCode, registered.body).toBe(201);
+    const res = await app.inject({
+      method: 'POST', url: '/v1/auth/refresh', headers,
+      cookies: { refreshToken: cookieOf(registered) }, payload: { deviceId: 'tablet-1' },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+  });
 });
