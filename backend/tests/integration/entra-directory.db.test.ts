@@ -285,4 +285,38 @@ describe.skipIf(!enabled)('Entra provisioning and reconciliation with a controll
     expect(seen.some((url) => url.includes('$skiptoken'))).toBe(true);
     expect((await send('DELETE', '/v1/directory/connection', auth)).json().graph_configured).toBe(false);
   });
+  it('ends the tracked session and audits it when the directory deactivates a person', async () => {
+    const key = (await send('POST', '/v1/directory/token', auth)).json().token;
+    const created = await send('POST', entry + '/Users', key, {
+      userName: 'leaver@example.test', displayName: 'Leaver', externalId: 'azure-leaver', active: true,
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    const uid = created.json().id;
+    const session = (
+      await pool.query(
+        `INSERT INTO ${schema}.auth_sessions(user_id,expires_at) VALUES ($1,now()+interval '1 day') RETURNING id`,
+        [uid],
+      )
+    ).rows[0].id;
+    await pool.query(
+      `INSERT INTO ${schema}.refresh_tokens(user_id,session_id,token_hash,expires_at) VALUES ($1,$2,$3,now()+interval '1 day')`,
+      [uid, session, randomUUID()],
+    );
+    const patched = await send('PATCH', entry + '/Users/' + uid, key, {
+      schemas: [patch],
+      Operations: [{ op: 'Replace', path: 'active', value: false }],
+    });
+    expect(patched.statusCode, patched.body).toBe(200);
+    const row = (await pool.query(`SELECT revoked_reason FROM ${schema}.auth_sessions WHERE id=$1`, [session])).rows[0];
+    expect(row.revoked_reason).toBe('directory_sync');
+    await vi.waitFor(async () => {
+      const audit = await pool.query(
+        `SELECT metadata FROM ${schema}.audit_logs WHERE action='token_revoked' AND user_id=$1`,
+        [uid],
+      );
+      expect(audit.rows.map((r) => r.metadata)).toEqual([
+        expect.objectContaining({ reason: 'directory_sync', sessions: 1, tokens: 1 }),
+      ]);
+    });
+  });
 });

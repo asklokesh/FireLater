@@ -9,7 +9,8 @@ import { oidcFinish, oidcStart, samlClient, samlFinish, type Identity } from '..
 import { apiOrigin, webOrigin, checkedConfiguration, createProviderSchema, presentProvider, updateProviderSchema } from '../services/sso/configuration.js';
 import { issueSSOSession } from '../services/sso/session.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
-import { getRefreshTokenCookieOptions } from './auth.js';
+import { clientContext, getRefreshTokenCookieOptions } from './auth.js';
+import { authService } from '../services/auth.js';
 import { validate } from '../middleware/validation.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
@@ -113,6 +114,7 @@ export default async function ssoRoutes(app: FastifyInstance) {
     return presentProvider(tenant,await ssoService.updateProvider(tenant,current.id,{ ...changes, configuration },current.revision));
   });
   app.delete<{ Params: {id:string} }>('/providers/:id',{ preHandler: requireRole('admin') },async (req,reply) => {
+    await authService.endSsoSessions(req.user.tenantSlug,{providerId:req.params.id},'sso_provider_removed',clientContext(req));
     await ssoService.deleteProvider(req.user.tenantSlug,req.params.id);
     return reply.code(204).send();
   });
@@ -153,7 +155,7 @@ export default async function ssoRoutes(app: FastifyInstance) {
     const flow: Handoff = JSON.parse(saved);
     const provider = await activeProvider(flow.tenant,flow.provider);
     if (revision(provider) !== flow.revision) throw new UnauthorizedError('Identity provider changed. Sign in again.');
-    const { refreshToken,...session } = await issueSSOSession(flow.tenant,flow.provider,flow.identity,payload => app.jwt.sign(payload));
+    const { refreshToken,...session } = await issueSSOSession(flow.tenant,flow.provider,flow.identity,payload => app.jwt.sign(payload),clientContext(req));
     reply.setCookie('refreshToken',refreshToken,getRefreshTokenCookieOptions());
     return session;
   });
@@ -167,6 +169,7 @@ export default async function ssoRoutes(app: FastifyInstance) {
     {preHandler:[authenticate,validate({params:z.object({tenantSlug:slug,sessionId:z.guid()})})]},async req => {
     if (req.user.tenantSlug !== req.params.tenantSlug) throw new ForbiddenError('Workspace mismatch.');
     const schema = tenantService.getSchemaName(req.user.tenantSlug);
+    await authService.endSsoSessions(req.user.tenantSlug,{ssoSessionId:req.params.sessionId,userId:req.user.userId},'sso_logout',clientContext(req));
     const result = await pool.query(`DELETE FROM ${schema}.sso_sessions WHERE id=$1 AND user_id=$2 RETURNING id`,[req.params.sessionId,req.user.userId]);
     if (!result.rowCount) throw new NotFoundError('SSO session',req.params.sessionId);
     return {success:true};

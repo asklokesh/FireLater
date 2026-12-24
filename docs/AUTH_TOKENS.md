@@ -17,10 +17,36 @@ Refresh tokens are opaque random strings, not JWTs, and there is no separate
 `JWT_REFRESH_SECRET`: a stolen database row cannot be replayed because only
 hashes are stored.
 
-* `sid` is the session (one per login) the access token belongs to.
+* `sid` is the session (one per login) the access token belongs to. Password,
+  registration and SSO (OIDC and SAML) sign-ins all create one.
 * `rtv` is `users.refresh_token_version` at issue time. Bumping the version
   (password change or reset, "revoke all sessions", admin revoke) invalidates
   every older session and access token of that user in one step.
+
+## Threats and what answers them
+
+| Threat | Answer |
+| --- | --- |
+| Database or backup leak | only SHA-256 hashes of 64 random bytes are stored |
+| Refresh token copied from a browser or log | single use; a replay revokes the session and is audited |
+| Script injection reading the refresh token | the cookie is `httpOnly` |
+| Cross-site request using the cookie | `SameSite=Strict` |
+| Stolen access token | short lifetime; revoking its session or the user's sessions refuses it at once |
+| Cookie replayed from another machine | optional device binding (a tripwire, not attestation) |
+| Password guessing | the account locks for 30 minutes after 5 failures; `login_failed` is audited |
+
+Known limits:
+
+* The web app keeps the **access** token in `localStorage`, so script injected
+  into the page can read it for as long as it is valid.
+* Deactivating a user in user management stops the next refresh, but access
+  tokens already issued work until they expire. To cut them off now, also call
+  `POST /v1/auth/users/:userId/revoke-sessions`. (Directory-provisioned users
+  are refused immediately.)
+* Disabling an SSO provider likewise stops refresh; issued access tokens run out
+  on their own. Deleting the provider revokes its sessions immediately.
+* Two browser tabs that refresh at the same instant with the same cookie look
+  like a replay, and the session is revoked.
 
 ## Rotation and reuse detection
 
@@ -65,7 +91,8 @@ if that window matters to you.
 device id and fingerprint, creation / last use / expiry, rotation count and
 revocation time and reason (`logout`, `reuse_detected`, `device_mismatch`,
 `password_changed`, `password_reset`, `revoked`, `revoked_all`,
-`admin_revoked`, `version_mismatch`). Expired sessions and long dead tokens are
+`admin_revoked`, `version_mismatch`, `sso_logout`, `sso_provider_removed`,
+`directory_sync`). Expired sessions and long dead tokens are
 purged on login.
 
 | Endpoint | Who | Purpose |
@@ -82,8 +109,9 @@ purged on login.
 Set `AUTH_DEVICE_BINDING=true` to bind each session to the device that logged
 in. The fingerprint is `SHA-256(User-Agent + "\n" + device id)`; the device id
 is any stable client-chosen value (for example a random UUID kept in local
-storage) sent as the `x-device-id` header or `deviceId` body field on login and
-refresh. A refresh from a different fingerprint is refused, the session is
+storage) sent as the `x-device-id` header or `deviceId` body field on login,
+registration and refresh. An SSO sign-in is a browser redirect that carries no
+device id, so an SSO session is bound at its first refresh instead. A refresh from a different fingerprint is refused, the session is
 revoked and `device_mismatch` is audited. Sessions created while binding was
 off are not bound. This is a tripwire against a copied cookie, not strong
 device attestation: a thief who also copies the User-Agent and device id passes
@@ -98,12 +126,12 @@ service writes these itself.
 
 | Action | When | Outcome / severity |
 | --- | --- | --- |
-| `token_issued` | login, registration | success / info |
+| `token_issued` | login, registration, SSO sign-in (`metadata.method` is `password` or `sso`) | success / info |
 | `token_refreshed` | successful rotation | success / info |
-| `token_refresh_failed` | unknown, expired, revoked or version-mismatched token (reason in `metadata.reason`) | failure / low |
+| `token_refresh_failed` | unknown, expired, revoked or version-mismatched token, or inactive account (reason in `metadata.reason`) | failure or denied / low |
 | `token_reuse_detected` | rotated token replayed, or rotation race lost | denied / high |
 | `device_mismatch` | device binding refused a refresh | denied / high |
-| `token_revoked` | logout, session revoke, revoke all, admin revoke (reason in `metadata.reason`) | success / info |
+| `token_revoked` | logout, session revoke, revoke all, admin revoke, password change or reset, SSO sign-out, SSO provider removal, directory deactivation or rename (reason in `metadata.reason`) | success / info |
 
 Query them with `GET /v1/auth/audit?action=token_reuse_detected&userId=...`
 (or the generic `/v1/audit?entityType=auth`). `token_reuse_detected` and

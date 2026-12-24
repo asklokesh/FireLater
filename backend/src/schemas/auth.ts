@@ -57,12 +57,14 @@ export const registerTenantSchema = z.object({
   adminEmail: z.string().email(),
   adminName: z.string().min(2).max(255),
   adminPassword: z.string().min(8),
+  deviceId: z.string().min(1).max(255).optional(), // Optional - can come from x-device-id header
 });
 
 export const registerUserSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
   name: z.string().min(2).max(255),
+  deviceId: z.string().min(1).max(255).optional(), // Optional - can come from x-device-id header
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;

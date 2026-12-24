@@ -84,6 +84,8 @@ For a separate Docker Compose installation, run `./docker-start.sh` with Docker 
 
 For managed deployments configure `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `ENCRYPTION_KEY`, `CORS_ORIGIN`, and the browser-facing `NEXT_PUBLIC_API_URL`. Run `node dist/migrations/run.js` from the compiled backend during release. Optional integrations need their own credentials, such as SendGrid and Slack. TLS, backups, retention policies, outbound delivery, and SSO configuration depend on your deployment.
 
+The [authentication token security model](docs/AUTH_TOKENS.md) covers refresh token rotation, revocation, sessions, device binding, auth audit events and best practices.
+
 ## Testing
 
 Run the [provider, mobile, capacity and failover rehearsals](docs/RELEASE-LAB.md) with local test identities.
