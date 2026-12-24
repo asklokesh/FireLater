@@ -6,6 +6,7 @@ import authRoutes from './routes/auth.js';
 import { validationPlugin } from './middleware/validation.js';
 import { config } from './config/index.js';
 import errorHandlerPlugin from './plugins/errorHandler.js';
+import i18nPlugin from './plugins/i18n.js';
 
 /**
  * Build Fastify app instance for testing
@@ -39,6 +40,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   // Global error handler (centralized)
   await app.register(errorHandlerPlugin);
+  await app.register(i18nPlugin);
 
   await app.register(validationPlugin);
 

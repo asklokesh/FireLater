@@ -3,6 +3,7 @@ import Handlebars from 'handlebars';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { emailService } from './email.js';
+import { DEFAULT_LANGUAGE, languageOf, textDirection, translate } from '../i18n/index.js';
 import { slackService } from './slack/index.js';
 import { teamsService } from './teams/index.js';
 import { requestPublicWebhook } from '../utils/public-webhook.js';
@@ -36,6 +37,8 @@ interface NotificationPayload {
     id: string;
     email: string;
     name: string;
+    /** Saved interface language; English wording when absent. */
+    language?: string | null;
   };
 }
 
@@ -277,10 +280,13 @@ class NotificationDeliveryService {
     const meetingUrl = notification.eventType === 'cab.invitation' && notification.entityId
       ? new URL('/my-work/cab/' + encodeURIComponent(notification.entityId), process.env.APP_BASE_URL || 'http://localhost:3000').href
       : undefined;
+    // The wrapper's own wording follows the recipient's language; titles and templates are as stored.
+    const language = languageOf(notification.user.language) ?? DEFAULT_LANGUAGE;
+    const sentBy = translate(language, 'email', 'sentByItsm');
     // Send via email service
     const htmlBody = `
 <!DOCTYPE html>
-<html>
+<html lang="${language}" dir="${textDirection(language)}">
 <head>
   <meta charset="utf-8">
   <style>
@@ -298,17 +304,17 @@ class NotificationDeliveryService {
     </div>
     <div class="content">
       ${body}
-      ${meetingUrl ? `<p><a href="${escapeHtml(meetingUrl)}">View CAB invitation</a></p>` : ''}
+      ${meetingUrl ? `<p><a href="${escapeHtml(meetingUrl)}">${escapeHtml(translate(language, 'email', 'viewCabInvitation'))}</a></p>` : ''}
     </div>
     <div class="footer">
-      <p>This notification was sent by FireLater ITSM</p>
+      <p>${escapeHtml(sentBy)}</p>
     </div>
   </div>
 </body>
 </html>`;
 
     // Create plain text version
-    const textBody = `${subject}\n\n${notification.body || ''}\n\nThis notification was sent by FireLater ITSM`;
+    const textBody = `${subject}\n\n${notification.body || ''}\n\n${sentBy}`;
 
     // Send using the generic email method
     const sent = await emailService.sendNotificationEmail(

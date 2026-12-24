@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { uuidSchema } from './common.js';
+import { languageOf } from '../i18n/index.js';
 
 export const sessionParamsSchema = z.object({ sessionId: uuidSchema });
 export const userSessionsParamsSchema = z.object({ userId: uuidSchema });
@@ -74,3 +75,11 @@ export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
 export type RegisterTenantInput = z.infer<typeof registerTenantSchema>;
 export type RegisterUserInput = z.infer<typeof registerUserSchema>;
+
+/** A supported language, optionally with a region: `de`, `de-CH`, `pt-BR`. */
+export const languagePreferenceSchema = z.object({
+  language: z.string().max(10).refine(
+    (value) => /^[a-z]{2}(-[A-Z]{2})?$/.test(value) && languageOf(value) === value.slice(0, 2),
+    'Unsupported language'
+  ),
+});

@@ -2,6 +2,8 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { authService } from '../services/auth.js';
 import { tenantService } from '../services/tenant.js';
 import { validate } from '../middleware/validation.js';
+import { userLanguageService } from '../services/user-language.js';
+import { languagePreferenceSchema } from '../schemas/auth.js';
 import { authenticate, requirePermission, userHasPermission } from '../middleware/auth.js';
 import { BadRequestError, ConflictError, ForbiddenError } from '../utils/errors.js';
 import { config } from '../config/index.js';
@@ -264,7 +266,7 @@ export default async function authRoutes(app: FastifyInstance) {
 
     const { pool } = await import('../config/database.js');
     const result = await pool.query(
-      `SELECT id, email, name, avatar_url, phone, timezone, status, settings, created_at
+      `SELECT id, email, name, avatar_url, phone, timezone, status, settings, preferred_language, created_at
        FROM ${schema}.users WHERE id = $1`,
       [userId]
     );
@@ -312,6 +314,16 @@ export default async function authRoutes(app: FastifyInstance) {
 
     reply.clearCookie('refreshToken', { path: '/' });
     reply.send({ message: 'Password changed successfully' });
+  });
+
+  // The signed-in user's own interface, API message and email language
+  app.put('/me/language', {
+    preHandler: [authenticate, validate({ body: languagePreferenceSchema })],
+  }, async (request: FastifyRequest, reply: FastifyReply) => {
+    const { language } = request.body as { language: string };
+    const { userId, tenantSlug } = request.user;
+    await userLanguageService.set(tenantSlug, userId, language);
+    reply.send({ preferred_language: language });
   });
 
   // ---- Session management ----

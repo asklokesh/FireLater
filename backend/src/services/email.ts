@@ -3,6 +3,8 @@ import sgMail from '@sendgrid/mail';
 import Handlebars from 'handlebars';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
+import { DEFAULT_LANGUAGE, emailStrings, languageOf, textDirection, type Language } from '../i18n/index.js';
+import { userLanguageService } from './user-language.js';
 
 // ============================================
 // EMAIL SENDING SERVICE
@@ -18,11 +20,11 @@ if (config.email.sendgridApiKey) {
 const templates = {
   passwordReset: Handlebars.compile(`
 <!DOCTYPE html>
-<html>
+<html lang="{{lang}}" dir="{{dir}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reset Your Password</title>
+  <title>{{t.resetTitle}}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }
     .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -39,19 +41,19 @@ const templates = {
       <h1>{{appName}}</h1>
     </div>
     <div class="content">
-      <h2>Reset Your Password</h2>
-      <p>Hello {{name}},</p>
-      <p>We received a request to reset your password. Click the button below to create a new password:</p>
+      <h2>{{t.resetTitle}}</h2>
+      <p>{{t.greeting}}</p>
+      <p>{{t.resetIntro}}</p>
       <p style="text-align: center;">
-        <a href="{{resetUrl}}" class="button">Reset Password</a>
+        <a href="{{resetUrl}}" class="button">{{t.resetButton}}</a>
       </p>
-      <p>Or copy and paste this link into your browser:</p>
+      <p>{{t.copyLink}}</p>
       <p style="word-break: break-all;"><a href="{{resetUrl}}">{{resetUrl}}</a></p>
-      <p>This link will expire in <strong>1 hour</strong>.</p>
-      <p>If you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.</p>
+      <p>{{{t.resetExpiry}}}</p>
+      <p>{{t.resetIgnore}}</p>
     </div>
     <div class="footer">
-      <p>This email was sent by {{appName}}. If you have questions, contact your administrator.</p>
+      <p>{{t.footer}}</p>
     </div>
   </div>
 </body>
@@ -60,11 +62,11 @@ const templates = {
 
   emailVerification: Handlebars.compile(`
 <!DOCTYPE html>
-<html>
+<html lang="{{lang}}" dir="{{dir}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Verify Your Email</title>
+  <title>{{t.verifyTitle}}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }
     .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -80,19 +82,19 @@ const templates = {
       <h1>{{appName}}</h1>
     </div>
     <div class="content">
-      <h2>Verify Your Email Address</h2>
-      <p>Hello {{name}},</p>
-      <p>Welcome to {{appName}}! Please verify your email address by clicking the button below:</p>
+      <h2>{{t.verifyTitle}}</h2>
+      <p>{{t.greeting}}</p>
+      <p>{{t.verifyIntro}}</p>
       <p style="text-align: center;">
-        <a href="{{verifyUrl}}" class="button">Verify Email</a>
+        <a href="{{verifyUrl}}" class="button">{{t.verifyButton}}</a>
       </p>
-      <p>Or copy and paste this link into your browser:</p>
+      <p>{{t.copyLink}}</p>
       <p style="word-break: break-all;"><a href="{{verifyUrl}}">{{verifyUrl}}</a></p>
-      <p>This link will expire in <strong>24 hours</strong>.</p>
-      <p>If you didn't create an account, you can safely ignore this email.</p>
+      <p>{{{t.verifyExpiry}}}</p>
+      <p>{{t.verifyIgnore}}</p>
     </div>
     <div class="footer">
-      <p>This email was sent by {{appName}}. If you have questions, contact your administrator.</p>
+      <p>{{t.footer}}</p>
     </div>
   </div>
 </body>
@@ -101,11 +103,11 @@ const templates = {
 
   issueCreated: Handlebars.compile(`
 <!DOCTYPE html>
-<html>
+<html lang="{{lang}}" dir="{{dir}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Issue Created</title>
+  <title>{{t.issueCreatedTitle}}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }
     .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -123,21 +125,21 @@ const templates = {
       <h1>{{appName}}</h1>
     </div>
     <div class="content">
-      <h2>Issue Created: {{issueNumber}}</h2>
+      <h2>{{t.issueCreatedTitle}}</h2>
       <div class="issue-info">
-        <p class="label">Title</p>
+        <p class="label">{{t.fieldTitle}}</p>
         <p><strong>{{title}}</strong></p>
-        <p class="label">Priority</p>
+        <p class="label">{{t.fieldPriority}}</p>
         <p>{{priority}}</p>
-        <p class="label">Status</p>
+        <p class="label">{{t.fieldStatus}}</p>
         <p>{{status}}</p>
       </div>
       <p style="text-align: center;">
-        <a href="{{issueUrl}}" class="button">View Issue</a>
+        <a href="{{issueUrl}}" class="button">{{t.viewIssue}}</a>
       </p>
     </div>
     <div class="footer">
-      <p>Reply to this email to add a comment to the issue.</p>
+      <p>{{t.replyToComment}}</p>
     </div>
   </div>
 </body>
@@ -146,11 +148,11 @@ const templates = {
 
   issueUpdated: Handlebars.compile(`
 <!DOCTYPE html>
-<html>
+<html lang="{{lang}}" dir="{{dir}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Issue Updated</title>
+  <title>{{t.issueUpdatedTitle}}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }
     .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -169,10 +171,10 @@ const templates = {
       <h1>{{appName}}</h1>
     </div>
     <div class="content">
-      <h2>Issue Updated: {{issueNumber}}</h2>
+      <h2>{{t.issueUpdatedTitle}}</h2>
       <p><strong>{{title}}</strong></p>
       <div class="changes">
-        <h3>Changes Made</h3>
+        <h3>{{t.changesMade}}</h3>
         {{#each changes}}
         <div class="change-item">
           <strong>{{field}}</strong>: {{from}} → {{to}}
@@ -181,16 +183,16 @@ const templates = {
       </div>
       {{#if comment}}
       <div class="changes">
-        <h3>Comment Added</h3>
+        <h3>{{t.commentAdded}}</h3>
         <p>{{comment}}</p>
       </div>
       {{/if}}
       <p style="text-align: center;">
-        <a href="{{issueUrl}}" class="button">View Issue</a>
+        <a href="{{issueUrl}}" class="button">{{t.viewIssue}}</a>
       </p>
     </div>
     <div class="footer">
-      <p>Reply to this email to add a comment to the issue.</p>
+      <p>{{t.replyToComment}}</p>
     </div>
   </div>
 </body>
@@ -199,11 +201,11 @@ const templates = {
 
   changeApprovalRequired: Handlebars.compile(`
 <!DOCTYPE html>
-<html>
+<html lang="{{lang}}" dir="{{dir}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Change Approval Required</title>
+  <title>{{t.approvalTitle}}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }
     .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -221,21 +223,21 @@ const templates = {
       <h1>{{appName}}</h1>
     </div>
     <div class="content">
-      <h2>Approval Required: {{changeNumber}}</h2>
+      <h2>{{t.approvalTitle}}</h2>
       <div class="change-info">
         <p><strong>{{title}}</strong></p>
-        <p><strong>Type:</strong> {{changeType}}</p>
-        <p><strong>Risk:</strong> {{riskLevel}}</p>
-        <p><strong>Scheduled:</strong> {{scheduledAt}}</p>
-        <p><strong>Requested by:</strong> {{requestedBy}}</p>
+        <p><strong>{{t.labelType}}</strong> {{changeType}}</p>
+        <p><strong>{{t.labelRisk}}</strong> {{riskLevel}}</p>
+        <p><strong>{{t.labelScheduled}}</strong> {{scheduledAt}}</p>
+        <p><strong>{{t.labelRequestedBy}}</strong> {{requestedBy}}</p>
       </div>
       <p>{{summary}}</p>
       <p style="text-align: center;">
-        <a href="{{changeUrl}}" class="button">Review Change</a>
+        <a href="{{changeUrl}}" class="button">{{t.reviewChange}}</a>
       </p>
     </div>
     <div class="footer">
-      <p>This change requires your approval before it can proceed.</p>
+      <p>{{t.approvalNeeded}}</p>
     </div>
   </div>
 </body>
@@ -244,11 +246,11 @@ const templates = {
 
   onCallNotification: Handlebars.compile(`
 <!DOCTYPE html>
-<html>
+<html lang="{{lang}}" dir="{{dir}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>On-Call Alert</title>
+  <title>{{t.onCallHeading}}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }
     .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -262,22 +264,22 @@ const templates = {
 <body>
   <div class="container">
     <div class="header">
-      <h1>ON-CALL ALERT</h1>
+      <h1>{{t.onCallHeading}}</h1>
     </div>
     <div class="content">
       <div class="alert">
         <h2>{{alertType}}</h2>
         <p><strong>{{message}}</strong></p>
       </div>
-      <p><strong>Application:</strong> {{applicationName}}</p>
-      <p><strong>Severity:</strong> {{severity}}</p>
-      <p><strong>Time:</strong> {{timestamp}}</p>
+      <p><strong>{{t.labelApplication}}</strong> {{applicationName}}</p>
+      <p><strong>{{t.labelSeverity}}</strong> {{severity}}</p>
+      <p><strong>{{t.labelTime}}</strong> {{timestamp}}</p>
       <p style="text-align: center;">
-        <a href="{{issueUrl}}" class="button">Respond Now</a>
+        <a href="{{issueUrl}}" class="button">{{t.respondNow}}</a>
       </p>
     </div>
     <div class="footer">
-      <p>You are receiving this because you are on-call for {{scheduleName}}.</p>
+      <p>{{t.onCallReason}}</p>
     </div>
   </div>
 </body>
@@ -353,6 +355,16 @@ class EmailService {
     }
   }
 
+  /** Template strings in the recipient's saved language (English when they have none). */
+  private async localize(tenantSlug: string, email: string, params: Record<string, string>) {
+    const language: Language = languageOf(await userLanguageService.forEmail(tenantSlug, email)) ?? DEFAULT_LANGUAGE;
+    return {
+      lang: language,
+      dir: textDirection(language),
+      t: emailStrings(language, { appName: this.appName, ...params }),
+    };
+  }
+
   async sendPasswordResetEmail(
     email: string,
     name: string,
@@ -361,7 +373,9 @@ class EmailService {
   ): Promise<boolean> {
     const resetUrl = `${this.frontendUrl}/reset-password?token=${token}&tenant=${tenantSlug}`;
 
+    const l10n = await this.localize(tenantSlug, email, { name: name || 'User', url: resetUrl });
     const html = templates.passwordReset({
+      ...l10n,
       appName: this.appName,
       name: name || 'User',
       resetUrl,
@@ -369,9 +383,9 @@ class EmailService {
 
     return this.send({
       to: email,
-      subject: `Reset Your Password - ${this.appName}`,
+      subject: l10n.t.resetSubject,
       html,
-      text: `Reset your password by visiting: ${resetUrl}. This link expires in 1 hour.`,
+      text: l10n.t.resetText,
     });
   }
 
@@ -383,7 +397,9 @@ class EmailService {
   ): Promise<boolean> {
     const verifyUrl = `${this.frontendUrl}/verify-email?token=${token}&tenant=${tenantSlug}`;
 
+    const l10n = await this.localize(tenantSlug, email, { name: name || 'User', url: verifyUrl });
     const html = templates.emailVerification({
+      ...l10n,
       appName: this.appName,
       name: name || 'User',
       verifyUrl,
@@ -391,9 +407,9 @@ class EmailService {
 
     return this.send({
       to: email,
-      subject: `Verify Your Email - ${this.appName}`,
+      subject: l10n.t.verifySubject,
       html,
-      text: `Verify your email by visiting: ${verifyUrl}. This link expires in 24 hours.`,
+      text: l10n.t.verifyText,
     });
   }
 
@@ -409,7 +425,9 @@ class EmailService {
   ): Promise<boolean> {
     const issueUrl = `${this.frontendUrl}/issues/${data.issueNumber}?tenant=${data.tenantSlug}`;
 
+    const l10n = await this.localize(data.tenantSlug, email, { issueNumber: data.issueNumber, title: data.title, url: issueUrl });
     const html = templates.issueCreated({
+      ...l10n,
       appName: this.appName,
       issueNumber: data.issueNumber,
       title: data.title,
@@ -422,7 +440,7 @@ class EmailService {
       to: email,
       subject: `[${data.issueNumber}] ${data.title}`,
       html,
-      text: `Issue ${data.issueNumber} created: ${data.title}. Priority: ${data.priority}. View at: ${issueUrl}`,
+      text: l10n.t.issueCreatedText,
     });
   }
 
@@ -438,7 +456,12 @@ class EmailService {
   ): Promise<boolean> {
     const issueUrl = `${this.frontendUrl}/issues/${data.issueNumber}?tenant=${data.tenantSlug}`;
 
+    const changesText = data.changes.map(c => `${c.field}: ${c.from} -> ${c.to}`).join(', ');
+    const l10n = await this.localize(data.tenantSlug, email, {
+      issueNumber: data.issueNumber, title: data.title, changes: changesText, url: issueUrl,
+    });
     const html = templates.issueUpdated({
+      ...l10n,
       appName: this.appName,
       issueNumber: data.issueNumber,
       title: data.title,
@@ -447,13 +470,11 @@ class EmailService {
       issueUrl,
     });
 
-    const changesText = data.changes.map(c => `${c.field}: ${c.from} -> ${c.to}`).join(', ');
-
     return this.send({
       to: email,
-      subject: `[${data.issueNumber}] Updated: ${data.title}`,
+      subject: l10n.t.issueUpdatedSubject,
       html,
-      text: `Issue ${data.issueNumber} updated. Changes: ${changesText}. View at: ${issueUrl}`,
+      text: l10n.t.issueUpdatedText,
     });
   }
 
@@ -472,7 +493,11 @@ class EmailService {
   ): Promise<boolean> {
     const changeUrl = `${this.frontendUrl}/changes/${data.changeNumber}?tenant=${data.tenantSlug}`;
 
+    const l10n = await this.localize(data.tenantSlug, email, {
+      changeNumber: data.changeNumber, title: data.title, riskLevel: data.riskLevel, url: changeUrl,
+    });
     const html = templates.changeApprovalRequired({
+      ...l10n,
       appName: this.appName,
       ...data,
       changeUrl,
@@ -480,9 +505,9 @@ class EmailService {
 
     return this.send({
       to: email,
-      subject: `[APPROVAL REQUIRED] ${data.changeNumber}: ${data.title}`,
+      subject: l10n.t.approvalSubject,
       html,
-      text: `Change ${data.changeNumber} requires your approval. ${data.title}. Risk: ${data.riskLevel}. Review at: ${changeUrl}`,
+      text: l10n.t.approvalText,
     });
   }
 
@@ -503,7 +528,12 @@ class EmailService {
       ? `${this.frontendUrl}/issues/${data.issueNumber}?tenant=${data.tenantSlug}`
       : `${this.frontendUrl}/issues?tenant=${data.tenantSlug}`;
 
+    const l10n = await this.localize(data.tenantSlug, email, {
+      alertType: data.alertType, applicationName: data.applicationName, message: data.message,
+      severity: data.severity, scheduleName: data.scheduleName, url: issueUrl,
+    });
     const html = templates.onCallNotification({
+      ...l10n,
       appName: this.appName,
       ...data,
       issueUrl,
@@ -511,9 +541,9 @@ class EmailService {
 
     return this.send({
       to: email,
-      subject: `[ON-CALL ALERT] ${data.alertType}: ${data.applicationName}`,
+      subject: l10n.t.onCallSubject,
       html,
-      text: `ON-CALL ALERT: ${data.alertType}. ${data.message}. Application: ${data.applicationName}. Severity: ${data.severity}. Respond at: ${issueUrl}`,
+      text: l10n.t.onCallText,
     });
   }
 

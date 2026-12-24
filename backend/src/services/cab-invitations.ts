@@ -35,7 +35,7 @@ export async function deliverCabInvitations(tenant: string) {
     UPDATE ${s}.cab_invitation_deliveries d SET status='delivering',attempts=attempts+1,due_at=now()+interval '5 minutes'
     FROM due WHERE (d.notice_id,d.channel_id)=(due.notice_id,due.channel_id)
     RETURNING d.notice_id,d.channel_id,d.attempts
-  ) SELECT d.*,n.user_id,n.title,n.body,n.metadata,n.entity_id,u.name,u.email,c.type,c.config,
+  ) SELECT d.*,n.user_id,n.title,n.body,n.metadata,n.entity_id,u.name,u.email,u.preferred_language,c.type,c.config,
     (u.status='active' AND c.is_active AND coalesce(p.enabled,c.is_default)) AS enabled
     FROM claimed d JOIN ${s}.notifications n ON n.id=d.notice_id JOIN ${s}.users u ON u.id=n.user_id
     JOIN ${s}.notification_channels c ON c.id=d.channel_id LEFT JOIN ${s}.notification_preferences p
@@ -55,7 +55,7 @@ export async function deliverCabInvitations(tenant: string) {
           entityId: row.entity_id,
           title: row.title,
           body: row.body + ' · ' + row.metadata.startsAt + '\n' + url,
-          user: { id: row.user_id, name: row.name, email: row.email },
+          user: { id: row.user_id, name: row.name, email: row.email, language: row.preferred_language },
           metadata: { ...row.metadata, url },
         };
         try {

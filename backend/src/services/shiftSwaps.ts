@@ -563,7 +563,7 @@ class ShiftSwapService {
     // Send notification to requester
     try {
       const requester = await pool.query(
-        `SELECT id, email, name FROM ${schema}.users WHERE id = $1`,
+        `SELECT id, email, name, preferred_language AS language FROM ${schema}.users WHERE id = $1`,
         [swap.requester_id]
       );
       if (requester.rows[0]) {
@@ -630,7 +630,7 @@ class ShiftSwapService {
     // Send notification to requester
     try {
       const requester = await pool.query(
-        `SELECT id, email, name FROM ${schema}.users WHERE id = $1`,
+        `SELECT id, email, name, preferred_language AS language FROM ${schema}.users WHERE id = $1`,
         [swap.requester_id]
       );
       if (requester.rows[0]) {
