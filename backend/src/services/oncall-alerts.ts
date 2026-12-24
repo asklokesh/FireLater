@@ -8,6 +8,8 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '.
 import { logger } from '../utils/logger.js';
 import { getOffset } from '../utils/pagination.js';
 import type { PaginationParams } from '../types/index.js';
+import { DEFAULT_LANGUAGE, languageOf, translate } from '../i18n/index.js';
+import { userLanguageService } from './user-language.js';
 
 // ============================================
 // ON-CALL ALERTS
@@ -610,22 +612,25 @@ class OncallAlertService {
     if (!alert || alert.status !== (exhausted ? 'exhausted' : 'triggered')) return;
     if (!alert.issue_id || isClosedIssueStatus(alert.issue_status)) return;
 
+    // A page by email goes to one person, in their language. Chat channels are shared, so English.
+    const language = row.channel === 'email' && row.email
+      ? languageOf(await userLanguageService.forEmail(tenantSlug, row.email)) ?? DEFAULT_LANGUAGE
+      : DEFAULT_LANGUAGE;
+    const say = (key: string, params?: Record<string, string | number>) => translate(language, 'email', key, params);
     const lines = [
-      `Application: ${alert.application_name ?? 'unknown'}`,
-      exhausted
-        ? 'Nobody acknowledged this alert. Escalation has stopped.'
-        : `Escalation step ${row.step_number}, repeat ${row.cycle}`,
+      say('pageApplication', { name: alert.application_name ?? say('pageUnknown') }),
+      exhausted ? say('pageExhausted') : say('pageStep', { step: String(row.step_number), cycle: String(row.cycle) }),
     ];
     if (row.channel !== 'email') {
       lines.push(`Paged: ${alert.recipient_names ?? 'nobody is on call for this step'}`);
     }
-    lines.push(`Acknowledge: POST /v1/oncall/alerts/${alertId}/acknowledge`);
+    lines.push(say('pageAcknowledge', { how: `POST /v1/oncall/alerts/${alertId}/acknowledge` }));
 
     const result = await notificationDeliveryService.deliverPage(
       tenantSlug,
       row.channel,
       {
-        title: `${exhausted ? 'Unacknowledged alert' : 'On-call page'}: ${alert.issue_number} (${alert.priority}) ${alert.title}`,
+        title: `${say(exhausted ? 'pageUnacknowledged' : 'pageTitle')}: ${alert.issue_number} (${alert.priority}) ${alert.title}`,
         body: lines.join('\n'),
         entityId: alertId,
       },

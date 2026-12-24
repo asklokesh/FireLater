@@ -7,6 +7,7 @@ import { logger } from '../utils/logger.js';
 import { getOffset } from '../utils/pagination.js';
 import { cacheService } from '../utils/cache.js';
 import type { PaginationParams } from '../types/index.js';
+import { DEFAULT_LANGUAGE, languageOf, translate } from '../i18n/index.js';
 
 // ============================================
 // TYPES
@@ -570,8 +571,8 @@ class ShiftSwapService {
         await notificationDeliveryService.deliver(tenantSlug, {
           id: `swap-accepted-${swap.id}`,
           eventType: 'shift_swap_accepted',
-          title: 'Shift Swap Accepted',
-          body: `Your shift swap request ${swap.swap_number} has been accepted`,
+          title: translate(languageOf(requester.rows[0].language) ?? DEFAULT_LANGUAGE, 'email', 'swapAcceptedTitle'),
+          body: translate(languageOf(requester.rows[0].language) ?? DEFAULT_LANGUAGE, 'email', 'swapAcceptedBody', { number: swap.swap_number }),
           entityType: 'shift_swap',
           entityId: swap.id,
           metadata: { swapId: swap.id, accepterId },
@@ -637,8 +638,8 @@ class ShiftSwapService {
         await notificationDeliveryService.deliver(tenantSlug, {
           id: `swap-rejected-${swap.id}`,
           eventType: 'shift_swap_rejected',
-          title: 'Shift Swap Rejected',
-          body: `Your shift swap request ${swap.swap_number} has been rejected${message ? ': ' + message : ''}`,
+          title: translate(languageOf(requester.rows[0].language) ?? DEFAULT_LANGUAGE, 'email', 'swapRejectedTitle'),
+          body: translate(languageOf(requester.rows[0].language) ?? DEFAULT_LANGUAGE, 'email', 'swapRejectedBody', { number: swap.swap_number }) + (message ? ': ' + message : ''),
           entityType: 'shift_swap',
           entityId: swap.id,
           metadata: { swapId: swap.id, userId, message },

@@ -3,6 +3,7 @@ import { tenantService } from './tenant.js';
 import { notificationDeliveryService } from './notification-delivery.js';
 import { NotFoundError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
+import { DEFAULT_LANGUAGE, languageOf, translate } from '../i18n/index.js';
 
 export async function getCabInvitation(tenant: string, meetingId: string, userId: string) {
   const s = tenantService.getSchemaName(tenant);
@@ -24,6 +25,18 @@ export async function getCabInvitation(tenant: string, meetingId: string, userId
   );
   if (!rows[0]) throw new NotFoundError('CAB invitation', meetingId);
   return rows[0];
+}
+
+const CAB_SUBJECTS: Record<string, string> = {
+  invited: 'cabInvited', withdrawn: 'cabWithdrawn', attendance_updated: 'cabAttendanceUpdated',
+  cancelled: 'cabCancelled', updated: 'cabUpdated',
+};
+
+function localizedTitle(row: { title: string; preferred_language?: string | null; metadata?: { action?: string; title?: string } }) {
+  const language = languageOf(row.preferred_language) ?? DEFAULT_LANGUAGE;
+  const key = CAB_SUBJECTS[row.metadata?.action ?? ''];
+  if (language === DEFAULT_LANGUAGE || !key || !row.metadata?.title) return row.title;
+  return `${translate(language, 'email', key)} · ${row.metadata.title}`;
 }
 
 export async function deliverCabInvitations(tenant: string) {
@@ -53,7 +66,8 @@ export async function deliverCabInvitations(tenant: string) {
           eventType: 'cab.invitation',
           entityType: 'cab_meeting',
           entityId: row.entity_id,
-          title: row.title,
+          // The stored title is "<what happened> · <meeting>"; only the first part is ours to translate.
+          title: localizedTitle(row),
           body: row.body + ' · ' + row.metadata.startsAt + '\n' + url,
           user: { id: row.user_id, name: row.name, email: row.email, language: row.preferred_language },
           metadata: { ...row.metadata, url },
