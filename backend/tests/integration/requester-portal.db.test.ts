@@ -1,5 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
+import path from 'node:path';
+import pg from 'pg';
 import Fastify from 'fastify';
 import jwt from '@fastify/jwt';
 import websocket from '@fastify/websocket';
@@ -11,20 +14,29 @@ import type Redis from 'ioredis';
  * The requester portal against a real PostgreSQL and Redis: two requesters, one agent and one
  * manager in a tenant, and a requester in a second tenant.
  *
- * Needs a migrated, throwaway database:
- *   RELEASE_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:<port>/<db>
- *   RELEASE_TEST_REDIS_URL=redis://127.0.0.1:<port>
+ * Skipped unless given throwaway servers, the same two variables as the on-call suite (CI sets
+ * them through scripts/test-local.py). It creates and drops its own database, so the database
+ * named in the URL may be empty. It uses Redis database 15:
+ *   ONCALL_IT_DATABASE_URL=postgres://postgres@127.0.0.1:<port>/postgres
+ *   ONCALL_IT_REDIS_URL=redis://127.0.0.1:<port>
  */
 const env = vi.hoisted(() => {
-  const db = process.env.RELEASE_TEST_DATABASE_URL;
-  const redis = process.env.RELEASE_TEST_REDIS_URL;
-  if (db && redis) {
-    process.env.DATABASE_URL = db;
-    process.env.REDIS_URL = redis;
+  const server = process.env.ONCALL_IT_DATABASE_URL;
+  const redis = process.env.ONCALL_IT_REDIS_URL;
+  const database = `portal_it_${process.pid}_${Date.now()}`;
+  const uploads = `${process.env.TMPDIR || '/tmp'}/${database}_uploads`;
+  if (server && redis) {
+    const url = new URL(server);
+    url.pathname = `/${database}`;
+    process.env.DATABASE_URL = url.toString();
+    // A Redis database of its own, so that emptying the queue afterwards removes nobody else's jobs.
+    const cache = new URL(redis);
+    cache.pathname = '/15';
+    process.env.REDIS_URL = cache.toString();
     process.env.LOG_LEVEL = 'fatal';
-    process.env.LOCAL_STORAGE_DIR = `${process.env.TMPDIR || '/tmp'}/portal-uploads-${process.pid}`;
+    process.env.LOCAL_STORAGE_DIR = uploads;
   }
-  return { enabled: Boolean(db && redis) };
+  return { server, database, uploads, enabled: Boolean(server && redis) };
 });
 vi.unmock('../../src/config/redis.js');
 
@@ -70,7 +82,25 @@ describe.skipIf(!env.enabled)('requester self-service portal', () => {
     });
   };
 
+  /** Statements that cannot run inside the database they create or drop. */
+  const server = async (sql: string) => {
+    const client = new pg.Client({ connectionString: env.server });
+    await client.connect();
+    try {
+      await client.query(sql);
+    } finally {
+      await client.end();
+    }
+  };
+
   beforeAll(async () => {
+    // A database of its own, set up by the repository's migration runner from empty.
+    await server(`CREATE DATABASE ${env.database}`);
+    execFileSync('npx', ['tsx', 'src/migrations/run.ts'], {
+      cwd: path.resolve(__dirname, '../..'),
+      env: { ...process.env, JWT_SECRET: 'integration-test-secret-at-least-32-characters' },
+      stdio: 'pipe',
+    });
     ({ pool } = await import('../../src/config/database.js'));
     ({ redis } = await import('../../src/config/redis.js'));
     await app.register(jwt, { secret: randomUUID() });
@@ -142,13 +172,14 @@ describe.skipIf(!env.enabled)('requester self-service portal', () => {
 
   afterAll(async () => {
     await app.close();
-    for (const slug of [home, away]) {
-      await pool?.query(`DROP SCHEMA IF EXISTS tenant_${slug.replace(/-/g, '_')} CASCADE`);
-      await pool?.query('DELETE FROM public.tenants WHERE slug = $1', [slug]);
-    }
+    // No worker runs here, so the notification jobs raised above would otherwise stay queued.
+    const queues = await import('../../src/jobs/ticketNotificationQueue.js');
+    await queues.getTicketNotificationQueue().obliterate({ force: true });
+    await queues.closeTicketNotificationQueue();
     await pool?.end();
     redis?.disconnect();
-    rmSync(process.env.LOCAL_STORAGE_DIR!, { recursive: true, force: true });
+    await server(`DROP DATABASE IF EXISTS ${env.database} WITH (FORCE)`);
+    rmSync(env.uploads, { recursive: true, force: true });
   });
 
   it('lets a requester raise an issue with a screenshot and order from the catalog', async () => {
