@@ -119,6 +119,20 @@ def main(stage, compiled):
                 "QA Redis",
             )
             check(["npm", "run", "migrate"], backend, env)
+            if stage in ("coverage", "performance"):
+                # Every database suite's variable, so none of them skips itself.
+                suite_env = {
+                    **env,
+                    **{
+                        name: db_url
+                        for name in ("APPROVAL_IT_DATABASE_URL", "AUTH_DB_TEST_URL")
+                    },
+                }
+                # These configure a running server, not the Vitest suites.
+                for name in ("API_BASE_URL", "API_URL", "HOST", "PORT", "LOG_LEVEL"):
+                    suite_env.pop(name, None)
+                script = "test:coverage" if stage == "coverage" else "test:perf"
+                check(["npm", "run", script], backend, suite_env)
             if stage in ("all", "database"):
                 specs = sorted(
                     str(path.relative_to(backend)) for path in (backend / "tests").rglob("*.db.test.ts")
@@ -257,7 +271,10 @@ def main(stage, compiled):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "stage", choices=["all", "database", "http", "browser", "recovery", "capacity"], nargs="?", default="all"
+        "stage",
+        choices=["all", "database", "http", "browser", "recovery", "capacity", "coverage", "performance"],
+        nargs="?",
+        default="all",
     )
     parser.add_argument(
         "--compiled", action="store_true", help="Build and exercise the production API and web bundles."
