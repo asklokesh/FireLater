@@ -5,6 +5,8 @@ import { requirePermission, userHasPermission } from '../middleware/auth.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
 import { validate } from '../middleware/validation.js';
 import { registerWatchRoutes } from './ticket-watch.js';
+import { ForbiddenError } from '../utils/errors.js';
+import { assertOwnTicket, isPortalUser, isRequestApprover, ownTicketGuard } from '../services/ticket-access.js';
 import {
   addCommentSchema,
   approvalActionSchema,
@@ -43,6 +45,11 @@ import {
 // Query parameter validation schema
 
 export default async function requestRoutes(app: FastifyInstance) {
+  // Approvers decide requests they do not own, so the approval routes admit them too.
+  app.addHook('preHandler', ownTicketGuard('request', async (request, id) =>
+    !!request.routeOptions.url?.includes('/:id/approvals') &&
+    isRequestApprover(request.user.tenantSlug, id, request.user.userId)));
+
   registerWatchRoutes(app, {
     ticketType: 'request',
     permission: 'requests:read',
@@ -70,6 +77,7 @@ export default async function requestRoutes(app: FastifyInstance) {
       assignedTo: validatedQuery.assigned_to,
       catalogItemId: validatedQuery.catalog_item_id,
       search: validatedQuery.search || validatedQuery.q,
+      ownerId: isPortalUser(request.user) ? request.user.userId : undefined,
     };
 
     const { requests, total } = await requestService.list(tenantSlug, pagination, filters);
@@ -84,7 +92,9 @@ export default async function requestRoutes(app: FastifyInstance) {
     const query = request.query as Record<string, string>;
     const pagination = parsePagination(query);
 
-    const { requests, total } = await requestService.list(tenantSlug, pagination, { requesterId: userId });
+    // A portal user's requests include the ones someone else raised for them.
+    const mine = isPortalUser(request.user) ? { ownerId: userId } : { requesterId: userId };
+    const { requests, total } = await requestService.list(tenantSlug, pagination, mine);
     reply.send(createPaginatedResponse(requests, total, pagination));
   });
 
@@ -96,7 +106,10 @@ export default async function requestRoutes(app: FastifyInstance) {
     const query = request.query as Record<string, string>;
     const pagination = parsePagination(query);
 
-    const { requests, total } = await requestService.list(tenantSlug, pagination, { assignedTo: userId });
+    const { requests, total } = await requestService.list(tenantSlug, pagination, {
+      assignedTo: userId,
+      ownerId: isPortalUser(request.user) ? userId : undefined,
+    });
     reply.send(createPaginatedResponse(requests, total, pagination));
   });
 
@@ -196,14 +209,29 @@ export default async function requestRoutes(app: FastifyInstance) {
 
   // Cancel request
   app.post<{ Params: { id: string } }>('/:id/cancel', {
-    preHandler: [requirePermission('requests:update'), validate({ params: requestIdParamSchema, body: cancelRequestSchema })],
+    preHandler: [requirePermission('requests:update', 'requests:comment'), validate({ params: requestIdParamSchema, body: cancelRequestSchema })],
   }, async (request, reply) => {
     const { tenantSlug, userId } = request.user;
     const { id } = request.params as RequestIdParamInput;
     const body = request.body as CancelRequestInput;
 
+    // Without requests:update, only the people the request belongs to may cancel it.
+    if (isPortalUser(request.user) || !await userHasPermission(request, 'requests:update')) {
+      await assertOwnTicket(request.user, 'request', id);
+    }
     const serviceRequest = await requestService.cancel(tenantSlug, id, body.reason, userId);
     reply.send(serviceRequest);
+  });
+
+  // Reopen: the requester or requested-for person puts a finished request back in the queue.
+  app.post<{ Params: { id: string } }>('/:id/reopen', {
+    preHandler: [requirePermission('requests:update', 'requests:comment'), validate({ params: requestIdParamSchema })],
+  }, async (request, reply) => {
+    const { tenantSlug, userId } = request.user;
+    const { id } = request.params as RequestIdParamInput;
+
+    const requestId = await assertOwnTicket(request.user, 'request', id);
+    reply.send(await requestService.reopen(tenantSlug, requestId, userId));
   });
 
   // Get request approvals
@@ -265,18 +293,22 @@ export default async function requestRoutes(app: FastifyInstance) {
     const { tenantSlug } = request.user;
     const { id } = request.params as RequestIdParamInput;
 
-    const includeInternal = await userHasPermission(request, 'requests:update');
+    const includeInternal = !isPortalUser(request.user) && await userHasPermission(request, 'requests:update');
     const comments = await requestService.getComments(tenantSlug, id, includeInternal);
     reply.send({ data: comments });
   });
 
   // Add comment to request
   app.post<{ Params: { id: string } }>('/:id/comments', {
-    preHandler: [requirePermission('requests:update'), validate({ params: requestIdParamSchema, body: addCommentSchema })],
+    preHandler: [requirePermission('requests:comment', 'requests:update'), validate({ params: requestIdParamSchema, body: addCommentSchema })],
   }, async (request, reply) => {
     const { tenantSlug, userId } = request.user;
     const { id } = request.params as RequestIdParamInput;
     const body = request.body as AddCommentInput;
+
+    if (body.isInternal && (isPortalUser(request.user) || !await userHasPermission(request, 'requests:update'))) {
+      throw new ForbiddenError('Only service desk staff can add internal notes.');
+    }
 
     const comment = await requestService.addComment(
       tenantSlug,
@@ -291,7 +323,7 @@ export default async function requestRoutes(app: FastifyInstance) {
   // Get request status history
   app.get<{Params:{id:string}}>('/:id/import-history', {
     preHandler:[requirePermission('requests:read'), validate({params:requestIdParamSchema})],
-  }, async request=>getImportedHistory(request.user.tenantSlug,'request',request.params.id,await userHasPermission(request,'requests:update'),request.user.roles.includes('admin')));
+  }, async request=>getImportedHistory(request.user.tenantSlug,'request',request.params.id,!isPortalUser(request.user)&&await userHasPermission(request,'requests:update'),request.user.roles.includes('admin')));
 
   app.get<{ Params: { id: string } }>('/:id/history', {
     preHandler: [requirePermission('requests:read'), validate({ params: requestIdParamSchema })],

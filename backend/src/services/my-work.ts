@@ -1,5 +1,6 @@
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
+import { ownedTicketSql } from './ticket-access.js';
 
 export const workTypes = ['issue', 'request', 'change'] as const;
 export type WorkType = (typeof workTypes)[number];
@@ -12,6 +13,7 @@ export async function getMyWork(
   bucket: WorkBucket,
   page: number,
   limit: number,
+  ownTicketsOnly = false,
 ) {
   if (!allowed.length) return { items: [], counts: {}, total: 0, page, limit };
   const schema = tenantService.getSchemaName(tenantSlug);
@@ -19,11 +21,13 @@ export async function getMyWork(
     issue: `SELECT 'issue' AS kind, id, issue_number AS reference, title, priority, status,
                    resolution_due_at AS due_at, updated_at
             FROM ${schema}.issues
-            WHERE assigned_to = $1 AND status NOT IN ('resolved','closed')`,
+            WHERE assigned_to = $1 AND status NOT IN ('resolved','closed')
+              ${ownTicketsOnly ? `AND ${ownedTicketSql('issue', 'issues', '$1')}` : ''}`,
     request: `SELECT 'request' AS kind, r.id, r.request_number AS reference,
                     COALESCE(c.name,'Service request') AS title, r.priority, r.status, r.due_date AS due_at, r.updated_at
              FROM ${schema}.service_requests r LEFT JOIN ${schema}.catalog_items c ON c.id = r.catalog_item_id
-             WHERE r.assigned_to = $1 AND r.status NOT IN ('completed','fulfilled','cancelled','rejected','closed')`,
+             WHERE r.assigned_to = $1 AND r.status NOT IN ('completed','fulfilled','cancelled','rejected','closed')
+               ${ownTicketsOnly ? `AND ${ownedTicketSql('request', 'r', '$1')}` : ''}`,
     change: `SELECT 'change' AS kind, id, change_number AS reference, title, risk_level AS priority, status,
                     planned_start AS due_at, updated_at
              FROM ${schema}.change_requests

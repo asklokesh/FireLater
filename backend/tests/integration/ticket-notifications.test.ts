@@ -337,7 +337,8 @@ describe.skipIf(!env.enabled)('ticket notifications (PostgreSQL + Redis)', () =>
         expect((await call('POST', `/issues/${issue.id}/watch`, who)).statusCode).toBe(200);
       }
       await m.issues.addComment('acme', issue.id, 'Have you tried water?', users.agent1);
-      await expectTold(['requester:issue.commented', 'watcher:issue.commented', 'onlooker:issue.commented']);
+      // onlooker has only the requester role and the issue is not theirs, so the watch tells them nothing.
+      await expectTold(['requester:issue.commented', 'watcher:issue.commented']);
       for (const mail of mails()) expect(mail.text).toContain('Have you tried water?');
     });
 
@@ -415,13 +416,14 @@ describe.skipIf(!env.enabled)('ticket notifications (PostgreSQL + Redis)', () =>
     it('covers request comments', async () => {
       const request = await m.requests.create('acme', { catalogItemId: catalogItem, formData: {} }, users.requester);
       await m.requests.assign('acme', request.id, users.agent3, users.admin);
-      await call('POST', `/requests/${request.id}/watch`, 'onlooker');
+      for (const who of ['watcher', 'onlooker']) await call('POST', `/requests/${request.id}/watch`, who);
       await reset();
       await m.requests.addComment('acme', request.id, 'Ordered', users.agent3);
-      await expectTold(['requester:request.commented', 'onlooker:request.commented']);
+      // Watching someone else's request does not reach a requester-only account.
+      await expectTold(['requester:request.commented', 'watcher:request.commented']);
       await reset();
       await m.requests.addComment('acme', request.id, 'Budget is tight', users.admin, true);
-      await expectTold(['agent3:request.internal_comment']);
+      await expectTold(['agent3:request.internal_comment', 'watcher:request.internal_comment']);
     });
   });
 

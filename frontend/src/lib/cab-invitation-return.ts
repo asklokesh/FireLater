@@ -11,7 +11,7 @@ export function rememberCabInvitation(path: string) {
   }
 }
 
-export function destinationAfterSignIn() {
+export function destinationAfterSignIn(home = '/dashboard') {
   try {
     const saved = sessionStorage.getItem(key);
     sessionStorage.removeItem(key);
@@ -27,5 +27,5 @@ export function destinationAfterSignIn() {
   } catch {
     /* Use the workspace home on a missing or invalid invitation. */
   }
-  return '/dashboard';
+  return home;
 }

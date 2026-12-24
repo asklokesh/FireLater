@@ -8,11 +8,33 @@ import { parseClientMessage, type ServerMessage } from '../lib/websocket/realtim
 import { SubscriptionHub } from '../lib/websocket/realtime-hub.js';
 import { PresenceTracker } from '../lib/websocket/realtime-presence.js';
 import { realtimeBridge } from '../lib/websocket/realtime-bridge.js';
+import { findOwnedTicket, isPortalUser } from '../services/ticket-access.js';
+import { logger } from '../utils/logger.js';
 
 export const hub = new SubscriptionHub();
 export const presence = new PresenceTracker();
 
 const MAX_SUBSCRIPTIONS = 100;
+
+/** A portal user follows their own issues and requests, and nothing else. */
+async function mayFollow(user: JwtPayload, channel: string): Promise<boolean> {
+  const [type, id] = channel.split(':');
+  if (type !== 'issue' && type !== 'request') return false;
+  // A type-wide channel is allowed: each of its events is checked on delivery.
+  return !id || !!await findOwnedTicket(user.tenantSlug, type, id, user.userId);
+}
+
+/** Events about other people's records, and who else is viewing, never reach a portal user. */
+function portalFilter(user: JwtPayload, send: (msg: ServerMessage) => void) {
+  return (msg: ServerMessage) => {
+    if (msg.type === 'presence') return;
+    if (msg.type !== 'event') return send(msg);
+    const { entityType, entityId } = msg.event;
+    void mayFollow(user, `${entityType}:${entityId}`)
+      .then((allowed) => { if (allowed) send(msg); })
+      .catch((err) => logger.warn({ err, entityType, entityId }, 'Could not check a realtime event'));
+  };
+}
 
 function broadcastPresence(tenantSlug: string, channel: string): void {
   hub.sendToChannel(tenantSlug, channel, {
@@ -61,7 +83,8 @@ export default async function wsRoutes(app: FastifyInstance) {
     const connectionId = randomUUID();
     const { tenantSlug, userId } = user;
     const channels = new Set<string>();
-    hub.add({ id: connectionId, tenantSlug, userId, send });
+    const portal = isPortalUser(user);
+    hub.add({ id: connectionId, tenantSlug, userId, send: portal ? portalFilter(user, send) : send });
     send({ type: 'connected', userId });
 
     const ensureSubscribed = (channel: string): boolean => {
@@ -83,6 +106,15 @@ export default async function wsRoutes(app: FastifyInstance) {
         return;
       }
       const msg = parsed.message;
+      if (portal && (msg.type === 'subscribe' || msg.type === 'presence')) {
+        const allowed = await mayFollow(user, msg.channel).catch(() => false);
+        if (!allowed) {
+          send({ type: 'error', message: 'Record not found' });
+          return;
+        }
+        // Portal users are not announced as viewers.
+        if (msg.type === 'presence') return;
+      }
       switch (msg.type) {
         case 'ping':
           send({ type: 'pong' });

@@ -1,13 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { register, json } from './workspace';
 
-async function login(page: Page, slug: string, email: string, password: string) {
+async function login(page: Page, slug: string, email: string, password: string, home = /\/dashboard$/) {
   await page.goto('/login');
   await page.getByLabel('Organization', { exact: true }).fill(slug);
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(home);
 }
 
 test('a CAB organizer invites a workspace requester who opens the inbox link and accepts the meeting', async ({
@@ -49,7 +49,9 @@ test('a CAB organizer invites a workspace requester who opens the inbox link and
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByText(email, { exact: true })).toBeVisible();
     const viewer = await recipient.newPage();
-    await login(viewer, chair.slug, email, chair.password);
+    await login(viewer, chair.slug, email, chair.password, /\/portal$/);
+    await expect(viewer.getByRole('navigation', { name: 'Portal' })).toBeVisible();
+    await expect(viewer.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
     await viewer.getByRole('button', { name: 'Notifications', exact: true }).click();
     const invitation = viewer
       .getByRole('listitem')

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticate, userHasPermission } from '../middleware/auth.js';
 import { validate } from '../middleware/validation.js';
 import { getMyWork, workTypes, type WorkType } from '../services/my-work.js';
+import { isPortalUser } from '../services/ticket-access.js';
 
 const query = z.object({
   type: z.enum(['all', ...workTypes]).default('all'),
@@ -18,6 +19,6 @@ export default async function myWorkRoutes(app: FastifyInstance) {
     for (const kind of workTypes) {
       if (await userHasPermission(request, kind + 's:read')) allowed.push(kind);
     }
-    return getMyWork(tenantSlug, userId, allowed, type, page, limit);
+    return getMyWork(tenantSlug, userId, allowed, type, page, limit, isPortalUser(request.user));
   });
 }

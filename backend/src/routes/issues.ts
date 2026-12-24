@@ -1,5 +1,5 @@
 import { validate } from '../middleware/validation.js';
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, type FastifyRequest } from 'fastify';
 import { issueService } from '../services/issues.js';
 import { getImportedHistory } from '../services/migration/record-items.js';
 import { requirePermission, userHasPermission } from '../middleware/auth.js';
@@ -12,9 +12,13 @@ import {
 } from '../schemas/issues.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
 import { registerWatchRoutes } from './ticket-watch.js';
+import { assertOwnTicket, isPortalUser, ownTicketGuard } from '../services/ticket-access.js';
+import { ForbiddenError } from '../utils/errors.js';
 
 
 export default async function issueRoutes(app: FastifyInstance) {
+  app.addHook('preHandler', ownTicketGuard('issue'));
+
   registerWatchRoutes(app, {
     ticketType: 'issue',
     permission: 'issues:read',
@@ -39,7 +43,8 @@ export default async function issueRoutes(app: FastifyInstance) {
       assignedTo: validatedQuery.assigned_to === 'me' ? request.user.userId : validatedQuery.assigned_to,
       assignedGroup: validatedQuery.assigned_group,
       applicationId: validatedQuery.application_id,
-      reporterId: validatedQuery.reporter_id,
+      // A portal user only ever lists what they reported, whatever the query asks for.
+      reporterId: isPortalUser(request.user) ? request.user.userId : validatedQuery.reporter_id,
       search: validatedQuery.search || validatedQuery.q,
       activeOnly: validatedQuery.active_only === 'true' || undefined,
       slaBreached: validatedQuery.sla_breached === 'true' ? true : validatedQuery.sla_breached === 'false' ? false : undefined,
@@ -70,12 +75,27 @@ export default async function issueRoutes(app: FastifyInstance) {
     reply.send(issue);
   });
 
+  // Issues I reported
+  app.get('/my', {
+    preHandler: [requirePermission('issues:read')],
+  }, async (request, reply) => {
+    const { tenantSlug, userId } = request.user;
+    const pagination = parsePagination(request.query as Record<string, string>);
+
+    const { issues, total } = await issueService.list(tenantSlug, pagination, { reporterId: userId });
+    reply.send(createPaginatedResponse(issues, total, pagination));
+  });
+
   // Create issue
   app.post('/', {
     preHandler: [requirePermission('issues:create'), validate({ body: createIssueSchema })],
   }, async (request, reply) => {
     const { tenantSlug, userId } = request.user;
     const body = request.body as CreateIssueInput;
+
+    if (isPortalUser(request.user) && (body.assignedTo || body.assignedGroup)) {
+      throw new ForbiddenError('Only service desk staff can assign an issue.');
+    }
 
     const issue = await issueService.create(tenantSlug, body, userId);
     reply.status(201).send(issue);
@@ -144,24 +164,34 @@ export default async function issueRoutes(app: FastifyInstance) {
     reply.send(issue);
   });
 
-  // Close issue
+  // Staff with issues:update act on any issue. Anyone else may only act on one they reported.
+  async function actsAsReporter(request: FastifyRequest, id: string) {
+    if (!isPortalUser(request.user) && await userHasPermission(request, 'issues:update')) return false;
+    await assertOwnTicket(request.user, 'issue', id);
+    return true;
+  }
+
+  // Close issue (for a reporter this is "cancel")
   app.post<{ Params: { id: string } }>('/:id/close', {
-    preHandler: [requirePermission('issues:update'), validate({ params: issueIdParamSchema })],
+    preHandler: [requirePermission('issues:update', 'issues:comment'), validate({ params: issueIdParamSchema })],
   }, async (request, reply) => {
     const { tenantSlug, userId } = request.user;
     const { id } = request.params as IssueIdParams;
 
-    const issue = await issueService.close(tenantSlug, id, userId);
+    const issue = await actsAsReporter(request, id)
+      ? await issueService.changeStatus(tenantSlug, id, 'closed', userId, 'Cancelled by requester')
+      : await issueService.close(tenantSlug, id, userId);
     reply.send(issue);
   });
 
   // Reopen issue
   app.post<{ Params: { id: string } }>('/:id/reopen', {
-    preHandler: [requirePermission('issues:update'), validate({ params: issueIdParamSchema })],
+    preHandler: [requirePermission('issues:update', 'issues:comment'), validate({ params: issueIdParamSchema })],
   }, async (request, reply) => {
     const { tenantSlug, userId } = request.user;
     const { id } = request.params as IssueIdParams;
 
+    await actsAsReporter(request, id);
     const issue = await issueService.changeStatus(tenantSlug, id, 'in_progress', userId, 'Reopened', true);
     reply.send(issue);
   });
@@ -196,18 +226,22 @@ export default async function issueRoutes(app: FastifyInstance) {
     const { tenantSlug } = request.user;
     const { id } = request.params as IssueIdParams;
 
-    const includeInternal = await userHasPermission(request, 'issues:update');
+    const includeInternal = !isPortalUser(request.user) && await userHasPermission(request, 'issues:update');
     const comments = await issueService.getComments(tenantSlug, id, includeInternal);
     reply.send({ data: comments });
   });
 
   // Add comment
   app.post<{ Params: { id: string } }>('/:id/comments', {
-    preHandler: [requirePermission('issues:update'), validate({ params: issueIdParamSchema, body: commentSchema })],
+    preHandler: [requirePermission('issues:comment', 'issues:update'), validate({ params: issueIdParamSchema, body: commentSchema })],
   }, async (request, reply) => {
     const { tenantSlug, userId } = request.user;
     const { id } = request.params as IssueIdParams;
     const body = request.body as IssueCommentInput;
+
+    if (body.isInternal && (isPortalUser(request.user) || !await userHasPermission(request, 'issues:update'))) {
+      throw new ForbiddenError('Only service desk staff can add internal notes.');
+    }
 
     const comment = await issueService.addComment(
       tenantSlug,
@@ -230,6 +264,7 @@ export default async function issueRoutes(app: FastifyInstance) {
     const { tenantSlug } = request.user;
     const { id } = request.params as IssueIdParams;
 
+    if (isPortalUser(request.user)) throw new ForbiddenError('Worklogs are for service desk staff.');
     const worklogs = await issueService.getWorklogs(tenantSlug, id);
     reply.send({ data: worklogs });
   });
@@ -261,7 +296,7 @@ export default async function issueRoutes(app: FastifyInstance) {
   // Get status history
   app.get<{Params:{id:string}}>('/:id/import-history', {
     preHandler:[requirePermission('issues:read'), validate({params:issueIdParamSchema})],
-  }, async request=>getImportedHistory(request.user.tenantSlug,'incident',request.params.id,await userHasPermission(request,'issues:update'),request.user.roles.includes('admin')));
+  }, async request=>getImportedHistory(request.user.tenantSlug,'incident',request.params.id,!isPortalUser(request.user)&&await userHasPermission(request,'issues:update'),request.user.roles.includes('admin')));
 
   app.get<{ Params: { id: string } }>('/:id/history', {
     preHandler: [requirePermission('issues:read'), validate({ params: issueIdParamSchema })],
@@ -298,6 +333,7 @@ export default async function issueRoutes(app: FastifyInstance) {
     const { tenantSlug } = request.user;
     const { id } = request.params as IssueIdParams;
 
+    if (isPortalUser(request.user)) throw new ForbiddenError('Problem records are for service desk staff.');
     const problem = await issueService.getLinkedProblem(tenantSlug, id);
     reply.send({ data: problem });
   });

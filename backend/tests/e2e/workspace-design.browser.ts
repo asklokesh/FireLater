@@ -176,10 +176,15 @@ test('a user without schedule management permission cannot create a schedule thr
     name: 'Viewer',
     password: account.password,
     status: 'active',
-    roleIds: [],
   };
   try {
-    await json(await api.post('/v1/users', { data: viewer }), 201);
+    // A workspace account without the permission. A user created with no role becomes a requester,
+    // and requester-only accounts use the portal instead of these pages.
+    const role = await json(
+      await api.post('/v1/roles', { data: { name: 'viewer', displayName: 'Viewer', permissionIds: [] } }),
+      201,
+    );
+    await json(await api.post('/v1/users', { data: { ...viewer, roleIds: [role.id] } }), 201);
     const viewerSession = await json(
       await api.post('/v1/auth/login', {
         data: { tenant: account.slug, email: viewer.email, password: viewer.password },

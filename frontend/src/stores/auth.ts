@@ -20,7 +20,8 @@ interface AuthState {
   error: string | null;
   _hasHydrated: boolean;
 
-  login: (tenant: string, email: string, password: string) => Promise<void>;
+  /** Resolves to the signed-in account, so the caller can send it to the right home. */
+  login: (tenant: string, email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   clearError: () => void;
@@ -54,6 +55,7 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
             isLoading: false,
           });
+          return response.user as User;
         } catch (error: unknown) {
           const message = error && typeof error === 'object' && 'isAxiosError' in error
             ? getErrorMessage(error)

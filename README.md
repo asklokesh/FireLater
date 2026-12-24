@@ -105,6 +105,12 @@ ONCALL_IT_DATABASE_URL=postgres://user:password@127.0.0.1:<port>/postgres \
 ONCALL_IT_REDIS_URL=redis://127.0.0.1:<port> npm run test
 ```
 
+The requester portal integration test ([requester-portal.db.test.ts](backend/tests/integration/requester-portal.db.test.ts)) takes the same two variables. It creates its own database (the user needs `CREATEDB`), runs the migrations and drops it afterwards, and uses Redis database 15. It covers two requesters, an agent and a manager in one workspace and a requester in a second one:
+```bash
+ONCALL_IT_DATABASE_URL=postgres://user:password@127.0.0.1:<port>/postgres \
+ONCALL_IT_REDIS_URL=redis://127.0.0.1:<port> npx vitest run tests/integration/requester-portal.db.test.ts
+```
+
 ### Frontend Tests
 ```bash
 cd frontend
