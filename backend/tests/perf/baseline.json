@@ -1,0 +1,13 @@
+{
+  "tolerance": 5,
+  "floorMs": 25,
+  "medianMs": {
+    "sanitize": 0.925,
+    "login": 227.104,
+    "create issue": 5.584,
+    "read issue": 3.552,
+    "list issues": 4.965,
+    "search issues": 7.831,
+    "add comment": 4.031
+  }
+}

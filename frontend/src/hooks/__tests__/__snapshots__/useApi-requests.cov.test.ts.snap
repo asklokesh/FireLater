@@ -1,0 +1,4616 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`hooks/useApi > useAcceptSwap reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAcceptSwap writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","swaps","detail","id-1"]",
+    "invalidateQueries ["oncall","swaps"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "message": "message-1",
+      },
+      "method": "POST",
+      "url": "/v1/oncall/shift-swaps/id-1/accept",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAddActionItem reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAddActionItem writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","action-items"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "assigneeId": "assigneeId-1",
+        "description": "description-1",
+        "dueDate": "dueDate-1",
+      },
+      "method": "POST",
+      "url": "/v1/changes/cab-meetings/meetingId-1/action-items",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAddCabAttendee reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAddCabAttendee writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","attendees"]",
+    "invalidateQueries ["cab","meetings","detail","meetingId-1"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "role": "chair",
+        "userId": "userId-1",
+      },
+      "method": "POST",
+      "url": "/v1/changes/cab-meetings/meetingId-1/attendees",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAddCabChange reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAddCabChange writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","changes"]",
+    "invalidateQueries ["cab","meetings","detail","meetingId-1"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "changeId": "changeId-1",
+        "order": 2,
+      },
+      "method": "POST",
+      "url": "/v1/changes/cab-meetings/meetingId-1/changes",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAddChangeComment reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAddChangeComment writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["changes","detail","id-1"]",
+    "invalidateQueries ["changes","detail","id-1","comments"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "content": "content-1",
+        "isInternal": true,
+      },
+      "method": "POST",
+      "url": "/v1/changes/id-1/comments",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAddIssueComment reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAddIssueComment writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues","detail","id-1"]",
+    "invalidateQueries ["issues","detail","id-1","comments"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "content": "content-1",
+        "isInternal": true,
+      },
+      "method": "POST",
+      "url": "/v1/issues/id-1/comments",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAddPolicyStep reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAddPolicyStep writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","policies","policyId-1","steps"]",
+    "invalidateQueries ["oncall","policies","detail","policyId-1"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "delayMinutes": 2,
+        "groupId": "groupId-1",
+        "notificationChannels": [
+          "email",
+        ],
+        "notifyType": "schedule",
+        "scheduleId": "scheduleId-1",
+        "stepNumber": 2,
+        "userId": "userId-1",
+      },
+      "method": "POST",
+      "url": "/v1/oncall/escalation-policies/policyId-1/steps",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAddProblemComment reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAddProblemComment writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["problems","detail","id-1"]",
+    "invalidateQueries ["problems","detail","id-1","comments"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "content": "content-1",
+        "isInternal": true,
+      },
+      "method": "POST",
+      "url": "/v1/problems/id-1/comments",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAddProblemWorklog reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAddProblemWorklog writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["problems","detail","id-1"]",
+    "invalidateQueries ["problems","detail","id-1","worklogs"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "description": "description-1",
+        "timeSpent": 2,
+        "workType": "workType-1",
+      },
+      "method": "POST",
+      "url": "/v1/problems/id-1/worklogs",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAddRequestComment reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAddRequestComment writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["requests","comments","id-1"]",
+    "invalidateQueries ["requests","detail","id-1"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "content": "content-1",
+        "isInternal": true,
+      },
+      "method": "POST",
+      "url": "/v1/requests/id-1/comments",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAddToRotation reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAddToRotation writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","schedules","scheduleId-1","rotations"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "position": 2,
+        "userId": "userId-1",
+      },
+      "method": "POST",
+      "url": "/v1/oncall/schedules/scheduleId-1/rotations",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAdminApproveSwap reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAdminApproveSwap writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","swaps","detail","id-1"]",
+    "invalidateQueries ["oncall","swaps"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "message": "message-1",
+      },
+      "method": "POST",
+      "url": "/v1/oncall/shift-swaps/id-1/admin-approve",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useApiKey reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/integrations/api-keys/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useApiKeys reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "includeInactive": true,
+    },
+    "url": "/v1/integrations/api-keys",
+  },
+]
+`;
+
+exports[`hooks/useApi > useApplication reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/applications/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useApplicationHealth reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/applications/id-1/health",
+  },
+]
+`;
+
+exports[`hooks/useApi > useApplications reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "lifecycle_stage": "lifecycle_stage-1",
+      "limit": 2,
+      "page": 2,
+      "per_page": 2,
+      "search": "search-1",
+      "status": "status-1",
+      "tier": "tier-1",
+    },
+    "url": "/v1/applications",
+  },
+]
+`;
+
+exports[`hooks/useApi > useApplyCloudMappingRules reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useApplyCloudMappingRules writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cloud","resources"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/cloud/mapping-rules/apply",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useApprovalDelegates reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "q": "search-1",
+    },
+    "url": "/v1/requests/approval-delegates",
+  },
+]
+`;
+
+exports[`hooks/useApi > useApproveChange reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useApproveChange writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["changes","detail","id-1"]",
+    "invalidateQueries ["changes"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "comments": "comments-1",
+      },
+      "method": "POST",
+      "url": "/v1/changes/id-1/approve",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useApproveRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useApproveRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["requests","detail","requestId-1"]",
+    "invalidateQueries ["requests","approvals","requestId-1"]",
+    "invalidateQueries ["requests"]",
+    "invalidateQueries ["requests","pending-approvals",null]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "comments": "comments-1",
+      },
+      "method": "POST",
+      "url": "/v1/requests/requestId-1/approvals/approvalId-1/approve",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useArchiveKBArticle reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useArchiveKBArticle writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","articles","detail","id-1"]",
+    "invalidateQueries ["kb","articles"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/kb/id-1/archive",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAsset reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/assets/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useAssetChanges reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/assets/assetId-1/changes",
+  },
+]
+`;
+
+exports[`hooks/useApi > useAssetIssues reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/assets/assetId-1/issues",
+  },
+]
+`;
+
+exports[`hooks/useApi > useAssetRelationships reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/assets/assetId-1/relationships",
+  },
+]
+`;
+
+exports[`hooks/useApi > useAssetStats reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/assets/stats/overview",
+  },
+]
+`;
+
+exports[`hooks/useApi > useAssets reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "asset_type": "hardware",
+      "assigned_to_id": "assignedToId-1",
+      "category": "other",
+      "department": "department-1",
+      "owner_id": "ownerId-1",
+      "page": 2,
+      "per_page": 2,
+      "search": "search-1",
+      "status": "active",
+    },
+    "url": "/v1/assets",
+  },
+]
+`;
+
+exports[`hooks/useApi > useAssignIssue reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAssignIssue writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues","detail","id-1"]",
+    "invalidateQueries ["issues"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "assignedGroup": "assignedGroup-1",
+        "assignedTo": "assignedTo-1",
+      },
+      "method": "POST",
+      "url": "/v1/issues/id-1/assign",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAssignProblem reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAssignProblem writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["problems","detail","id-1"]",
+    "invalidateQueries ["problems"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "assigneeId": "assigneeId-1",
+      },
+      "method": "POST",
+      "url": "/v1/problems/id-1/assign",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAssignServiceRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useAssignServiceRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["requests","detail","id-1"]",
+    "invalidateQueries ["requests"]",
+    "invalidateQueries ["requests","assigned",null]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "assignedTo": "assignedTo-1",
+      },
+      "method": "POST",
+      "url": "/v1/requests/id-1/assign",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useAssignedRequests reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "page": 2,
+      "per_page": 2,
+    },
+    "url": "/v1/requests/assigned",
+  },
+]
+`;
+
+exports[`hooks/useApi > useAvailableSwaps reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/oncall/shift-swaps/available",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCabActionItems reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/meetingId-1/action-items",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCabMeeting reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCabMeetingAttendees reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/meetingId-1/attendees",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCabMeetingChanges reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/meetingId-1/changes",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCabMeetingDecisions reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/meetingId-1/decisions",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCabMeetings reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "endDate": "2026-03-04T16:00:00Z",
+      "limit": 2,
+      "page": 2,
+      "startDate": "startDate-1",
+      "status": "scheduled",
+    },
+    "url": "/v1/changes/cab-meetings",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCabMinutes reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/meetingId-1/minutes",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCancelCabMeeting reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCancelCabMeeting writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","detail","id-1"]",
+    "invalidateQueries ["cab","meetings"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "reason": "reason-1",
+      },
+      "method": "POST",
+      "url": "/v1/changes/cab-meetings/id-1/cancel",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCancelServiceRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCancelServiceRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["requests","detail","id-1"]",
+    "invalidateQueries ["requests"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "reason": "reason-1",
+      },
+      "method": "POST",
+      "url": "/v1/requests/id-1/cancel",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCancelSwapRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCancelSwapRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","swaps"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/oncall/shift-swaps/id-1/cancel",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCatalogItem reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/catalog/items/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCatalogItems reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "category": "category-1",
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/catalog/items",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCatalogRequests reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "page": 2,
+      "per_page": 2,
+    },
+    "url": "/v1/requests/my",
+  },
+]
+`;
+
+exports[`hooks/useApi > useChange reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useChangeComments reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/changeId-1/comments",
+  },
+]
+`;
+
+exports[`hooks/useApi > useChangeIssueStatus reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useChangeIssueStatus writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues","detail","id-1"]",
+    "invalidateQueries ["issues"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "reason": "reason-1",
+        "status": "status-1",
+      },
+      "method": "POST",
+      "url": "/v1/issues/id-1/status",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useChangeProblemStatus reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useChangeProblemStatus writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["problems","detail","id-1"]",
+    "invalidateQueries ["problems"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "reason": "reason-1",
+        "status": "status-1",
+      },
+      "method": "PUT",
+      "url": "/v1/problems/id-1/status",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useChanges reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "active_only": true,
+      "application_id": "applicationId-1",
+      "page": 2,
+      "per_page": 2,
+      "risk_level": "riskLevel-1",
+      "search": "search-1",
+      "status": "status-1",
+      "type": "type-1",
+    },
+    "url": "/v1/changes",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCloseIssue reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCloseIssue writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues","detail","id-1"]",
+    "invalidateQueries ["issues"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/issues/id-1/close",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCloudAccount reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/cloud/accounts/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCloudAccounts reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "provider": "provider-1",
+      "status": "status-1",
+    },
+    "url": "/v1/cloud/accounts",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCloudCosts reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "cloud_account_id": "cloud_account_id-1",
+      "limit": 2,
+      "page": 2,
+      "period_type": "period_type-1",
+    },
+    "url": "/v1/cloud/costs",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCloudCostsByApplication reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "period_type": "periodType-1",
+    },
+    "url": "/v1/cloud/applications/applicationId-1/costs",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCloudMappingRules reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/cloud/mapping-rules",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCloudResource reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/cloud/resources/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCloudResourceTypes reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/cloud/resources/types",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCloudResources reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "application_id": "application_id-1",
+      "cloud_account_id": "cloud_account_id-1",
+      "limit": 2,
+      "page": 2,
+      "region": "region-1",
+      "resource_type": "resource_type-1",
+    },
+    "url": "/v1/cloud/resources",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCloudResourcesByApplication reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/cloud/applications/applicationId-1/resources",
+  },
+]
+`;
+
+exports[`hooks/useApi > useCompleteCabMeeting reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCompleteCabMeeting writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","detail","id-1"]",
+    "invalidateQueries ["cab","meetings"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/changes/cab-meetings/id-1/complete",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCompleteServiceRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCompleteServiceRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["requests","detail","id-1"]",
+    "invalidateQueries ["requests"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "notes": "notes-1",
+      },
+      "method": "POST",
+      "url": "/v1/requests/id-1/complete",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useConvertToKnownError reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useConvertToKnownError writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["problems","detail","id-1"]",
+    "invalidateQueries ["problems"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/problems/id-1/convert-to-known-error",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateApiKey reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateApiKey writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","api-keys"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "description": "description-1",
+        "expiresAt": "expiresAt-1",
+        "ipWhitelist": [
+          "ipWhitelist-1",
+        ],
+        "name": "name-1",
+        "permissions": [
+          "permissions-1",
+        ],
+        "rateLimit": 2,
+      },
+      "method": "POST",
+      "url": "/v1/integrations/api-keys",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateApplication reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateApplication writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["applications"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "businessUnit": "businessUnit-1",
+        "criticality": "mission_critical",
+        "description": "description-1",
+        "lifecycleStage": "development",
+        "metadata": {
+          "key": "metadata-1",
+        },
+        "name": "name-1",
+        "ownerGroupId": "ownerGroupId-1",
+        "ownerUserId": "ownerUserId-1",
+        "status": "active",
+        "supportGroupId": "supportGroupId-1",
+        "tags": [
+          "tags-1",
+        ],
+        "tier": "P1",
+      },
+      "method": "POST",
+      "url": "/v1/applications",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateAsset reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateAsset writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["assets"]",
+    "invalidateQueries ["assets","stats"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "assetType": "hardware",
+        "assignedToId": "assignedToId-1",
+        "attributes": {
+          "key": "attributes-1",
+        },
+        "category": "other",
+        "department": "department-1",
+        "description": "description-1",
+        "hostname": "hostname-1",
+        "ipAddress": "ipAddress-1",
+        "licenseCount": 2,
+        "licenseExpiry": "licenseExpiry-1",
+        "licenseType": "licenseType-1",
+        "location": "location-1",
+        "macAddress": "macAddress-1",
+        "manufacturer": "manufacturer-1",
+        "model": "model-1",
+        "name": "name-1",
+        "ownerId": "ownerId-1",
+        "poNumber": "poNumber-1",
+        "purchaseCost": 2,
+        "purchaseDate": "purchaseDate-1",
+        "serialNumber": "serialNumber-1",
+        "status": "active",
+        "vendor": "vendor-1",
+        "version": "version-1",
+        "warrantyExpiry": "warrantyExpiry-1",
+      },
+      "method": "POST",
+      "url": "/v1/assets",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateAssetRelationship reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateAssetRelationship writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["assets","assetId-1","relationships"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "childAssetId": "childAssetId-1",
+        "relationshipType": "relationshipType-1",
+      },
+      "method": "POST",
+      "url": "/v1/assets/assetId-1/relationships",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateCabMeeting reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateCabMeeting writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "description": "description-1",
+        "location": "location-1",
+        "meetingDate": "2026-03-04T15:00:00.000Z",
+        "meetingEnd": "2026-03-04T16:00:00.000Z",
+        "meetingLink": "meetingLink-1",
+        "title": "title-1",
+      },
+      "method": "POST",
+      "url": "/v1/changes/cab-meetings",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateChange reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateChange writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["changes"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "applicationId": "applicationId-1",
+        "assignedGroup": "assignedGroup-1",
+        "description": "description-1",
+        "impact": "significant",
+        "implementationPlan": "implementationPlan-1",
+        "implementerId": "implementerId-1",
+        "justification": "justification-1",
+        "plannedEnd": "plannedEnd-1",
+        "plannedStart": "plannedStart-1",
+        "riskLevel": "critical",
+        "rollbackPlan": "rollbackPlan-1",
+        "testPlan": "testPlan-1",
+        "title": "title-1",
+        "type": "standard",
+      },
+      "method": "POST",
+      "url": "/v1/changes",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateCloudAccount reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateCloudAccount writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cloud","accounts"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "accountId": "accountId-1",
+        "credentialType": "access_key",
+        "credentials": {
+          "key": "credentials-1",
+        },
+        "description": "description-1",
+        "externalId": "externalId-1",
+        "name": "name-1",
+        "provider": "aws",
+        "regions": [
+          "regions-1",
+        ],
+        "roleArn": "roleArn-1",
+        "syncEnabled": true,
+        "syncInterval": 2,
+      },
+      "method": "POST",
+      "url": "/v1/cloud/accounts",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateCloudMappingRule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateCloudMappingRule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cloud","mapping-rules"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "applicationId": "applicationId-1",
+        "description": "description-1",
+        "environmentType": "environmentType-1",
+        "name": "name-1",
+        "priority": 2,
+        "provider": "aws",
+        "resourceType": "resourceType-1",
+        "tagKey": "tagKey-1",
+        "tagValuePattern": "tagValuePattern-1",
+      },
+      "method": "POST",
+      "url": "/v1/cloud/mapping-rules",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateDashboardWidget reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateDashboardWidget writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","widgets"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "chartConfig": {
+          "key": "chartConfig-1",
+        },
+        "chartType": "line",
+        "colorScheme": "colorScheme-1",
+        "dataSource": "dataSource-1",
+        "filters": {
+          "key": "filters-1",
+        },
+        "height": 2,
+        "positionX": 2,
+        "positionY": 2,
+        "refreshInterval": 2,
+        "showLegend": true,
+        "title": "title-1",
+        "widgetType": "chart",
+        "width": 2,
+      },
+      "method": "POST",
+      "url": "/v1/reports/widgets",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateEmailConfig reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateEmailConfig writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["email","configs"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "allowedDomains": [
+          "allowedDomains-1",
+        ],
+        "autoReplyEnabled": true,
+        "autoReplyTemplate": "autoReplyTemplate-1",
+        "blockedDomains": [
+          "blockedDomains-1",
+        ],
+        "defaultApplicationId": "defaultApplicationId-1",
+        "defaultAssignedGroup": "defaultAssignedGroup-1",
+        "defaultPriority": "critical",
+        "emailAddress": "emailAddress-1",
+        "name": "name-1",
+        "provider": "sendgrid",
+        "spamFilterEnabled": true,
+      },
+      "method": "POST",
+      "url": "/v1/email/configs",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateEscalationPolicy reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateEscalationPolicy writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","policies"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "description": "description-1",
+        "isDefault": true,
+        "name": "name-1",
+        "repeatCount": 2,
+        "repeatDelayMinutes": 2,
+      },
+      "method": "POST",
+      "url": "/v1/oncall/escalation-policies",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateIntegration reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateIntegration writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","integrations"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "config": {
+          "key": "config-1",
+        },
+        "credentials": {
+          "key": "credentials-1",
+        },
+        "description": "description-1",
+        "fieldMappings": {
+          "key": "fieldMappings-1",
+        },
+        "name": "name-1",
+        "syncDirection": "inbound",
+        "syncEnabled": true,
+        "syncInterval": 2,
+        "type": "type-1",
+      },
+      "method": "POST",
+      "url": "/v1/integrations",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateIssue reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateIssue writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "applicationId": "applicationId-1",
+        "assignedGroup": "assignedGroup-1",
+        "assignedTo": "assignedTo-1",
+        "description": "description-1",
+        "impact": "widespread",
+        "priority": "critical",
+        "severity": "S1",
+        "title": "title-1",
+        "urgency": "high",
+      },
+      "method": "POST",
+      "url": "/v1/issues",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateKBArticle reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateKBArticle writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","articles"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "categoryId": "categoryId-1",
+        "content": "content-1",
+        "keywords": [
+          "keywords-1",
+        ],
+        "relatedIssueId": "relatedIssueId-1",
+        "relatedProblemId": "relatedProblemId-1",
+        "summary": "summary-1",
+        "tags": [
+          "tags-1",
+        ],
+        "title": "title-1",
+        "type": "how_to",
+        "visibility": "public",
+      },
+      "method": "POST",
+      "url": "/v1/kb",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateKBCategory reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateKBCategory writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","categories"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "description": "description-1",
+        "icon": "icon-1",
+        "name": "name-1",
+        "parentId": "parentId-1",
+        "sortOrder": 2,
+      },
+      "method": "POST",
+      "url": "/v1/kb/categories",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateOncallOverride reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateOncallOverride writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","schedules","scheduleId-1","shifts",null]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "endTime": "endTime-1",
+        "originalUserId": "originalUserId-1",
+        "reason": "reason-1",
+        "startTime": "startTime-1",
+        "userId": "userId-1",
+      },
+      "method": "POST",
+      "url": "/v1/oncall/schedules/scheduleId-1/override",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateOncallSchedule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateOncallSchedule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","schedules"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "color": "color-1",
+        "description": "description-1",
+        "groupId": "groupId-1",
+        "handoffDay": 2,
+        "handoffTime": "handoffTime-1",
+        "name": "name-1",
+        "rotationEnabled": true,
+        "rotationLength": 2,
+        "rotationType": "daily",
+        "timezone": "timezone-1",
+      },
+      "method": "POST",
+      "url": "/v1/oncall/schedules",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateOncallShift reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateOncallShift writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","schedules","scheduleId-1","shifts",null]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "endTime": "endTime-1",
+        "layer": 2,
+        "shiftType": "primary",
+        "startTime": "startTime-1",
+        "userId": "userId-1",
+      },
+      "method": "POST",
+      "url": "/v1/oncall/schedules/scheduleId-1/shifts",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateProblem reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateProblem writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["problems"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "applicationId": "applicationId-1",
+        "assignedGroup": "assignedGroup-1",
+        "assignedTo": "assignedTo-1",
+        "categoryId": "categoryId-1",
+        "description": "description-1",
+        "impact": "widespread",
+        "priority": "critical",
+        "problemType": "reactive",
+        "tags": [
+          "tags-1",
+        ],
+        "title": "title-1",
+        "urgency": "high",
+      },
+      "method": "POST",
+      "url": "/v1/problems",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateReportSchedule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateReportSchedule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","schedules"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "cronExpression": "cronExpression-1",
+        "customFilters": {
+          "key": "customFilters-1",
+        },
+        "dateRangeType": "dateRangeType-1",
+        "deliveryMethod": "workspace",
+        "description": "description-1",
+        "emailBody": "emailBody-1",
+        "emailSubject": "emailSubject-1",
+        "name": "name-1",
+        "outputFormat": "outputFormat-1",
+        "recipients": [
+          "recipients-1",
+        ],
+        "scheduleType": "daily",
+        "slackChannel": "slackChannel-1",
+        "templateId": "templateId-1",
+        "timezone": "timezone-1",
+        "webhookUrl": "webhookUrl-1",
+      },
+      "method": "POST",
+      "url": "/v1/reports/schedules",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateReportTemplate reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateReportTemplate writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","templates"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "columns": [
+          "columns-1",
+        ],
+        "description": "description-1",
+        "filters": {
+          "key": "filters-1",
+        },
+        "name": "name-1",
+        "outputFormat": "outputFormat-1",
+        "parameters": [
+          {
+            "defaultValue": "defaultValue-1",
+            "name": "name-1",
+            "type": "type-1",
+          },
+        ],
+        "queryConfig": {
+          "columns": [
+            {
+              "aggregation": "aggregation-1",
+              "field": "field-1",
+              "label": "label-1",
+            },
+          ],
+          "dataSource": "dataSource-1",
+          "filters": [
+            {
+              "field": "field-1",
+              "operator": "operator-1",
+              "value": "value-1",
+              "value2": "value2-1",
+            },
+          ],
+          "sort": {
+            "direction": "asc",
+            "field": "field-1",
+          },
+        },
+        "reportType": "type-1",
+        "type": "type-1",
+      },
+      "method": "POST",
+      "url": "/v1/reports/templates",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateSavedReport reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateSavedReport writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","saved"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "chartType": "chartType-1",
+        "dateRangeType": "dateRangeType-1",
+        "description": "description-1",
+        "filters": {
+          "key": "filters-1",
+        },
+        "groupings": [
+          "groupings-1",
+        ],
+        "name": "name-1",
+        "reportType": "reportType-1",
+        "sortBy": "sortBy-1",
+        "sortOrder": "sortOrder-1",
+      },
+      "method": "POST",
+      "url": "/v1/reports/saved",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateServiceRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateServiceRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["requests"]",
+    "invalidateQueries ["requests","my",null]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "catalogItemId": "catalogItemId-1",
+        "costCenter": "costCenter-1",
+        "formData": {
+          "key": "formData-1",
+        },
+        "notes": "notes-1",
+        "priority": "critical",
+        "requestedForId": "requestedForId-1",
+      },
+      "method": "POST",
+      "url": "/v1/requests",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateSlaPolicy reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateSlaPolicy writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["sla","policies"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "calendarId": "calendarId-1",
+        "description": "description-1",
+        "entityType": "issue",
+        "isDefault": true,
+        "name": "name-1",
+        "pauseStatuses": [
+          "pauseStatuses-1",
+        ],
+        "targets": [
+          {
+            "metricType": "response_time",
+            "priority": "critical",
+            "targetMinutes": 2,
+            "warningThresholdPercent": 2,
+          },
+        ],
+        "warningPercentages": [
+          2,
+        ],
+      },
+      "method": "POST",
+      "url": "/v1/sla/policies",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateSlaTarget reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateSlaTarget writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["sla","policies","detail","policyId-1"]",
+    "invalidateQueries ["sla","targets","policy","policyId-1"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "businessHoursOnly": true,
+        "metricType": "response_time",
+        "priority": "critical",
+        "targetMinutes": 2,
+        "warningThresholdPercent": 2,
+      },
+      "method": "POST",
+      "url": "/v1/sla/policies/policyId-1/targets",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateSwapRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateSwapRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","swaps"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "expiresAt": "expiresAt-1",
+        "offeredToUserId": "offeredToUserId-1",
+        "originalEnd": "originalEnd-1",
+        "originalStart": "originalStart-1",
+        "reason": "reason-1",
+        "scheduleId": "scheduleId-1",
+      },
+      "method": "POST",
+      "url": "/v1/oncall/shift-swaps",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateWebhook reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateWebhook writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","webhooks"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "customHeaders": {
+          "key": "customHeaders-1",
+        },
+        "description": "description-1",
+        "events": [
+          "events-1",
+        ],
+        "filters": {
+          "key": "filters-1",
+        },
+        "name": "name-1",
+        "retryCount": 2,
+        "retryDelay": 2,
+        "secret": "secret-1",
+        "timeout": 2,
+        "url": "url-1",
+      },
+      "method": "POST",
+      "url": "/v1/integrations/webhooks",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCreateWorkflowRule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useCreateWorkflowRule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["workflow","rules"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "actions": [
+          {
+            "action_type": "set_field",
+            "order": 2,
+            "parameters": {
+              "key": "parameters-1",
+            },
+          },
+        ],
+        "conditions": [
+          {
+            "field": "field-1",
+            "logical_operator": "AND",
+            "operator": "equals",
+            "value": "value-1",
+          },
+        ],
+        "description": "description-1",
+        "entityType": "issue",
+        "executionOrder": 2,
+        "isActive": true,
+        "name": "name-1",
+        "stopOnMatch": true,
+        "triggerType": "scheduled",
+      },
+      "method": "POST",
+      "url": "/v1/workflows/rules",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useCriticalApplications reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+    },
+    "url": "/v1/dashboard/health/critical",
+  },
+]
+`;
+
+exports[`hooks/useApi > useDashboard reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard",
+  },
+]
+`;
+
+exports[`hooks/useApi > useDashboardMobile reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard/mobile",
+  },
+]
+`;
+
+exports[`hooks/useApi > useDashboardWidgets reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/reports/widgets",
+  },
+]
+`;
+
+exports[`hooks/useApi > useDelegateApproval reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDelegateApproval writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["requests","detail","requestId-1"]",
+    "invalidateQueries ["requests","approvals","requestId-1"]",
+    "invalidateQueries ["requests"]",
+    "invalidateQueries ["requests","pending-approvals",null]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "comments": "comments-1",
+        "delegateTo": "delegateTo-1",
+      },
+      "method": "POST",
+      "url": "/v1/requests/requestId-1/approvals/approvalId-1/delegate",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteActionItem reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteActionItem writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","action-items"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/changes/cab-meetings/meetingId-1/action-items/itemId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteApiKey reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteApiKey writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","api-keys"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/integrations/api-keys/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteApplication reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteApplication writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["applications"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/applications/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteAsset reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteAsset writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["assets"]",
+    "invalidateQueries ["assets","stats"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/assets/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteAssetRelationship reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteAssetRelationship writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["assets"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/assets/relationships/relationshipId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteCabMeeting reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteCabMeeting writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/changes/cab-meetings/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteCloudAccount reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteCloudAccount writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cloud","accounts"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/cloud/accounts/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteCloudMappingRule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteCloudMappingRule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cloud","mapping-rules"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/cloud/mapping-rules/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteDashboardWidget reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteDashboardWidget writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","widgets"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/reports/widgets/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteEmailConfig reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteEmailConfig writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["email","configs"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/email/configs/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteEscalationPolicy reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteEscalationPolicy writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","policies"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/oncall/escalation-policies/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteIntegration reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteIntegration writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","integrations"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/integrations/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteIssue reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteIssue writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/issues/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteKBArticle reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteKBArticle writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","articles"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/kb/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteKBCategory reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteKBCategory writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","categories"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/kb/categories/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteOncallSchedule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteOncallSchedule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","schedules"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/oncall/schedules/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteOncallShift reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteOncallShift writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","schedules","scheduleId-1","shifts",null]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/oncall/schedules/scheduleId-1/shifts/shiftId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeletePolicyStep reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeletePolicyStep writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","policies","policyId-1","steps"]",
+    "invalidateQueries ["oncall","policies","detail","policyId-1"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/oncall/escalation-policies/policyId-1/steps/stepId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteProblem reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteProblem writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["problems"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/problems/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteReportSchedule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteReportSchedule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","schedules"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/reports/schedules/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteReportTemplate reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteReportTemplate writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","templates"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/reports/templates/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteSavedReport reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteSavedReport writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","saved"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/reports/saved/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteSlaPolicy reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteSlaPolicy writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["sla","policies"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/sla/policies/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteSlaTarget reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteSlaTarget writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["sla","policies"]",
+    "invalidateQueries ["sla","targets"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/sla/targets/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteWebhook reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteWebhook writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","webhooks"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/integrations/webhooks/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDeleteWorkflowRule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDeleteWorkflowRule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["workflow","rules"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/workflows/rules/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useDistributeMinutes reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useDistributeMinutes writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","detail","meetingId-1"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/changes/cab-meetings/meetingId-1/distribute-minutes",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useEmailConfig reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/email/configs/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useEmailConfigs reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/email/configs",
+  },
+]
+`;
+
+exports[`hooks/useApi > useEmailLogs reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "action": "action-1",
+      "configId": "configId-1",
+      "limit": 2,
+      "page": 2,
+      "success": true,
+    },
+    "url": "/v1/email/logs",
+  },
+]
+`;
+
+exports[`hooks/useApi > useEscalateIssue reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useEscalateIssue writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues"]",
+  ],
+  "sent": [
+    {
+      "body": {},
+      "method": "POST",
+      "url": "/v1/issues/id-1/escalate",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useEscalationPolicies reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/oncall/escalation-policies",
+  },
+]
+`;
+
+exports[`hooks/useApi > useEscalationPolicy reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/escalation-policies/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useExecuteReport reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useExecuteReport writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","executions"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "dateRangeEnd": "dateRangeEnd-1",
+        "dateRangeStart": "dateRangeStart-1",
+        "filters": {
+          "key": "filters-1",
+        },
+        "outputFormat": "outputFormat-1",
+        "templateId": "templateId-1",
+      },
+      "method": "POST",
+      "url": "/v1/reports/execute",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useGenerateAgenda reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useGenerateAgenda writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","detail","meetingId-1"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/changes/cab-meetings/meetingId-1/generate-agenda",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useGroups reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "search": "search-1",
+    },
+    "url": "/v1/groups",
+  },
+]
+`;
+
+exports[`hooks/useApi > useHealthDistribution reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard/health/distribution",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIntegration reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/integrations/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIntegrationLogs reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "direction": "direction-1",
+      "limit": 2,
+      "page": 2,
+      "status": "status-1",
+    },
+    "url": "/v1/integrations/integrationId-1/logs",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIntegrationTypes reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/integrations/types",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIntegrations reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "includeInactive": true,
+      "type": "type-1",
+    },
+    "url": "/v1/integrations",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIssue reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/issues/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIssueComments reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/issues/issueId-1/comments",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIssueHistory reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/issues/id-1/history",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIssueLinkedProblem reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/issues/issueId-1/problem",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIssueTrends reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "days": 2,
+    },
+    "url": "/v1/dashboard/trends/issues",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIssues reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "active_only": true,
+      "application_id": "applicationId-1",
+      "assigned_to": "assignedTo-1",
+      "page": 2,
+      "per_page": 2,
+      "priority": "priority-1",
+      "search": "search-1",
+      "status": "status-1",
+    },
+    "url": "/v1/issues",
+  },
+]
+`;
+
+exports[`hooks/useApi > useIssuesByPriority reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard/issues/by-priority",
+  },
+]
+`;
+
+exports[`hooks/useApi > useKBArticle reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useKBArticleBySlug reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/slug/slug-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useKBArticleHistory reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/articleId-1/history",
+  },
+]
+`;
+
+exports[`hooks/useApi > useKBArticles reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "authorId": "authorId-1",
+      "categoryId": "categoryId-1",
+      "limit": 2,
+      "page": 2,
+      "publishedOnly": true,
+      "search": "search-1",
+      "status": "draft",
+      "tag": "tag-1",
+      "type": "how_to",
+      "visibility": "public",
+    },
+    "url": "/v1/kb",
+  },
+]
+`;
+
+exports[`hooks/useApi > useKBArticlesForIssue reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/issue/issueId-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useKBArticlesForProblem reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/problem/problemId-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useKBCategories reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/categories",
+  },
+]
+`;
+
+exports[`hooks/useApi > useKBSearch reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "q": "query-1",
+    },
+    "url": "/v1/kb/search",
+  },
+]
+`;
+
+exports[`hooks/useApi > useLinkAssetToIssue reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useLinkAssetToIssue writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["assets","assetId-1","issues"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/assets/assetId-1/issues/issueId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useLinkIssueToProblem reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useLinkIssueToProblem writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues","detail","issueId-1"]",
+    "invalidateQueries ["problems"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "notes": "notes-1",
+        "problemId": "problemId-1",
+        "relationshipType": "relationshipType-1",
+      },
+      "method": "POST",
+      "url": "/v1/issues/issueId-1/problem",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useLinkKBArticle reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useLinkKBArticle writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","issue","issueId-1"]",
+    "invalidateQueries ["kb","problem","problemId-1"]",
+    "invalidateQueries ["kb","articles","detail","id-1"]",
+    "invalidateQueries ["kb","articles"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "issueId": "issueId-1",
+        "problemId": "problemId-1",
+      },
+      "method": "POST",
+      "url": "/v1/kb/id-1/link",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useMapCloudResource reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useMapCloudResource writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cloud","resources"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "applicationId": "applicationId-1",
+        "environmentId": "environmentId-1",
+      },
+      "method": "POST",
+      "url": "/v1/cloud/resources/id-1/map",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useMarkAllNotificationsRead reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useMarkAllNotificationsRead writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["notifications"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/notifications/mark-all-read",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useMarkNotificationRead reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useMarkNotificationRead writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["notifications"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/notifications/id-1/read",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useMyRequests reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/requests/my",
+  },
+]
+`;
+
+exports[`hooks/useApi > useMySwapRequests reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/oncall/shift-swaps/my-requests",
+  },
+]
+`;
+
+exports[`hooks/useApi > useNotifications reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "unreadOnly": true,
+    },
+    "url": "/v1/notifications",
+  },
+]
+`;
+
+exports[`hooks/useApi > useOncallRotations reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/schedules/scheduleId-1/rotations",
+  },
+]
+`;
+
+exports[`hooks/useApi > useOncallSchedule reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/schedules/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useOncallSchedules reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "group_id": "group_id-1",
+      "is_active": true,
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/oncall/schedules",
+  },
+]
+`;
+
+exports[`hooks/useApi > useOncallShifts reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "end_date": "end_date-1",
+      "start_date": "start_date-1",
+    },
+    "url": "/v1/oncall/schedules/scheduleId-1/shifts",
+  },
+]
+`;
+
+exports[`hooks/useApi > usePendingRequestApprovals reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/requests/pending-approvals",
+  },
+]
+`;
+
+exports[`hooks/useApi > usePolicySteps reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/escalation-policies/policyId-1/steps",
+  },
+]
+`;
+
+exports[`hooks/useApi > useProblem reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/problems/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useProblemComments reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/problems/problemId-1/comments",
+  },
+]
+`;
+
+exports[`hooks/useApi > useProblemHistory reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/problems/problemId-1/history",
+  },
+]
+`;
+
+exports[`hooks/useApi > useProblemLinkedIssues reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/problems/problemId-1/issues",
+  },
+]
+`;
+
+exports[`hooks/useApi > useProblemWorklogs reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/problems/problemId-1/worklogs",
+  },
+]
+`;
+
+exports[`hooks/useApi > useProblems reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "application_id": "applicationId-1",
+      "assigned_group": "assignedGroup-1",
+      "assigned_to": "assignedTo-1",
+      "is_known_error": true,
+      "page": 2,
+      "per_page": 2,
+      "priority": "priority-1",
+      "problem_type": "problemType-1",
+      "search": "search-1",
+      "status": "status-1",
+    },
+    "url": "/v1/problems",
+  },
+]
+`;
+
+exports[`hooks/useApi > usePublishKBArticle reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > usePublishKBArticle writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","articles","detail","id-1"]",
+    "invalidateQueries ["kb","articles"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/kb/id-1/publish",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useRecentActivity reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+    },
+    "url": "/v1/dashboard/activity",
+  },
+]
+`;
+
+exports[`hooks/useApi > useRecordDecision reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useRecordDecision writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","changes"]",
+    "invalidateQueries ["cab","meetings","meetingId-1","decisions"]",
+    "invalidateQueries ["cab","meetings","detail","meetingId-1"]",
+    "invalidateQueries ["changes"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "changeId": "changeId-1",
+        "decision": "approved",
+        "notes": "notes-1",
+      },
+      "method": "POST",
+      "url": "/v1/changes/cab-meetings/meetingId-1/decisions",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useRejectChange reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useRejectChange writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["changes","detail","id-1"]",
+    "invalidateQueries ["changes"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "reason": "reason-1",
+      },
+      "method": "POST",
+      "url": "/v1/changes/id-1/reject",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useRejectRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useRejectRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["requests","detail","requestId-1"]",
+    "invalidateQueries ["requests","approvals","requestId-1"]",
+    "invalidateQueries ["requests"]",
+    "invalidateQueries ["requests","pending-approvals",null]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "comments": "comments-1",
+      },
+      "method": "POST",
+      "url": "/v1/requests/requestId-1/approvals/approvalId-1/reject",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useRejectSwap reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useRejectSwap writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","swaps","detail","id-1"]",
+    "invalidateQueries ["oncall","swaps"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "message": "message-1",
+      },
+      "method": "POST",
+      "url": "/v1/oncall/shift-swaps/id-1/reject",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useRemoveCabAttendee reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useRemoveCabAttendee writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","attendees"]",
+    "invalidateQueries ["cab","meetings","detail","meetingId-1"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/changes/cab-meetings/meetingId-1/attendees/attendeeId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useRemoveCabChange reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useRemoveCabChange writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","changes"]",
+    "invalidateQueries ["cab","meetings","detail","meetingId-1"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/changes/cab-meetings/meetingId-1/changes/changeId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useRemoveFromRotation reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useRemoveFromRotation writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","schedules","scheduleId-1","rotations"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/oncall/schedules/scheduleId-1/rotations/rotationId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useReopenIssue reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useReopenIssue writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues","detail","id-1"]",
+    "invalidateQueries ["issues"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/issues/id-1/reopen",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useReorderCabChanges reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useReorderCabChanges writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","changes"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "changeIds": [
+          "changeIds-1",
+        ],
+      },
+      "method": "PUT",
+      "url": "/v1/changes/cab-meetings/meetingId-1/changes/reorder",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useReportExecution reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/reports/executions/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useReportExecutions reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "status": "status-1",
+      "template_id": "templateId-1",
+    },
+    "url": "/v1/reports/executions",
+  },
+]
+`;
+
+exports[`hooks/useApi > useReportSchedule reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/reports/schedules/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useReportSchedules reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/reports/schedules",
+  },
+]
+`;
+
+exports[`hooks/useApi > useReportTemplate reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/reports/templates/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useReportTemplates reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "report_type": "report_type-1",
+    },
+    "url": "/v1/reports/templates",
+  },
+]
+`;
+
+exports[`hooks/useApi > useRequestApprovals reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/requests/id-1/approvals",
+  },
+]
+`;
+
+exports[`hooks/useApi > useRequestComments reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/requests/id-1/comments",
+  },
+]
+`;
+
+exports[`hooks/useApi > useRequestHistory reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/requests/id-1/history",
+  },
+]
+`;
+
+exports[`hooks/useApi > useResolveIssue reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useResolveIssue writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues","detail","id-1"]",
+    "invalidateQueries ["issues"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "resolutionCode": "resolutionCode-1",
+        "resolutionNotes": "resolutionNotes-1",
+      },
+      "method": "POST",
+      "url": "/v1/issues/id-1/resolve",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useRevertKBArticleToDraft reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useRevertKBArticleToDraft writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","articles","detail","id-1"]",
+    "invalidateQueries ["kb","articles"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/kb/id-1/revert-to-draft",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useSaveMinutes reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useSaveMinutes writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","minutes"]",
+    "invalidateQueries ["cab","meetings","detail","meetingId-1"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "minutes": "minutes-1",
+      },
+      "method": "PUT",
+      "url": "/v1/changes/cab-meetings/meetingId-1/minutes",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useSavedReports reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/reports/saved",
+  },
+]
+`;
+
+exports[`hooks/useApi > useServiceRequest reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/requests/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useServiceRequests reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "assigned_to": "assignedTo-1",
+      "catalog_item_id": "catalogItemId-1",
+      "page": 2,
+      "per_page": 2,
+      "priority": "priority-1",
+      "requester_id": "requesterId-1",
+      "search": "search-1",
+      "status": "status-1",
+    },
+    "url": "/v1/requests",
+  },
+]
+`;
+
+exports[`hooks/useApi > useShiftSwap reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/shift-swaps/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useShiftSwaps reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "requester_id": "requester_id-1",
+      "schedule_id": "schedule_id-1",
+      "status": "completed",
+    },
+    "url": "/v1/oncall/shift-swaps",
+  },
+]
+`;
+
+exports[`hooks/useApi > useSlaCalendars reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/sla/calendars",
+  },
+]
+`;
+
+exports[`hooks/useApi > useSlaConfig reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/sla/config?entityType=issue",
+  },
+]
+`;
+
+exports[`hooks/useApi > useSlaPolicies reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/sla/policies?entityType=issue&isActive=true",
+  },
+]
+`;
+
+exports[`hooks/useApi > useSlaPolicy reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/sla/policies/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useSlaStats reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/sla/stats?entityType=issue&startDate=startDate-1&endDate=2026-03-04T16%3A00%3A00Z",
+  },
+]
+`;
+
+exports[`hooks/useApi > useStartCabMeeting reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useStartCabMeeting writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","detail","id-1"]",
+    "invalidateQueries ["cab","meetings"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/changes/cab-meetings/id-1/start",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useStartServiceRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useStartServiceRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["requests","detail","id-1"]",
+    "invalidateQueries ["requests"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/requests/id-1/start",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useSubmitCatalogRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useSubmitCatalogRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["catalog","requests",null]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "catalogItemId": "itemId-1",
+        "formData": {
+          "key": "formData-1",
+        },
+      },
+      "method": "POST",
+      "url": "/v1/requests",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useSubmitKBArticleForReview reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useSubmitKBArticleForReview writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","articles","detail","id-1"]",
+    "invalidateQueries ["kb","articles"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/kb/id-1/submit-for-review",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useSubmitKBFeedback reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useSubmitKBFeedback writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","articles","detail","id-1"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "comment": "comment-1",
+        "isHelpful": true,
+      },
+      "method": "POST",
+      "url": "/v1/kb/id-1/feedback",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useTestCloudAccountConnection reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useTestCloudAccountConnection writes and refreshes what it changed 1`] = `
+{
+  "cache": [],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/cloud/accounts/id-1/test",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useTestEmail reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useTestEmail writes and refreshes what it changed 1`] = `
+{
+  "cache": [],
+  "sent": [
+    {
+      "body": {
+        "body": "body-1",
+        "subject": "subject-1",
+        "to": "to-1",
+      },
+      "method": "POST",
+      "url": "/v1/email/test",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useTestIntegration reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useTestIntegration writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","integrations","detail","id-1"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/integrations/id-1/test",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useTestWebhook reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useTestWebhook writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","webhooks","detail","id-1"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/integrations/webhooks/id-1/test",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useTestWorkflowRule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useTestWorkflowRule writes and refreshes what it changed 1`] = `
+{
+  "cache": [],
+  "sent": [
+    {
+      "body": {
+        "entityData": {
+          "key": "entityData-1",
+        },
+      },
+      "method": "POST",
+      "url": "/v1/workflows/rules/id-1/test",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useToggleWorkflowRule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useToggleWorkflowRule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["workflow","rules","detail","id-1"]",
+    "invalidateQueries ["workflow","rules"]",
+  ],
+  "sent": [
+    {
+      "method": "POST",
+      "url": "/v1/workflows/rules/id-1/toggle",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUnlinkAssetFromIssue reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUnlinkAssetFromIssue writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["assets","assetId-1","issues"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/assets/assetId-1/issues/issueId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUnlinkIssueFromProblem reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUnlinkIssueFromProblem writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues","detail","issueId-1"]",
+    "invalidateQueries ["problems"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/issues/issueId-1/problem",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUnmapCloudResource reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUnmapCloudResource writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cloud","resources"]",
+  ],
+  "sent": [
+    {
+      "method": "DELETE",
+      "url": "/v1/cloud/resources/id-1/map",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpcomingCabMeetings reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "days": 2,
+    },
+    "url": "/v1/changes/cab-meetings/upcoming",
+  },
+]
+`;
+
+exports[`hooks/useApi > useUpcomingChanges reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "days": 2,
+    },
+    "url": "/v1/dashboard/changes/upcoming",
+  },
+]
+`;
+
+exports[`hooks/useApi > useUpdateActionItem reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateActionItem writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","action-items"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "assigneeId": "assigneeId-1",
+        "description": "description-1",
+        "dueDate": "dueDate-1",
+        "status": "completed",
+      },
+      "method": "PUT",
+      "url": "/v1/changes/cab-meetings/meetingId-1/action-items/itemId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateAgenda reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateAgenda writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","detail","meetingId-1"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "agenda": "agenda-1",
+      },
+      "method": "PUT",
+      "url": "/v1/changes/cab-meetings/meetingId-1/agenda",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateApiKey reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateApiKey writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","api-keys","detail","id-1"]",
+    "invalidateQueries ["integrations","api-keys"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "description": "description-1",
+        "expiresAt": "expiresAt-1",
+        "ipWhitelist": [
+          "ipWhitelist-1",
+        ],
+        "isActive": true,
+        "name": "name-1",
+        "permissions": [
+          "permissions-1",
+        ],
+        "rateLimit": 2,
+      },
+      "method": "PATCH",
+      "url": "/v1/integrations/api-keys/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateApplication reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateApplication writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["applications","detail","id-1"]",
+    "invalidateQueries ["applications"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "businessUnit": "businessUnit-1",
+        "criticality": "mission_critical",
+        "description": "description-1",
+        "lifecycleStage": "development",
+        "metadata": {
+          "key": "metadata-1",
+        },
+        "name": "name-1",
+        "ownerGroupId": "ownerGroupId-1",
+        "ownerUserId": "ownerUserId-1",
+        "status": "active",
+        "supportGroupId": "supportGroupId-1",
+        "tags": [
+          "tags-1",
+        ],
+        "tier": "P1",
+      },
+      "method": "PUT",
+      "url": "/v1/applications/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateAsset reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateAsset writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["assets","detail","id-1"]",
+    "invalidateQueries ["assets"]",
+    "invalidateQueries ["assets","stats"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "assignedToId": "assignedToId-1",
+        "attributes": {
+          "key": "attributes-1",
+        },
+        "department": "department-1",
+        "description": "description-1",
+        "hostname": "hostname-1",
+        "ipAddress": "ipAddress-1",
+        "licenseCount": 2,
+        "licenseExpiry": "licenseExpiry-1",
+        "licenseType": "licenseType-1",
+        "location": "location-1",
+        "macAddress": "macAddress-1",
+        "manufacturer": "manufacturer-1",
+        "model": "model-1",
+        "name": "name-1",
+        "ownerId": "ownerId-1",
+        "poNumber": "poNumber-1",
+        "purchaseCost": 2,
+        "purchaseDate": "purchaseDate-1",
+        "serialNumber": "serialNumber-1",
+        "status": "active",
+        "vendor": "vendor-1",
+        "version": "version-1",
+        "warrantyExpiry": "warrantyExpiry-1",
+      },
+      "method": "PATCH",
+      "url": "/v1/assets/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateAttendeeStatus reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateAttendeeStatus writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","meetingId-1","attendees"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "status": "pending",
+      },
+      "method": "PUT",
+      "url": "/v1/changes/cab-meetings/meetingId-1/attendees/attendeeId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateCabMeeting reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateCabMeeting writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cab","meetings","detail","id-1"]",
+    "invalidateQueries ["cab","meetings"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "description": "description-1",
+        "location": "location-1",
+        "meetingDate": "2026-03-04T15:00:00.000Z",
+        "meetingEnd": "2026-03-04T16:00:00.000Z",
+        "meetingLink": "meetingLink-1",
+        "title": "title-1",
+      },
+      "method": "PUT",
+      "url": "/v1/changes/cab-meetings/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateChange reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateChange writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["changes","detail","id-1"]",
+    "invalidateQueries ["changes"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "applicationId": "applicationId-1",
+        "assignedGroup": "assignedGroup-1",
+        "description": "description-1",
+        "expectedRevision": "expectedRevision-1",
+        "impact": "significant",
+        "implementationPlan": "implementationPlan-1",
+        "implementerId": "implementerId-1",
+        "justification": "justification-1",
+        "plannedEnd": "plannedEnd-1",
+        "plannedStart": "plannedStart-1",
+        "riskLevel": "critical",
+        "rollbackPlan": "rollbackPlan-1",
+        "testPlan": "testPlan-1",
+        "title": "title-1",
+        "type": "standard",
+      },
+      "method": "PUT",
+      "url": "/v1/changes/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateCloudAccount reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateCloudAccount writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["cloud","accounts","detail","id-1"]",
+    "invalidateQueries ["cloud","accounts"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "credentialType": "access_key",
+        "credentials": {
+          "key": "credentials-1",
+        },
+        "description": "description-1",
+        "name": "name-1",
+        "regions": [
+          "regions-1",
+        ],
+        "syncEnabled": true,
+        "syncInterval": 2,
+      },
+      "method": "PUT",
+      "url": "/v1/cloud/accounts/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateDashboardWidget reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateDashboardWidget writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","widgets"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "key": "data-1",
+      },
+      "method": "PUT",
+      "url": "/v1/reports/widgets/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateEmailConfig reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateEmailConfig writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["email","configs","detail","id-1"]",
+    "invalidateQueries ["email","configs"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "allowedDomains": [
+          "allowedDomains-1",
+        ],
+        "autoReplyEnabled": true,
+        "autoReplyTemplate": "autoReplyTemplate-1",
+        "blockedDomains": [
+          "blockedDomains-1",
+        ],
+        "defaultApplicationId": "defaultApplicationId-1",
+        "defaultAssignedGroup": "defaultAssignedGroup-1",
+        "defaultPriority": "critical",
+        "isActive": true,
+        "name": "name-1",
+        "spamFilterEnabled": true,
+      },
+      "method": "PATCH",
+      "url": "/v1/email/configs/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateEscalationPolicy reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateEscalationPolicy writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","policies","detail","id-1"]",
+    "invalidateQueries ["oncall","policies"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "description": "description-1",
+        "isActive": true,
+        "isDefault": true,
+        "name": "name-1",
+        "repeatCount": 2,
+        "repeatDelayMinutes": 2,
+      },
+      "method": "PUT",
+      "url": "/v1/oncall/escalation-policies/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateIntegration reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateIntegration writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","integrations","detail","id-1"]",
+    "invalidateQueries ["integrations","integrations"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "config": {
+          "key": "config-1",
+        },
+        "credentials": {
+          "key": "credentials-1",
+        },
+        "description": "description-1",
+        "fieldMappings": {
+          "key": "fieldMappings-1",
+        },
+        "isActive": true,
+        "name": "name-1",
+        "syncDirection": "inbound",
+        "syncEnabled": true,
+        "syncInterval": 2,
+      },
+      "method": "PATCH",
+      "url": "/v1/integrations/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateIssue reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateIssue writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["issues","detail","id-1"]",
+    "invalidateQueries ["issues"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "applicationId": "applicationId-1",
+        "assignedGroup": "assignedGroup-1",
+        "assignedTo": "assignedTo-1",
+        "description": "description-1",
+        "expectedVersion": "expectedVersion-1",
+        "priority": "critical",
+        "severity": "S1",
+        "title": "title-1",
+      },
+      "method": "PUT",
+      "url": "/v1/issues/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateKBArticle reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateKBArticle writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","articles","detail","id-1"]",
+    "invalidateQueries ["kb","articles"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "categoryId": "categoryId-1",
+        "content": "content-1",
+        "expectedVersion": 2,
+        "keywords": [
+          "keywords-1",
+        ],
+        "summary": "summary-1",
+        "tags": [
+          "tags-1",
+        ],
+        "title": "title-1",
+        "type": "how_to",
+        "visibility": "public",
+      },
+      "method": "PUT",
+      "url": "/v1/kb/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateKBCategory reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateKBCategory writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["kb","categories"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "description": "description-1",
+        "icon": "icon-1",
+        "name": "name-1",
+        "parentId": "parentId-1",
+        "sortOrder": 2,
+      },
+      "method": "PUT",
+      "url": "/v1/kb/categories/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateOncallSchedule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateOncallSchedule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","schedules","detail","id-1"]",
+    "invalidateQueries ["oncall","schedules"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "color": "color-1",
+        "description": "description-1",
+        "groupId": "groupId-1",
+        "handoffDay": 2,
+        "handoffTime": "handoffTime-1",
+        "isActive": true,
+        "name": "name-1",
+        "rotationEnabled": true,
+        "rotationLength": 2,
+        "rotationType": "daily",
+        "timezone": "timezone-1",
+      },
+      "method": "PUT",
+      "url": "/v1/oncall/schedules/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdatePolicyStep reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdatePolicyStep writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","policies","policyId-1","steps"]",
+    "invalidateQueries ["oncall","policies","detail","policyId-1"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "delayMinutes": 2,
+        "groupId": "groupId-1",
+        "notificationChannels": [
+          "email",
+        ],
+        "notifyType": "schedule",
+        "scheduleId": "scheduleId-1",
+        "stepNumber": 2,
+        "userId": "userId-1",
+      },
+      "method": "PUT",
+      "url": "/v1/oncall/escalation-policies/policyId-1/steps/stepId-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateProblem reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateProblem writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["problems","detail","id-1"]",
+    "invalidateQueries ["problems"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "applicationId": "applicationId-1",
+        "assignedGroup": "assignedGroup-1",
+        "assignedTo": "assignedTo-1",
+        "categoryId": "categoryId-1",
+        "description": "description-1",
+        "expectedFields": {
+          "key": "expectedFields-1",
+        },
+        "expectedRca": {
+          "key": "expectedRca-1",
+        },
+        "impact": "widespread",
+        "priority": "critical",
+        "rcaData": {
+          "analysisDate": "analysisDate-1",
+          "analyzedBy": "analyzedBy-1",
+          "fishbone": {
+            "environment": [],
+            "equipment": [],
+            "management": [],
+            "materials": [],
+            "people": [],
+            "process": [],
+          },
+          "fiveWhys": [
+            {},
+          ],
+          "summary": "summary-1",
+        },
+        "rcaPatch": {
+          "key": "rcaPatch-1",
+        },
+        "resolution": "resolution-1",
+        "resolutionCode": "resolutionCode-1",
+        "rootCause": "rootCause-1",
+        "tags": [
+          "tags-1",
+        ],
+        "title": "title-1",
+        "urgency": "high",
+        "workaround": "workaround-1",
+      },
+      "method": "PUT",
+      "url": "/v1/problems/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateReportSchedule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateReportSchedule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["reports","schedules","detail","id-1"]",
+    "invalidateQueries ["reports","schedules"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "key": "data-1",
+      },
+      "method": "PUT",
+      "url": "/v1/reports/schedules/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateServiceRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateServiceRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["requests","detail","id-1"]",
+    "invalidateQueries ["requests"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "costCenter": "costCenter-1",
+        "formData": {
+          "key": "formData-1",
+        },
+        "notes": "notes-1",
+        "priority": "critical",
+      },
+      "method": "PUT",
+      "url": "/v1/requests/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateSlaPolicy reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateSlaPolicy writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["sla","policies","detail","id-1"]",
+    "invalidateQueries ["sla","policies"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "calendarId": "calendarId-1",
+        "description": "description-1",
+        "isActive": true,
+        "isDefault": true,
+        "name": "name-1",
+        "pauseStatuses": [
+          "pauseStatuses-1",
+        ],
+        "warningPercentages": [
+          2,
+        ],
+      },
+      "method": "PATCH",
+      "url": "/v1/sla/policies/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateSlaTarget reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateSlaTarget writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["sla","policies"]",
+    "invalidateQueries ["sla","targets"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "targetMinutes": 2,
+        "warningThresholdPercent": 2,
+      },
+      "method": "PATCH",
+      "url": "/v1/sla/targets/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateSwapRequest reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateSwapRequest writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["oncall","swaps","detail","id-1"]",
+    "invalidateQueries ["oncall","swaps"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "expiresAt": "expiresAt-1",
+        "offeredToUserId": "offeredToUserId-1",
+        "reason": "reason-1",
+      },
+      "method": "PUT",
+      "url": "/v1/oncall/shift-swaps/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateWebhook reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateWebhook writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["integrations","webhooks","detail","id-1"]",
+    "invalidateQueries ["integrations","webhooks"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "customHeaders": {
+          "key": "customHeaders-1",
+        },
+        "description": "description-1",
+        "events": [
+          "events-1",
+        ],
+        "filters": {
+          "key": "filters-1",
+        },
+        "isActive": true,
+        "name": "name-1",
+        "retryCount": 2,
+        "retryDelay": 2,
+        "secret": "secret-1",
+        "timeout": 2,
+        "url": "url-1",
+      },
+      "method": "PATCH",
+      "url": "/v1/integrations/webhooks/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUpdateWorkflowRule reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useUpdateWorkflowRule writes and refreshes what it changed 1`] = `
+{
+  "cache": [
+    "invalidateQueries ["workflow","rules","detail","id-1"]",
+    "invalidateQueries ["workflow","rules"]",
+  ],
+  "sent": [
+    {
+      "body": {
+        "actions": [
+          {
+            "action_type": "set_field",
+            "order": 2,
+            "parameters": {
+              "key": "parameters-1",
+            },
+          },
+        ],
+        "conditions": [
+          {
+            "field": "field-1",
+            "logical_operator": "AND",
+            "operator": "equals",
+            "value": "value-1",
+          },
+        ],
+        "description": "description-1",
+        "executionOrder": 2,
+        "isActive": true,
+        "name": "name-1",
+        "stopOnMatch": true,
+      },
+      "method": "PATCH",
+      "url": "/v1/workflows/rules/id-1",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useUser reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/users/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useUsers reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "search": "search-1",
+      "status": "status-1",
+    },
+    "url": "/v1/users",
+  },
+]
+`;
+
+exports[`hooks/useApi > useValidateApiKey reports a rejected write and keeps the cache 1`] = `[]`;
+
+exports[`hooks/useApi > useValidateApiKey writes and refreshes what it changed 1`] = `
+{
+  "cache": [],
+  "sent": [
+    {
+      "body": {
+        "key": "key-1",
+      },
+      "method": "POST",
+      "url": "/v1/integrations/api-keys/validate",
+    },
+  ],
+}
+`;
+
+exports[`hooks/useApi > useWebhook reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/integrations/webhooks/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useWebhookDeliveries reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "status": "status-1",
+    },
+    "url": "/v1/integrations/webhooks/webhookId-1/deliveries",
+  },
+]
+`;
+
+exports[`hooks/useApi > useWebhookEvents reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/integrations/webhooks/events",
+  },
+]
+`;
+
+exports[`hooks/useApi > useWebhookUrls reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/email/webhook-urls",
+  },
+]
+`;
+
+exports[`hooks/useApi > useWebhooks reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "includeInactive": true,
+    },
+    "url": "/v1/integrations/webhooks",
+  },
+]
+`;
+
+exports[`hooks/useApi > useWhoIsOnCall reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "application_id": "application_id-1",
+      "schedule_id": "schedule_id-1",
+    },
+    "url": "/v1/oncall/who-is-on-call",
+  },
+]
+`;
+
+exports[`hooks/useApi > useWorkflowActions reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/workflows/actions/entityType-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useWorkflowFields reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/workflows/fields/entityType-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useWorkflowLogs reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/workflows/logs?ruleId=ruleId-1&entityType=issue&entityId=entityId-1&page=2&limit=2",
+  },
+]
+`;
+
+exports[`hooks/useApi > useWorkflowRule reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/workflows/rules/id-1",
+  },
+]
+`;
+
+exports[`hooks/useApi > useWorkflowRules reads from the API 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/workflows/rules?entityType=issue&triggerType=scheduled&isActive=true",
+  },
+]
+`;

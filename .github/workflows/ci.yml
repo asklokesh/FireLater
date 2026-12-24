@@ -84,6 +84,10 @@ jobs:
           npm run migrate
       - name: Verify all database fixtures and populated schema upgrades
         run: python3 scripts/test-local.py database
+      - name: Enforce backend coverage (80% statements, branches, functions and lines)
+        run: python3 scripts/test-local.py coverage
+      - name: Compare critical operations with their performance baselines
+        run: python3 scripts/test-local.py performance
       - name: Verify all HTTP workflows against the compiled server
         run: python3 scripts/test-local.py http --compiled
       - name: Rehearse backup and restore with a migrated workspace
@@ -113,9 +117,9 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
-      - name: Run all frontend tests
+      - name: Run all frontend tests and enforce coverage (80% statements, branches, functions and lines)
         working-directory: frontend
-        run: npm test
+        run: npm run test:coverage
 
       - name: Build
         working-directory: frontend
