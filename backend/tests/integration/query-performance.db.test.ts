@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 import Fastify from 'fastify';
 import jwt from '@fastify/jwt';
 import { sql } from 'drizzle-orm';
@@ -35,6 +37,12 @@ describe.skipIf(!database)('query performance monitoring on PostgreSQL', () => {
   };
 
   beforeAll(async () => {
+    // The database may be empty: the repository's migration runner creates public.tenants first.
+    execFileSync('npx', ['tsx', 'src/migrations/run.ts'], {
+      cwd: path.resolve(__dirname, '../..'),
+      env: { ...process.env, JWT_SECRET: 'integration-test-secret-at-least-32-characters' },
+      stdio: 'pipe',
+    });
     const { tenantService } = await import('../../src/services/tenant.js');
     ({ pool } = await import('../../src/config/database.js'));
     ({ queryMonitor: monitor } = await import('../../src/lib/query-monitor/monitor.js'));
