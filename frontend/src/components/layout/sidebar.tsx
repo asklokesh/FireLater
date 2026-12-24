@@ -8,7 +8,7 @@ import {
   ChartNoAxesCombined, CheckSquare, ChevronDown, CircleAlert, Cloud, FileCheck2, GitBranch,
   HardDrive, Inbox, ListChecks, KeyRound, LayoutDashboard, Lock, LogOut, Mail, Menu, Network, Phone,
   Plug, ScrollText, Search, Settings, ShieldCheck, ShoppingBag, SlidersHorizontal, Users,
-  UserCheck, Workflow, X, type LucideIcon,
+  UserCheck, Workflow, X, Gauge, type LucideIcon,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import { FireLaterMark } from './brand';
@@ -32,7 +32,7 @@ const admin: NavItem[] = [
   ['SoD policies', '/admin/sod-policies', GitBranch], ['Data security', '/admin/data-security', Lock],
   ['Maker-checker', '/admin/maker-checker', CheckSquare], ['Compliance reports', '/admin/compliance-reports', FileCheck2],
   ['Recertification', '/admin/access-recertification', UserCheck], ['PAM grants', '/admin/pam', KeyRound],
-  ['Enterprise sign-in', '/admin/sso', KeyRound], ['Directory provisioning', '/admin/directory', Users], ['Import records', '/admin/import', Inbox], ['Vendor risk', '/admin/vendor-risk', Building2], ['Settings', '/admin/settings', Settings],
+  ['Enterprise sign-in', '/admin/sso', KeyRound], ['Directory provisioning', '/admin/directory', Users], ['Import records', '/admin/import', Inbox], ['Vendor risk', '/admin/vendor-risk', Building2], ['Query performance', '/admin/query-performance', Gauge], ['Settings', '/admin/settings', Settings],
 ];
 const secondary: NavItem[] = [
   ['Search', '/search', Search], ['Change calendar', '/changes/calendar', CalendarClock],
