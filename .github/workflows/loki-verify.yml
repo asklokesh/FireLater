@@ -1,0 +1,11 @@
+# Loki verify: runs this pull request's checks in a container and posts the "Loki verify" check.
+# Written by `loki verify-pr init`. How it works: https://github.com/asklokesh/loki-mode/blob/main/docs/verify-pr.md
+name: Loki verify
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: the branch it targets may have changed
+  merge_group: # a merge queue waits for the required check on its own commit; the queue job answers it
+jobs:
+  loki:
+    permissions: { contents: read, pull-requests: read, issues: read, checks: write }
+    uses: asklokesh/loki-mode/.github/workflows/loki-verify-pr.yml@v13.59.0
