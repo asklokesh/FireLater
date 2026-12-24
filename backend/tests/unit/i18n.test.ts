@@ -39,7 +39,9 @@ describe('language negotiation', () => {
 describe('messages', () => {
   it('translates fixed and parameterised messages and leaves unknown ones', () => {
     expect(translateMessage('de', 'Invalid email or password')).toBe('Ungültige E-Mail-Adresse oder ungültiges Passwort');
-    expect(translateMessage('es', "Issue with id '42' not found")).toBe("No se encontró incidencia con el id '42'");
+    expect(translateMessage('es', "Issue with id '42' not found")).toBe("No se encontró la incidencia con el ID '42'");
+    // No entry of its own: the generic pattern applies and the resource name is translated.
+    expect(translateMessage('es', "Tenant with id 'x' not found")).toBe("No se encontró organización con el id 'x'");
     expect(translateMessage('fr', 'Something nobody catalogued')).toBe('Something nobody catalogued');
     expect(translateMessage('en', 'Invalid email or password')).toBe('Invalid email or password');
   });
@@ -81,7 +83,7 @@ describe('API responses', () => {
     expect(res.headers['content-language']).toBe('fr');
     expect(res.json()).toMatchObject({
       statusCode: 404, error: 'Not Found', code: 'NOT_FOUND',
-      message: 'Incident avec l’identifiant « 42 » introuvable',
+      message: 'Incident avec l’ID \'42\' introuvable',
       userMessage: 'L’élément demandé est introuvable.',
     });
     expect(mockQuery).not.toHaveBeenCalled();
