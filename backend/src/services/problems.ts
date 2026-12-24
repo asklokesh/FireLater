@@ -7,6 +7,7 @@ import type { PaginationParams, ProblemStatus, ProblemType, ProblemPriority, Iss
 import { getOffset } from '../utils/pagination.js';
 import { sanitizeMarkdown, sanitizePlainText } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
+import { emitCacheEvent } from './cache-events.js';
 
 interface CreateProblemParams {
   title: string;
@@ -306,7 +307,7 @@ export class ProblemService {
     logger.info({ problemId: problem.id, problemNumber }, 'Problem created');
 
     // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'problems').catch((err) => {
+    emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update' }).catch((err) => {
       logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after problem creation');
     });
 
@@ -441,7 +442,7 @@ export class ProblemService {
     if (!result.rows.length) throw new ConflictError('The problem changed. Reload and try again.');
 
     // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'problems').catch((err) => {
+    emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update' }).catch((err) => {
       logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after problem update');
     });
 
@@ -451,7 +452,7 @@ export class ProblemService {
   async updateStatus(tenantSlug: string, problemId: string, newStatus: ProblemStatus, userId: string | null, reason?: string): Promise<Problem> {
     const current = await this.getById(tenantSlug, problemId);
     const updated = await applyProblemTransition(pool, tenantService.getSchemaName(tenantSlug), current, newStatus, userId, reason);
-    await cacheService.invalidateTenant(tenantSlug, 'problems');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update' });
     return updated;
   }
 
@@ -459,7 +460,7 @@ export class ProblemService {
     const current = await this.getById(tenantSlug, problemId);
     const updated = await applyProblemTransition(pool, tenantService.getSchemaName(tenantSlug), current,
       current.status === 'new' ? 'assigned' : current.status, userId, undefined, assigneeId);
-    await cacheService.invalidateTenant(tenantSlug, 'problems');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update' });
     return updated;
   }
 
@@ -476,7 +477,7 @@ export class ProblemService {
     }
 
     // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'problems').catch((err) => {
+    emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update' }).catch((err) => {
       logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after deletion');
     });
   }
@@ -499,6 +500,7 @@ export class ProblemService {
       `UPDATE ${schema}.problems SET updated_at = NOW() WHERE id = $1`,
       [problemId]
     );
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update', ids: [problemId] });
 
     return { id: result.rows[0].id };
   }
@@ -548,6 +550,8 @@ export class ProblemService {
     );
 
     await this.updateRelatedIncidentsCount(schema, problemId);
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'issue', action: 'update', ids: [issueId] });
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update', ids: [problemId] });
   }
 
   async unlinkIssue(tenantSlug: string, problemId: string, issueId: string): Promise<void> {
@@ -564,6 +568,8 @@ export class ProblemService {
     );
 
     await this.updateRelatedIncidentsCount(schema, problemId);
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'issue', action: 'update', ids: [issueId] });
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update', ids: [problemId] });
   }
 
   async getLinkedIssues(tenantSlug: string, problemId: string): Promise<unknown[]> {
@@ -696,7 +702,7 @@ export class ProblemService {
     logger.info({ problemId, financialImpact: params }, 'Financial impact updated');
 
     // Invalidate cache (non-blocking)
-    cacheService.invalidateTenant(tenantSlug, 'problems').catch((err) => {
+    emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update' }).catch((err) => {
       logger.warn({ err, tenantSlug }, 'Failed to invalidate cache after financial impact update');
     });
 

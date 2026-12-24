@@ -8,7 +8,7 @@
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { logger } from '../utils/logger.js';
-import { cacheService } from '../utils/cache.js';
+import { invalidateOperationalData } from './operations-cache.js';
 import {
   addBusinessMinutes,
   businessMsBetween,
@@ -195,7 +195,7 @@ export async function syncSlaClock(tenantSlug: string, issueIds: string[], now =
   }
 
   if (changed.length > 0) {
-    await cacheService.invalidateTenant(tenantSlug, 'issues');
+    await invalidateOperationalData(tenantSlug, 'issues', changed);
   }
   return changed;
 }

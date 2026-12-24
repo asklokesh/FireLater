@@ -16,6 +16,7 @@ import { cacheService } from '../../utils/cache.js';
 import { logger } from '../../utils/logger.js';
 import { captureJobFailure } from '../../lib/jobErrors.js';
 import { tenantService } from '../../services/tenant.js';
+import { emitCacheEvent } from '../../services/cache-events.js';
 
 // Redis connection for worker
 
@@ -908,6 +909,7 @@ async function processSyncCloudAccount(job: Job<SyncCloudAccountJobData>): Promi
     throw new Error('Cloud synchronization failed.');
   } finally {
     await cacheService.invalidateTenant(tenantSlug, 'cloud');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'cloudCost', action: 'update' });
   }
 
   return result;

@@ -8,6 +8,7 @@ import { oncallAlertService, isPageablePriority } from './oncall-alerts.js';
 import { buildIssueSlaClock } from './sla-clock.js';
 import { emitTicketEvents } from './ticket-events.js';
 import { INTERNAL_SUBJECT_MARKER } from './ticket-templates.js';
+import { invalidateOperationalData } from './operations-cache.js';
 
 // ============================================
 // EMAIL-TO-TICKET SERVICE
@@ -431,7 +432,7 @@ async function addCommentToIssue(
     [issueId, userId || null, sanitizedContent, isInternal]
   );
 
-  cacheService.invalidateTenant(tenantSlug, 'issues').catch((err: Error) => {
+  invalidateOperationalData(tenantSlug, 'issues', [issueId]).catch((err: Error) => {
     logger.warn({ err, tenantSlug, issueId }, 'Failed to invalidate cache after email comment');
   });
   emitTicketEvents(tenantSlug, userId || null, [

@@ -1,6 +1,6 @@
 import { pool } from '../config/database.js';
 import { logger } from '../utils/logger.js';
-import { cacheService } from '../utils/cache.js';
+import { invalidateOperationalData } from '../services/operations-cache.js';
 
 export async function monitorSLABreaches(): Promise<void> {
   try {
@@ -78,7 +78,7 @@ export async function flagTenantBreaches(tenantSlug: string, now = new Date()): 
   );
   const { queueBreachNotifications } = await import('./processors/slaBreaches.js');
   await queueBreachNotifications(tenantSlug, schemaName, breaches);
-  await cacheService.invalidateTenant(tenantSlug, 'issues');
+  await invalidateOperationalData(tenantSlug, 'issues', breaches.map((breach) => breach.issueId));
 }
 
 // In-process timer. The application does not use it: it schedules the sweep

@@ -12,6 +12,7 @@ import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
 import { buildIssueSlaClock, describeIssueSla, syncSlaInTransaction, trySyncSlaClock } from './sla-clock.js';
+import { emitCacheEvent } from './cache-events.js';
 
 interface CreateIssueParams {
   title: string;
@@ -303,7 +304,7 @@ export class IssueService {
       assigneeId: params.assignedTo, groupId: params.assignedGroup,
     }]);
     publishEntityChange(tenantSlug, 'issue', issue.id, 'created', { actorId: reporterId });
-    await invalidateOperationalData(tenantSlug, 'issues');
+    await invalidateOperationalData(tenantSlug, 'issues', [issue.id], 'create');
     if (params.applicationId && isPageablePriority(params.priority)) {
       await oncallAlertService.handleIssuesRaised(tenantSlug, [issue.id]);
     }
@@ -430,7 +431,7 @@ export class IssueService {
     publishEntityChange(tenantSlug, 'issue', existing.id, 'updated', { actorId: updatedBy, data: { changes: changed } });
 
     // Refetch after invalidation so both the response and subsequent edits use the saved version.
-    await invalidateOperationalData(tenantSlug, 'issues');
+    await invalidateOperationalData(tenantSlug, 'issues', [existing.id]);
 
     if (priorityRaised) {
       await oncallAlertService.handleIssuesRaised(tenantSlug, [existing.id]);
@@ -481,7 +482,7 @@ export class IssueService {
     } else if (status !== existing.status && isClosedIssueStatus(existing.status) && isPageablePriority(existing.priority) && existing.application_id) {
       await oncallAlertService.handleIssuesRaised(tenantSlug, [existing.id]);
     }
-    await invalidateOperationalData(tenantSlug, 'issues');
+    await invalidateOperationalData(tenantSlug, 'issues', [existing.id]);
     publishEntityChange(tenantSlug, 'issue', existing.id, 'updated', { actorId: actor ?? undefined, data: { status } });
     return (await this.findById(tenantSlug, existing.id)) as Issue;
   }
@@ -517,7 +518,7 @@ export class IssueService {
     if (!existing) throw new NotFoundError('Issue', issueId);
 
     await oncallAlertService.manuallyEscalateIssue(tenantSlug, existing.id, escalatedBy, requestKey, targetLevel);
-    await invalidateOperationalData(tenantSlug, 'issues');
+    await invalidateOperationalData(tenantSlug, 'issues', [existing.id]);
     return this.findById(tenantSlug, existing.id) as Promise<Issue>;
   }
 
@@ -711,7 +712,9 @@ export class IssueService {
 
     logger.info({ issueId, problemId, relationshipType }, 'Issue linked to problem');
 
-    await invalidateOperationalData(tenantSlug, 'issues');
+    await invalidateOperationalData(tenantSlug, 'issues', [issueId]);
+    // the problem's related incident count changed too
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update' });
   }
 
   // Unlink issue from problem
@@ -754,7 +757,9 @@ export class IssueService {
 
     logger.info({ issueId, problemId }, 'Issue unlinked from problem');
 
-    await invalidateOperationalData(tenantSlug, 'issues');
+    await invalidateOperationalData(tenantSlug, 'issues', [issueId]);
+    // the problem's related incident count changed too
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'problem', action: 'update' });
   }
 
   // Categories
