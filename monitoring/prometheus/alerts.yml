@@ -90,3 +90,22 @@ groups:
         annotations:
           summary: "Container restarting"
           description: "Container {{ $labels.name }} has restarted more than 2 times in 15 minutes"
+
+      # Slow database queries (counted above DB_SLOW_QUERY_THRESHOLD)
+      - alert: SlowDatabaseQueries
+        expr: sum(increase(firelater_db_slow_queries_total[5m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow database queries"
+          description: "More than 10 database queries exceeded the slow query threshold within 5 minutes, for 5 minutes. See Administration > Query performance."
+
+      - alert: DatabaseQueryLatencyHigh
+        expr: histogram_quantile(0.95, sum(rate(firelater_db_query_duration_seconds_bucket[5m])) by (le)) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database query latency is high"
+          description: "95th percentile database query time is above 500 ms"

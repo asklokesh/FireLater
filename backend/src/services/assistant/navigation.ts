@@ -24,6 +24,8 @@ export const destinations = {
   'cloud-account': '/cloud/accounts/:id', 'new-cloud-account': '/cloud/accounts/new', 'cloud-resource': '/cloud/resources/:id',
   'report-detail': '/reports/:id', 'report-builder': '/reports/builder', 'schedule-report': '/reports/:id/schedule',
   'edit-report-schedule': '/reports/:id/schedule/:scheduleId', 'search-analytics': '/search/analytics',
+  // A page only: not a workspace area, so the assistant cannot send SQL text or plans to a model.
+  'query-performance': '/admin/query-performance',
 } as Record<string,string>;
 
 const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
