@@ -48,6 +48,23 @@
     "software": "البرمجيات",
     "network": "الشبكة",
     "cloud": "السحابة",
-    "other": "أخرى"
+    "other": "أخرى",
+    "how_to": "دليل إرشادي",
+    "faq": "الأسئلة الشائعة",
+    "troubleshooting": "استكشاف الأخطاء",
+    "policy": "سياسة",
+    "best_practice": "أفضل الممارسات",
+    "reference": "مرجع",
+    "caused_by": "ناتج عن",
+    "related_to": "مرتبط بـ",
+    "duplicate_of": "مكرر من",
+    "contract": "عقد",
+    "security_assessment": "تقييم أمني",
+    "due_diligence": "العناية الواجبة",
+    "annual_review": "مراجعة سنوية",
+    "mission_critical": "حرج للمهمة",
+    "important": "مهم",
+    "standard": "قياسي",
+    "non_critical": "غير حرج"
   }
 }

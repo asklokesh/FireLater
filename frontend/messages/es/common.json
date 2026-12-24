@@ -48,6 +48,23 @@
     "software": "software",
     "network": "red",
     "cloud": "nube",
-    "other": "otro"
+    "other": "otro",
+    "how_to": "guía práctica",
+    "faq": "preguntas frecuentes",
+    "troubleshooting": "resolución de problemas",
+    "policy": "política",
+    "best_practice": "buena práctica",
+    "reference": "referencia",
+    "caused_by": "causada por",
+    "related_to": "relacionada con",
+    "duplicate_of": "duplicada de",
+    "contract": "contrato",
+    "security_assessment": "evaluación de seguridad",
+    "due_diligence": "diligencia debida",
+    "annual_review": "revisión anual",
+    "mission_critical": "misión crítica",
+    "important": "importante",
+    "standard": "estándar",
+    "non_critical": "no crítica"
   }
 }

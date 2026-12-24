@@ -1,5 +1,6 @@
 'use client';
 
+import { useValueLabel } from '@/i18n/values';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Translator } from '@/i18n/types';
 
@@ -131,6 +132,7 @@ const makeStatusLabels = (t: Translator): Record<string, string> => ({
 export default function ProblemDetailPage() {
   const locale = useLocale();
   const t = useTranslations('problems.detail');
+  const valueLabel = useValueLabel();
   const fieldNames = useTranslations('problems.fields');
   const FISHBONE_CATEGORIES = useMemo(() => makeFishboneCategories(t), [t]);
   const priorityColors = useMemo(() => makePriorityColors(t), [t]);
@@ -986,7 +988,7 @@ export default function ProblemDetailPage() {
                                     article.type === 'known_error' ? 'bg-primary-subtle text-primary' :
                                     'bg-background text-foreground'
                                   }`}>
-                                    {article.type.replace(/_/g, ' ')}
+                                    {valueLabel(article.type)}
                                   </span>
                                 </div>
                               </div>
@@ -1584,7 +1586,7 @@ export default function ProblemDetailPage() {
                       .filter((article: KBArticle) => !linkedKBArticles.some((linked: KBArticle) => linked.id === article.id))
                       .map((article: KBArticle) => (
                         <option key={article.id} value={article.id}>
-                          {article.title} ({article.type.replace(/_/g, ' ')})
+                          {article.title} ({valueLabel(article.type)})
                         </option>
                       ))}
                   </select>

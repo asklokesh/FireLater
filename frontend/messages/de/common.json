@@ -48,6 +48,23 @@
     "software": "Software",
     "network": "Netzwerk",
     "cloud": "Cloud",
-    "other": "Sonstiges"
+    "other": "Sonstiges",
+    "how_to": "Anleitung",
+    "faq": "FAQ",
+    "troubleshooting": "Fehlerbehebung",
+    "policy": "Richtlinie",
+    "best_practice": "Best Practice",
+    "reference": "Referenz",
+    "caused_by": "verursacht durch",
+    "related_to": "verwandt mit",
+    "duplicate_of": "Duplikat von",
+    "contract": "Vertrag",
+    "security_assessment": "Sicherheitsbewertung",
+    "due_diligence": "Due Diligence",
+    "annual_review": "Jahresprüfung",
+    "mission_critical": "geschäftskritisch",
+    "important": "wichtig",
+    "standard": "Standard",
+    "non_critical": "unkritisch"
   }
 }

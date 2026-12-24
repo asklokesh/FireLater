@@ -48,6 +48,23 @@
     "software": "logiciel",
     "network": "réseau",
     "cloud": "cloud",
-    "other": "autre"
+    "other": "autre",
+    "how_to": "mode d’emploi",
+    "faq": "FAQ",
+    "troubleshooting": "dépannage",
+    "policy": "politique",
+    "best_practice": "bonne pratique",
+    "reference": "référence",
+    "caused_by": "causé par",
+    "related_to": "lié à",
+    "duplicate_of": "doublon de",
+    "contract": "contrat",
+    "security_assessment": "évaluation de sécurité",
+    "due_diligence": "diligence raisonnable",
+    "annual_review": "revue annuelle",
+    "mission_critical": "mission critique",
+    "important": "important",
+    "standard": "standard",
+    "non_critical": "non critique"
   }
 }

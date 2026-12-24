@@ -1,5 +1,6 @@
 'use client';
 
+import { useValueLabel } from '@/i18n/values';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { useAdminLoad } from '../use-admin-load';
@@ -45,6 +46,7 @@ interface RiskSummary {
 export default function VendorRiskPage() {
   const locale = useLocale();
   const t = useTranslations('admin.vendorRisk');
+  const valueLabel = useValueLabel();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [summary, setSummary] = useState<RiskSummary>({
     total: 0,
@@ -319,7 +321,7 @@ export default function VendorRiskPage() {
                         {vendorReviews[vendor.id].map((review) => (
                           <div key={review.id} className="bg-surface border border-border rounded p-3 text-sm">
                             <div className="flex items-center justify-between">
-                              <span className="font-medium text-foreground capitalize">{review.review_type.replace(/_/g, ' ')}</span>
+                              <span className="font-medium text-foreground capitalize">{valueLabel(review.review_type)}</span>
                               <span className="text-muted">{new Date(review.due_date).toLocaleDateString(locale)}</span>
                             </div>
                             <div className="text-xs text-muted mt-1">{t('reviewerRevieweremail', { reviewerEmail: review.reviewer_email })}</div>
@@ -382,6 +384,7 @@ function RiskTierBadge({ tier }: { tier: string }) {
 }
 
 function CriticalityBadge({ criticality }: { criticality: string }) {
+  const valueLabel = useValueLabel();
   const colors: Record<string, string> = {
     mission_critical: 'bg-error-subtle text-error',
     important: 'bg-warning-subtle text-warning',
@@ -389,7 +392,9 @@ function CriticalityBadge({ criticality }: { criticality: string }) {
     non_critical: 'bg-background text-foreground',
   };
 
-  const label = criticality.replace(/_/g, ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  const stored = valueLabel(criticality);
+  // English keeps its title case; other languages use the label as written.
+  const label = stored === criticality.replace(/_/g, ' ') ? stored.replace(/(^| )\w/g, c => c.toUpperCase()) : stored;
 
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors[criticality]}`}>

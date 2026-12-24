@@ -48,6 +48,23 @@
     "software": "תוכנה",
     "network": "רשת",
     "cloud": "ענן",
-    "other": "אחר"
+    "other": "אחר",
+    "how_to": "מדריך",
+    "faq": "שאלות נפוצות",
+    "troubleshooting": "פתרון תקלות",
+    "policy": "מדיניות",
+    "best_practice": "שיטה מומלצת",
+    "reference": "חומר עזר",
+    "caused_by": "נגרם על ידי",
+    "related_to": "קשור אל",
+    "duplicate_of": "כפילות של",
+    "contract": "חוזה",
+    "security_assessment": "הערכת אבטחה",
+    "due_diligence": "בדיקת נאותות",
+    "annual_review": "סקירה שנתית",
+    "mission_critical": "קריטי למשימה",
+    "important": "חשוב",
+    "standard": "רגיל",
+    "non_critical": "לא קריטי"
   }
 }

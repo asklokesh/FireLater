@@ -48,6 +48,23 @@
     "software": "软件",
     "network": "网络",
     "cloud": "云",
-    "other": "其他"
+    "other": "其他",
+    "how_to": "操作指南",
+    "faq": "常见问题",
+    "troubleshooting": "故障排除",
+    "policy": "策略",
+    "best_practice": "最佳实践",
+    "reference": "参考资料",
+    "caused_by": "起因于",
+    "related_to": "相关",
+    "duplicate_of": "重复于",
+    "contract": "合同",
+    "security_assessment": "安全评估",
+    "due_diligence": "尽职调查",
+    "annual_review": "年度审查",
+    "mission_critical": "核心关键",
+    "important": "重要",
+    "standard": "标准",
+    "non_critical": "非关键"
   }
 }

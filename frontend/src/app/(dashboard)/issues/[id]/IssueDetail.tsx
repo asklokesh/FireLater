@@ -943,7 +943,7 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   </Link>
                   <div className="flex items-center justify-between text-xs text-muted">
                     <span>
-                      {t('relationshipValue', { value: linkedProblem.relationship_type?.replace(/_/g, ' ') || t('causedBy') })}
+                      {t('relationshipValue', { value: valueLabel(linkedProblem.relationship_type || 'caused_by') })}
                     </span>
                     <Button
                       size="sm"
@@ -1003,7 +1003,7 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                               article.type === 'known_error' ? 'bg-primary-subtle text-primary' :
                               'bg-surface-hover text-foreground'
                             }`}>
-                              {article.type.replace(/_/g, ' ')}
+                              {valueLabel(article.type)}
                             </span>
                           </div>
                         </div>
@@ -1187,7 +1187,7 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                       .filter((article: KBArticle) => !linkedKBArticles.some((linked: KBArticle) => linked.id === article.id))
                       .map((article: KBArticle) => (
                         <option key={article.id} value={article.id}>
-                          {article.title} ({article.type.replace(/_/g, ' ')})
+                          {article.title} ({valueLabel(article.type)})
                         </option>
                       ))}
                   </select>
