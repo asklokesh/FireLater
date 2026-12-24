@@ -3,7 +3,6 @@ import { applyIssueTransition, checkIssueTransition } from './issue-lifecycle.js
 import { applyProblemTransition, type ProblemState } from './problem-lifecycle.js';
 import { changeRequestService } from './changes.js';
 import { requestService } from './requests.js';
-import { cacheService } from '../utils/cache.js';
 import { z } from 'zod';
 import type { PoolClient } from 'pg';
 import { pool } from '../config/database.js';
@@ -13,6 +12,8 @@ import { logger } from '../utils/logger.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
 import { syncSlaInTransaction } from './sla-clock.js';
 import { emitTicketEvents, assignmentChange, statusChange, type TicketChange } from './ticket-events.js';
+import { invalidateOperationalData } from './operations-cache.js';
+import { emitCacheEvent } from './cache-events.js';
 
 // ============================================
 // LIMITS
@@ -33,6 +34,13 @@ export const BULK_ENTITIES = ['issues', 'problems', 'changes', 'requests'] as co
 export type BulkEntity = (typeof BULK_ENTITIES)[number];
 
 export const BULK_OPERATIONS = ['update', 'delete', 'status', 'assign'] as const;
+
+/** Bulk changes touch many records, so no ids: every cached record of the entity may be affected. */
+function invalidateBulk(tenant: string, entity: (typeof BULK_ENTITIES)[number]): Promise<void> {
+  return entity === 'problems'
+    ? emitCacheEvent({ tenant, entity: 'problem', action: 'update' })
+    : invalidateOperationalData(tenant, entity);
+}
 export type BulkOperation = (typeof BULK_OPERATIONS)[number];
 
 const uuid = z.guid();
@@ -762,6 +770,6 @@ export async function executeBulk(
   if (entity === 'issues') {
     await syncOncallAlerts(actor, operation, payload, effects);
   }
-  await Promise.all([cacheService.invalidateTenant(actor.tenantSlug, entity), cacheService.invalidateTenant(actor.tenantSlug, 'dashboard')]);
+  await invalidateBulk(actor.tenantSlug, entity);
   return result;
 }

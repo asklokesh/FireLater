@@ -1,4 +1,5 @@
 import { invalidateOperationalData } from './operations-cache.js';
+import { requestTags } from './cache-dependencies.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import type { PoolClient } from 'pg';
@@ -210,7 +211,7 @@ export class RequestService {
 
         return result.rows[0] || null;
       },
-      { ttl: 300 } // 5 minutes - individual request details accessed frequently
+      { ttl: 300, tags: requestTags } // 5 minutes - individual request details accessed frequently
     );
   }
 
@@ -313,7 +314,7 @@ export class RequestService {
           : null,
       ]);
 
-      await invalidateOperationalData(tenantSlug, 'requests');
+      await invalidateOperationalData(tenantSlug, 'requests', [request.id, requestNumber], 'create');
 
       return this.findById(tenantSlug, request.id) as Promise<ServiceRequest>;
     } catch (error) {
@@ -374,7 +375,7 @@ export class RequestService {
 
     logger.info({ requestId: existing.id }, 'Service request updated');
 
-    await invalidateOperationalData(tenantSlug, 'requests');
+    await invalidateOperationalData(tenantSlug, 'requests', [existing.id]);
 
     return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
   }
@@ -396,7 +397,7 @@ export class RequestService {
     emitTicketEvents(tenantSlug, _assignedBy, [assignmentChange(
       'request', existing.id, { assignee: existing.assigned_to }, { assignee: assignedTo },
     )]);
-    await invalidateOperationalData(tenantSlug, 'requests');
+    await invalidateOperationalData(tenantSlug, 'requests', [existing.id]);
     return this.findById(tenantSlug, existing.id) as Promise<ServiceRequest>;
   }
 
@@ -436,7 +437,7 @@ export class RequestService {
       throw error;
     } finally { client.release(); }
     emitTicketEvents(tenantSlug, actor, [statusChange('request', requestId, 'pending_approval', decidedStatus)]);
-    await invalidateOperationalData(tenantSlug, 'requests');
+    await invalidateOperationalData(tenantSlug, 'requests', [requestId]);
     return this.findById(tenantSlug, requestId) as Promise<ServiceRequest>;
   }
 
@@ -514,7 +515,7 @@ export class RequestService {
         ? { ticketType: 'request', ticketId: requestId, event: 'approval_pending', approverGroupId: approverGroup }
         : null,
     ]);
-    await invalidateOperationalData(tenantSlug, 'requests');
+    await invalidateOperationalData(tenantSlug, 'requests', [requestId]);
     return this.findById(tenantSlug, requestId) as Promise<ServiceRequest>;
   }
 
@@ -534,7 +535,7 @@ export class RequestService {
       client.release();
     }
     emitTicketEvents(tenant, actor, [statusChange('request', moved.id, moved.from, next)]);
-    await invalidateOperationalData(tenant, 'requests');
+    await invalidateOperationalData(tenant, 'requests', [moved.id]);
     return this.findById(tenant, id) as Promise<ServiceRequest>;
   }
 
@@ -661,6 +662,8 @@ export class RequestService {
       `UPDATE ${schema}.service_requests SET updated_at = NOW() WHERE id = $1`,
       [request.id]
     );
+    // updated_at is part of the cached request and its lists
+    await invalidateOperationalData(tenantSlug, 'requests', [request.id]);
 
     logger.info({ requestId: request.id }, 'Comment added to request');
     emitTicketEvents(tenantSlug, userId, [

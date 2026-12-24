@@ -4,6 +4,7 @@ import { NotFoundError } from '../utils/errors.js';
 import { getOffset } from '../utils/pagination.js';
 import { cacheService } from '../utils/cache.js';
 import type { PaginationParams } from '../types/index.js';
+import { emitCacheEvent } from './cache-events.js';
 
 // Cache TTLs (in seconds)
 const CACHE_TTL = {
@@ -281,7 +282,7 @@ class HealthScoreService {
     );
 
     // Invalidate health scores cache after new score is calculated
-    await cacheService.invalidateTenant(tenantSlug, 'health');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'healthScore', action: 'update' });
 
     return result.rows[0];
   }

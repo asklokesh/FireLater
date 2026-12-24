@@ -9,6 +9,7 @@ import { getOffset } from '../utils/pagination.js';
 import { encryptCredentials, decryptCredentials } from '../jobs/processors/cloudSync.js';
 import { logger } from '../utils/logger.js';
 import { cacheService } from '../utils/cache.js';
+import { emitCacheEvent } from './cache-events.js';
 import type { PaginationParams } from '../types/index.js';
 
 // ============================================
@@ -727,6 +728,7 @@ class CloudCostService {
       ]
     );
 
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'cloudCost', action: 'create' });
     return result.rows[0];
   }
 }

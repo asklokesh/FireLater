@@ -10,8 +10,8 @@ import {
   NotFoundError,
   UnauthorizedError,
 } from '../../utils/errors.js';
-import { cacheService } from '../../utils/cache.js';
 import { encrypt } from '../../utils/encryption.js';
+import { emitCacheEvent } from '../cache-events.js';
 
 export const userUrn = 'urn:ietf:params:scim:schemas:core:2.0:User';
 export const enterpriseUrn = 'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User';
@@ -138,9 +138,9 @@ export async function directoryTx<T>(tenant: string, action: (d: Directory) => P
     const result = await action(dir);
     await db.query('COMMIT');
     if (dir.changed)
-      await Promise.allSettled(
-        ['users', 'groups'].map((area) => cacheService.invalidateTenant(tenant, area)),
-      );
+      for (const entity of ['user', 'group'] as const) {
+        await emitCacheEvent({ tenant, entity, action: 'update' });
+      }
     return result;
   } catch (err) {
     await db.query('ROLLBACK');

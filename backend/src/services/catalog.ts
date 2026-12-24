@@ -5,6 +5,7 @@ import { logger } from '../utils/logger.js';
 import type { PaginationParams } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
 import { cacheService } from '../utils/cache.js';
+import { emitCacheEvent } from './cache-events.js';
 
 // ============================================
 // CATEGORIES
@@ -122,7 +123,7 @@ export class CatalogCategoryService {
     );
 
     // Invalidate catalog cache
-    await cacheService.invalidateTenant(tenantSlug, 'catalog');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'catalogCategory', action: 'create' });
 
     logger.info({ categoryId: category.id }, 'Catalog category created');
     return this.findById(tenantSlug, category.id) as Promise<Category>;
@@ -182,7 +183,7 @@ export class CatalogCategoryService {
     );
 
     // Invalidate catalog cache
-    await cacheService.invalidateTenant(tenantSlug, 'catalog');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'catalogCategory', action: 'update', ids: [categoryId] });
 
     logger.info({ categoryId }, 'Catalog category updated');
     return this.findById(tenantSlug, categoryId) as Promise<Category>;
@@ -203,7 +204,7 @@ export class CatalogCategoryService {
     );
 
     // Invalidate catalog cache
-    await cacheService.invalidateTenant(tenantSlug, 'catalog');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'catalogCategory', action: 'delete', ids: [categoryId] });
 
     logger.info({ categoryId }, 'Catalog category deleted');
   }
@@ -429,7 +430,7 @@ export class CatalogItemService {
     );
 
     // Invalidate catalog cache (items and categories - item counts change)
-    await cacheService.invalidateTenant(tenantSlug, 'catalog');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'catalogItem', action: 'create' });
 
     logger.info({ itemId: item.id }, 'Catalog item created');
     return this.findById(tenantSlug, item.id) as Promise<CatalogItem>;
@@ -529,7 +530,7 @@ export class CatalogItemService {
     );
 
     // Invalidate catalog cache
-    await cacheService.invalidateTenant(tenantSlug, 'catalog');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'catalogItem', action: 'update', ids: [itemId] });
 
     logger.info({ itemId }, 'Catalog item updated');
     return this.findById(tenantSlug, itemId) as Promise<CatalogItem>;
@@ -550,7 +551,7 @@ export class CatalogItemService {
     );
 
     // Invalidate catalog cache (items and categories - item counts change)
-    await cacheService.invalidateTenant(tenantSlug, 'catalog');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'catalogItem', action: 'delete', ids: [itemId] });
 
     logger.info({ itemId }, 'Catalog item deleted');
   }

@@ -10,6 +10,7 @@ import { workflowEntities, planWorkflowAction, validateWorkflowDefinition } from
 import { runBulkInTransaction, ENTITY_DEFS, type BulkEffects } from './bulk.js';
 import { oncallAlertService, isClosedIssueStatus } from './oncall-alerts.js';
 import { syncSlaInTransaction } from './sla-clock.js';
+import { emitCacheEvent } from './cache-events.js';
 
 interface Event {
   id: string;
@@ -210,11 +211,10 @@ async function processNext(tenant: string): Promise<boolean> {
       if (committed.some((effect) => effect.closed))
         await oncallAlertService.handleIssuesClosed(tenant, [event.entity_id]);
     }
-    await Promise.all(
-      [workflowEntities[event.entity_type], 'dashboard', 'notifications'].map((area) =>
-        cacheService.invalidateTenant(tenant, area),
-      ),
-    );
+    await Promise.all([
+      emitCacheEvent({ tenant, entity: event.entity_type, action: 'update', ids: [event.entity_id] }),
+      cacheService.invalidateTenant(tenant, 'notifications'),
+    ]);
   }
   return true;
 }

@@ -10,6 +10,7 @@ import { sanitizeMarkdown } from '../utils/contentSanitization.js';
 import { cacheService } from '../utils/cache.js';
 import { oncallAlertService, isPageablePriority, isClosedIssueStatus } from './oncall-alerts.js';
 import { trySyncSlaClock } from './sla-clock.js';
+import { emitCacheEvent } from './cache-events.js';
 
 // ============================================
 // TYPES
@@ -688,6 +689,11 @@ export async function executeWorkflowAction(
       default:
         logger.warn({ actionType: action.action_type }, 'Unknown workflow action type');
         return { success: false, error: `Unknown action type: ${action.action_type}` };
+    }
+
+    // These write the ticket directly, past the services that would report the change.
+    if (['set_field', 'assign_to_user', 'assign_to_group', 'change_priority', 'escalate'].includes(action.action_type)) {
+      await emitCacheEvent({ tenant: tenantSlug, entity: entityType, action: 'update', ids: [entityId] });
     }
 
     return { success: true };
