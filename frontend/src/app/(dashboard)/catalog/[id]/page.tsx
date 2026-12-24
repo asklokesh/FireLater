@@ -19,12 +19,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { api, getErrorMessage } from '@/lib/api';
 import CatalogField, { type CatalogValue } from '@/components/catalog/catalog-field';
+import { ArticleSuggestions } from '@/components/knowledge/ArticleSuggestions';
+import { richTextPreview } from '@/lib/rich-text';
 import { useCatalogItem, useSubmitCatalogRequest, CatalogItemOption } from '@/hooks/useApi';
 
 export default function CatalogItemPage() {
   const { id } = useParams();
   const router = useRouter();
   const [submitted, setSubmitted] = useState(false);
+  const [solved, setSolved] = useState(false);
   const [requestNumber, setRequestNumber] = useState<string | null>(null);
   const [formData, setFormData] = useState<Record<string, CatalogValue>>({});
   const [createdId, setCreatedId] = useState<string | null>(null);
@@ -47,6 +50,13 @@ export default function CatalogItemPage() {
     if (conditional.operator === 'contains') return Array.isArray(value) ? value.includes(String(conditional.value)) : String(value ?? '').includes(String(conditional.value));
     return value === conditional.value;
   });
+
+  // What the employee has typed describes their need; the service itself gives the context.
+  const typed = visibleFields
+    .filter(field => field.type === 'text' || field.type === 'textarea')
+    .map(field => String(values[field.id] ?? '').trim())
+    .filter(Boolean)
+    .join(' ');
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -97,6 +107,18 @@ export default function CatalogItemPage() {
         <h2 className="text-xl font-semibold text-foreground mb-2">Service not found</h2>
         <p className="text-muted mb-4">The catalog item you&apos;re looking for doesn&apos;t exist or you don&apos;t have access to it.</p>
         <Button onClick={() => router.push('/catalog')}>Back to Catalog</Button>
+      </div>
+    );
+  }
+
+  if (solved) {
+    return (
+      <div className="mx-auto max-w-md py-16 text-center space-y-4">
+        <h2 className="text-2xl font-bold text-foreground">Glad that helped</h2>
+        <p className="text-muted">No request was submitted.</p>
+        <Link href="/catalog">
+          <Button>Back to Catalog</Button>
+        </Link>
       </div>
     );
   }
@@ -189,6 +211,16 @@ export default function CatalogItemPage() {
                   setErrors(previous => ({ ...previous, [field.id]: '' }));
                 }} />)}
             </fieldset>
+
+            {!createdId && (
+              <ArticleSuggestions
+                title={typed}
+                description={[item.name, richTextPreview(item.description)].join(' ')}
+                category={item.category?.name || item.category_name}
+                source="portal"
+                onSolved={() => setSolved(true)}
+              />
+            )}
 
             <div className="pt-4 border-t border-border">
               <Button type="submit" className="w-full" isLoading={submitRequest.isPending || uploading}>

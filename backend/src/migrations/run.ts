@@ -54,6 +54,7 @@ import { migration057IssueSourceRef } from './057_issue_source_ref.js';
 import { migration058TicketNotifications } from './058_ticket_notifications.js';
 
 import { migration059RefreshTokenRotation } from './059_refresh_token_rotation.js';
+import { migration060KnowledgeAssist } from './060_knowledge_assist.js';
 
 interface Migration {
   name: string;
@@ -131,6 +132,7 @@ const migrations: Migration[] = [
   { name: '057_issue_source_ref', up: migration057IssueSourceRef },
   { name: '058_ticket_notifications', up: migration058TicketNotifications },
   { name: '059_refresh_token_rotation', up: migration059RefreshTokenRotation },
+  { name: '060_knowledge_assist', up: migration060KnowledgeAssist },
 ];
 
 async function runMigrations() {

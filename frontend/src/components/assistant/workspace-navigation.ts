@@ -12,7 +12,7 @@ const destinations: Array<[string, string, ...string[]]> = [
   ['/requests/approvals', 'Request approvals', 'my approvals', 'approvals'],
   ['/catalog', 'Service catalog', 'catalog'], ['/applications', 'Applications'],
   ['/applications/new', 'New application'], ['/assets', 'Assets'],
-  ['/knowledge-base', 'Knowledge base', 'knowledge'], ['/knowledge-base/new', 'New article'],
+  ['/knowledge-base', 'Knowledge base', 'knowledge'], ['/knowledge-base/new', 'New article'], ['/knowledge-base/report', 'Knowledge report'],
   ['/oncall', 'On-call', 'on call', 'on-call schedules'], ['/oncall/schedules/new', 'New on-call schedule'], ['/cloud', 'Cloud', 'cloud resources'], ['/cloud/accounts/new', 'Add cloud account', 'new cloud account'],
   ['/reports', 'Reports'], ['/reports/builder', 'Report builder'], ['/search', 'Search'],
   ['/search/analytics', 'Search analytics'],

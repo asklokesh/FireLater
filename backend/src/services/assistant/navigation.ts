@@ -20,7 +20,7 @@ export const destinations = {
   'cab-invitation': '/my-work/cab/:id',
   'request-detail': '/requests/:id', approvals: '/requests/approvals', 'catalog-item': '/catalog/:id',
   'application-detail': '/applications/:id', 'application-edit': '/applications/:id/edit', 'new-application': '/applications/new',
-  article: '/knowledge-base/:id', 'new-article': '/knowledge-base/new', 'oncall-schedule': '/oncall/schedules/:id', 'new-oncall-schedule': '/oncall/schedules/new',
+  article: '/knowledge-base/:id', 'new-article': '/knowledge-base/new', 'knowledge-report': '/knowledge-base/report', 'oncall-schedule': '/oncall/schedules/:id', 'new-oncall-schedule': '/oncall/schedules/new',
   'cloud-account': '/cloud/accounts/:id', 'new-cloud-account': '/cloud/accounts/new', 'cloud-resource': '/cloud/resources/:id',
   'report-detail': '/reports/:id', 'report-builder': '/reports/builder', 'schedule-report': '/reports/:id/schedule',
   'edit-report-schedule': '/reports/:id/schedule/:scheduleId', 'search-analytics': '/search/analytics',

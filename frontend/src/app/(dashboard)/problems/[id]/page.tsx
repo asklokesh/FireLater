@@ -65,6 +65,7 @@ import {
   LinkedIssue,
   KBArticle,
 } from '@/hooks/useApi';
+import { TicketArticles } from '@/components/knowledge/TicketArticles';
 
 // RCA Data Types
 interface FiveWhyEntry {
@@ -167,7 +168,7 @@ export default function ProblemDetailPage() {
   const { data: issuesData } = useIssues({ limit: 100 });
   const { data: applicationsData } = useApplications();
   const { data: groupsData } = useGroups();
-  const { data: linkedKBArticlesData } = useKBArticlesForProblem(problemId);
+  const { data: linkedKBArticlesData, refetch: refetchLinkedArticles } = useKBArticlesForProblem(problemId);
   const { data: allKBArticlesData } = useKBArticles({ status: 'published', limit: 100 });
 
   const changeStatus = useChangeProblemStatus();
@@ -988,6 +989,12 @@ export default function ProblemDetailPage() {
                     ) : (
                       <p className="text-sm text-muted">No linked KB articles. Link articles to document solutions for this problem.</p>
                     )}
+                    <TicketArticles
+                      kind="problem"
+                      ticketId={problemId}
+                      linked={linkedKBArticles}
+                      onChanged={() => { refetchLinkedArticles?.(); }}
+                    />
                   </div>
                 )}
 

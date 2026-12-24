@@ -33,7 +33,7 @@ export default function NotFound() {
         <div className="mt-8 pt-8 border-t border-gray-200">
           <p className="text-sm text-gray-500">
             Need help?{' '}
-            <Link href="/knowledge" className="text-blue-600 hover:underline">
+            <Link href="/knowledge-base" className="text-blue-600 hover:underline">
               Check the Knowledge Base
             </Link>
           </p>

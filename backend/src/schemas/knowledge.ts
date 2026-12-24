@@ -38,3 +38,17 @@ export const articleLinkSchema = z.union([
   z.object({ problemId: z.guid() }).strict(),
 ]);
 export const articleIdSchema = z.object({ articleId: z.guid() });
+
+export const suggestSources = z.enum(['issue_form', 'portal']);
+export const suggestQuerySchema = z.object({
+  title: z.string().max(500),
+  description: z.string().max(2000).optional(),
+  category: z.string().max(200).optional(),
+  source: suggestSources,
+});
+export const deflectSchema = z.object({ searchText: z.string().trim().min(1).max(500), source: suggestSources }).strict();
+export const reportQuerySchema = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional() })
+  .refine(range => !range.from || !range.to || range.from <= range.to, { message: 'The start date must not be after the end date.' });
+export const entityIdSchema = z.object({ id: z.guid() });
+export const unlinkParamsSchema = z.object({ articleId: z.guid(), kind: z.enum(['issue', 'problem']), targetId: z.guid() });
+export const linkAndReplySchema = z.object({ issueId: z.guid() }).strict();

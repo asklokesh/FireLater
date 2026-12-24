@@ -322,10 +322,17 @@ class KnowledgeService {
         article_number, title, slug, content, summary,
         type, status, visibility, category_id, author_id,
         tags, keywords, related_problem_id, related_issue_id
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+      ) VALUES ($1, $2, CASE WHEN EXISTS (SELECT 1 FROM ${schema}.kb_articles WHERE slug = $3) THEN $15 ELSE $3 END,
+        $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
       RETURNING *), history AS (
         INSERT INTO ${schema}.kb_article_history (article_id,version,changed_by,action,content_snapshot)
         SELECT id,version,author_id,'Created',content FROM created
+      ), issue_link AS (
+        INSERT INTO ${schema}.kb_issue_links (article_id,issue_id,linked_by)
+        SELECT id,related_issue_id,author_id FROM created WHERE related_issue_id IS NOT NULL
+      ), problem_link AS (
+        INSERT INTO ${schema}.kb_problem_links (article_id,problem_id,linked_by)
+        SELECT id,related_problem_id,author_id FROM created WHERE related_problem_id IS NOT NULL
       ) SELECT * FROM created`,
       [
         articleNumber,
@@ -341,7 +348,9 @@ class KnowledgeService {
         params.tags || [],
         params.keywords || [],
         params.relatedProblemId || null,
-        params.relatedIssueId || null
+        params.relatedIssueId || null,
+        // Titles repeat (every "Printer not working" fix), but slugs may not.
+        `${slug.slice(0, 480)}-${articleNumber.toLowerCase()}`
       ]
     );
 
@@ -543,8 +552,8 @@ class KnowledgeService {
     const result = await pool.query(`
       WITH article AS (SELECT id FROM ${schema}.kb_articles a WHERE id=$1 AND ${visible} FOR UPDATE),
       target AS (SELECT id FROM ${schema}.${kind}s WHERE id=$2::uuid),
-      linked AS (INSERT INTO ${schema}.kb_${kind}_links (article_id,${kind}_id)
-        SELECT article.id,target.id FROM article CROSS JOIN target ON CONFLICT DO NOTHING RETURNING article_id),
+      linked AS (INSERT INTO ${schema}.kb_${kind}_links (article_id,${kind}_id,linked_by)
+        SELECT article.id,target.id,$3::uuid FROM article CROSS JOIN target ON CONFLICT DO NOTHING RETURNING article_id),
       changed AS (UPDATE ${schema}.kb_articles SET version=COALESCE(version,0)+1,updated_at=now()
         WHERE id IN (SELECT article_id FROM linked) RETURNING id,version),
       history AS (INSERT INTO ${schema}.kb_article_history(article_id,version,changed_by,action,changes)
@@ -552,6 +561,27 @@ class KnowledgeService {
       SELECT EXISTS(SELECT FROM article) AS article, EXISTS(SELECT FROM target) AS target`, values);
     if (!result.rows[0].article) throw new NotFoundError('Article', id);
     if (!result.rows[0].target) throw new NotFoundError(kind, target);
+    await this.invalidateCache(tenant);
+    return { success: true };
+  }
+
+  async unlink(tenant: string, id: string, kind: 'issue' | 'problem', target: string, actor: string, access?: ArticleAccess) {
+    const values = [id, target, actor];
+    const visible = visibleArticleSql('a', access, value => '$' + values.push(value));
+    const schema = tenantService.getSchemaName(tenant);
+    // The single related_*_id column predates the link table and must be cleared too.
+    const result = await pool.query(`
+      WITH article AS (SELECT id FROM ${schema}.kb_articles a WHERE id=$1 AND ${visible} FOR UPDATE),
+      removed AS (DELETE FROM ${schema}.kb_${kind}_links
+        WHERE article_id IN (SELECT id FROM article) AND ${kind}_id=$2::uuid RETURNING article_id),
+      changed AS (UPDATE ${schema}.kb_articles SET related_${kind}_id=NULLIF(related_${kind}_id,$2::uuid),
+          version=COALESCE(version,0)+1,updated_at=now()
+        WHERE id IN (SELECT id FROM article)
+          AND (related_${kind}_id=$2::uuid OR id IN (SELECT article_id FROM removed)) RETURNING id,version),
+      history AS (INSERT INTO ${schema}.kb_article_history(article_id,version,changed_by,action,changes)
+        SELECT id,version,$3,'Unlinked ${kind}',jsonb_build_object('targetId',$2::uuid) FROM changed)
+      SELECT EXISTS(SELECT FROM article) AS article`, values);
+    if (!result.rows[0].article) throw new NotFoundError('Article', id);
     await this.invalidateCache(tenant);
     return { success: true };
   }

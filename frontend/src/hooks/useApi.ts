@@ -406,6 +406,7 @@ export function useCreateIssue() {
       impact?: 'widespread' | 'significant' | 'moderate' | 'minor';
       urgency?: 'immediate' | 'high' | 'medium' | 'low';
       applicationId?: string;
+      categoryId?: string;
       assignedTo?: string;
       assignedGroup?: string;
     }) => issuesApi.create(data),

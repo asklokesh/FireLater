@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useKBArticles, useKBCategories, KBArticle, KBCategory } from '@/hooks/useApi';
+import { usePermission } from '@/stores/auth';
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
   draft: { bg: 'bg-surface-hover', text: 'text-foreground', label: 'Draft' },
@@ -57,6 +58,7 @@ const visibilityColors: Record<string, { bg: string; text: string }> = {
 };
 
 export default function KnowledgeBasePage() {
+  const canReadReports = usePermission('reports:read');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -108,12 +110,19 @@ export default function KnowledgeBasePage() {
             Documentation, guides, and troubleshooting articles
           </p>
         </div>
-        <Link href="/knowledge-base/new">
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            New Article
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          {canReadReports && (
+            <Link href="/knowledge-base/report">
+              <Button variant="outline">Report</Button>
+            </Link>
+          )}
+          <Link href="/knowledge-base/new">
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              New Article
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Quick Stats */}

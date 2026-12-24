@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCreateIssue, useApplications, useUsers, useGroups } from '@/hooks/useApi';
+import { api } from '@/lib/api';
+import { ArticleSuggestions } from '@/components/knowledge/ArticleSuggestions';
 
 export default function NewIssuePage() {
   const router = useRouter();
@@ -35,6 +37,19 @@ export default function NewIssuePage() {
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [categoryId, setCategoryId] = useState('');
+  const [solved, setSolved] = useState(false);
+  const category = categories.find(option => option.id === categoryId)?.name;
+
+  // Categories are optional: without them the form works as before.
+  useEffect(() => {
+    let current = true;
+    api.get('/v1/issues/categories')
+      .then(response => { if (current) setCategories(response.data?.data ?? []); })
+      .catch(() => {});
+    return () => { current = false; };
+  }, []);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -71,6 +86,7 @@ export default function NewIssuePage() {
         urgency: formData.urgency,
         impact: formData.impact,
         applicationId: formData.applicationId || undefined,
+        categoryId: categoryId || undefined,
         assignedTo: formData.assignedTo || undefined,
         assignedGroup: formData.assignedGroup || undefined,
       });
@@ -89,6 +105,18 @@ export default function NewIssuePage() {
       setErrors((prev) => ({ ...prev, [field]: '' }));
     }
   };
+
+  if (solved) {
+    return (
+      <div className="mx-auto max-w-md py-16 text-center space-y-4">
+        <h1 className="text-2xl font-bold text-foreground">Glad that helped</h1>
+        <p className="text-muted">No issue was created.</p>
+        <Link href="/issues">
+          <Button type="button">Back to Issues</Button>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -153,6 +181,35 @@ export default function NewIssuePage() {
               <p className="mt-1 text-sm text-error">{errors.description}</p>
             )}
           </div>
+
+          <ArticleSuggestions
+            title={formData.title}
+            description={formData.description}
+            category={category}
+            source="issue_form"
+            onSolved={() => setSolved(true)}
+          />
+
+          {categories.length > 0 && (
+            <div>
+              <label htmlFor="categoryId" className="block text-sm font-medium text-foreground mb-1">
+                Category
+              </label>
+              <select
+                id="categoryId"
+                value={categoryId}
+                onChange={event => setCategoryId(event.target.value)}
+                className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                <option value="">Select a category (optional)</option>
+                {categories.map(option => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <label

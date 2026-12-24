@@ -35,6 +35,7 @@ import {
 import { RecordAttachments } from '@/components/RecordAttachments';
 import { Button } from '@/components/ui/button';
 import { WatchButton } from '@/components/WatchButton';
+import { TicketArticles } from '@/components/knowledge/TicketArticles';
 import { Input } from '@/components/ui/input';
 import {
   useIssue,
@@ -111,19 +112,21 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
   function setEditForm(values: ReturnType<typeof issueFields>) {
     if (issue) setDraft(current => ({ ...(current ?? beginIssueDraft(issue)), values }));
   }
-  const { data: commentsData, isLoading: commentsLoading } = useIssueComments(issueId);
+  const { data: commentsData, isLoading: commentsLoading, refetch: refetchComments } = useIssueComments(issueId);
   const { data: usersData } = useUsers({ limit: 100 });
   const { data: groupsData } = useGroups({ limit: 100 });
   const { data: applicationsData } = useApplications({ limit: 100 });
   const { data: problemsData } = useProblems({ limit: 100 });
   const { data: linkedProblemData } = useIssueLinkedProblem(issueId);
-  const { data: linkedKBArticlesData } = useKBArticlesForIssue(issueId);
+  // The knowledge routes take the record id; the address may hold the issue number.
+  const { data: linkedKBArticlesData, refetch: refetchLinkedArticles } = useKBArticlesForIssue(issue?.id ?? '');
   const { data: allKBArticlesData } = useKBArticles({ status: 'published', limit: 100 });
 
   const updateIssue = useUpdateIssue();
   const changeStatus = useChangeIssueStatus();
   const canEscalate = usePermission('issues:update');
   const canResolve = usePermission('issues:resolve');
+  const canWriteArticles = usePermission('kb:create');
   const escalation = useEscalateIssue();
   const escalationKey = useRef<string | null>(null);
   const history = useIssueHistory(issueId);
@@ -330,7 +333,7 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
     try {
       await linkKBArticle.mutateAsync({
         id: selectedKBArticleId,
-        issueId,
+        issueId: issue?.id,
       });
       setShowLinkKBModal(false);
       setSelectedKBArticleId('');
@@ -405,6 +408,14 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
         <div className="flex items-center space-x-2">
           {/* The API takes the UUID, also when the page was opened by issue number. */}
           {issue.id && <WatchButton resource="issues" id={issue.id} />}
+          {!isEditing && canWriteArticles && (issue.status === 'resolved' || issue.status === 'closed') && (
+            <Link href={`/knowledge-base/new?issue=${issue.id}`}>
+              <Button variant="outline">
+                <BookOpen className="h-4 w-4 mr-2" />
+                Create article
+              </Button>
+            </Link>
+          )}
           {isEditing ? (
             <>
               <Button variant="outline" onClick={handleCancelEdit} disabled={savingEdit}>
@@ -1004,6 +1015,15 @@ export default function IssueDetail({ edit = false }: { edit?: boolean }) {
                   No linked articles. Link KB articles to help resolve this issue.
                 </div>
               )}
+              <TicketArticles
+                kind="issue"
+                ticketId={issue.id}
+                linked={linkedKBArticles}
+                onChanged={() => {
+                  refetchLinkedArticles?.();
+                  refetchComments?.();
+                }}
+              />
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCreateKBArticle, useKBCategories, KBCategory } from '@/hooks/useApi';
+import { api } from '@/lib/api';
 
 export default function NewArticlePage() {
   const router = useRouter();
@@ -29,6 +30,32 @@ export default function NewArticlePage() {
     keywords: '',
   });
   const [error, setError] = useState<string | null>(null);
+  const [sourceIssue, setSourceIssue] = useState<{ id: string; issue_number: string } | null>(null);
+
+  // "Create article" on a resolved issue: prefill from its description and
+  // resolution notes. Comments are never read, so internal notes cannot leak.
+  useEffect(() => {
+    const issueId = new URLSearchParams(window.location.search).get('issue');
+    if (!issueId) return;
+    let current = true;
+    api.get(`/v1/issues/${encodeURIComponent(issueId)}`)
+      .then(({ data: issue }) => {
+        if (!current) return;
+        setSourceIssue({ id: issue.id, issue_number: issue.issue_number });
+        const content = [
+          ['Problem', issue.description],
+          ['Resolution', issue.resolution_notes],
+        ].filter(([, text]) => text?.trim()).map(([heading, text]) => `## ${heading}\n\n${text.trim()}`).join('\n\n');
+        setFormData(previous => ({
+          ...previous,
+          type: 'troubleshooting',
+          title: previous.title || issue.title,
+          content: previous.content || content,
+        }));
+      })
+      .catch(() => { if (current) setError('The issue could not be loaded, so nothing was filled in.'); });
+    return () => { current = false; };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,6 +78,7 @@ export default function NewArticlePage() {
         type: formData.type,
         visibility: formData.visibility,
         categoryId: formData.categoryId || undefined,
+        ...(sourceIssue ? { relatedIssueId: sourceIssue.id } : {}),
         tags: formData.tags ? formData.tags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
         keywords: formData.keywords ? formData.keywords.split(',').map(k => k.trim()).filter(Boolean) : undefined,
       });
@@ -70,7 +98,9 @@ export default function NewArticlePage() {
           </Link>
           <div>
             <h1 className="text-2xl font-bold text-foreground">New Article</h1>
-            <p className="mt-1 text-sm text-muted">Create a new knowledge base article</p>
+            <p className="mt-1 text-sm text-muted">
+              {sourceIssue ? `Draft from ${sourceIssue.issue_number}. Check it before saving.` : 'Create a new knowledge base article'}
+            </p>
           </div>
         </div>
       </div>

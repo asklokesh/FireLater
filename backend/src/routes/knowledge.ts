@@ -1,12 +1,16 @@
 import { FastifyInstance, type FastifyRequest } from 'fastify';
+import type { z } from 'zod';
 import { knowledgeService } from '../services/knowledge.js';
-import { ForbiddenError } from '../utils/errors.js';
+import { knowledgeAssistService, reportRange } from '../services/knowledge-assist.js';
+import { issueService } from '../services/issues.js';
+import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { loadPermissions, requirePermission, userHasPermission } from '../middleware/auth.js';
 import { articleAccess } from '../lib/knowledge-access.js';
 import { parsePagination, createPaginatedResponse } from '../utils/pagination.js';
 import { validate } from '../middleware/validation.js';
 import {
   articleFeedbackSchema, articleLinkSchema, articleIdSchema,
+  suggestQuerySchema, deflectSchema, reportQuerySchema, entityIdSchema, unlinkParamsSchema, linkAndReplySchema,
   createArticleSchema,
   updateArticleSchema,
   type CreateArticleInput,
@@ -54,9 +58,69 @@ export default async function knowledgeRoutes(app: FastifyInstance) {
         type: query.type, visibility: query.visibility, q: query.q ?? query.search,
       };
       const result = await knowledgeService.listArticles(request.user.tenantSlug, filters, pagination, await currentArticleAccess(request));
+      // A plain text search; other filters narrowing it to nothing says nothing about the knowledge base.
+      const plainSearch = filters.q && pagination.page === 1 && !filters.category && !filters.author && !filters.tags &&
+        !filters.type && !filters.visibility && (!filters.status || filters.status === 'published');
+      if (plainSearch) {
+        await knowledgeAssistService.recordSearch(request.user.tenantSlug, request.user.userId, filters.q!, result.total > 0, 'kb_search');
+      }
       return createPaginatedResponse(result.articles, result.total, pagination);
     });
   }
+
+  app.get('/suggest', {
+    preHandler: [requirePermission('kb:read'), validate({ query: suggestQuerySchema })],
+  }, async (request) => {
+    const { source, ...input } = request.query as z.infer<typeof suggestQuerySchema>;
+    const { tenantSlug, userId } = request.user;
+    // Three words are the least that describes a problem.
+    if (input.title.trim().split(/\s+/).length < 3) return { data: [] };
+    const data = await knowledgeAssistService.suggest(tenantSlug, input, await currentArticleAccess(request));
+    await knowledgeAssistService.recordSearch(tenantSlug, userId, input.title, data.length > 0, source);
+    return { data };
+  });
+
+  app.get('/report', {
+    preHandler: [requirePermission('reports:read'), requirePermission('kb:read'), validate({ query: reportQuerySchema })],
+  }, async (request) => {
+    const { from, to } = request.query as { from?: string; to?: string };
+    return knowledgeAssistService.report(request.user.tenantSlug, reportRange(from, to), await currentArticleAccess(request));
+  });
+
+  app.post('/:articleId/deflect', {
+    preHandler: [requirePermission('kb:read'), validate({ params: articleIdSchema, body: deflectSchema })],
+  }, async (request, reply) => {
+    const { articleId } = request.params as { articleId: string };
+    const { searchText, source } = request.body as z.infer<typeof deflectSchema>;
+    const { tenantSlug, userId } = request.user;
+    reply.status(201);
+    return knowledgeAssistService.deflect(tenantSlug, articleId, userId, searchText, source, await currentArticleAccess(request));
+  });
+
+  app.post('/:articleId/link-and-reply', {
+    preHandler: [requirePermission('kb:update'), requirePermission('issues:read'), requirePermission('issues:update'),
+      validate({ params: articleIdSchema, body: linkAndReplySchema })],
+  }, async (request) => {
+    const { articleId } = request.params as { articleId: string };
+    const { issueId } = request.body as z.infer<typeof linkAndReplySchema>;
+    const { tenantSlug, userId } = request.user;
+    const access = await currentArticleAccess(request);
+    const issue = await issueService.findById(tenantSlug, issueId);
+    if (!issue) throw new NotFoundError('Issue', issueId);
+    const content = await knowledgeAssistService.replyText(tenantSlug, articleId, issue.reporter_id, access);
+    await knowledgeService.link(tenantSlug, articleId, 'issue', issue.id, userId, access);
+    await issueService.addComment(tenantSlug, issue.id, content, userId, false);
+    return { success: true };
+  });
+
+  app.delete('/:articleId/link/:kind/:targetId', {
+    preHandler: [requirePermission('kb:update'), validate({ params: unlinkParamsSchema })],
+  }, async (request, reply) => {
+    const { articleId, kind, targetId } = request.params as z.infer<typeof unlinkParamsSchema>;
+    if (!await userHasPermission(request, kind + 's:read')) throw new ForbiddenError('You need access to the linked record.');
+    await knowledgeService.unlink(request.user.tenantSlug, articleId, kind, targetId, request.user.userId, await currentArticleAccess(request));
+    reply.status(204);
+  });
 
   app.get('/slug/:slug', { preHandler: [requirePermission('kb:read')] }, async (request) => {
     const { slug } = request.params as { slug: string };
@@ -107,6 +171,11 @@ export default async function knowledgeRoutes(app: FastifyInstance) {
       preHandler: [requirePermission('kb:read'), requirePermission(kind + 's:read')],
     }, async (request) => ({
       data: await knowledgeService.forEntity(request.user.tenantSlug, kind, (request.params as { id: string }).id, await currentArticleAccess(request)),
+    }));
+    app.get('/' + kind + '/:id/suggestions', {
+      preHandler: [requirePermission('kb:read'), requirePermission(kind + 's:read'), validate({ params: entityIdSchema })],
+    }, async (request) => ({
+      data: await knowledgeAssistService.forTicket(request.user.tenantSlug, kind, (request.params as { id: string }).id, await currentArticleAccess(request)),
     }));
   }
 
