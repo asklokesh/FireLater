@@ -1,5 +1,6 @@
-import { Pool, QueryResult } from 'pg';
+import { Pool } from 'pg';
 import { logger } from '../utils/logger.js';
+import { queryMonitor } from '../lib/query-monitor/monitor.js';
 
 const originalPool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -16,52 +17,8 @@ originalPool.on('error', (err) => {
   logger.warn({ err }, 'Idle PostgreSQL connection disconnected');
 });
 
-// Slow query threshold in milliseconds
-const SLOW_QUERY_THRESHOLD = parseInt(process.env.DB_SLOW_QUERY_THRESHOLD || '100');
-
-// Wrap pool.query to add performance monitoring
-const originalQuery = originalPool.query.bind(originalPool);
-
-// Simplified query wrapper with performance monitoring
-originalPool.query = function (queryTextOrConfig: string | { text: string }, values?: unknown[]): Promise<QueryResult> {
-  const startTime = Date.now();
-  const queryText = typeof queryTextOrConfig === 'string' ? queryTextOrConfig : queryTextOrConfig.text;
-
-  // Call original query
-  const resultPromise = originalQuery(queryTextOrConfig as never, values as never) as Promise<QueryResult>;
-
-  // Only log slow queries in production or when explicitly enabled
-  if (process.env.NODE_ENV === 'production' || process.env.LOG_SLOW_QUERIES === 'true') {
-    return resultPromise
-      .then((res: QueryResult) => {
-        const duration = Date.now() - startTime;
-        if (duration > SLOW_QUERY_THRESHOLD) {
-          // Truncate query text for logging (max 200 chars)
-          const truncatedQuery = queryText.length > 200
-            ? queryText.substring(0, 200) + '...'
-            : queryText;
-
-          logger.warn({
-            duration,
-            rowCount: res.rowCount,
-            query: truncatedQuery,
-          }, 'Slow query detected');
-        }
-        return res;
-      })
-      .catch((err: Error) => {
-        const duration = Date.now() - startTime;
-        logger.error({
-          duration,
-          err,
-          query: queryText.substring(0, 200),
-        }, 'Query failed');
-        throw err;
-      });
-  }
-
-  return resultPromise;
-} as typeof originalQuery;
+// Time, count and explain every query (see docs/DATABASE_PERFORMANCE.md).
+queryMonitor.attach(originalPool);
 
 const pool = originalPool;
 

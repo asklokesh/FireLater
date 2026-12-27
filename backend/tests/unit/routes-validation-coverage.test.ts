@@ -62,6 +62,7 @@ import * as r_vendor_risk from '../../src/routes/vendor-risk.js';
 import * as r_search from '../../src/routes/search.js';
 import * as r_bulk from '../../src/routes/bulk.js';
 import * as r_client_errors from '../../src/routes/clientErrors.js';
+import * as r_query_performance from '../../src/routes/query-performance.js';
 
 const MODULES: Array<[any, string]> = [
   [((r_auth as any).default ?? (r_auth as any).authRoutes), '/v1/auth'],
@@ -104,6 +105,7 @@ const MODULES: Array<[any, string]> = [
   [((r_search as any).default ?? (r_search as any).searchRoutes), '/v1/search'],
   [((r_bulk as any).default ?? (r_bulk as any).bulkRoutes), '/v1/bulk'],
   [(r_client_errors as any).default, '/v1/client-errors'],
+  [(r_query_performance as any).default, '/v1/query-performance'],
 ];
 
 const ID = '4f1b3b3e-8f52-4c53-9d0e-0d5c3b1f0a11';

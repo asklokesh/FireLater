@@ -49,6 +49,10 @@ Outgoing webhooks create a durable delivery in the same PostgreSQL transaction a
 
 Response and resolution targets can count business hours only (per-tenant calendars with holidays and time zones), pause while an issue is in chosen statuses, and warn before a breach. A policy without a calendar runs 24x7. See [docs/SLA.md](docs/SLA.md).
 
+## Database Performance
+
+Every database statement is timed; slow ones are logged, counted for Prometheus and explained, and **Administration → Query performance** lists them with index recommendations. See [docs/DATABASE_PERFORMANCE.md](docs/DATABASE_PERFORMANCE.md).
+
 ## On-Call Alerting and Escalation
 
 A critical or high priority issue pages the on-call engineers, and keeps escalating until someone acknowledges it.

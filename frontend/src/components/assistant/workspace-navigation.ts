@@ -21,7 +21,7 @@ const destinations: Array<[string, string, ...string[]]> = [
   ['/admin/settings', 'Settings', 'workspace settings'], ['/admin/email', 'Email integration'],
   ['/admin/pam', 'PAM grants'], ['/admin/sla', 'SLA policies'], ['/admin/workflows', 'Workflows'],
   ['/admin/integrations', 'Integrations'], ['/admin/audit-logs', 'Audit logs'],
-  ['/admin/data-security', 'Data security'], ['/admin/vendor-risk', 'Vendor risk'],
+  ['/admin/data-security', 'Data security'], ['/admin/vendor-risk', 'Vendor risk'], ['/admin/query-performance', 'Query performance', 'slow queries'],
   ['/admin/access-recertification', 'Access recertification'], ['/admin/maker-checker', 'Maker-checker'],
   ['/admin/sod-policies', 'SoD policies'], ['/admin/compliance-reports', 'Compliance reports'],
 ];

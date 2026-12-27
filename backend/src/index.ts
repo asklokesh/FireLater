@@ -60,6 +60,8 @@ import { vendorRiskRoutes } from './routes/vendor-risk.js';
 import clientErrorRoutes from './routes/clientErrors.js';
 import { installProcessErrorHandlers } from './lib/processErrors.js';
 import searchRoutes from './routes/search.js';
+import queryPerformanceRoutes from './routes/query-performance.js';
+import { metricsRegistry } from './lib/query-monitor/metrics.js';
 import wsRoutes from './routes/ws.js';
 import { realtimeBridge } from './lib/websocket/realtime-bridge.js';
 import { hub as realtimeHub } from './routes/ws.js';
@@ -484,6 +486,13 @@ async function registerRoutes() {
   await app.register(vendorRiskRoutes, { prefix: '/v1/vendor-risk' });
   await app.register(clientErrorRoutes, { prefix: '/v1/client-errors' });
   await app.register(searchRoutes, { prefix: '/v1/search' });
+  await app.register(queryPerformanceRoutes, { prefix: '/v1/query-performance' });
+
+  // Prometheus scrape target (monitoring/prometheus). Aggregates only; nginx does not forward this path.
+  app.get('/metrics', async (_request, reply) => {
+    reply.type(metricsRegistry.contentType);
+    return metricsRegistry.metrics();
+  });
 
   // Real-time WebSocket endpoint
   await app.register(websocket, { options: { maxPayload: 64 * 1024 } });
