@@ -6,15 +6,21 @@ import pg from 'pg';
 /**
  * Trigger, escalate and acknowledge against a real PostgreSQL and Redis: real
  * migrations, tenant schemas, BullMQ worker and HTTP routes. CI sets both
- * variables. Locally, point them at throwaway servers; the test creates (and
- * drops) its own database and writes to the Redis it is given.
+ * variables. With neither set, the test starts its own throwaway servers if
+ * initdb, pg_ctl and redis-server are on PATH, and is skipped otherwise. When
+ * pointing it at servers, use throwaway ones; it creates (and drops) its own
+ * database and writes to the Redis it is given.
  *
  *   ONCALL_IT_DATABASE_URL=postgres://postgres@127.0.0.1:<port>/postgres
  *   ONCALL_IT_REDIS_URL=redis://127.0.0.1:<port>
  */
-const env = vi.hoisted(() => {
-  const adminUrl = process.env.ONCALL_IT_DATABASE_URL;
-  const redisUrl = process.env.ONCALL_IT_REDIS_URL;
+const env = await vi.hoisted(async () => {
+  let adminUrl = process.env.ONCALL_IT_DATABASE_URL;
+  let redisUrl = process.env.ONCALL_IT_REDIS_URL;
+  const servers = adminUrl || redisUrl
+    ? null
+    : await (await import('./throwaway-servers.js')).startThrowawayServers();
+  if (servers) ({ adminUrl, redisUrl } = servers);
   const database = `oncall_it_${process.pid}_${Date.now()}`;
   if (adminUrl && redisUrl) {
     const url = new URL(adminUrl);
@@ -25,8 +31,10 @@ const env = vi.hoisted(() => {
     process.env.EMAIL_FROM = 'pager@example.test';
     process.env.LOG_LEVEL = 'fatal';
   }
-  return { adminUrl, redisUrl, database, enabled: Boolean(adminUrl && redisUrl) };
+  return { adminUrl, redisUrl, database, enabled: Boolean(adminUrl && redisUrl), stop: servers?.stop };
 });
+// Runs after the suite has closed its connections.
+afterAll(() => env.stop?.());
 
 // tests/setup.ts replaces Redis with an in-memory fake; this suite needs the real one.
 vi.unmock('../../src/config/redis.js');
@@ -364,6 +372,7 @@ describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () =>
       [alert.id]
     );
     const acked = await alertRow(alert.id);
+    const history = await eventsFor(alert.id);
     const read = await call('GET', `/alerts/${alert.id}`, 'admin', ['admin']);
     expect(read.statusCode).toBe(200);
     expect(read.json().seconds_to_acknowledge).toBe(2);
@@ -372,7 +381,8 @@ describe.skipIf(!env.enabled)('on-call alert paging (PostgreSQL + Redis)', () =>
     expect(again.statusCode).toBe(409);
     const after = await alertRow(alert.id);
     expect(after).toEqual(acked);
-    expect((await eventsFor(alert.id)).filter((e) => e.event_type === 'acknowledged')).toHaveLength(1);
+    expect(await eventsFor(alert.id)).toEqual(history);
+    expect(history.filter((e) => e.event_type === 'acknowledged')).toHaveLength(1);
     // Leave no acknowledged alert behind for the history test.
     await m.issueService.close('acme', alert.issue_id, users.admin);
   }, 90 * SECOND);
