@@ -7,6 +7,7 @@ import { tenantService } from '../../services/tenant.js';
 import { emailService } from '../../services/email/index.js';
 import { slackService } from '../../services/slack/index.js';
 import { normalizeEventType } from '../../services/ticket-templates.js';
+import { DEFAULT_LANGUAGE, languageOf, sayIn, sharedLanguage, type Say } from '../../i18n/index.js';
 
 // Redis connection for worker
 
@@ -56,10 +57,10 @@ interface NotificationTemplate {
   slackText: string;
 }
 
-function getNotificationTemplate(type: string, data: Record<string, unknown>): NotificationTemplate {
+function getNotificationTemplate(type: string, data: Record<string, unknown>, say: Say): NotificationTemplate {
   const templates: Record<string, () => NotificationTemplate> = {
     sla_breach: () => ({
-      subject: `[ALERT] SLA Breach - ${data.issueNumber} (${data.priority})`,
+      subject: say`[ALERT] SLA Breach - ${data.issueNumber} (${data.priority})`,
       html: `
         <h2>SLA Breach Alert</h2>
         <p>Issue <strong>${data.issueNumber}</strong> has breached its ${data.breachType} SLA.</p>
@@ -70,12 +71,12 @@ function getNotificationTemplate(type: string, data: Record<string, unknown>): N
         </ul>
         <p>Please take immediate action.</p>
       `,
-      text: `SLA Breach Alert: Issue ${data.issueNumber} (${data.priority}) has breached its ${data.breachType} SLA. Please take immediate action.`,
-      slackText: `:warning: *SLA Breach*: Issue \`${data.issueNumber}\` (${data.priority}) has breached its ${data.breachType} SLA.`,
+      text: say`SLA Breach Alert: Issue ${data.issueNumber} (${data.priority}) has breached its ${data.breachType} SLA. Please take immediate action.`,
+      slackText: say`:warning: *SLA Breach*: Issue \`${data.issueNumber}\` (${data.priority}) has breached its ${data.breachType} SLA.`,
     }),
 
     sla_warning: () => ({
-      subject: `[WARNING] SLA Approaching - ${data.issueNumber} (${data.priority})`,
+      subject: say`[WARNING] SLA Approaching - ${data.issueNumber} (${data.priority})`,
       html: `
         <h2>SLA Warning</h2>
         <p>Issue <strong>${data.issueNumber}</strong> is approaching its ${data.warningType} SLA deadline.</p>
@@ -85,12 +86,12 @@ function getNotificationTemplate(type: string, data: Record<string, unknown>): N
         </ul>
         <p>Please prioritize this issue to avoid SLA breach.</p>
       `,
-      text: `SLA Warning: Issue ${data.issueNumber} (${data.priority}) has ${data.timeRemaining} minutes remaining before ${data.warningType} SLA breach.`,
-      slackText: `:clock1: *SLA Warning*: Issue \`${data.issueNumber}\` (${data.priority}) has ${data.timeRemaining} minutes until SLA breach.`,
+      text: say`SLA Warning: Issue ${data.issueNumber} (${data.priority}) has ${data.timeRemaining} minutes remaining before ${data.warningType} SLA breach.`,
+      slackText: say`:clock1: *SLA Warning*: Issue \`${data.issueNumber}\` (${data.priority}) has ${data.timeRemaining} minutes until SLA breach.`,
     }),
 
     'issue.assigned': () => ({
-      subject: `Issue Assigned - ${data.issueNumber}`,
+      subject: say`Issue Assigned - ${data.issueNumber}`,
       html: `
         <h2>Issue Assigned to You</h2>
         <p>Issue <strong>${data.issueNumber}</strong> has been assigned to you.</p>
@@ -99,12 +100,12 @@ function getNotificationTemplate(type: string, data: Record<string, unknown>): N
           <li><strong>Priority:</strong> ${data.priority}</li>
         </ul>
       `,
-      text: `Issue ${data.issueNumber} (${data.title}) has been assigned to you. Priority: ${data.priority}`,
-      slackText: `:ticket: Issue \`${data.issueNumber}\` has been assigned to you: ${data.title}`,
+      text: say`Issue ${data.issueNumber} (${data.title}) has been assigned to you. Priority: ${data.priority}`,
+      slackText: say`:ticket: Issue \`${data.issueNumber}\` has been assigned to you: ${data.title}`,
     }),
 
     change_approval_required: () => ({
-      subject: `Change Approval Required - ${data.changeId}`,
+      subject: say`Change Approval Required - ${data.changeId}`,
       html: `
         <h2>Change Approval Required</h2>
         <p>Change request <strong>${data.changeId}</strong> requires your approval.</p>
@@ -114,12 +115,12 @@ function getNotificationTemplate(type: string, data: Record<string, unknown>): N
           <li><strong>Scheduled:</strong> ${data.scheduledStart}</li>
         </ul>
       `,
-      text: `Change ${data.changeId} (${data.title}) requires your approval. Risk: ${data.riskLevel}`,
-      slackText: `:clipboard: Change \`${data.changeId}\` requires your approval: ${data.title} (Risk: ${data.riskLevel})`,
+      text: say`Change ${data.changeId} (${data.title}) requires your approval. Risk: ${data.riskLevel}`,
+      slackText: say`:clipboard: Change \`${data.changeId}\` requires your approval: ${data.title} (Risk: ${data.riskLevel})`,
     }),
 
     change_approved: () => ({
-      subject: `Change Approved - ${data.changeId}`,
+      subject: say`Change Approved - ${data.changeId}`,
       html: `
         <h2>Change Request Approved</h2>
         <p>Your change request <strong>${data.changeId}</strong> has been approved.</p>
@@ -128,40 +129,40 @@ function getNotificationTemplate(type: string, data: Record<string, unknown>): N
           <li><strong>Scheduled Start:</strong> ${data.scheduledStart}</li>
         </ul>
       `,
-      text: `Change ${data.changeId} has been approved by ${data.approvedBy}. Scheduled: ${data.scheduledStart}`,
-      slackText: `:white_check_mark: Change \`${data.changeId}\` has been approved by ${data.approvedBy}`,
+      text: say`Change ${data.changeId} has been approved by ${data.approvedBy}. Scheduled: ${data.scheduledStart}`,
+      slackText: say`:white_check_mark: Change \`${data.changeId}\` has been approved by ${data.approvedBy}`,
     }),
 
     change_rejected: () => ({
-      subject: `Change Rejected - ${data.changeId}`,
+      subject: say`Change Rejected - ${data.changeId}`,
       html: `
         <h2>Change Request Rejected</h2>
         <p>Your change request <strong>${data.changeId}</strong> has been rejected.</p>
         <ul>
           <li><strong>Rejected By:</strong> ${data.rejectedBy}</li>
-          <li><strong>Reason:</strong> ${data.reason || 'Not specified'}</li>
+          <li><strong>Reason:</strong> ${data.reason || say('Not specified')}</li>
         </ul>
       `,
-      text: `Change ${data.changeId} has been rejected by ${data.rejectedBy}. Reason: ${data.reason || 'Not specified'}`,
-      slackText: `:x: Change \`${data.changeId}\` has been rejected by ${data.rejectedBy}`,
+      text: say`Change ${data.changeId} has been rejected by ${data.rejectedBy}. Reason: ${data.reason || say('Not specified')}`,
+      slackText: say`:x: Change \`${data.changeId}\` has been rejected by ${data.rejectedBy}`,
     }),
 
     request_status_update: () => ({
-      subject: `Request Update - ${data.requestId}`,
+      subject: say`Request Update - ${data.requestId}`,
       html: `
         <h2>Service Request Update</h2>
         <p>Your service request <strong>${data.requestId}</strong> has been updated.</p>
         <ul>
           <li><strong>New Status:</strong> ${data.status}</li>
-          <li><strong>Message:</strong> ${data.message || 'No additional message'}</li>
+          <li><strong>Message:</strong> ${data.message || say('No additional message')}</li>
         </ul>
       `,
-      text: `Request ${data.requestId} status updated to: ${data.status}`,
-      slackText: `:package: Request \`${data.requestId}\` status updated: ${data.status}`,
+      text: say`Request ${data.requestId} status updated to: ${data.status}`,
+      slackText: say`:package: Request \`${data.requestId}\` status updated: ${data.status}`,
     }),
 
     health_score_critical: () => ({
-      subject: `[CRITICAL] Health Score Alert - ${data.appName}`,
+      subject: say`[CRITICAL] Health Score Alert - ${data.appName}`,
       html: `
         <h2>Critical Health Score Alert</h2>
         <p>Application <strong>${data.appName}</strong> has a critical health score.</p>
@@ -171,26 +172,26 @@ function getNotificationTemplate(type: string, data: Record<string, unknown>): N
         </ul>
         <p>Immediate attention required.</p>
       `,
-      text: `CRITICAL: ${data.appName} health score is ${data.score}. Trend: ${data.trend}. Immediate attention required.`,
-      slackText: `:rotating_light: *CRITICAL*: ${data.appName} health score dropped to ${data.score}`,
+      text: say`CRITICAL: ${data.appName} health score is ${data.score}. Trend: ${data.trend}. Immediate attention required.`,
+      slackText: say`:rotating_light: *CRITICAL*: ${data.appName} health score dropped to ${data.score}`,
     }),
 
     report_ready: () => ({
-      subject: `Report Ready - ${data.reportName}`,
+      subject: say`Report Ready - ${data.reportName}`,
       html: `
         <h2>Your Report is Ready</h2>
         <p>Report <strong>${data.reportName}</strong> has been generated.</p>
         <p>You can download it from the reports section.</p>
       `,
-      text: `Report "${data.reportName}" is ready for download.`,
-      slackText: `:bar_chart: Report "${data.reportName}" is ready`,
+      text: say`Report "${data.reportName}" is ready for download.`,
+      slackText: say`:bar_chart: Report "${data.reportName}" is ready`,
     }),
 
     default: () => ({
-      subject: data.subject as string || 'FireLater Notification',
-      html: `<p>${data.message || 'You have a new notification.'}</p>`,
-      text: (data.message as string) || 'You have a new notification.',
-      slackText: (data.message as string) || 'You have a new notification.',
+      subject: data.subject as string || say('FireLater Notification'),
+      html: `<p>${data.message || say('You have a new notification.')}</p>`,
+      text: (data.message as string) || say('You have a new notification.'),
+      slackText: (data.message as string) || say('You have a new notification.'),
     }),
   };
 
@@ -260,9 +261,6 @@ async function processNotification(job: Job<NotificationJobData>): Promise<unkno
 
   logger.info({ jobId: job.id, type, channel, attemptNumber: job.attemptsMade }, 'Processing notification');
 
-  // Get notification template
-  const template = getNotificationTemplate(type, { ...data, ...job.data });
-
   const results = {
     inApp: 0,
     email: 0,
@@ -271,19 +269,19 @@ async function processNotification(job: Job<NotificationJobData>): Promise<unkno
   };
 
   // Get recipients
-  let recipients: Array<{ id: string; email: string; notification_preferences?: unknown }> = [];
+  let recipients: Array<{ id: string; email: string; notification_preferences?: unknown; preferred_language?: string | null }> = [];
 
   try {
     if (recipientIds && recipientIds.length > 0) {
       const userResult = await pool.query(`
-        SELECT id, email
+        SELECT id, email, preferred_language
         FROM ${schema}.users
         WHERE id = ANY($1) AND status = 'active'
       `, [recipientIds]);
       recipients = userResult.rows;
     } else if (recipientEmails && recipientEmails.length > 0) {
       const userResult = await pool.query(`
-        SELECT id, email
+        SELECT id, email, preferred_language
         FROM ${schema}.users
         WHERE email = ANY($1) AND status = 'active'
       `, [recipientEmails]);
@@ -302,6 +300,9 @@ async function processNotification(job: Job<NotificationJobData>): Promise<unkno
       // In-app notification
       if (channel === 'all' || channel === 'in_app') {
         if (prefs.in_app !== false) {
+          // Stored as written, so in the recipient's language now.
+          const template = getNotificationTemplate(type, { ...data, ...job.data },
+            sayIn(languageOf(recipient.preferred_language) ?? DEFAULT_LANGUAGE));
           await createInAppNotification(
             tenantSlug,
             recipient.id,
@@ -353,6 +354,7 @@ async function processNotification(job: Job<NotificationJobData>): Promise<unkno
           type,
           data: { ...data, ...job.data },
           tenantSlug,
+          language: sharedLanguage(recipients.map((recipient) => recipient.preferred_language)),
         });
         if (slackResult.success) {
           results.slack++;

@@ -1,0 +1,77 @@
+{
+  "watchButton": {
+    "couldNotUpdate": "Impossibile aggiornare",
+    "unwatch": "Non seguire più",
+    "watch": "Segui"
+  },
+  "recordAttachments": {
+    "attachments": " allegati",
+    "attachments2": "Allegati",
+    "uploading": "Caricamento in corso…",
+    "addFile": "Aggiungi file",
+    "attachFile": "Allega file",
+    "loadingFiles": "Caricamento file…",
+    "noFilesAttached": "Nessun file allegato.",
+    "administrators": " · Amministratori",
+    "internal": " · Interno",
+    "valueKb": "{value} KB",
+    "chooseAFileSmallerThan50": "Scegli un file inferiore a 50 MB."
+  },
+  "problemWorklog": {
+    "analysis": "Analisi",
+    "investigation": "Indagine",
+    "documentation": "Documentazione",
+    "testing": "Test",
+    "implementation": "Implementazione",
+    "other": "Altro",
+    "workEntrySaved": "Voce di lavoro salvata.",
+    "problemWorkLog": "Registro di lavoro del problema",
+    "timeSpentMinutes": "Tempo impiegato (minuti)",
+    "workType": "Tipo di attività",
+    "workPerformed": "Lavoro svolto",
+    "saving": "Salvataggio in corso…",
+    "logWork": "Registra lavoro",
+    "loadingWorkEntries": "Caricamento voci di lavoro…",
+    "retry": "Riprova",
+    "noTimeLoggedYet": "Ancora nessun tempo registrato.",
+    "valueMinutesLogged": "{value} minuti registrati",
+    "workEntries": "Voci di lavoro",
+    "timespentMin": "{timeSpent} min",
+    "workspaceMember": "Membro dell’area di lavoro"
+  },
+  "oncallScheduleFields": {
+    "sunday": "Domenica",
+    "monday": "Lunedì",
+    "tuesday": "Martedì",
+    "wednesday": "Mercoledì",
+    "thursday": "Giovedì",
+    "friday": "Venerdì",
+    "saturday": "Sabato",
+    "repeatRotationAutomatically": "Ripeti automaticamente la rotazione",
+    "afterTheFirstBookedPrimaryShift": "Dopo il primo turno principale prenotato, la copertura passa al membro successivo della rotazione a ogni passaggio di consegne.",
+    "timezone": "Fuso orario",
+    "rotationType": "Tipo di rotazione",
+    "rotationLength": "Durata della rotazione",
+    "weeksPerMember": "Settimane per membro",
+    "twoWeekPeriodsPerMember": "Periodi di due settimane per membro",
+    "daysPerMember": "Giorni per membro",
+    "handoffTime": "Ora del passaggio consegne",
+    "handoffDay": "Giorno del passaggio consegne",
+    "daily": "Giornaliera",
+    "weekly": "Settimanale",
+    "everyTwoWeeks": "Ogni due settimane",
+    "custom": "Personalizzata"
+  },
+  "importedHistory": {
+    "couldNotLoadImportedHistory": "Impossibile caricare la cronologia importata.",
+    "importedHistory": "Cronologia importata",
+    "administrators": " · Amministratori",
+    "internal": " · Interno",
+    "unknownAuthor": "Autore sconosciuto",
+    "empty": "Vuoto"
+  },
+  "export": {
+    "generated": "Generato: {date}",
+    "totalRecords": "Record totali: {count}"
+  }
+}

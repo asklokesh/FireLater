@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { groupsApi, usersApi } from '@/lib/api';
@@ -50,6 +52,7 @@ function DirectoryPicker({
   onChange: (value: string) => void;
   optional?: boolean;
 }) {
+  const t = useTranslations('admin.workflowsRuleInputs');
   const [search, setSearch] = useState('');
   const query = useQuery({
     queryKey: ['workflow', 'directory', kind, search],
@@ -62,7 +65,7 @@ function DirectoryPicker({
   if (query.isError) {
     return (
       <label className={labelClass}>
-        {label} ID
+        {t('labelId', { label })}
         <input
           className={control}
           value={value}
@@ -76,7 +79,7 @@ function DirectoryPicker({
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       <label className={labelClass}>
-        Search {kind === 'user' ? 'users' : 'groups'}
+        {t('searchKind', { kind })}
         <input
           type="search"
           className={control}
@@ -93,7 +96,7 @@ function DirectoryPicker({
           required={!optional}
           onChange={(event) => onChange(event.target.value)}
         >
-          <option value="">Choose {kind === 'user' ? 'a user' : 'a group'}</option>
+          <option value="">{t('chooseKind', { kind })}</option>
           {value && !entries.some((row) => row.id === value) && <option value={value}>{value}</option>}
           {entries.map((row) => (
             <option key={row.id} value={row.id}>
@@ -108,6 +111,7 @@ function DirectoryPicker({
 }
 
 export function FieldValue({ field, label, value, onChange, destination }: FieldProps) {
+  const t = useTranslations('admin.workflowsRuleInputs');
   if (field.type === 'user' || field.type === 'group')
     return <DirectoryPicker kind={field.type} {...{ label, value, onChange }} />;
   const options = (destination ? field.destinations : undefined) ?? field.options;
@@ -122,7 +126,7 @@ export function FieldValue({ field, label, value, onChange, destination }: Field
           value={value}
           onChange={(event) => onChange(event.target.value)}
         >
-          <option value="">Choose a value</option>
+          <option value="">{t('chooseAValue')}</option>
           {options.map((option) => (
             <option key={option} value={option}>
               {readable(option)}
@@ -160,12 +164,13 @@ export function ActionParameters({
   entity: WorkflowEntityType;
   onChange: (parameters: Record<string, unknown>) => void;
 }) {
+  const t = useTranslations('admin.workflowsRuleInputs');
   const p = action.parameters;
   const set = (key: string, value: unknown) => onChange({ ...p, [key]: value });
   const text = (key: string) => (typeof p[key] === 'string' ? (p[key] as string) : '');
   const statusReason = (status: unknown) => (
     <label className={labelClass}>
-      Transition reason{requiresReason(entity, status) ? ' (required)' : ''}
+      {t('transitionReason')}{requiresReason(entity, status) ? t('required') : ''}
       <input
         className={control}
         maxLength={500}
@@ -186,7 +191,7 @@ export function ActionParameters({
             <FieldValue
               field={field}
               destination
-              label={'Destination ' + key}
+              label={t('destinationKey', { key })}
               value={text(key)}
               onChange={(value) => set(key, value)}
             />
@@ -201,7 +206,7 @@ export function ActionParameters({
       return (
         <DirectoryPicker
           kind={user ? 'user' : 'group'}
-          label={user ? 'Assignee' : 'Assignment group'}
+          label={user ? t('assignee') : t('assignmentGroup')}
           value={text(user ? 'userId' : 'groupId')}
           onChange={(value) => set(user ? 'userId' : 'groupId', value)}
         />
@@ -212,14 +217,14 @@ export function ActionParameters({
       return (
         <>
           <label className={labelClass}>
-            Field to update
+            {t('fieldToUpdate')}
             <select
               className={control}
               required
               value={field?.field ?? ''}
               onChange={(event) => onChange({ field: event.target.value, value: '' })}
             >
-              <option value="">Choose a field</option>
+              <option value="">{t('chooseAField')}</option>
               {fields
                 .filter((f) => f.writable)
                 .map((f) => (
@@ -235,14 +240,13 @@ export function ActionParameters({
                 type="checkbox"
                 checked={p.value === null}
                 onChange={(event) => set('value', event.target.checked ? null : '')}
-              />{' '}
-              Clear this field
+              />{' '}{t('clearThisField')}
             </label>
           )}
           {field && p.value !== null && (
             <FieldValue
               field={field}
-              label="New value"
+              label={t('newValue')}
               destination
               value={String(p.value ?? '')}
               onChange={(value) => set('value', value)}
@@ -256,7 +260,7 @@ export function ActionParameters({
       return (
         <>
           <label className={labelClass}>
-            Comment text
+            {t('commentText')}
             <textarea
               required
               maxLength={5000}
@@ -270,8 +274,7 @@ export function ActionParameters({
               type="checkbox"
               checked={p.isInternal === true}
               onChange={(event) => set('isInternal', event.target.checked)}
-            />{' '}
-            Internal note
+            />{' '}{t('internalNote')}
           </label>
         </>
       );
@@ -282,7 +285,7 @@ export function ActionParameters({
       return (
         <>
           <label className={labelClass}>
-            Notification message
+            {t('notificationMessage')}
             <textarea
               required
               className={control}
@@ -295,7 +298,7 @@ export function ActionParameters({
             <div key={index} className="space-y-1">
               <DirectoryPicker
                 kind="user"
-                label={'Recipient ' + (index + 1)}
+                label={t('recipientNumber', { number: index + 1 })}
                 value={id}
                 onChange={(value) =>
                   set(
@@ -314,7 +317,7 @@ export function ActionParameters({
                   )
                 }
               >
-                Remove recipient {index + 1}
+                {t('removeRecipientValue', { value: index + 1 })}
               </button>
             </div>
           ))}
@@ -324,7 +327,7 @@ export function ActionParameters({
             disabled={recipients.length >= 100}
             onClick={() => set('recipientIds', [...recipients, ''])}
           >
-            Add recipient
+            {t('addRecipient')}
           </button>
         </>
       );
@@ -332,7 +335,7 @@ export function ActionParameters({
     case 'escalate':
       return (
         <label className={labelClass}>
-          Escalation level (optional)
+          {t('escalationLevelOptional')}
           <input
             type="number"
             step="1"

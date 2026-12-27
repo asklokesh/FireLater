@@ -1,11 +1,13 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { isAxiosError } from 'axios';
-import { formLabels, credentialField, providerSnapshot, providerUpdate, providerValues, rebaseProvider, type ProviderValues } from './provider-draft';
+import { makeFormLabels, credentialField, providerSnapshot, providerUpdate, providerValues, rebaseProvider, type ProviderValues } from './provider-draft';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorMessages';
@@ -17,6 +19,8 @@ const card = 'rounded-xl border border-border bg-surface p-5';
 const sectionHeading = 'text-lg font-semibold text-foreground';
 
 function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: () => void }) {
+  const t = useTranslations('admin.sso');
+  const fieldNames = useTranslations('admin.ssoFields');
   const cache = useQueryClient();
   const [base, setBase] = useState(provider);
   const [conflicts, setConflicts] = useState<string[]>([]);
@@ -59,14 +63,14 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
       const {data} = await api.get<{data: Provider[]}>(endpoint);
       const latest = data.data.find(item => item.id === base.id);
       if (!latest || !latest.revision) {
-        setReview('A current version of this provider is unavailable. Your draft is here.');
+        setReview(t('aCurrentVersionOfThisProvider'));
         return false;
       }
       const merged = rebaseProvider(base, draft, latest);
       setBase(latest);
       populate(merged.values);
       setConflicts(merged.conflicts);
-      setReview('This provider changed while you were editing. Review the latest settings before saving.');
+      setReview(t('thisProviderChangedWhileYouWere'));
       return false;
     },
     onSuccess: async (saved) => {
@@ -82,16 +86,16 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
   return (
     <form className={card} onSubmit={submit}>
       <fieldset className="min-w-0 space-y-4" disabled={save.isPending}>
-      <h2 className={sectionHeading}>{provider ? 'Edit identity provider' : 'New identity provider'}</h2>
+      <h2 className={sectionHeading}>{provider ? t('editIdentityProvider') : t('newIdentityProvider')}</h2>
       <Input
-        label="Display name"
+        label={t('displayName')}
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
         maxLength={100}
       />
       <label className="block text-sm font-medium">
-        Protocol
+        {t('protocol')}
         <select
           value={type}
           disabled={!!provider}
@@ -101,14 +105,14 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
           }}
           className="mt-1.5 block w-full rounded-lg border border-border bg-surface p-2"
         >
-          <option value="oidc">OpenID Connect</option>
-          <option value="saml">SAML 2.0</option>
+          <option value="oidc">{t('openidConnect')}</option>
+          <option value="saml">{t('saml20')}</option>
         </select>
       </label>
       {type === 'oidc' ? (
         <>
           <Input
-            label="Issuer URL"
+            label={t('issuerUrl')}
             type="url"
             placeholder="https://identity.example.com"
             value={fields.issuer ?? ''}
@@ -116,13 +120,13 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
             required
           />
           <Input
-            label="Client ID"
+            label={t('clientId')}
             value={fields.clientID ?? ''}
             onChange={(e) => field('clientID', e.target.value)}
             required
           />
           <Input
-            label={provider?.hasSecret ? 'Replace client secret' : 'Client secret'}
+            label={provider?.hasSecret ? t('replaceClientSecret') : t('clientSecret')}
             type="password"
             autoComplete="new-password"
             value={fields.clientSecret ?? ''}
@@ -133,26 +137,26 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
       ) : (
         <>
           <Input
-            label="Identity provider entity ID"
+            label={t('identityProviderEntityId')}
             value={fields.idpIssuer ?? ''}
             onChange={(e) => field('idpIssuer', e.target.value)}
             required
           />
           <Input
-            label="Sign-in URL"
+            label={t('signInUrl')}
             type="url"
             value={fields.entryPoint ?? ''}
             onChange={(e) => field('entryPoint', e.target.value)}
             required
           />
           <Input
-            label="Email attribute"
+            label={t('emailAttribute')}
             value={fields.emailAttribute ?? ''}
             onChange={(e) => field('emailAttribute', e.target.value)}
-            placeholder="email"
+            placeholder={t('email')}
           />
           <label className="block text-sm font-medium">
-            {provider?.hasSecret ? 'Replace signing certificate (PEM)' : 'Signing certificate (PEM)'}
+            {provider?.hasSecret ? t('replaceSigningCertificatePem') : t('signingCertificatePem')}
             <textarea
               className="mt-1.5 block w-full rounded-lg border border-border bg-surface p-2 font-mono"
               rows={4}
@@ -164,26 +168,24 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
         </>
       )}
       <label className="block text-sm">
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> Enable
-        sign-in
+        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />{' '}{t('enableSignIn')}
       </label>
       <label className="block text-sm">
-        <input type="checkbox" checked={provision} onChange={(e) => setProvision(e.target.checked)} /> Create
-        accounts for new users from this provider
+        <input type="checkbox" checked={provision} onChange={(e) => setProvision(e.target.checked)} />{' '}{t('createAccountsForNewUsersFrom')}
       </label>
       {review && <p role="status" className="text-sm text-secondary">{review}</p>}
-      {base && conflicts.length > 0 && <section aria-label="Provider edit conflicts" className="space-y-3 rounded-lg bg-warning-subtle p-4">
-        <h3 className="font-semibold">Choose which changes to save</h3>
+      {base && conflicts.length > 0 && <section aria-label={t('providerEditConflicts')} className="space-y-3 rounded-lg bg-warning-subtle p-4">
+        <h3 className="font-semibold">{t('chooseWhichChangesToSave')}</h3>
         {conflicts.map(key => {
-          const label = formLabels[key as keyof typeof formLabels] ?? key;
+          const label = makeFormLabels(fieldNames)[key as keyof ReturnType<typeof makeFormLabels>] ?? key;
           return <div key={key} className="space-y-2">
             <p className="text-sm font-medium">{label}</p>
             {key === credentialField(type)
-              ? <p className="text-sm">The saved credential is hidden. Choose whether to use your replacement.</p>
-              : <dl className="break-words text-sm"><dt>Latest saved value</dt><dd>{String(providerSnapshot(base)[key])}</dd></dl>}
+              ? <p className="text-sm">{t('theSavedCredentialIsHiddenChoose')}</p>
+              : <dl className="break-words text-sm"><dt>{t('latestSavedValue')}</dt><dd>{String(providerSnapshot(base)[key])}</dd></dl>}
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" aria-label={'Keep my ' + label.toLowerCase()} onClick={() => resolve(key, false)}>Keep my edit</Button>
-              <Button type="button" variant="outline" aria-label={'Use latest ' + label.toLowerCase()} onClick={() => resolve(key, true)}>Use latest value</Button>
+              <Button type="button" variant="outline" aria-label={t('keepMyField', { field: label.toLowerCase() })} onClick={() => resolve(key, false)}>{t('keepMyEdit')}</Button>
+              <Button type="button" variant="outline" aria-label={t('useLatestField', { field: label.toLowerCase() })} onClick={() => resolve(key, true)}>{t('useLatestValue')}</Button>
             </div>
           </div>;
         })}
@@ -195,10 +197,10 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
       )}
       <div className="flex gap-2">
         <Button type="submit" isLoading={save.isPending} disabled={Boolean(conflicts.length)}>
-          Save provider
+          {t('saveProvider')}
         </Button>
         <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-          Cancel
+          {t('cancel')}
         </Button>
       </div>
       </fieldset>
@@ -207,6 +209,7 @@ function ProviderEditor({ provider, onClose }: { provider?: Provider; onClose: (
 }
 
 export default function IdentityProvidersPage() {
+  const t = useTranslations('admin.sso');
   const cache = useQueryClient();
   const [editor, setEditor] = useState<Provider | 'new' | null>(null);
   const [removal, setRemoval] = useState<string | null>(null);
@@ -225,12 +228,12 @@ export default function IdentityProvidersPage() {
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <header>
-          <h1 className="text-3xl font-semibold tracking-tight">Enterprise sign-in</h1>
-          <p className="mt-1 text-secondary">Manage the identity providers available to your organization.</p>
+          <h1 className="text-3xl font-semibold tracking-tight">{t('enterpriseSignIn')}</h1>
+          <p className="mt-1 text-secondary">{t('manageTheIdentityProvidersAvailableTo')}</p>
         </header>
         {!editor && (
           <Button onClick={() => setEditor('new')}>
-            <Plus size={16} /> Add provider
+            <Plus size={16} />{' '}{t('addProvider')}
           </Button>
         )}
       </div>
@@ -241,21 +244,21 @@ export default function IdentityProvidersPage() {
           onClose={() => setEditor(null)}
         />
       )}
-      {providers.isLoading && <p role="status">Loading identity providers…</p>}
+      {providers.isLoading && <p role="status">{t('loadingIdentityProviders')}</p>}
       {providers.error && (
         <div role="alert" className={card}>
           {getErrorMessage(providers.error)}{' '}
           <Button variant="ghost" onClick={() => providers.refetch()}>
-            Retry
+            {t('retry')}
           </Button>
         </div>
       )}
       {providers.data?.length === 0 && !editor && (
         <div className={card}>
           <KeyRound size={22} />
-          <h2 className={sectionHeading + ' mt-3'}>No identity providers yet</h2>
+          <h2 className={sectionHeading + ' mt-3'}>{t('noIdentityProvidersYet')}</h2>
           <p className="mt-1 text-secondary">
-            Add an OpenID Connect or SAML provider to offer enterprise sign-in.
+            {t('addAnOpenidConnectOrSaml')}
           </p>
         </div>
       )}
@@ -265,17 +268,17 @@ export default function IdentityProvidersPage() {
             <div>
               <h2 className={sectionHeading}>{p.name}</h2>
               <p className="text-sm text-secondary">
-                {p.providerType === 'saml' ? 'SAML 2.0' : 'OpenID Connect'} ·{' '}
-                {p.enabled ? 'Enabled' : 'Disabled'}
+                {p.providerType === 'saml' ? t('saml20') : t('openidConnect')} ·{' '}
+                {p.enabled ? t('enabled') : t('disabled')}
               </p>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setEditor(p)}>
-                <Pencil size={14} /> Edit
+                <Pencil size={14} />{' '}{t('edit')}
               </Button>
               <Button
                 variant="ghost"
-                aria-label={'Remove ' + p.name}
+                aria-label={t('removeName', { name: p.name })}
                 onClick={() => {
                   setRemoval(p.id);
                   remove.reset();
@@ -287,9 +290,9 @@ export default function IdentityProvidersPage() {
           </div>
           <dl className="grid gap-2 text-sm">
             {[
-              ['Callback URL', p.callbackUrl],
-              ['Service provider entity ID', p.entityId],
-              ['Metadata URL', p.metadataUrl],
+              [t('callbackUrl'), p.callbackUrl],
+              [t('serviceProviderEntityId'), p.entityId],
+              [t('metadataUrl'), p.metadataUrl],
             ]
               .filter(([, v]) => v)
               .map(([k, v]) => (
@@ -301,13 +304,13 @@ export default function IdentityProvidersPage() {
           </dl>
           {removal === p.id && (
             <div className="space-y-2">
-              <p>Remove {p.name} from this organization?</p>
+              <p>{t('removeNameFromThisOrganization', { name: p.name })}</p>
               {remove.error && <p role="alert">{getErrorMessage(remove.error)}</p>}
               <Button variant="danger" isLoading={remove.isPending} onClick={() => remove.mutate(p.id)}>
-                Remove provider
+                {t('removeProvider')}
               </Button>{' '}
               <Button variant="ghost" onClick={() => setRemoval(null)}>
-                Cancel
+                {t('cancel')}
               </Button>
             </div>
           )}

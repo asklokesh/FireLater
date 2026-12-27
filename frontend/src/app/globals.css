@@ -69,7 +69,7 @@ button:not(:disabled), summary, select { cursor: pointer; }
 .record-rich-text :is(h1,h2,h3,h4,h5,h6) { font-weight: 650; margin: .8em 0 .25em; }
 .record-rich-text :first-child { margin-top: 0; }
 .record-rich-text h1 { font-size: 1.45em; } .record-rich-text h2 { font-size: 1.25em; } .record-rich-text h3 { font-size: 1.1em; }
-.record-rich-text ul { list-style: disc; padding-left: 1.5em; } .record-rich-text ol { list-style: decimal; padding-left: 1.5em; }
+.record-rich-text ul { list-style: disc; padding-inline-start: 1.5em; } .record-rich-text ol { list-style: decimal; padding-inline-start: 1.5em; }
 .record-rich-text a { color: var(--color-primary); text-decoration: underline; text-underline-offset: .15em; }
 .record-rich-text blockquote { border-inline-start: 3px solid var(--color-border); padding-inline-start: .85em; }
 .record-rich-text :is(pre,code) { background: var(--color-surface-hover); border-radius: .25em; }
@@ -77,3 +77,9 @@ button:not(:disabled), summary, select { cursor: pointer; }
 .record-rich-text table { display: block; overflow-x: auto; border-collapse: collapse; }
 .record-rich-text :is(td,th) { border: 1px solid var(--color-border); padding: .3em .55em; text-align: start; }
 .record-rich-text img { max-width: 100%; max-height: 28rem; height: auto; object-fit: contain; }
+
+/* Right-to-left languages: layout uses logical properties; arrows that mean "back" or "next" mirror. */
+[dir='rtl'] :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-left, .lucide-chevron-right, .lucide-log-out) { scale: -1 1; }
+
+/* Letter spacing pulls apart the joined letters of Arabic script. */
+:lang(ar), :lang(ar) * { letter-spacing: normal !important; }

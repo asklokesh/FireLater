@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -10,6 +12,7 @@ import { AuthShell } from '@/components/auth/AuthShell';
 import { finishEnterpriseSignIn } from '@/lib/sso';
 
 function Complete() {
+  const t = useTranslations('auth.loginSsoComplete');
   const router = useRouter();
   const failed = useSearchParams().has('error');
   const [error, setError] = useState(false);
@@ -30,27 +33,28 @@ function Complete() {
   return (
     <AuthShell>
       <header>
-        <h1>Enterprise sign-in</h1>
+        <h1>{t('enterpriseSignIn')}</h1>
       </header>
       {failed || error ? (
         <div className="space-y-4">
-          <p role="alert">The sign-in session expired or your identity provider declined it.</p>
+          <p role="alert">{t('theSignInSessionExpiredOr')}</p>
           <Link href="/login" className="text-primary underline">
-            Return to sign in
+            {t('returnToSignIn')}
           </Link>
         </div>
       ) : (
-        <p role="status">Opening your workspace…</p>
+        <p role="status">{t('openingYourWorkspace')}</p>
       )}
     </AuthShell>
   );
 }
 export default function SignInCompletePage() {
+  const t = useTranslations('auth.loginSsoComplete');
   return (
     <Suspense
       fallback={
         <AuthShell>
-          <p role="status">Opening your workspace…</p>
+          <p role="status">{t('openingYourWorkspace')}</p>
         </AuthShell>
       }
     >

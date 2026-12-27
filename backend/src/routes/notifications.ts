@@ -1,3 +1,5 @@
+import { requestLanguage } from '../plugins/i18n.js';
+import { localizedCabTitle } from '../services/cab-invitations.js';
 import { FastifyInstance } from 'fastify';
 import { notificationService } from '../services/notifications.js';
 import { requirePermission } from '../middleware/auth.js';
@@ -50,7 +52,12 @@ export default async function notificationRoutes(app: FastifyInstance) {
     };
 
     const { notifications, total } = await notificationService.list(tenantSlug, userId, pagination, filters);
-    reply.send(createPaginatedResponse(notifications, total, pagination));
+    // CAB notices are written by a database trigger in English; show them in the reader's language.
+    const language = requestLanguage(request);
+    const shown = notifications.map((notice) => notice.event_type === 'cab.invitation'
+      ? { ...notice, title: localizedCabTitle(notice, language) }
+      : notice);
+    reply.send(createPaginatedResponse(shown, total, pagination));
   });
 
   // Get unread count

@@ -1,5 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+import { useMemo } from 'react';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, Home } from 'lucide-react';
@@ -15,44 +19,46 @@ interface BreadcrumbsProps {
   className?: string;
 }
 
-const pathLabels: Record<string, string> = {
-  dashboard: 'Dashboard',
-  issues: 'Issues',
-  changes: 'Changes',
-  catalog: 'Service Catalog',
-  applications: 'Applications',
-  cloud: 'Cloud Resources',
-  oncall: 'On-Call',
-  reports: 'Reports',
-  admin: 'Admin',
-  users: 'Users',
-  groups: 'Groups',
-  roles: 'Roles',
-  settings: 'Settings',
-  new: 'New',
-  edit: 'Edit',
-  requests: 'Requests',
-  schedules: 'Schedules',
-  resources: 'Resources',
-  accounts: 'Accounts',
-};
+const makePathLabels = (t: Translator): Record<string, string> => ({
+  dashboard: t('dashboard'),
+  issues: t('issues'),
+  changes: t('changes'),
+  catalog: t('serviceCatalog'),
+  applications: t('applications'),
+  cloud: t('cloudResources'),
+  oncall: t('onCall'),
+  reports: t('reports'),
+  admin: t('admin'),
+  users: t('users'),
+  groups: t('groups'),
+  roles: t('roles'),
+  settings: t('settings'),
+  new: t('new'),
+  edit: t('edit'),
+  requests: t('requests'),
+  schedules: t('schedules'),
+  resources: t('resources'),
+  accounts: t('accounts'),
+});
 
 export function Breadcrumbs({ items, showHome = true, className = '' }: BreadcrumbsProps) {
+  const t = useTranslations('ui.breadcrumbs');
+  const pathLabels = useMemo(() => makePathLabels(t), [t]);
   const pathname = usePathname();
-  const breadcrumbItems = items || generateBreadcrumbs(pathname);
+  const breadcrumbItems = items || generateBreadcrumbs(pathname, pathLabels);
 
   if (breadcrumbItems.length === 0 && !showHome) {
     return null;
   }
 
   return (
-    <nav className={`flex items-center text-sm ${className}`} aria-label="Breadcrumb">
+    <nav className={`flex items-center text-sm ${className}`} aria-label={t('breadcrumb')}>
       <ol className="flex items-center gap-1">
         {showHome && (
           <li className="flex items-center">
             <Link
               href="/dashboard"
-              aria-label="Dashboard"
+              aria-label={t('dashboard')}
               className="text-muted hover:text-secondary transition-colors duration-150 flex items-center"
             >
               <Home className="h-3.5 w-3.5" />
@@ -83,7 +89,7 @@ export function Breadcrumbs({ items, showHome = true, className = '' }: Breadcru
   );
 }
 
-function generateBreadcrumbs(pathname: string): BreadcrumbItem[] {
+function generateBreadcrumbs(pathname: string, pathLabels: Record<string, string>): BreadcrumbItem[] {
   const segments = pathname.split('/').filter(Boolean);
   const items: BreadcrumbItem[] = [];
   let currentPath = '';
@@ -120,6 +126,8 @@ function formatSegment(segment: string): string {
 }
 
 export function useBreadcrumbs() {
+  const t = useTranslations('ui.breadcrumbs');
+  const pathLabels = useMemo(() => makePathLabels(t), [t]);
   const pathname = usePathname();
   const segments = pathname.split('/').filter(Boolean);
 

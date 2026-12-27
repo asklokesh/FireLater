@@ -1,0 +1,77 @@
+{
+  "watchButton": {
+    "couldNotUpdate": "更新できませんでした",
+    "unwatch": "ウォッチを解除",
+    "watch": "ウォッチ"
+  },
+  "recordAttachments": {
+    "attachments": " の添付ファイル",
+    "attachments2": "添付ファイル",
+    "uploading": "アップロード中…",
+    "addFile": "ファイルを追加",
+    "attachFile": "ファイルを添付",
+    "loadingFiles": "ファイルを読み込み中…",
+    "noFilesAttached": "添付されたファイルはありません。",
+    "administrators": " · 管理者",
+    "internal": " · 内部",
+    "valueKb": "{value} KB",
+    "chooseAFileSmallerThan50": "50 MB 未満のファイルを選択してください。"
+  },
+  "problemWorklog": {
+    "analysis": "分析",
+    "investigation": "調査",
+    "documentation": "ドキュメント作成",
+    "testing": "テスト",
+    "implementation": "実施",
+    "other": "その他",
+    "workEntrySaved": "作業記録を保存しました。",
+    "problemWorkLog": "問題の作業ログ",
+    "timeSpentMinutes": "作業時間 (分)",
+    "workType": "作業の種類",
+    "workPerformed": "実施した作業",
+    "saving": "保存中…",
+    "logWork": "作業を記録",
+    "loadingWorkEntries": "作業記録を読み込み中…",
+    "retry": "再試行",
+    "noTimeLoggedYet": "作業時間はまだ記録されていません。",
+    "valueMinutesLogged": "{value} 分を記録済み",
+    "workEntries": "作業記録",
+    "timespentMin": "{timeSpent} 分",
+    "workspaceMember": "ワークスペースのメンバー"
+  },
+  "oncallScheduleFields": {
+    "sunday": "日曜日",
+    "monday": "月曜日",
+    "tuesday": "火曜日",
+    "wednesday": "水曜日",
+    "thursday": "木曜日",
+    "friday": "金曜日",
+    "saturday": "土曜日",
+    "repeatRotationAutomatically": "ローテーションを自動的に繰り返す",
+    "afterTheFirstBookedPrimaryShift": "最初に登録されたプライマリシフトの後は、引き継ぎのたびに担当が次のローテーションメンバーに移ります。",
+    "timezone": "タイムゾーン",
+    "rotationType": "ローテーションの種類",
+    "rotationLength": "ローテーション期間",
+    "weeksPerMember": "メンバーごとの週数",
+    "twoWeekPeriodsPerMember": "メンバーごとの 2 週間単位の期間数",
+    "daysPerMember": "メンバーごとの日数",
+    "handoffTime": "引き継ぎ時刻",
+    "handoffDay": "引き継ぎ曜日",
+    "daily": "毎日",
+    "weekly": "毎週",
+    "everyTwoWeeks": "2 週間ごと",
+    "custom": "カスタム"
+  },
+  "importedHistory": {
+    "couldNotLoadImportedHistory": "インポートされた履歴を読み込めませんでした。",
+    "importedHistory": "インポートされた履歴",
+    "administrators": " · 管理者",
+    "internal": " · 内部",
+    "unknownAuthor": "不明な作成者",
+    "empty": "空"
+  },
+  "export": {
+    "generated": "作成日時: {date}",
+    "totalRecords": "総件数: {count}"
+  }
+}

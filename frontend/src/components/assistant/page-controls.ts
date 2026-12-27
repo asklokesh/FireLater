@@ -1,3 +1,4 @@
+import { activeTranslator } from '@/i18n/active';
 // Direct user commands stay in the browser. Page content and field values are never model inputs.
 interface PageControl {
   element: HTMLElement;
@@ -65,19 +66,19 @@ export function pageCommand(input: string, path: string): LocalCommand | undefin
   const control = fields.find(field => field.label.toLowerCase() === name.toLowerCase());
   const redact = sensitive.test(name);
   const label = list ? 'Show page controls' : set ? 'Fill a page field' : match![1] + ' ' + (redact ? 'private field' : name);
-  if (redact) return { label, message: 'Enter private information directly in the workspace form.' };
+  if (redact) return { label, message: activeTranslator('assistant.pageControls')('enterPrivateInformationDirectlyInTheWorkspace') };
   if (list) {
-    if (!fields.length) return { label, message: 'This page has no controls available through chat.' };
+    if (!fields.length) return { label, message: activeTranslator('assistant.pageControls')('thisPageHasNoControlsAvailableThrough') };
     const lines = fields.slice(0, 60).map(field => '• ' + field.label + ' (' + field.kind + ')');
-    return { label, message: 'Use “click NAME”, “focus NAME”, or “set field NAME to VALUE”.\n\n' + lines.join('\n') };
+    return { label, message: activeTranslator('assistant.pageControls')('useClickNameFocusNameOrSet') + '\n\n' + lines.join('\n') };
   }
   if (!control) {
-    return { label, message: 'That control is unavailable here. Use “show page controls” to find its exact name.' };
+    return { label, message: activeTranslator('assistant.pageControls')('thatControlIsUnavailableHereUseShow') };
   }
   const verb = set ? 'set' : match![1].toLowerCase() === 'focus' ? 'focus' : 'click';
-  if (verb === 'set' && control.kind !== 'field') return { label, message: 'Use “click ' + control.label + '” to activate this control.' };
+  if (verb === 'set' && control.kind !== 'field') return { label, message: activeTranslator('assistant.pageControls')('useClickToActivateThisControl', { name: control.label }) };
   return {
-    label, message: verb === 'set' ? 'Review the field change before applying it.' : 'Review the page action before continuing.',
+    label, message: verb === 'set' ? activeTranslator('assistant.pageControls')('reviewTheFieldChangeBeforeApplyingIt') : activeTranslator('assistant.pageControls')('reviewThePageActionBeforeContinuing'),
     action: { control, path, verb, value: set?.[2]?.trim() },
   };
 }
@@ -86,28 +87,29 @@ export function applyPageAction(action: PageAction, currentPath: string): string
   const { control, verb } = action;
   const element = control.element;
   if (currentPath !== action.path || currentPath.startsWith('/admin/') || !available(element)) {
-    throw new Error('The page has changed. Ask for the action again.');
+    throw new Error(activeTranslator('assistant.pageControls')('thePageHasChangedAskForThe'));
   }
   element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (verb === 'click') element.click();
   else if (verb === 'focus') element.focus();
   else {
     if (!(element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement)) {
-      throw new Error('Use the workspace form to edit this field.');
+      throw new Error(activeTranslator('assistant.pageControls')('useTheWorkspaceFormToEditThis'));
     }
     const input = action.value ?? '';
     let value = input;
     if (element instanceof HTMLSelectElement) {
       const option = Array.from(element.options).find(o => !o.disabled && (o.text.trim().toLowerCase() === input.toLowerCase() || o.value === input));
-      if (!option) throw new Error('Choose a listed option in the workspace form.');
+      if (!option) throw new Error(activeTranslator('assistant.pageControls')('chooseAListedOptionInTheWorkspace'));
       value = option.value;
     }
     const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value')?.set;
-    if (!setter) throw new Error('This control requires direct input in the workspace.');
+    if (!setter) throw new Error(activeTranslator('assistant.pageControls')('thisControlRequiresDirectInputInThe'));
     element.focus();
     setter.call(element, value);
     element.dispatchEvent(new Event('input', { bubbles: true }));
     element.dispatchEvent(new Event('change', { bubbles: true }));
   }
-  return (verb === 'set' ? 'Filled ' : verb === 'focus' ? 'Focused ' : 'Activated ') + control.label + '.';
+  const name = control.label;
+  return verb === 'set' ? activeTranslator('assistant.pageControls')('filled', { name }) : verb === 'focus' ? activeTranslator('assistant.pageControls')('focused', { name }) : activeTranslator('assistant.pageControls')('activated', { name });
 }

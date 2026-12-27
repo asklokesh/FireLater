@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useEffect } from 'react';
 import { ErrorDisplay, describeError } from '@/components/ui/error-boundary';
 import { reportClientError } from '@/lib/api';
@@ -11,6 +13,7 @@ export default function DashboardError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations('app.errorView');
   useEffect(() => {
     console.error('Dashboard error:', error);
     reportClientError(error);
@@ -23,8 +26,8 @@ export default function DashboardError({
     <ErrorDisplay
       error={error}
       reset={reset}
-      title="Something went wrong"
-      message={known.message ?? 'There was a problem loading this page. Please try again.'}
+      title={t('somethingWentWrong')}
+      message={known.message ?? t('thereWasAProblemLoadingThis')}
       code={known.code}
       requestId={known.requestId}
     />

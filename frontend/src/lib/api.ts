@@ -1,3 +1,4 @@
+import { activeLocale, activeTranslator } from '@/i18n/active';
 import { shouldRetryHttp, httpRetryDelay, parseApiError } from './errorMessages';
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 
@@ -58,6 +59,11 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    // The API answers in the language the interface is showing.
+    if (config.headers) {
+      config.headers['Accept-Language'] = activeLocale();
+    }
+
     // Add CSRF token for state-changing operations
     const isStateChanging = config.method && ['post', 'put', 'patch', 'delete'].includes(config.method.toLowerCase());
     if (isStateChanging && config.headers) {
@@ -100,7 +106,7 @@ function renewSession(tenant: string, token: string | null) {
   if (!rotation || rotation.tenant !== tenant || rotation.token !== token) {
     const promise = axios.post(`${API_URL}/v1/auth/refresh`, { tenant }, { withCredentials: true })
       .then(response => {
-        if (getTenantSlug() !== tenant || getAccessToken() !== token) throw new Error('The session changed.');
+        if (getTenantSlug() !== tenant || getAccessToken() !== token) throw new Error(activeTranslator('errors.client')('sessionChanged'));
         setAccessToken(response.data.accessToken);
         return response.data.accessToken as string;
       })
@@ -232,6 +238,11 @@ export const authApi = {
 
   me: async () => {
     const response = await api.get('/v1/auth/me');
+    return response.data;
+  },
+
+  setLanguage: async (language: string) => {
+    const response = await api.put('/v1/auth/me/language', { language });
     return response.data;
   },
 
@@ -884,7 +895,9 @@ export const catalogApi = {
     return {
       ...item, description: item.description || item.short_description, includes: item.metadata?.includes,
       requirements: item.metadata?.requirements, relatedItems: item.metadata?.relatedItems,
-      approvalRequired: item.approval_required, estimatedTime: days == null ? 'Variable' : `${days} business ${Number(days) === 1 ? 'day' : 'days'}`,
+      approvalRequired: item.approval_required, estimatedTime: days == null
+        ? activeTranslator('catalog.estimate')('variable')
+        : activeTranslator('catalog.estimate')('businessDays', { days: Number(days) }),
       options: (item.form_schema?.fields || []).map((field: { name: string; label: string; options?: { value: string; label: string }[] }) => ({
         ...field, id: field.name, name: field.label, choices: field.options,
       })),
@@ -1013,7 +1026,7 @@ export const requestsApi = {
   getComments: async (id: string) => {
     const response = await api.get(`/v1/requests/${id}/comments`);
     return { ...response.data, data: response.data.data.map((comment: { user_id: string; user_name: string | null; user_email: string | null }) => ({
-      ...comment, user: { id: comment.user_id, name: comment.user_name || 'Former user', email: comment.user_email },
+      ...comment, user: { id: comment.user_id, name: comment.user_name || activeTranslator('errors.client')('formerUser'), email: comment.user_email },
     })) };
   },
 

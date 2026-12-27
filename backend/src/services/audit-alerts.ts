@@ -1,3 +1,4 @@
+import { SUPPORTED_LANGUAGES, sayIn } from '../i18n/index.js';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { logger } from '../utils/logger.js';
@@ -195,19 +196,30 @@ class AuditAlertService {
   /** In-app notification to every active admin. */
   private async notifyAdmins(tenantSlug: string, alert: AuditAlert): Promise<void> {
     const schema = tenantService.getSchemaName(tenantSlug);
+    // Stored as written, so each admin's copy is worded in their saved language.
+    const wording = Object.fromEntries(SUPPORTED_LANGUAGES.map((language) => {
+      const say = sayIn(language);
+      const count = alert.group_key
+        ? say`${alert.event_count} matching audit events within the rule window for ${alert.group_key}`
+        : say`${alert.event_count} matching audit events within the rule window`;
+      return [language, { title: say`Security alert: ${alert.rule_name}`, body: count }];
+    }));
     await pool.query(
       `INSERT INTO ${schema}.notifications (user_id, event_type, title, body, entity_type, entity_id, metadata)
-       SELECT DISTINCT u.id, 'audit_alert', $1::varchar, $2::text, 'audit_alert', $3::uuid, $4::jsonb
+       SELECT DISTINCT u.id, 'audit_alert',
+              COALESCE($5::jsonb -> left(u.preferred_language, 2) ->> 'title', $1)::varchar,
+              COALESCE($5::jsonb -> left(u.preferred_language, 2) ->> 'body', $2)::text,
+              'audit_alert', $3::uuid, $4::jsonb
          FROM ${schema}.users u
          JOIN ${schema}.user_roles ur ON ur.user_id = u.id
          JOIN ${schema}.roles r ON r.id = ur.role_id
         WHERE r.name = 'admin' AND u.status = 'active'`,
       [
-        `Security alert: ${alert.rule_name}`,
-        `${alert.event_count} matching audit events within the rule window` +
-          (alert.group_key ? ` for ${alert.group_key}` : ''),
+        wording.en.title,
+        wording.en.body,
         alert.id,
         JSON.stringify({ severity: alert.severity, ruleId: alert.rule_id }),
+        JSON.stringify(wording),
       ]
     );
   }

@@ -1,18 +1,19 @@
+import type { Translator } from '@/i18n/types';
 import { mergeDraftFields } from '@/lib/edit-draft';
 import type { Provider, Protocol } from '@/lib/sso';
 
-export const formLabels = {
-  name: 'Display name',
-  enabled: 'Enable sign-in',
-  autoCreateUsers: 'Create accounts',
-  issuer: 'Issuer URL',
-  clientID: 'Client ID',
-  clientSecret: 'Client secret',
-  idpIssuer: 'Identity provider issuer',
-  entryPoint: 'Sign-in URL',
-  emailAttribute: 'Email attribute',
-  cert: 'Signing certificate',
-} as const;
+export const makeFormLabels = (t: Translator) => ({
+  name: t('displayName'),
+  enabled: t('enableSignIn'),
+  autoCreateUsers: t('createAccounts'),
+  issuer: t('issuerUrl'),
+  clientID: t('clientId'),
+  clientSecret: t('clientSecret'),
+  idpIssuer: t('identityProviderIssuer'),
+  entryPoint: t('signInUrl'),
+  emailAttribute: t('emailAttribute'),
+  cert: t('signingCertificate'),
+});
 export const credentialField = (type: Protocol) => (type === 'oidc' ? 'clientSecret' : 'cert');
 const protocolKeys = (type: Protocol) =>
   type === 'oidc'

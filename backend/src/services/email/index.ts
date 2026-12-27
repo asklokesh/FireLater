@@ -6,6 +6,8 @@ import { logger } from '../../utils/logger.js';
 import { pool } from '../../config/database.js';
 import { tenantService } from '../tenant.js';
 import { normalizeEventType } from '../ticket-templates.js';
+import { DEFAULT_LANGUAGE, languageOf, localizeEmailTemplate, textDirection, type Language } from '../../i18n/index.js';
+import { userLanguageService } from '../user-language.js';
 
 // Initialize SendGrid if API key is provided
 if (config.email.sendgridApiKey) {
@@ -326,8 +328,9 @@ const inlineTemplates: Record<string, { subject: string; body: string; text: str
   },
 };
 
-function compileTemplate(type: string, data: Record<string, unknown>): EmailTemplate {
-  const template = inlineTemplates[normalizeEventType(type)] || {
+function compileTemplate(type: string, data: Record<string, unknown>, language: Language = DEFAULT_LANGUAGE): EmailTemplate {
+  const source = inlineTemplates[normalizeEventType(type)];
+  const template = source ? localizeEmailTemplate(language, source) : {
     subject: data.subject as string || 'FireLater Notification',
     body: `<p>${data.message || 'You have a new notification.'}</p>`,
     text: (data.message as string) || 'You have a new notification.',
@@ -343,7 +346,11 @@ function compileTemplate(type: string, data: Record<string, unknown>): EmailTemp
 
   // Wrap in base template
   const baseTemplate = loadBaseTemplate();
-  const html = baseTemplate({ subject, body: bodyContent, ...data });
+  const html = localizeEmailTemplate(language, {
+    subject: '',
+    text: '',
+    body: baseTemplate({ subject, body: bodyContent, ...data }),
+  }).body.replace('<html', `<html lang="${language}" dir="${textDirection(language)}"`);
 
   // Compile plain text
   const textTemplate = Handlebars.compile(template.text);
@@ -377,7 +384,27 @@ class EmailService {
     this.isConfigured = !!config.email.sendgridApiKey && !!config.email.from;
   }
 
+  /** Sends in each recipient's saved language: one message per language. */
   async send(options: SendEmailOptions): Promise<SendEmailResult> {
+    const recipients = Array.isArray(options.to) ? options.to : [options.to];
+    const groups = new Map<Language, string[]>();
+    for (const recipient of recipients) {
+      const saved = options.tenantSlug ? await userLanguageService.forEmail(options.tenantSlug, recipient) : null;
+      const language = languageOf(saved) ?? DEFAULT_LANGUAGE;
+      groups.set(language, [...(groups.get(language) ?? []), recipient]);
+    }
+    if (groups.size <= 1) return this.sendOne(options, [...groups.keys()][0] ?? DEFAULT_LANGUAGE);
+
+    let result: SendEmailResult = { success: true };
+    for (const [language, to] of groups) {
+      const outcome = await this.sendOne({ ...options, to }, language);
+      // A failure for any language is a failure of the send.
+      if (result.success) result = outcome;
+    }
+    return result;
+  }
+
+  private async sendOne(options: SendEmailOptions, language: Language): Promise<SendEmailResult> {
     const { to, type, data, tenantSlug } = options;
 
     // Add base URL to data - use environment variable or sensible default
@@ -385,7 +412,7 @@ class EmailService {
     const templateData = { ...data, baseUrl };
 
     // Compile template
-    const { subject, html, text } = compileTemplate(type, templateData);
+    const { subject, html, text } = compileTemplate(type, templateData, language);
 
     if (!this.isConfigured) {
       logger.warn({ to, subject, type }, 'Email not sent - SendGrid not configured');

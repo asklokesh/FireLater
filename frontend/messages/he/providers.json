@@ -1,0 +1,10 @@
+{
+  "themeProvider": {
+    "switchToValueMode": "מעבר למצב {value, select, light {בהיר} dark {כהה} other {מערכת}}",
+    "light": "בהיר",
+    "dark": "כהה",
+    "system": "מערכת",
+    "colorScheme": "ערכת צבעים",
+    "appearance": "מראה"
+  }
+}

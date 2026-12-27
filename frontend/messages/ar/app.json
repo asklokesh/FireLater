@@ -1,0 +1,20 @@
+{
+  "errorView": {
+    "applicationError": "خطأ في التطبيق",
+    "weEncounteredAnUnexpectedErrorOur": "حدث خطأ غير متوقع. تم إبلاغ فريقنا.",
+    "somethingWentWrong": "حدث خطأ ما",
+    "thereWasAProblemLoadingThis": "تعذّر تحميل هذه الصفحة. يُرجى المحاولة مرة أخرى."
+  },
+  "notFoundView": {
+    "pageNotFound": "الصفحة غير موجودة",
+    "thePageYouAreLookingFor": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    "goToDashboard": "الانتقال إلى لوحة المعلومات",
+    "viewIssues": "عرض الحوادث",
+    "needHelp": "هل تحتاج إلى مساعدة؟",
+    "checkTheKnowledgeBase": "راجع قاعدة المعرفة"
+  },
+  "metadata": {
+    "title": "FireLater · عمليات الخدمة",
+    "description": "أدِر تقديم الخدمات وسلامة البنية التحتية والتغييرات من مساحة عمل واحدة."
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "emptyState": {
+    "noResultsFound": "لم يُعثر على نتائج",
+    "noItemsMatchQueryTryAdjusting": "لا توجد عناصر تطابق «{query}». حاول تعديل البحث أو عوامل التصفية.",
+    "noItemsMatchYourCurrentFilters": "لا توجد عناصر تطابق عوامل التصفية الحالية.",
+    "clearFilters": "مسح عوامل التصفية"
+  },
+  "breadcrumbs": {
+    "dashboard": "لوحة المعلومات",
+    "issues": "الحوادث",
+    "changes": "التغييرات",
+    "serviceCatalog": "كتالوج الخدمات",
+    "applications": "التطبيقات",
+    "cloudResources": "الموارد السحابية",
+    "onCall": "المناوبة",
+    "reports": "التقارير",
+    "admin": "مسؤول النظام",
+    "users": "المستخدمون",
+    "groups": "المجموعات",
+    "roles": "الأدوار",
+    "settings": "الإعدادات",
+    "new": "جديد",
+    "edit": "تعديل",
+    "requests": "الطلبات",
+    "schedules": "الجداول الزمنية",
+    "resources": "الموارد",
+    "accounts": "الحسابات",
+    "breadcrumb": "مسار التنقل"
+  },
+  "loading": {
+    "loading": "جارٍ التحميل",
+    "loadingTable": "جارٍ تحميل الجدول",
+    "loadingCards": "جارٍ تحميل البطاقات",
+    "loadingEllipsis": "جارٍ التحميل..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "حدث خطأ ما",
+    "anUnexpectedErrorOccurred": "حدث خطأ غير متوقع",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+    "tryAgain": "إعادة المحاولة",
+    "goHome": "الصفحة الرئيسية",
+    "errorCode": "رمز الخطأ: {code}",
+    "reference": "(المرجع {requestId})"
+  }
+}

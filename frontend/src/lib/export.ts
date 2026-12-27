@@ -1,3 +1,5 @@
+import { activeTranslator } from '@/i18n/active';
+import { activeLocale } from '@/i18n/active';
 /**
  * Export utilities for generating CSV and PDF files
  */
@@ -193,8 +195,8 @@ export function exportToPDF<T extends Record<string, unknown>>(
     <body>
       ${title ? `<h1>${escape(title)}</h1>` : ''}
       <div class="meta">
-        Generated: ${new Date().toLocaleString()}
-        | Total Records: ${data.length}
+        ${activeTranslator('shared.export')('generated', { date: new Date().toLocaleString(activeLocale()) })}
+        | ${activeTranslator('shared.export')('totalRecords', { count: String(data.length) })}
       </div>
       <table>
         <thead>
@@ -230,7 +232,7 @@ function formatPDFValue(value: unknown): string {
 
   if (typeof value === 'object') {
     if (value instanceof Date) {
-      return value.toLocaleDateString();
+      return value.toLocaleDateString(activeLocale());
     }
     return JSON.stringify(value);
   }

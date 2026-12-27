@@ -3,6 +3,7 @@ import Handlebars from 'handlebars';
 import { pool } from '../config/database.js';
 import { tenantService } from './tenant.js';
 import { emailService } from './email.js';
+import { DEFAULT_LANGUAGE, languageOf, sayIn, textDirection, translate, type Language } from '../i18n/index.js';
 import { slackService } from './slack/index.js';
 import { teamsService } from './teams/index.js';
 import { requestPublicWebhook } from '../utils/public-webhook.js';
@@ -36,6 +37,8 @@ interface NotificationPayload {
     id: string;
     email: string;
     name: string;
+    /** Saved interface language; English wording when absent. */
+    language?: string | null;
   };
 }
 
@@ -46,6 +49,8 @@ export interface PageMessage {
   /** Plain text; escaped here for each channel. */
   body: string;
   entityId: string;
+  /** Language of the people the page is for; English when unset. */
+  language?: Language;
 }
 
 /** A page must never block escalation, so every send is time limited. */
@@ -143,7 +148,7 @@ class NotificationDeliveryService {
         title: message.title.slice(0, 150),
         body: escapeSlack(message.body),
         metadata: {},
-        user: { id: '', email: '', name: '' },
+        user: { id: '', email: '', name: '', language: message.language },
       });
     }
 
@@ -158,6 +163,7 @@ class NotificationDeliveryService {
       type: 'oncall_alert',
       data: { message: channel === 'slack' ? escapeSlack(text) : text },
       tenantSlug,
+      language: message.language,
     });
     return { success: result.success, channelType: channel, error: result.error };
   }
@@ -277,10 +283,13 @@ class NotificationDeliveryService {
     const meetingUrl = notification.eventType === 'cab.invitation' && notification.entityId
       ? new URL('/my-work/cab/' + encodeURIComponent(notification.entityId), process.env.APP_BASE_URL || 'http://localhost:3000').href
       : undefined;
+    // The wrapper's own wording follows the recipient's language; titles and templates are as stored.
+    const language = languageOf(notification.user.language) ?? DEFAULT_LANGUAGE;
+    const sentBy = translate(language, 'email', 'sentByItsm');
     // Send via email service
     const htmlBody = `
 <!DOCTYPE html>
-<html>
+<html lang="${language}" dir="${textDirection(language)}">
 <head>
   <meta charset="utf-8">
   <style>
@@ -298,17 +307,17 @@ class NotificationDeliveryService {
     </div>
     <div class="content">
       ${body}
-      ${meetingUrl ? `<p><a href="${escapeHtml(meetingUrl)}">View CAB invitation</a></p>` : ''}
+      ${meetingUrl ? `<p><a href="${escapeHtml(meetingUrl)}">${escapeHtml(translate(language, 'email', 'viewCabInvitation'))}</a></p>` : ''}
     </div>
     <div class="footer">
-      <p>This notification was sent by FireLater ITSM</p>
+      <p>${escapeHtml(sentBy)}</p>
     </div>
   </div>
 </body>
 </html>`;
 
     // Create plain text version
-    const textBody = `${subject}\n\n${notification.body || ''}\n\nThis notification was sent by FireLater ITSM`;
+    const textBody = `${subject}\n\n${notification.body || ''}\n\n${sentBy}`;
 
     // Send using the generic email method
     const sent = await emailService.sendNotificationEmail(
@@ -347,6 +356,7 @@ class NotificationDeliveryService {
     config: Record<string, unknown>,
     notification: NotificationPayload
   ): Promise<DeliveryResult> {
+    const say = sayIn(languageOf(notification.user.language) ?? DEFAULT_LANGUAGE);
     const token = config.botToken as string;
     const defaultChannel = config.defaultChannel as string;
 
@@ -377,7 +387,7 @@ class NotificationDeliveryService {
           type: 'section',
           text: {
             type: 'mrkdwn',
-            text: notification.body || '_No additional details_',
+            text: notification.body || say('_No additional details_'),
           },
         },
       ];
@@ -435,6 +445,7 @@ class NotificationDeliveryService {
     config: Record<string, unknown>,
     notification: NotificationPayload
   ): Promise<DeliveryResult> {
+    const say = sayIn(languageOf(notification.user.language) ?? DEFAULT_LANGUAGE);
     const webhookUrl = config.webhookUrl as string;
 
     if (!webhookUrl) {
@@ -468,14 +479,14 @@ class NotificationDeliveryService {
               {
                 type: 'FactSet',
                 facts: [
-                  { title: 'Event', value: notification.eventType },
-                  { title: 'Entity', value: `${notification.entityType} ${notification.entityId || ''}`.trim() },
+                  { title: say('Event'), value: notification.eventType },
+                  { title: say('Entity'), value: `${notification.entityType} ${notification.entityId || ''}`.trim() },
                 ],
               },
             ],
             actions: notification.metadata?.url ? [{
               type: 'Action.OpenUrl',
-              title: 'View Details',
+              title: say('View Details'),
               url: notification.metadata.url,
             }] : undefined,
           },
@@ -515,6 +526,7 @@ class NotificationDeliveryService {
     config: Record<string, unknown>,
     notification: NotificationPayload
   ): Promise<DeliveryResult> {
+    const say = sayIn(languageOf(notification.user.language) ?? DEFAULT_LANGUAGE);
     const integrationKey = config.integrationKey as string;
     const severity = config.defaultSeverity as string || 'info';
 
@@ -557,7 +569,7 @@ class NotificationDeliveryService {
         },
         links: notification.metadata?.url ? [{
           href: notification.metadata.url,
-          text: 'View in FireLater',
+          text: say('View in FireLater'),
         }] : undefined,
       };
 

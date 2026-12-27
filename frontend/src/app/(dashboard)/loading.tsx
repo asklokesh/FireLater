@@ -1,5 +1,7 @@
+import { useTranslations } from 'next-intl';
 import { PageLoading } from '@/components/ui/loading';
 
 export default function DashboardLoading() {
-  return <PageLoading text="Loading page..." />;
+  const t = useTranslations('loading.view');
+  return <PageLoading text={t('loadingPage')} />;
 }

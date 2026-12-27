@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { useState } from 'react';
 import {
   Mail,
@@ -33,6 +35,7 @@ import { useApplications, useGroups } from '@/hooks/useApi';
 type TabType = 'configs' | 'logs' | 'setup';
 
 export default function EmailIntegrationPage() {
+  const t = useTranslations('admin.email');
   const [activeTab, setActiveTab] = useState<TabType>('configs');
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [editingConfig, setEditingConfig] = useState<EmailConfig | null>(null);
@@ -61,9 +64,9 @@ export default function EmailIntegrationPage() {
   };
 
   const tabs = [
-    { id: 'configs' as TabType, label: 'Configurations', icon: Settings2 },
-    { id: 'logs' as TabType, label: 'Email Logs', icon: Clock },
-    { id: 'setup' as TabType, label: 'Setup Guide', icon: Info },
+    { id: 'configs' as TabType, label: t('configurations'), icon: Settings2 },
+    { id: 'logs' as TabType, label: t('emailLogs'), icon: Clock },
+    { id: 'setup' as TabType, label: t('setupGuide'), icon: Info },
   ];
 
   return (
@@ -71,17 +74,17 @@ export default function EmailIntegrationPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Email Integration</h1>
+          <h1 className="text-2xl font-semibold text-foreground">{t('emailIntegration')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Configure email-to-ticket integration for automatic issue creation
+            {t('configureEmailToTicketIntegrationFor')}
           </p>
         </div>
         <button
           onClick={handleCreate}
           className="inline-flex items-center px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-hover"
         >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Configuration
+          <Plus className="h-4 w-4 me-2" />
+          {t('addConfiguration')}
         </button>
       </div>
 
@@ -101,7 +104,7 @@ export default function EmailIntegrationPage() {
                 }
               `}
             >
-              <tab.icon className="h-5 w-5 mr-2" />
+              <tab.icon className="h-5 w-5 me-2" />
               {tab.label}
             </button>
           ))}
@@ -153,6 +156,7 @@ function ConfigurationsTab({
   loading: boolean;
   onEdit: (config: EmailConfig) => void;
 }) {
+  const t = useTranslations('admin.email');
   const updateConfig = useUpdateEmailConfig();
   const deleteConfig = useDeleteEmailConfig();
 
@@ -164,7 +168,7 @@ function ConfigurationsTab({
   };
 
   const handleDelete = async (config: EmailConfig) => {
-    if (confirm(`Are you sure you want to delete "${config.name}"? This action cannot be undone.`)) {
+    if (confirm(t('areYouSureYouWantTo', { name: config.name }))) {
       await deleteConfig.mutateAsync(config.id);
     }
   };
@@ -188,9 +192,9 @@ function ConfigurationsTab({
     return (
       <div className="text-center py-12">
         <Mail className="mx-auto h-12 w-12 text-muted" />
-        <h3 className="mt-2 text-sm font-medium text-foreground">No email configurations</h3>
+        <h3 className="mt-2 text-sm font-medium text-foreground">{t('noEmailConfigurations')}</h3>
         <p className="mt-1 text-sm text-muted">
-          Get started by creating a new email configuration.
+          {t('getStartedByCreatingANew')}
         </p>
       </div>
     );
@@ -235,24 +239,24 @@ function ConfigurationsTab({
                         : 'bg-background text-secondary'
                     }`}
                   >
-                    {config.is_active ? 'Active' : 'Inactive'}
+                    {config.is_active ? t('active') : t('inactive')}
                   </span>
                 </div>
               </div>
 
               <div className="mt-4 flex items-center justify-between">
                 <div className="flex items-center space-x-6 text-sm text-muted">
-                  <span>Priority: {config.default_priority}</span>
+                  <span>{t('priorityDefaultpriority', { defaultPriority: config.default_priority })}</span>
                   {config.auto_reply_enabled && (
                     <span className="flex items-center">
-                      <Check className="h-4 w-4 text-success mr-1" />
-                      Auto-reply
+                      <Check className="h-4 w-4 text-success me-1" />
+                      {t('autoReply')}
                     </span>
                   )}
                   {config.spam_filter_enabled && (
                     <span className="flex items-center">
-                      <Check className="h-4 w-4 text-success mr-1" />
-                      Spam filter
+                      <Check className="h-4 w-4 text-success me-1" />
+                      {t('spamFilter')}
                     </span>
                   )}
                 </div>
@@ -264,7 +268,7 @@ function ConfigurationsTab({
                         ? 'text-success hover:bg-success-subtle'
                         : 'text-muted hover:bg-surface-hover'
                     }`}
-                    title={config.is_active ? 'Deactivate' : 'Activate'}
+                    title={config.is_active ? t('deactivate') : t('activate')}
                   >
                     {config.is_active ? (
                       <Power className="h-5 w-5" />
@@ -275,14 +279,14 @@ function ConfigurationsTab({
                   <button
                     onClick={() => onEdit(config)}
                     className="p-2 text-muted hover:text-secondary hover:bg-surface-hover rounded-xl"
-                    title="Edit"
+                    title={t('edit')}
                   >
                     <Settings2 className="h-5 w-5" />
                   </button>
                   <button
                     onClick={() => handleDelete(config)}
                     className="p-2 text-error hover:text-error hover:bg-error-subtle rounded-xl"
-                    title="Delete"
+                    title={t('delete')}
                   >
                     <Trash2 className="h-5 w-5" />
                   </button>
@@ -310,6 +314,8 @@ function LogsTab({
   filters: { configId: string; action: string; success: string };
   onFilterChange: (filters: { configId: string; action: string; success: string }) => void;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('admin.email');
   const actionColors: Record<string, string> = {
     created_issue: 'bg-success-subtle text-success',
     added_comment: 'bg-primary-subtle text-primary',
@@ -320,12 +326,12 @@ function LogsTab({
   };
 
   const actionLabels: Record<string, string> = {
-    created_issue: 'Created Issue',
-    added_comment: 'Added Comment',
-    rejected_spam: 'Rejected (Spam)',
-    rejected_config_disabled: 'Rejected (Disabled)',
-    rejected_no_config: 'Rejected (No Config)',
-    error: 'Error',
+    created_issue: t('createdIssue'),
+    added_comment: t('addedComment'),
+    rejected_spam: t('rejectedSpam'),
+    rejected_config_disabled: t('rejectedDisabled'),
+    rejected_no_config: t('rejectedNoConfig'),
+    error: t('error'),
   };
 
   return (
@@ -334,15 +340,15 @@ function LogsTab({
       <div className="bg-surface shadow rounded-lg p-4">
         <div className="flex items-center space-x-4">
           <div className="flex items-center">
-            <Filter className="h-5 w-5 text-muted mr-2" />
-            <span className="text-sm font-medium text-secondary">Filters:</span>
+            <Filter className="h-5 w-5 text-muted me-2" />
+            <span className="text-sm font-medium text-secondary">{t('filters')}</span>
           </div>
           <select
             value={filters.configId}
             onChange={(e) => onFilterChange({ ...filters, configId: e.target.value })}
             className="block rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
           >
-            <option value="">All Configurations</option>
+            <option value="">{t('allConfigurations')}</option>
             {configs.map((config) => (
               <option key={config.id} value={config.id}>
                 {config.name}
@@ -354,27 +360,27 @@ function LogsTab({
             onChange={(e) => onFilterChange({ ...filters, action: e.target.value })}
             className="block rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
           >
-            <option value="">All Actions</option>
-            <option value="created_issue">Created Issue</option>
-            <option value="added_comment">Added Comment</option>
-            <option value="rejected_spam">Rejected (Spam)</option>
-            <option value="error">Error</option>
+            <option value="">{t('allActions')}</option>
+            <option value="created_issue">{t('createdIssue')}</option>
+            <option value="added_comment">{t('addedComment')}</option>
+            <option value="rejected_spam">{t('rejectedSpam')}</option>
+            <option value="error">{t('error')}</option>
           </select>
           <select
             value={filters.success}
             onChange={(e) => onFilterChange({ ...filters, success: e.target.value })}
             className="block rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
           >
-            <option value="">All Results</option>
-            <option value="true">Successful</option>
-            <option value="false">Failed</option>
+            <option value="">{t('allResults')}</option>
+            <option value="true">{t('successful')}</option>
+            <option value="false">{t('failed')}</option>
           </select>
           {(filters.configId || filters.action || filters.success) && (
             <button
               onClick={() => onFilterChange({ configId: '', action: '', success: '' })}
               className="text-sm text-muted hover:text-secondary"
             >
-              Clear filters
+              {t('clearFilters')}
             </button>
           )}
         </div>
@@ -389,29 +395,29 @@ function LogsTab({
         ) : logs.length === 0 ? (
           <div className="text-center py-12">
             <Clock className="mx-auto h-12 w-12 text-muted" />
-            <h3 className="mt-2 text-sm font-medium text-foreground">No email logs</h3>
+            <h3 className="mt-2 text-sm font-medium text-foreground">{t('noEmailLogs')}</h3>
             <p className="mt-1 text-sm text-muted">
-              Email processing logs will appear here.
+              {t('emailProcessingLogsWillAppearHere')}
             </p>
           </div>
         ) : (
           <table className="min-w-full divide-y divide-border">
             <thead className="bg-surface-hover">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                  From
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                  {t('from')}
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                  Subject
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                  {t('subject')}
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                  Action
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                  {t('action')}
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                  Result
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                  {t('result')}
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                  Time
+                <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                  {t('time')}
                 </th>
               </tr>
             </thead>
@@ -426,11 +432,11 @@ function LogsTab({
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-sm text-foreground truncate max-w-xs">
-                      {log.subject || '(no subject)'}
+                      {log.subject || t('noSubject')}
                     </div>
                     {log.issue_number && (
                       <div className="text-sm text-primary">
-                        Issue #{log.issue_number}
+                        {t('issueIssuenumber', { issueNumber: log.issue_number })}
                       </div>
                     )}
                   </td>
@@ -446,13 +452,13 @@ function LogsTab({
                   <td className="px-6 py-4 whitespace-nowrap">
                     {log.success ? (
                       <span className="inline-flex items-center text-success">
-                        <Check className="h-4 w-4 mr-1" />
-                        Success
+                        <Check className="h-4 w-4 me-1" />
+                        {t('success')}
                       </span>
                     ) : (
                       <span className="inline-flex items-center text-error">
-                        <AlertCircle className="h-4 w-4 mr-1" />
-                        Failed
+                        <AlertCircle className="h-4 w-4 me-1" />
+                        {t('failed')}
                       </span>
                     )}
                     {log.error_message && (
@@ -462,7 +468,7 @@ function LogsTab({
                     )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
-                    {new Date(log.created_at).toLocaleString()}
+                    {new Date(log.created_at).toLocaleString(locale)}
                   </td>
                 </tr>
               ))}
@@ -476,6 +482,7 @@ function LogsTab({
 
 // Setup Guide Tab
 function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mailgun: string; generic: string; instructions: { sendgrid: string; mailgun: string; generic: string } } }) {
+  const t = useTranslations('admin.email');
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
   const copyToClipboard = (url: string, provider: string) => {
@@ -488,13 +495,13 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
     <div className="space-y-6">
       {/* Overview */}
       <div className="bg-surface shadow rounded-lg p-6">
-        <h3 className="text-lg font-medium text-foreground mb-4">How Email-to-Ticket Works</h3>
+        <h3 className="text-lg font-medium text-foreground mb-4">{t('howEmailToTicketWorks')}</h3>
         <div className="prose prose-sm text-secondary">
           <ol className="space-y-2">
-            <li>Create an email configuration for each support email address you want to use</li>
-            <li>Configure your email provider to forward incoming emails to our webhook URL</li>
-            <li>When an email arrives, we automatically create a ticket or add a comment to an existing one</li>
-            <li>Replies to tickets are matched using the issue number in the subject line</li>
+            <li>{t('createAnEmailConfigurationForEach')}</li>
+            <li>{t('configureYourEmailProviderToForward')}</li>
+            <li>{t('whenAnEmailArrivesWeAutomatically')}</li>
+            <li>{t('repliesToTicketsAreMatchedUsing')}</li>
           </ol>
         </div>
       </div>
@@ -502,17 +509,17 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
       {/* Webhook URLs */}
       {webhookUrls && (
         <div className="bg-surface shadow rounded-lg p-6">
-          <h3 className="text-lg font-medium text-foreground mb-4">Webhook URLs</h3>
+          <h3 className="text-lg font-medium text-foreground mb-4">{t('webhookUrls')}</h3>
           <p className="text-sm text-secondary mb-4">
-            Use these URLs to configure your email provider to forward incoming emails.
+            {t('useTheseUrlsToConfigureYour')}
           </p>
           <div className="space-y-4">
             {/* SendGrid */}
             <div className="border rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
-                <h4 className="font-medium text-foreground">SendGrid Inbound Parse</h4>
+                <h4 className="font-medium text-foreground">{t('sendgridInboundParse')}</h4>
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-subtle text-primary">
-                  Recommended
+                  {t('recommended')}
                 </span>
               </div>
               <div className="flex items-center space-x-2">
@@ -535,7 +542,7 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
 
             {/* Mailgun */}
             <div className="border rounded-lg p-4">
-              <h4 className="font-medium text-foreground mb-2">Mailgun Routes</h4>
+              <h4 className="font-medium text-foreground mb-2">{t('mailgunRoutes')}</h4>
               <div className="flex items-center space-x-2">
                 <code className="flex-1 bg-surface-hover px-3 py-2 rounded text-sm text-secondary break-all">
                   {webhookUrls.mailgun}
@@ -556,7 +563,7 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
 
             {/* Generic */}
             <div className="border rounded-lg p-4">
-              <h4 className="font-medium text-foreground mb-2">Generic / Custom Integration</h4>
+              <h4 className="font-medium text-foreground mb-2">{t('genericCustomIntegration')}</h4>
               <div className="flex items-center space-x-2">
                 <code className="flex-1 bg-surface-hover px-3 py-2 rounded text-sm text-secondary break-all">
                   {webhookUrls.generic}
@@ -580,41 +587,41 @@ function SetupGuideTab({ webhookUrls }: { webhookUrls?: { sendgrid: string; mail
 
       {/* Provider Setup Instructions */}
       <div className="bg-surface shadow rounded-lg p-6">
-        <h3 className="text-lg font-medium text-foreground mb-4">Provider Setup Instructions</h3>
+        <h3 className="text-lg font-medium text-foreground mb-4">{t('providerSetupInstructions')}</h3>
         <div className="space-y-6">
           <div>
-            <h4 className="font-medium text-foreground mb-2">SendGrid Inbound Parse</h4>
+            <h4 className="font-medium text-foreground mb-2">{t('sendgridInboundParse')}</h4>
             <ol className="list-decimal list-inside text-sm text-secondary space-y-1">
-              <li>Go to SendGrid Settings {'>'} Inbound Parse</li>
-              <li>Add your domain and configure MX records</li>
-              <li>Set the destination URL to our SendGrid webhook URL</li>
-              <li>Enable &quot;POST the raw, full MIME message&quot; for attachments</li>
-              <li>Check &quot;Send Raw&quot; if you need full email headers</li>
+              <li>{t('goToSendgridSettings')}{' '}{'>'}{' '}{t('inboundParse')}</li>
+              <li>{t('addYourDomainAndConfigureMx')}</li>
+              <li>{t('setTheDestinationUrlToOur')}</li>
+              <li>{t('enablePostTheRawFullMime')}</li>
+              <li>{t('checkSendRawIfYouNeed')}</li>
             </ol>
           </div>
 
           <div>
-            <h4 className="font-medium text-foreground mb-2">Mailgun Routes</h4>
+            <h4 className="font-medium text-foreground mb-2">{t('mailgunRoutes')}</h4>
             <ol className="list-decimal list-inside text-sm text-secondary space-y-1">
-              <li>Go to Mailgun {'>'} Receiving {'>'} Create Route</li>
-              <li>Set expression type to &quot;Match Recipient&quot; with your support email</li>
-              <li>Add a &quot;Forward&quot; action with our Mailgun webhook URL</li>
-              <li>Set priority and save the route</li>
+              <li>{t('goToMailgun')}{' '}{'>'}{' '}{t('receiving')}{' '}{'>'}{' '}{t('createRoute')}</li>
+              <li>{t('setExpressionTypeToMatchRecipient')}</li>
+              <li>{t('addAForwardActionWithOur')}</li>
+              <li>{t('setPriorityAndSaveTheRoute')}</li>
             </ol>
           </div>
 
           <div>
-            <h4 className="font-medium text-foreground mb-2">Custom SMTP / Forwarding</h4>
+            <h4 className="font-medium text-foreground mb-2">{t('customSmtpForwarding')}</h4>
             <ol className="list-decimal list-inside text-sm text-secondary space-y-1">
-              <li>Configure your mail server to forward emails to a processing script</li>
-              <li>Use the generic webhook URL with JSON payload</li>
+              <li>{t('configureYourMailServerToForward')}</li>
+              <li>{t('useTheGenericWebhookUrlWith')}</li>
               <li>
-                Required fields: <code className="bg-background px-1 rounded">from</code>,{' '}
+                {t('requiredFields')}{' '}<code className="bg-background px-1 rounded">from</code>,{' '}
                 <code className="bg-background px-1 rounded">to</code>,{' '}
                 <code className="bg-background px-1 rounded">subject</code>
               </li>
               <li>
-                Optional: <code className="bg-background px-1 rounded">textBody</code>,{' '}
+                {t('optional')}{' '}<code className="bg-background px-1 rounded">textBody</code>,{' '}
                 <code className="bg-background px-1 rounded">htmlBody</code>,{' '}
                 <code className="bg-background px-1 rounded">messageId</code>,{' '}
                 <code className="bg-background px-1 rounded">inReplyTo</code>
@@ -635,6 +642,7 @@ function ConfigModal({
   config: EmailConfig | null;
   onClose: () => void;
 }) {
+  const t = useTranslations('admin.email');
   const createConfig = useCreateEmailConfig();
   const updateConfig = useUpdateEmailConfig();
   const { data: appsData } = useApplications();
@@ -686,10 +694,10 @@ function ConfigModal({
   };
 
   const settingsTabs = [
-    { id: 'general' as const, label: 'General' },
-    { id: 'defaults' as const, label: 'Defaults' },
-    { id: 'spam' as const, label: 'Spam Filter' },
-    { id: 'autoreply' as const, label: 'Auto-Reply' },
+    { id: 'general' as const, label: t('general') },
+    { id: 'defaults' as const, label: t('defaults') },
+    { id: 'spam' as const, label: t('spamFilter2') },
+    { id: 'autoreply' as const, label: t('autoReply2') },
   ];
 
   return (
@@ -699,10 +707,10 @@ function ConfigModal({
           <div className="absolute inset-0 bg-surface-hover0 opacity-75" />
         </div>
 
-        <div className="inline-block align-bottom bg-surface rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+        <div className="inline-block align-bottom bg-surface rounded-lg px-4 pt-5 pb-4 text-start overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-medium text-foreground">
-              {config ? 'Edit Email Configuration' : 'New Email Configuration'}
+              {config ? t('editEmailConfiguration') : t('newEmailConfiguration')}
             </h3>
             <button onClick={onClose} className="text-muted hover:text-muted">
               <X className="h-6 w-6" />
@@ -736,19 +744,19 @@ function ConfigModal({
             {activeSettingsTab === 'general' && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-secondary">Name</label>
+                  <label className="block text-sm font-medium text-secondary">{t('name')}</label>
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="mt-1 block w-full rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
-                    placeholder="Support Inbox"
+                    placeholder={t('supportInbox')}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-secondary">Email Address</label>
+                  <label className="block text-sm font-medium text-secondary">{t('emailAddress')}</label>
                   <input
                     type="email"
                     required
@@ -756,15 +764,15 @@ function ConfigModal({
                     value={formData.emailAddress}
                     onChange={(e) => setFormData({ ...formData, emailAddress: e.target.value })}
                     className="mt-1 block w-full rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm disabled:bg-background"
-                    placeholder="support@company.com"
+                    placeholder={t('supportCompanyCom')}
                   />
                   {config && (
-                    <p className="mt-1 text-xs text-muted">Email address cannot be changed</p>
+                    <p className="mt-1 text-xs text-muted">{t('emailAddressCannotBeChanged')}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-secondary">Provider</label>
+                  <label className="block text-sm font-medium text-secondary">{t('provider')}</label>
                   <select
                     value={formData.provider}
                     onChange={(e) =>
@@ -772,10 +780,10 @@ function ConfigModal({
                     }
                     className="mt-1 block w-full rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
                   >
-                    <option value="sendgrid">SendGrid</option>
-                    <option value="mailgun">Mailgun</option>
-                    <option value="postmark">Postmark</option>
-                    <option value="smtp">Custom SMTP</option>
+                    <option value="sendgrid">{t('sendgrid')}</option>
+                    <option value="mailgun">{t('mailgun')}</option>
+                    <option value="postmark">{t('postmark')}</option>
+                    <option value="smtp">{t('customSmtp')}</option>
                   </select>
                 </div>
               </>
@@ -786,7 +794,7 @@ function ConfigModal({
               <>
                 <div>
                   <label className="block text-sm font-medium text-secondary">
-                    Default Priority
+                    {t('defaultPriority')}
                   </label>
                   <select
                     value={formData.defaultPriority}
@@ -798,16 +806,16 @@ function ConfigModal({
                     }
                     className="mt-1 block w-full rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
                   >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="critical">Critical</option>
+                    <option value="low">{t('low')}</option>
+                    <option value="medium">{t('medium')}</option>
+                    <option value="high">{t('high')}</option>
+                    <option value="critical">{t('critical')}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-secondary">
-                    Default Application
+                    {t('defaultApplication')}
                   </label>
                   <select
                     value={formData.defaultApplicationId}
@@ -816,7 +824,7 @@ function ConfigModal({
                     }
                     className="mt-1 block w-full rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
                   >
-                    <option value="">None</option>
+                    <option value="">{t('none')}</option>
                     {applications.map((app: { id: string; name: string }) => (
                       <option key={app.id} value={app.id}>
                         {app.name}
@@ -827,7 +835,7 @@ function ConfigModal({
 
                 <div>
                   <label className="block text-sm font-medium text-secondary">
-                    Default Assigned Group
+                    {t('defaultAssignedGroup')}
                   </label>
                   <select
                     value={formData.defaultAssignedGroup}
@@ -836,7 +844,7 @@ function ConfigModal({
                     }
                     className="mt-1 block w-full rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
                   >
-                    <option value="">None</option>
+                    <option value="">{t('none')}</option>
                     {groups.map((group: { id: string; name: string }) => (
                       <option key={group.id} value={group.id}>
                         {group.name}
@@ -859,14 +867,14 @@ function ConfigModal({
                     }
                     className="h-4 w-4 text-primary focus:ring-primary/20 focus:border-primary border-border-strong rounded"
                   />
-                  <label className="ml-2 block text-sm text-foreground">Enable spam filtering</label>
+                  <label className="ms-2 block text-sm text-foreground">{t('enableSpamFiltering')}</label>
                 </div>
 
                 {formData.spamFilterEnabled && (
                   <>
                     <div>
                       <label className="block text-sm font-medium text-secondary">
-                        Allowed Domains (one per line)
+                        {t('allowedDomainsOnePerLine')}
                       </label>
                       <textarea
                         value={formData.allowedDomains}
@@ -875,16 +883,16 @@ function ConfigModal({
                         }
                         rows={3}
                         className="mt-1 block w-full rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
-                        placeholder="company.com&#10;partner.com"
+                        placeholder={t('companyCom10PartnerCom')}
                       />
                       <p className="mt-1 text-xs text-muted">
-                        If specified, only emails from these domains will be accepted
+                        {t('ifSpecifiedOnlyEmailsFromThese')}
                       </p>
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-secondary">
-                        Blocked Domains (one per line)
+                        {t('blockedDomainsOnePerLine')}
                       </label>
                       <textarea
                         value={formData.blockedDomains}
@@ -893,10 +901,10 @@ function ConfigModal({
                         }
                         rows={3}
                         className="mt-1 block w-full rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
-                        placeholder="spam.com&#10;blocked.org"
+                        placeholder={t('spamCom10BlockedOrg')}
                       />
                       <p className="mt-1 text-xs text-muted">
-                        Emails from these domains will be rejected
+                        {t('emailsFromTheseDomainsWillBe')}
                       </p>
                     </div>
                   </>
@@ -916,15 +924,15 @@ function ConfigModal({
                     }
                     className="h-4 w-4 text-primary focus:ring-primary/20 focus:border-primary border-border-strong rounded"
                   />
-                  <label className="ml-2 block text-sm text-foreground">
-                    Send auto-reply when ticket is created
+                  <label className="ms-2 block text-sm text-foreground">
+                    {t('sendAutoReplyWhenTicketIs')}
                   </label>
                 </div>
 
                 {formData.autoReplyEnabled && (
                   <div>
                     <label className="block text-sm font-medium text-secondary">
-                      Auto-Reply Template
+                      {t('autoReplyTemplate')}
                     </label>
                     <textarea
                       value={formData.autoReplyTemplate}
@@ -933,10 +941,10 @@ function ConfigModal({
                       }
                       rows={6}
                       className="mt-1 block w-full rounded-xl border-border-strong shadow-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
-                      placeholder="Thank you for contacting support. We have received your request and will respond shortly.&#10;&#10;Your ticket number is: {{issue_number}}"
+                      placeholder={t('thankYouForContactingSupportWe')}
                     />
                     <p className="mt-1 text-xs text-muted">
-                      Available variables: {'{{issue_number}}'}, {'{{subject}}'}, {'{{from_email}}'}
+                      {t('availableVariables')}{' '}{t('issueNumber')}, {t('subject2')}, {t('fromEmail')}
                     </p>
                   </div>
                 )}
@@ -950,7 +958,7 @@ function ConfigModal({
                 onClick={onClose}
                 className="px-4 py-2 border border-border-strong rounded-xl shadow-sm text-sm font-medium text-secondary bg-surface hover:bg-surface-hover"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="submit"
@@ -958,10 +966,10 @@ function ConfigModal({
                 className="px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-hover disabled:opacity-50"
               >
                 {createConfig.isPending || updateConfig.isPending
-                  ? 'Saving...'
+                  ? t('saving')
                   : config
-                  ? 'Save Changes'
-                  : 'Create Configuration'}
+                  ? t('saveChanges')
+                  : t('createConfiguration')}
               </button>
             </div>
           </form>

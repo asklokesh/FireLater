@@ -4,6 +4,7 @@ import writeXlsxFile, { type Row, type Sheet, type FileContent } from 'write-exc
 import Handlebars from 'handlebars';
 import { logger } from '../utils/logger.js';
 import { ServiceUnavailableError } from '../utils/errors.js';
+import { DEFAULT_LANGUAGE, sayIn, textDirection, type Language } from '../i18n/index.js';
 
 // ============================================
 // REPORT EXPORT SERVICE
@@ -99,7 +100,8 @@ class ReportExportService {
   // EXCEL EXPORT
   // ============================================
 
-  async exportToExcel(report: ReportData): Promise<Buffer> {
+  async exportToExcel(report: ReportData, language: Language = DEFAULT_LANGUAGE): Promise<Buffer> {
+    const say = sayIn(language);
     const cell = (v: unknown): string | number | boolean => {
       if (v == null) return '';
       if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') return v;
@@ -109,9 +111,14 @@ class ReportExportService {
     const headers = [...new Set(records.flatMap(row => Object.keys(row)))];
     const rows: Row[] = [[{ value: report.title, fontWeight: 'bold', fontSize: 16, columnSpan: 6 }]];
     if (report.subtitle) rows.push([{ value: report.subtitle, fontStyle: 'italic', fontSize: 12, columnSpan: 6 }]);
-    rows.push([{ value: `Generated: ${report.generatedAt.toISOString()}`, fontSize: 10, textColor: '#666666' }], []);
+    rows.push([{ value: say`Generated: ${report.generatedAt.toISOString()}`, fontSize: 10, textColor: '#666666' }], []);
+    // A column named after a field ("status") keeps that name unless there is a translation for it.
+    const heading = (header: string) => {
+      const label = say(this.formatKey(header));
+      return label === this.formatKey(header) ? say(header) : label;
+    };
     const widths = headers.map(header => Math.min(header.length, 50) + 2);
-    if (headers.length) rows.push(headers.map(value => ({ value, fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: '#164E56' })));
+    if (headers.length) rows.push(headers.map(header => ({ value: heading(header), fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: '#164E56' })));
     for (const record of records) {
       const values = headers.map((header, i) => {
         const value = cell(record[header]);
@@ -120,13 +127,13 @@ class ReportExportService {
       });
       rows.push(values);
     }
-    const sheets: Sheet<FileContent>[] = [{ sheet: 'Report Data', data: rows, columns: widths.map(width => ({ width })) }];
+    const sheets: Sheet<FileContent>[] = [{ sheet: say('Report Data'), data: rows, columns: widths.map(width => ({ width })) }];
     if (report.summary) {
-      const summary: Row[] = [[{ value: 'Report Summary', fontWeight: 'bold', fontSize: 14 }], []];
+      const summary: Row[] = [[{ value: say('Report Summary'), fontWeight: 'bold', fontSize: 14 }], []];
       for (const [key, value] of Object.entries(report.summary)) {
-        summary.push([{ value: this.formatKey(key), fontWeight: 'bold' }, cell(value)]);
+        summary.push([{ value: say(this.formatKey(key)), fontWeight: 'bold' }, cell(value)]);
       }
-      sheets.push({ sheet: 'Summary', data: summary, columns: [{ width: 25 }, { width: 30 }] });
+      sheets.push({ sheet: say('Summary'), data: summary, columns: [{ width: 25 }, { width: 30 }] });
     }
     return writeXlsxFile(sheets).toBuffer();
   }
@@ -144,9 +151,9 @@ class ReportExportService {
   // PDF EXPORT
   // ============================================
 
-  async exportToPdf(report: ReportData): Promise<Buffer> {
+  async exportToPdf(report: ReportData, language: Language = DEFAULT_LANGUAGE): Promise<Buffer> {
     if (process.env.REPORT_PDF_RENDERER === 'weasyprint') {
-      const html = this.generatePdfHtml(report);
+      const html = this.generatePdfHtml(report, language);
       try {
         const bytes = await new Promise<Buffer>((resolve, reject) => {
           const renderer = execFile('/usr/bin/weasyprint',
@@ -174,7 +181,7 @@ class ReportExportService {
       try {
         const page = await browser.newPage();
         await page.setJavaScriptEnabled(false);
-        await page.setContent(this.generatePdfHtml(report), { waitUntil: 'load' });
+        await page.setContent(this.generatePdfHtml(report, language), { waitUntil: 'load' });
         const bytes = Buffer.from(await page.pdf({
           format: 'A4', printBackground: true,
           margin: { top: '16mm', bottom: '17mm', left: '15mm', right: '15mm' },
@@ -228,7 +235,8 @@ class ReportExportService {
     return undefined;
   }
 
-  private generatePdfHtml(report: ReportData): string {
+  private generatePdfHtml(report: ReportData, language: Language): string {
+    const say = sayIn(language);
     const data = Array.isArray(report.data) ? report.data : [report.data];
 
     const escape = (value: unknown) => {
@@ -246,13 +254,13 @@ class ReportExportService {
 
       // Wide datasets stay readable in a field list. Every column remains present.
       tableHtml = headers.length > 7
-        ? data.map((row, i) => `<section class="record"><h2>Record ${i + 1}</h2><dl>${headers.map(h =>
-          `<div><dt>${escape(this.formatKey(h))}</dt><dd>${escape(row[h])}</dd></div>`).join('')}</dl></section>`).join('')
+        ? data.map((row, i) => `<section class="record"><h2>${escape(say`Record ${i + 1}`)}</h2><dl>${headers.map(h =>
+          `<div><dt>${escape(say(this.formatKey(h)))}</dt><dd>${escape(row[h])}</dd></div>`).join('')}</dl></section>`).join('')
         : `
 <table>
   <thead>
     <tr>
-      ${headers.map(h => `<th>${escape(this.formatKey(h))}</th>`).join('')}
+      ${headers.map(h => `<th>${escape(say(this.formatKey(h)))}</th>`).join('')}
     </tr>
   </thead>
   <tbody>
@@ -272,11 +280,11 @@ class ReportExportService {
     if (report.summary) {
       summaryHtml = `
 <div class="summary">
-  <h2>Summary</h2>
+  <h2>${escape(say('Summary'))}</h2>
   <dl>
     ${Object.entries(report.summary).map(([key, value]) => `
     <div class="summary-item">
-      <dt>${escape(this.formatKey(key))}</dt>
+      <dt>${escape(say(this.formatKey(key)))}</dt>
       <dd>${escape(value)}</dd>
     </div>
     `).join('')}
@@ -286,7 +294,7 @@ class ReportExportService {
 
     return `
 <!DOCTYPE html>
-<html>
+<html lang="${language}" dir="${textDirection(language)}">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -333,7 +341,7 @@ class ReportExportService {
     th, td {
       border: 1px solid #e5e7eb;
       padding: 10px 12px;
-      text-align: left;
+      text-align: start;
     }
     th {
       background: #163947;
@@ -402,12 +410,12 @@ class ReportExportService {
     <h1>${escape(report.title)}</h1>
     ${report.subtitle ? `<p class="subtitle">${escape(report.subtitle)}</p>` : ''}
     <p class="meta">
-      Generated: ${report.generatedAt.toISOString().replace('T', ' ').slice(0, 19)} UTC
-      ${report.dateRange ? ` | Date Range: ${report.dateRange.start.toISOString().slice(0, 10)} - ${report.dateRange.end.toISOString().slice(0, 10)}` : ''}
+      ${escape(say`Generated: ${report.generatedAt.toISOString().replace('T', ' ').slice(0, 19)} UTC`)}
+      ${report.dateRange ? ` | ${escape(say`Date Range: ${report.dateRange.start.toISOString().slice(0, 10)} - ${report.dateRange.end.toISOString().slice(0, 10)}`)}` : ''}
     </p>
   </div>
 
-  ${tableHtml || '<p>No records in this report.</p>'}
+  ${tableHtml || `<p>${escape(say('No records in this report.'))}</p>`}
   ${summaryHtml}
 
 
@@ -421,7 +429,9 @@ class ReportExportService {
 
   async export(
     report: ReportData,
-    format: ExportFormat
+    format: ExportFormat,
+    /** Language of the headings in spreadsheets and PDFs. JSON and CSV are data and stay as they are. */
+    language: Language = DEFAULT_LANGUAGE
   ): Promise<{ content: Buffer | string; mimeType: string; extension: string }> {
     switch (format) {
       case 'json':
@@ -440,14 +450,14 @@ class ReportExportService {
 
       case 'xlsx':
         return {
-          content: await this.exportToExcel(report),
+          content: await this.exportToExcel(report, language),
           mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           extension: '.xlsx',
         };
 
       case 'pdf':
         return {
-          content: await this.exportToPdf(report),
+          content: await this.exportToPdf(report, language),
           mimeType: 'application/pdf',
           extension: '.pdf',
         };

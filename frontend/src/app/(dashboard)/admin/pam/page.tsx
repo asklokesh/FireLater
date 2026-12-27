@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { useAdminLoad } from '../use-admin-load';
 
 import { useState, useCallback } from 'react';
@@ -42,6 +44,7 @@ interface SummaryStats {
 type TabType = 'pending' | 'active' | 'all' | 'configs';
 
 export default function PAMPage() {
+  const t = useTranslations('admin.pam');
   const [activeTab, setActiveTab] = useState<TabType>('pending');
   const [grants, setGrants] = useState<PrivilegedGrant[]>([]);
   const [configs, setConfigs] = useState<PrivilegeConfig[]>([]);
@@ -68,7 +71,7 @@ export default function PAMPage() {
       if (configResult) setConfigs(configResult.data);
       setError(null);
     },
-    err => setError(err instanceof Error ? err.message : 'Failed to load data'),
+    err => setError(err instanceof Error ? err.message : t('failedToLoadData')),
   );
 
   const handleApprove = async (grantId: string) => {
@@ -80,12 +83,12 @@ export default function PAMPage() {
       });
       loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to approve grant');
+      setError(err instanceof Error ? err.message : t('failedToApproveGrant'));
     }
   };
 
   const handleRevoke = async (grantId: string) => {
-    const reason = prompt('Enter reason for revocation:');
+    const reason = prompt(t('enterReasonForRevocation'));
     if (!reason) return;
     if (!user) return;
 
@@ -96,7 +99,7 @@ export default function PAMPage() {
       });
       loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to revoke grant');
+      setError(err instanceof Error ? err.message : t('failedToRevokeGrant'));
     }
   };
 
@@ -111,15 +114,15 @@ export default function PAMPage() {
       setShowConfigModal(false);
       loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update config');
+      setError(err instanceof Error ? err.message : t('failedToUpdateConfig'));
     }
   };
 
   const tabs = [
-    { id: 'pending' as TabType, label: 'Pending', count: summary.pending },
-    { id: 'active' as TabType, label: 'Active', count: summary.active },
-    { id: 'all' as TabType, label: 'All Grants', count: summary.total },
-    { id: 'configs' as TabType, label: 'Configurations' },
+    { id: 'pending' as TabType, label: t('pending'), count: summary.pending },
+    { id: 'active' as TabType, label: t('active'), count: summary.active },
+    { id: 'all' as TabType, label: t('allGrants'), count: summary.total },
+    { id: 'configs' as TabType, label: t('configurations') },
   ];
 
   return (
@@ -129,18 +132,18 @@ export default function PAMPage() {
           <div className="flex items-center space-x-3">
             <KeyRound className="h-8 w-8 text-foreground" />
             <div>
-              <h1 className="text-2xl font-semibold text-foreground">Privileged Access Management</h1>
-              <p className="mt-1 text-sm text-muted">Just-in-time privileged access grants (NY-DFS, SOX ITGC)</p>
+              <h1 className="text-2xl font-semibold text-foreground">{t('privilegedAccessManagement')}</h1>
+              <p className="mt-1 text-sm text-muted">{t('justInTimePrivilegedAccessGrants')}</p>
             </div>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-4 gap-4">
-        <StatCard label="Total Grants" value={summary.total} />
-        <StatCard label="Pending" value={summary.pending} highlight="yellow" />
-        <StatCard label="Active" value={summary.active} highlight="green" />
-        <StatCard label="Revoked" value={summary.revoked} highlight="red" />
+        <StatCard label={t('totalGrants')} value={summary.total} />
+        <StatCard label={t('pending')} value={summary.pending} highlight="yellow" />
+        <StatCard label={t('active')} value={summary.active} highlight="green" />
+        <StatCard label={t('revoked')} value={summary.revoked} highlight="red" />
       </div>
 
       {error && (
@@ -149,7 +152,7 @@ export default function PAMPage() {
           <div className="flex-1">
             <p className="text-sm font-medium text-error">{error}</p>
             <button onClick={() => setError(null)} className="text-xs text-error mt-1">
-              Dismiss
+              {t('dismiss')}
             </button>
           </div>
         </div>
@@ -248,12 +251,14 @@ function GrantsTable({
   onRevoke: (id: string) => void;
   status: string;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('admin.pam');
   if (grants.length === 0) {
     return (
       <div className="text-center py-12 bg-surface border rounded-xl">
         <Clock className="mx-auto h-12 w-12 text-muted" />
-        <h3 className="mt-2 text-sm font-medium text-foreground">No grants found</h3>
-        <p className="mt-1 text-sm text-muted">No privileged access grants with this status.</p>
+        <h3 className="mt-2 text-sm font-medium text-foreground">{t('noGrantsFound')}</h3>
+        <p className="mt-1 text-sm text-muted">{t('noPrivilegedAccessGrantsWithThis')}</p>
       </div>
     );
   }
@@ -263,16 +268,16 @@ function GrantsTable({
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-background">
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Requester</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Privilege Type</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Reason</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Duration</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Status</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Requested</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('requester')}</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('privilegeType')}</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('reason')}</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('duration')}</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('status')}</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('requested')}</th>
             {status !== 'pending' && (
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Expires</th>
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('expires')}</th>
             )}
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('actions')}</th>
           </tr>
         </thead>
         <tbody className="bg-surface divide-y divide-border">
@@ -290,7 +295,7 @@ function GrantsTable({
                 <p className="text-sm text-foreground max-w-xs truncate">{grant.reason}</p>
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
-                {grant.requested_duration_hours} hours
+                {t('requesteddurationhoursHours', { requestedDurationHours: grant.requested_duration_hours })}
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status === 'pending' ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'}`}>
@@ -298,11 +303,11 @@ function GrantsTable({
                 </span>
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
-                {new Date(grant.created_at).toLocaleDateString()}
+                {new Date(grant.created_at).toLocaleDateString(locale)}
               </td>
               {status !== 'pending' && (
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
-                  {grant.expires_at ? new Date(grant.expires_at).toLocaleDateString() : '-'}
+                  {grant.expires_at ? new Date(grant.expires_at).toLocaleDateString(locale) : '-'}
                 </td>
               )}
               <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
@@ -313,14 +318,14 @@ function GrantsTable({
                       className="text-success hover:text-success inline-flex items-center space-x-1"
                     >
                       <Check className="h-4 w-4" />
-                      <span>Approve</span>
+                      <span>{t('approve')}</span>
                     </button>
                     <button
                       onClick={() => onRevoke(grant.id)}
                       className="text-error hover:text-error inline-flex items-center space-x-1"
                     >
                       <X className="h-4 w-4" />
-                      <span>Reject</span>
+                      <span>{t('reject')}</span>
                     </button>
                   </>
                 )}
@@ -330,7 +335,7 @@ function GrantsTable({
                     className="text-error hover:text-error inline-flex items-center space-x-1"
                   >
                     <X className="h-4 w-4" />
-                    <span>Revoke</span>
+                    <span>{t('revoke')}</span>
                   </button>
                 )}
               </td>
@@ -343,12 +348,13 @@ function GrantsTable({
 }
 
 function ConfigsTab({ configs, onEdit }: { configs: PrivilegeConfig[]; onEdit: (config: PrivilegeConfig) => void }) {
+  const t = useTranslations('admin.pam');
   if (configs.length === 0) {
     return (
       <div className="text-center py-12 bg-surface border rounded-xl">
         <AlertCircle className="mx-auto h-12 w-12 text-muted" />
-        <h3 className="mt-2 text-sm font-medium text-foreground">No configurations</h3>
-        <p className="mt-1 text-sm text-muted">Configure privilege types to enable PAM.</p>
+        <h3 className="mt-2 text-sm font-medium text-foreground">{t('noConfigurations')}</h3>
+        <p className="mt-1 text-sm text-muted">{t('configurePrivilegeTypesToEnablePam')}</p>
       </div>
     );
   }
@@ -358,12 +364,12 @@ function ConfigsTab({ configs, onEdit }: { configs: PrivilegeConfig[]; onEdit: (
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-background">
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Privilege Type</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Max Duration</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Requires Approver</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Auto Approve</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Allowed Roles</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('privilegeType')}</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('maxDuration')}</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('requiresApprover')}</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('autoApprove')}</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('allowedRoles')}</th>
+            <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">{t('actions')}</th>
           </tr>
         </thead>
         <tbody className="bg-surface divide-y divide-border">
@@ -375,7 +381,7 @@ function ConfigsTab({ configs, onEdit }: { configs: PrivilegeConfig[]; onEdit: (
                 </span>
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                {config.max_duration_hours} hours
+                {t('maxdurationhoursHours', { maxDurationHours: config.max_duration_hours })}
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 {config.requires_approver ? (
@@ -400,7 +406,7 @@ function ConfigsTab({ configs, onEdit }: { configs: PrivilegeConfig[]; onEdit: (
                   className="text-primary hover:text-primary inline-flex items-center space-x-1"
                 >
                   <Edit2 className="h-4 w-4" />
-                  <span>Edit</span>
+                  <span>{t('edit')}</span>
                 </button>
               </td>
             </tr>
@@ -420,6 +426,7 @@ function ConfigModal({
   onSave: (config: PrivilegeConfig) => void;
   onClose: () => void;
 }) {
+  const t = useTranslations('admin.pam');
   const [formData, setFormData] = useState({
     max_duration_hours: config.max_duration_hours,
     requires_approver: config.requires_approver,
@@ -447,10 +454,10 @@ function ConfigModal({
           <div className="absolute inset-0 bg-background0 opacity-75" />
         </div>
 
-        <div className="inline-block align-bottom bg-surface rounded-xl px-4 pt-5 pb-4 text-left overflow-hidden shadow-sm-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+        <div className="inline-block align-bottom bg-surface rounded-xl px-4 pt-5 pb-4 text-start overflow-hidden shadow-sm-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-medium text-foreground">
-              Edit {config.privilege_type} Configuration
+              {t('editPrivilegetypeConfiguration', { privilegeType: config.privilege_type })}
             </h3>
             <button onClick={onClose} className="text-muted hover:text-muted">
               <X className="h-6 w-6" />
@@ -459,7 +466,7 @@ function ConfigModal({
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-secondary">Max Duration (hours)</label>
+              <label className="block text-sm font-medium text-secondary">{t('maxDurationHours')}</label>
               <input
                 type="number"
                 min="1"
@@ -482,8 +489,8 @@ function ConfigModal({
                   }
                   className="h-4 w-4 text-primary focus:ring-primary/20 focus:border-primary border-border-strong rounded"
                 />
-                <label htmlFor="requires_approver" className="ml-2 block text-sm text-foreground">
-                  Requires Approval
+                <label htmlFor="requires_approver" className="ms-2 block text-sm text-foreground">
+                  {t('requiresApproval')}
                 </label>
               </div>
 
@@ -495,8 +502,8 @@ function ConfigModal({
                   onChange={(e) => setFormData({ ...formData, auto_approve: e.target.checked })}
                   className="h-4 w-4 text-primary focus:ring-primary/20 focus:border-primary border-border-strong rounded"
                 />
-                <label htmlFor="auto_approve" className="ml-2 block text-sm text-foreground">
-                  Auto Approve
+                <label htmlFor="auto_approve" className="ms-2 block text-sm text-foreground">
+                  {t('autoApprove')}
                 </label>
               </div>
             </div>
@@ -507,14 +514,14 @@ function ConfigModal({
                 onClick={onClose}
                 className="px-4 py-2 border border-border-strong rounded-xl shadow-sm-sm text-sm font-medium text-secondary bg-surface hover:bg-background"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="submit"
                 disabled={loading}
                 className="px-4 py-2 border border-transparent rounded-xl shadow-sm-sm text-sm font-medium text-white bg-primary hover:hover:bg-primary-hover disabled:opacity-50"
               >
-                {loading ? 'Saving...' : 'Save Changes'}
+                {loading ? t('saving') : t('saveChanges')}
               </button>
             </div>
           </form>

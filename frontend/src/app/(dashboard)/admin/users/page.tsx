@@ -1,8 +1,11 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { useAdminLoad } from '../use-admin-load';
 
-import { useState, useCallback } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Plus,
@@ -31,12 +34,12 @@ interface UserData {
   created_at: string;
 }
 
-const roleColors: Record<string, { bg: string; text: string; label: string }> = {
-  admin: { bg: 'bg-error-subtle', text: 'text-error', label: 'Admin' },
-  manager: { bg: 'bg-info-subtle', text: 'text-info', label: 'Manager' },
-  itil_agent: { bg: 'bg-info-subtle', text: 'text-foreground', label: 'ITIL Agent' },
-  user: { bg: 'bg-background', text: 'text-foreground', label: 'User' },
-};
+const makeRoleColors = (t: Translator): Record<string, { bg: string; text: string; label: string }> => ({
+  admin: { bg: 'bg-error-subtle', text: 'text-error', label: t('admin') },
+  manager: { bg: 'bg-info-subtle', text: 'text-info', label: t('manager') },
+  itil_agent: { bg: 'bg-info-subtle', text: 'text-foreground', label: t('itilAgent') },
+  user: { bg: 'bg-background', text: 'text-foreground', label: t('user') },
+});
 
 const statusColors: Record<string, { bg: string; text: string; icon: typeof CheckCircle }> = {
   active: { bg: 'bg-success-subtle', text: 'text-success', icon: CheckCircle },
@@ -45,6 +48,9 @@ const statusColors: Record<string, { bg: string; text: string; icon: typeof Chec
 };
 
 export default function UsersPage() {
+  const locale = useLocale();
+  const t = useTranslations('admin.users');
+  const roleColors = useMemo(() => makeRoleColors(t), [t]);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -68,7 +74,7 @@ export default function UsersPage() {
       setTotal(response.pagination?.total || 0);
       setError(null);
     },
-    err => setError(err instanceof Error ? err.message : 'Failed to load users'),
+    err => setError(err instanceof Error ? err.message : t('failedToLoadUsers')),
   );
 
   // Filter by role on frontend since API may not support it
@@ -79,9 +85,9 @@ export default function UsersPage() {
   });
 
   const formatDate = (dateString: string | null) => {
-    if (!dateString) return 'Never';
+    if (!dateString) return t('never');
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -111,9 +117,9 @@ export default function UsersPage() {
           {error}
           <button
             onClick={() => setError(null)}
-            className="ml-auto text-error hover:text-error"
+            className="ms-auto text-error hover:text-error"
           >
-            Dismiss
+            {t('dismiss')}
           </button>
         </div>
       )}
@@ -121,15 +127,15 @@ export default function UsersPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Users</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('users')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Manage user accounts and permissions
+            {t('manageUserAccountsAndPermissions')}
           </p>
         </div>
         <Link href="/admin/users/new">
           <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            Add User
+            <Plus className="h-4 w-4 me-2" />
+            {t('addUser')}
           </Button>
         </Link>
       </div>
@@ -141,8 +147,8 @@ export default function UsersPage() {
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <User className="h-5 w-5 text-primary" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Total Users</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('totalUsers')}</p>
               <p className="text-2xl font-semibold text-foreground">{total}</p>
             </div>
           </div>
@@ -152,8 +158,8 @@ export default function UsersPage() {
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
               <CheckCircle className="h-5 w-5 text-success" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Active</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('active')}</p>
               <p className="text-2xl font-semibold text-foreground">{activeCount}</p>
             </div>
           </div>
@@ -163,8 +169,8 @@ export default function UsersPage() {
             <div className="h-10 w-10 rounded-lg bg-warning-subtle flex items-center justify-center">
               <Clock className="h-5 w-5 text-warning" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Pending</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('pending')}</p>
               <p className="text-2xl font-semibold text-foreground">{pendingCount}</p>
             </div>
           </div>
@@ -174,8 +180,8 @@ export default function UsersPage() {
             <div className="h-10 w-10 rounded-lg bg-error-subtle flex items-center justify-center">
               <Shield className="h-5 w-5 text-error" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Admins</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('admins')}</p>
               <p className="text-2xl font-semibold text-foreground">{adminCount}</p>
             </div>
           </div>
@@ -186,13 +192,13 @@ export default function UsersPage() {
       <div className="bg-surface rounded-lg shadow p-4">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
             <input
               type="text"
-              placeholder="Search by name or email..."
+              placeholder={t('searchByNameOrEmail')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-border-strong rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full ps-10 pe-4 py-2 border border-border-strong rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <Button
@@ -200,39 +206,39 @@ export default function UsersPage() {
             onClick={() => setShowFilters(!showFilters)}
             className="flex items-center"
           >
-            <Filter className="h-4 w-4 mr-2" />
-            Filters
-            <ChevronDown className={`h-4 w-4 ml-2 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+            <Filter className="h-4 w-4 me-2" />
+            {t('filters')}
+            <ChevronDown className={`h-4 w-4 ms-2 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
           </Button>
         </div>
 
         {showFilters && (
           <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Role</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('role')}</label>
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
                 className="w-full px-3 py-2 border border-border-strong rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
-                <option value="all">All Roles</option>
-                <option value="admin">Admin</option>
-                <option value="manager">Manager</option>
-                <option value="itil_agent">ITIL Agent</option>
-                <option value="user">User</option>
+                <option value="all">{t('allRoles')}</option>
+                <option value="admin">{t('admin')}</option>
+                <option value="manager">{t('manager')}</option>
+                <option value="itil_agent">{t('itilAgent')}</option>
+                <option value="user">{t('user')}</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1">Status</label>
+              <label className="block text-sm font-medium text-secondary mb-1">{t('status')}</label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="w-full px-3 py-2 border border-border-strong rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
-                <option value="all">All Statuses</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="pending">Pending</option>
+                <option value="all">{t('allStatuses')}</option>
+                <option value="active">{t('active')}</option>
+                <option value="inactive">{t('inactive')}</option>
+                <option value="pending">{t('pending')}</option>
               </select>
             </div>
           </div>
@@ -244,23 +250,23 @@ export default function UsersPage() {
         <table className="min-w-full divide-y divide-border">
           <thead className="bg-background">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                User
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                {t('user')}
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Primary Role
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                {t('primaryRole')}
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                All Roles
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                {t('allRoles')}
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Status
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                {t('status')}
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Last Login
+              <th className="px-6 py-3 text-start text-xs font-medium text-muted uppercase tracking-wider">
+                {t('lastLogin')}
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                Actions
+              <th className="px-6 py-3 text-end text-xs font-medium text-muted uppercase tracking-wider">
+                {t('actions')}
               </th>
             </tr>
           </thead>
@@ -277,10 +283,10 @@ export default function UsersPage() {
                       <div className="h-10 w-10 rounded-full bg-background flex items-center justify-center text-sm font-medium text-secondary">
                         {user.name?.charAt(0) || '?'}
                       </div>
-                      <div className="ml-4">
+                      <div className="ms-4">
                         <div className="text-sm font-medium text-foreground">{user.name}</div>
                         <div className="text-sm text-muted flex items-center">
-                          <Mail className="h-3 w-3 mr-1" />
+                          <Mail className="h-3 w-3 me-1" />
                           {user.email}
                         </div>
                       </div>
@@ -300,14 +306,14 @@ export default function UsersPage() {
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.text}`}
                     >
-                      <StatusIcon className="h-3 w-3 mr-1" />
+                      <StatusIcon className="h-3 w-3 me-1" />
                       {user.status?.charAt(0).toUpperCase() + user.status?.slice(1)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                     {formatDate(user.last_login_at || null)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right">
+                  <td className="px-6 py-4 whitespace-nowrap text-end">
                     <button className="text-muted hover:text-secondary">
                       <MoreHorizontal className="h-5 w-5" />
                     </button>
@@ -321,15 +327,15 @@ export default function UsersPage() {
         {filteredUsers.length === 0 && (
           <div className="text-center py-12">
             <User className="h-12 w-12 text-muted mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-foreground mb-2">No users found</h3>
-            <p className="text-muted">Try adjusting your search or filters</p>
+            <h3 className="text-lg font-medium text-foreground mb-2">{t('noUsersFound')}</h3>
+            <p className="text-muted">{t('tryAdjustingYourSearchOrFilters')}</p>
           </div>
         )}
 
         {/* Pagination */}
         <div className="px-6 py-4 border-t border-border flex items-center justify-between">
           <div className="text-sm text-muted">
-            Showing {filteredUsers.length} of {total} users
+            {t('showingCountOfTotalUsers', { count: filteredUsers.length, total })}
           </div>
           <div className="flex space-x-2">
             <Button
@@ -338,7 +344,7 @@ export default function UsersPage() {
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
-              Previous
+              {t('previous')}
             </Button>
             <Button
               variant="outline"
@@ -346,7 +352,7 @@ export default function UsersPage() {
               disabled={page * limit >= total}
               onClick={() => setPage((p) => p + 1)}
             >
-              Next
+              {t('next')}
             </Button>
           </div>
         </div>

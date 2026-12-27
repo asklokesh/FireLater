@@ -1,0 +1,20 @@
+{
+  "errorView": {
+    "applicationError": "שגיאת יישום",
+    "weEncounteredAnUnexpectedErrorOur": "אירעה שגיאה לא צפויה. הצוות שלנו קיבל הודעה.",
+    "somethingWentWrong": "משהו השתבש",
+    "thereWasAProblemLoadingThis": "אירעה בעיה בטעינת הדף. נסו שוב."
+  },
+  "notFoundView": {
+    "pageNotFound": "הדף לא נמצא",
+    "thePageYouAreLookingFor": "הדף שחיפשתם אינו קיים או הועבר.",
+    "goToDashboard": "אל לוח הבקרה",
+    "viewIssues": "הצגת תקלות",
+    "needHelp": "צריכים עזרה?",
+    "checkTheKnowledgeBase": "עיינו במאגר הידע"
+  },
+  "metadata": {
+    "title": "FireLater · תפעול שירות",
+    "description": "ניהול מתן השירות, תקינות התשתית והשינויים בסביבת עבודה אחת."
+  }
+}

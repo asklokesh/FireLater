@@ -1,0 +1,20 @@
+{
+  "errorView": {
+    "applicationError": "Anwendungsfehler",
+    "weEncounteredAnUnexpectedErrorOur": "Ein unerwarteter Fehler ist aufgetreten. Unser Team wurde benachrichtigt.",
+    "somethingWentWrong": "Etwas ist schiefgelaufen",
+    "thereWasAProblemLoadingThis": "Diese Seite konnte nicht geladen werden. Bitte versuchen Sie es erneut."
+  },
+  "notFoundView": {
+    "pageNotFound": "Seite nicht gefunden",
+    "thePageYouAreLookingFor": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
+    "goToDashboard": "Zum Dashboard",
+    "viewIssues": "Vorfälle anzeigen",
+    "needHelp": "Brauchen Sie Hilfe?",
+    "checkTheKnowledgeBase": "In der Wissensdatenbank nachsehen"
+  },
+  "metadata": {
+    "title": "FireLater · Servicebetrieb",
+    "description": "Verwalten Sie Servicebereitstellung, Infrastrukturzustand und Änderungen in einem einzigen Arbeitsbereich."
+  }
+}

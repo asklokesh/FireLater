@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { Loader2 } from 'lucide-react';
 
 interface LoadingSpinnerProps {
@@ -15,8 +17,9 @@ const sizeClasses = {
 };
 
 export function LoadingSpinner({ size = 'md', text, fullScreen }: LoadingSpinnerProps) {
+  const t = useTranslations('ui.loading');
   const content = (
-    <div role="status" aria-label={text || 'Loading'} className="flex flex-col items-center justify-center gap-3">
+    <div role="status" aria-label={text || t('loading')} className="flex flex-col items-center justify-center gap-3">
       <Loader2 className={`${sizeClasses[size]} animate-spin text-primary`} />
       {text && <p className="text-sm text-muted">{text}</p>}
     </div>
@@ -37,7 +40,9 @@ interface PageLoadingProps {
   text?: string;
 }
 
-export function PageLoading({ text = 'Loading...' }: PageLoadingProps) {
+export function PageLoading({ text: textProp }: PageLoadingProps) {
+  const t = useTranslations('ui.loading');
+  const text = textProp ?? t('loadingEllipsis');
   return (
     <div className="min-h-[400px] flex items-center justify-center">
       <LoadingSpinner size="lg" text={text} />
@@ -51,8 +56,9 @@ interface TableLoadingProps {
 }
 
 export function TableLoading({ rows = 5, columns = 4 }: TableLoadingProps) {
+  const t = useTranslations('ui.loading');
   return (
-    <div role="status" aria-label="Loading table" className="animate-pulse space-y-3">
+    <div role="status" aria-label={t('loadingTable')} className="animate-pulse space-y-3">
       <div className="h-9 bg-surface-hover rounded-lg" />
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex gap-4">
@@ -73,8 +79,9 @@ interface CardLoadingProps {
 }
 
 export function CardLoading({ count = 3 }: CardLoadingProps) {
+  const t = useTranslations('ui.loading');
   return (
-    <div role="status" aria-label="Loading cards" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <div role="status" aria-label={t('loadingCards')} className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="animate-pulse bg-surface border border-border rounded-xl p-5">
           <div className="h-4 bg-surface-hover rounded w-3/4 mb-4" />
@@ -90,7 +97,9 @@ interface InlineLoadingProps {
   text?: string;
 }
 
-export function InlineLoading({ text = 'Loading...' }: InlineLoadingProps) {
+export function InlineLoading({ text: textProp }: InlineLoadingProps) {
+  const t = useTranslations('ui.loading');
+  const text = textProp ?? t('loadingEllipsis');
   return (
     <span role="status" className="inline-flex items-center gap-2 text-sm text-muted">
       <Loader2 className="h-3 w-3 animate-spin text-primary" />

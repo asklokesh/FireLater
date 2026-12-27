@@ -1,0 +1,25 @@
+{
+  "client": {
+    "loginFailed": "登录失败",
+    "formerUser": "前用户",
+    "sessionChanged": "会话已更改。"
+  },
+  "codes": {
+    "BAD_REQUEST": "无法处理请求，请检查输入后重试。",
+    "VALIDATION_ERROR": "部分信息无效，请检查后重试。",
+    "UNAUTHORIZED": "会话已过期，请重新登录。",
+    "FORBIDDEN": "您没有执行此操作的权限。",
+    "NOT_FOUND": "未找到请求的项目。",
+    "CONFLICT": "此操作与当前状态冲突，请刷新后重试。",
+    "RATE_LIMITED": "请求过多，请稍候再试。",
+    "TENANT_ERROR": "无法确定您的组织，请重新登录。",
+    "TIMEOUT": "请求超时，请重试。",
+    "SERVICE_UNAVAILABLE": "服务暂时不可用，请稍后重试。",
+    "DATABASE_ERROR": "访问您的数据时出现问题，请重试。",
+    "CACHE_ERROR": "出现临时问题，请重试。",
+    "EXTERNAL_SERVICE_ERROR": "外部服务未正确响应，请稍后重试。",
+    "INTERNAL_ERROR": "我们这边出了问题，请重试。",
+    "NETWORK_ERROR": "无法连接服务器，请检查网络后重试。",
+    "UNEXPECTED": "发生意外错误，请重试。"
+  }
+}

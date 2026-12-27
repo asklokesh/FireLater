@@ -1,0 +1,45 @@
+{
+  "emptyState": {
+    "noResultsFound": "No se encontraron resultados",
+    "noItemsMatchQueryTryAdjusting": "Ningún elemento coincide con \"{query}\". Pruebe a ajustar la búsqueda o los filtros.",
+    "noItemsMatchYourCurrentFilters": "Ningún elemento coincide con los filtros actuales.",
+    "clearFilters": "Borrar filtros"
+  },
+  "breadcrumbs": {
+    "dashboard": "Panel",
+    "issues": "Incidencias",
+    "changes": "Cambios",
+    "serviceCatalog": "Catálogo de servicios",
+    "applications": "Aplicaciones",
+    "cloudResources": "Recursos en la nube",
+    "onCall": "Guardia",
+    "reports": "Informes",
+    "admin": "Administrador",
+    "users": "Usuarios",
+    "groups": "Grupos",
+    "roles": "Roles",
+    "settings": "Configuración",
+    "new": "Nuevo",
+    "edit": "Editar",
+    "requests": "Solicitudes",
+    "schedules": "Programaciones",
+    "resources": "Recursos",
+    "accounts": "Cuentas",
+    "breadcrumb": "Ruta de navegación"
+  },
+  "loading": {
+    "loading": "Cargando",
+    "loadingTable": "Cargando tabla",
+    "loadingCards": "Cargando tarjetas",
+    "loadingEllipsis": "Cargando..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "Algo ha salido mal",
+    "anUnexpectedErrorOccurred": "Se ha producido un error inesperado",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "Se ha producido un error inesperado. Inténtelo de nuevo.",
+    "tryAgain": "Reintentar",
+    "goHome": "Ir al inicio",
+    "errorCode": "Código de error: {code}",
+    "reference": "(referencia {requestId})"
+  }
+}

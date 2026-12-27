@@ -1,3 +1,5 @@
+import { sayIn } from '../i18n/index.js';
+import { requestLanguage } from '../plugins/i18n.js';
 import { FastifyInstance } from 'fastify';
 import {
   apiKeysService,
@@ -57,8 +59,9 @@ export default async function integrationsRoutes(fastify: FastifyInstance) {
   });
 
   // Get available integration types (no auth required)
-  fastify.get('/types', async () => {
-    return { data: INTEGRATION_TYPES };
+  fastify.get('/types', async (request) => {
+    const say = sayIn(requestLanguage(request));
+    return { data: INTEGRATION_TYPES.map((type) => ({ ...type, name: say(type.name), description: say(type.description) })) };
   });
 
   // ============================================

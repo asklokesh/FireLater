@@ -1,5 +1,9 @@
 'use client';
 
+import { activeLocale } from '@/i18n/active';
+
+import { useLocale, useTranslations } from 'next-intl';
+
 import { plainField } from '@/lib/rich-text';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -21,8 +25,8 @@ import {
 } from '@/hooks/useSearch';
 import type { SavedSearch, SearchEntityType, SearchFilterGroup, SearchSort } from '@/lib/api';
 import {
-  ENTITY_LABELS,
-  ENTITY_SINGULAR,
+  entityLabels,
+  entitySingular,
   buildSearchFilters,
   humanize,
   rowsToFilterGroup,
@@ -44,10 +48,15 @@ const ENTITY_BADGE: Record<SearchEntityType, string> = {
 
 function formatDate(value: string): string {
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(activeLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function SearchPageContent() {
+  const locale = useLocale();
+  const tr = useTranslations('search.list');
+  const labelNames = useTranslations('search.labels');
+  const ENTITY_LABELS = entityLabels(labelNames);
+  const ENTITY_SINGULAR = entitySingular(labelNames);
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialQ = searchParams.get('q') ?? '';
@@ -172,15 +181,15 @@ function SearchPageContent() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Search</h1>
+          <h1 className="text-2xl font-bold text-foreground">{tr('search')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Full-text search across issues, problems, changes and knowledge articles, ranked by relevance.
+            {tr('fullTextSearchAcrossIssuesProblems')}
           </p>
         </div>
         <Link href="/search/analytics">
           <Button variant="outline" size="sm">
             <BarChart2 className="h-4 w-4" />
-            Analytics
+            {tr('analytics')}
           </Button>
         </Link>
       </div>
@@ -191,7 +200,7 @@ function SearchPageContent() {
             <SearchBox value={input} onChange={setInput} onSubmit={submit} autoFocus />
           </div>
           <select
-            aria-label="Sort by"
+            aria-label={tr('sortBy')}
             value={sort}
             onChange={(e) => {
               setSort(e.target.value as SearchSort | '');
@@ -199,19 +208,19 @@ function SearchPageContent() {
             }}
             className="px-3 py-2 border border-border-strong rounded-xl text-sm bg-surface"
           >
-            <option value="">Best match</option>
-            <option value="updated">Recently updated</option>
-            <option value="created">Newest</option>
+            <option value="">{tr('bestMatch')}</option>
+            <option value="updated">{tr('recentlyUpdated')}</option>
+            <option value="created">{tr('newest')}</option>
           </select>
           <Button variant="outline" onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters}>
             <Filter className="h-4 w-4" />
-            Filters{filterCount > 0 ? ` (${filterCount})` : ''}
+            {tr('filters')}{filterCount > 0 ? ` (${filterCount})` : ''}
             <ChevronDown className={`h-4 w-4 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
           </Button>
         </div>
         <p className="text-xs text-muted">
-          Try <code className="font-mono">vpn status:new,in_progress assignee:me</code>,{' '}
-          <code className="font-mono">&quot;disk full&quot; -status:closed created:&gt;7d</code> or{' '}
+          {tr('try')}{' '}<code className="font-mono">vpn status:new,in_progress assignee:me</code>,{' '}
+          <code className="font-mono">&quot;disk full&quot; -status:closed created:&gt;7d</code>{' '}{tr('or')}{' '}
           <code className="font-mono">type:kb reset password</code>
         </p>
         {showFilters && (
@@ -228,7 +237,7 @@ function SearchPageContent() {
             />
             {nested.length > 0 && (
               <p className="mt-3 text-xs text-muted">
-                This search also includes {nested.length} nested filter group{nested.length > 1 ? 's' : ''} from a saved search.
+                {tr('nestedGroups', { count: nested.length })}
               </p>
             )}
           </div>
@@ -239,15 +248,15 @@ function SearchPageContent() {
         <aside className="space-y-6">
           <div className="bg-surface rounded-xl shadow-sm p-4 space-y-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">Refine</h2>
+              <h2 className="text-sm font-semibold text-foreground">{tr('refine')}</h2>
               {filterCount > 0 && (
                 <button type="button" onClick={resetFilters} className="text-xs text-primary hover:underline">
-                  Clear all
+                  {tr('clearAll')}
                 </button>
               )}
             </div>
             <FacetGroup
-              title="Type"
+              title={tr('type')}
               buckets={facets?.entityType ?? []}
               selected={types}
               onToggle={(v) => {
@@ -257,7 +266,7 @@ function SearchPageContent() {
               labelFor={(v) => ENTITY_LABELS[v as SearchEntityType] ?? humanize(v)}
             />
             <FacetGroup
-              title="Status"
+              title={tr('status')}
               buckets={facets?.status ?? []}
               selected={statuses}
               onToggle={(v) => {
@@ -267,7 +276,7 @@ function SearchPageContent() {
               labelFor={humanize}
             />
             <FacetGroup
-              title="Priority"
+              title={tr('priority')}
               buckets={facets?.priority ?? []}
               selected={priorities}
               onToggle={(v) => {
@@ -276,7 +285,7 @@ function SearchPageContent() {
               }}
               labelFor={humanize}
             />
-            {!facets && <p className="text-sm text-muted">Run a search to see filters.</p>}
+            {!facets && <p className="text-sm text-muted">{tr('runASearchToSeeFilters')}</p>}
           </div>
 
           <div className="bg-surface rounded-xl shadow-sm p-4">
@@ -289,10 +298,10 @@ function SearchPageContent() {
           {history.length > 0 && (
             <div className="bg-surface rounded-xl shadow-sm p-4 space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Recent searches</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{tr('recentSearches')}</h3>
                 <button
                   type="button"
-                  aria-label="Clear recent searches"
+                  aria-label={tr('clearRecentSearches')}
                   onClick={() => clearHistory.mutate()}
                   className="p-1 text-muted hover:text-error"
                 >
@@ -305,11 +314,11 @@ function SearchPageContent() {
                     <button
                       type="button"
                       onClick={() => loadHistory(h.queryText, h.filters, h.entityTypes)}
-                      className="flex items-center gap-2 w-full text-left text-sm text-secondary hover:text-foreground"
+                      className="flex items-center gap-2 w-full text-start text-sm text-secondary hover:text-foreground"
                     >
                       <History className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{h.queryText || 'Filters only'}</span>
-                      <span className="ml-auto text-xs text-muted tabular-nums">{h.resultCount}</span>
+                      <span className="truncate">{h.queryText || tr('filtersOnly')}</span>
+                      <span className="ms-auto text-xs text-muted tabular-nums">{h.resultCount}</span>
                     </button>
                   </li>
                 ))}
@@ -318,23 +327,23 @@ function SearchPageContent() {
           )}
         </aside>
 
-        <section aria-label="Search results" className="space-y-3">
+        <section aria-label={tr('searchResults')} className="space-y-3">
           {!hasCriteria && (
             <div className="bg-surface rounded-xl shadow-sm p-10 text-center text-muted">
-              Enter a search term or pick a filter to get started.
+              {tr('enterASearchTermOrPick')}
             </div>
           )}
 
           {hasCriteria && error && (
             <div className="bg-error-subtle rounded-xl p-6 text-center" role="alert">
               <AlertTriangle className="h-8 w-8 text-error mx-auto mb-2" />
-              <p className="text-error">{errorMessage ?? 'Search failed. Please try again.'}</p>
+              <p className="text-error">{errorMessage ?? tr('searchFailedPleaseTryAgain')}</p>
             </div>
           )}
 
           {hasCriteria && isLoading && (
             <div className="flex justify-center p-10">
-              <Loader2 className="h-6 w-6 animate-spin text-muted" aria-label="Loading results" />
+              <Loader2 className="h-6 w-6 animate-spin text-muted" aria-label={tr('loadingResults')} />
             </div>
           )}
 
@@ -342,10 +351,10 @@ function SearchPageContent() {
             <>
               <div className="flex items-center justify-between text-sm text-muted">
                 <span>
-                  {data.total.toLocaleString()} result{data.total === 1 ? '' : 's'}
-                  {isFetching && <Loader2 className="inline h-3.5 w-3.5 ml-2 animate-spin" />}
+                  {tr('dateResults', { date: data.total.toLocaleString(locale), total: data.total })}
+                  {isFetching && <Loader2 className="inline h-3.5 w-3.5 ms-2 animate-spin" />}
                 </span>
-                <span>{data.tookMs} ms</span>
+                <span>{tr('tookmsMs', { tookMs: data.tookMs })}</span>
               </div>
               {data.query.warnings.map((w) => (
                 <p key={w} className="text-xs text-warning">
@@ -356,8 +365,8 @@ function SearchPageContent() {
               {data.results.length === 0 ? (
                 <div className="bg-surface rounded-xl shadow-sm p-10 text-center">
                   <SearchX className="h-8 w-8 text-muted mx-auto mb-2" />
-                  <p className="text-foreground font-medium">No matches</p>
-                  <p className="text-sm text-muted mt-1">Try fewer words, different spelling or removing filters.</p>
+                  <p className="text-foreground font-medium">{tr('noMatches')}</p>
+                  <p className="text-sm text-muted mt-1">{tr('tryFewerWordsDifferentSpellingOr')}</p>
                 </div>
               ) : (
                 <ul className="space-y-3">
@@ -369,8 +378,8 @@ function SearchPageContent() {
                         </span>
                         <span className="font-mono text-muted">{r.number}</span>
                         {r.status && <span className="text-secondary">{humanize(r.status)}</span>}
-                        {r.priority && <span className="text-secondary">{humanize(r.priority)} priority</span>}
-                        <span className="ml-auto text-muted">Updated {formatDate(r.updatedAt)}</span>
+                        {r.priority && <span className="text-secondary">{tr('valuePriority', { value: humanize(r.priority) })}</span>}
+                        <span className="ms-auto text-muted">{tr('updatedDate', { date: formatDate(r.updatedAt) })}</span>
                       </div>
                       <Link href={r.url} className="block mt-1.5 font-medium text-foreground hover:text-primary">
                         {plainField(r.title)}
@@ -384,10 +393,10 @@ function SearchPageContent() {
               {data.totalPages > 1 && (
                 <div className="flex items-center justify-between pt-2">
                   <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                    Previous
+                    {tr('previous')}
                   </Button>
                   <span className="text-sm text-muted">
-                    Page {data.page} of {data.totalPages}
+                    {tr('pagePageOfTotalpages', { page: data.page, totalPages: data.totalPages })}
                   </span>
                   <Button
                     variant="outline"
@@ -395,7 +404,7 @@ function SearchPageContent() {
                     disabled={page >= data.totalPages || page * PER_PAGE >= 1000}
                     onClick={() => setPage((p) => p + 1)}
                   >
-                    Next
+                    {tr('next')}
                   </Button>
                 </div>
               )}

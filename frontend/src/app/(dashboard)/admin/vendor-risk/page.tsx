@@ -1,5 +1,8 @@
 'use client';
 
+import { useValueLabel } from '@/i18n/values';
+import { useLocale, useTranslations } from 'next-intl';
+
 import { useAdminLoad } from '../use-admin-load';
 
 import { useState, useCallback } from 'react';
@@ -41,6 +44,9 @@ interface RiskSummary {
 }
 
 export default function VendorRiskPage() {
+  const locale = useLocale();
+  const t = useTranslations('admin.vendorRisk');
+  const valueLabel = useValueLabel();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [summary, setSummary] = useState<RiskSummary>({
     total: 0,
@@ -68,7 +74,7 @@ export default function VendorRiskPage() {
       setSummary(summaryRes.data.summary);
       setError(null);
     },
-    err => setError(err instanceof Error ? err.message : 'Failed to load vendors'),
+    err => setError(err instanceof Error ? err.message : t('failedToLoadVendors')),
   );
 
   const loadReviews = async (vendorId: string) => {
@@ -79,7 +85,7 @@ export default function VendorRiskPage() {
         [vendorId]: res.data.reviews,
       }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load reviews');
+      setError(err instanceof Error ? err.message : t('failedToLoadReviews'));
     }
   };
 
@@ -94,7 +100,7 @@ export default function VendorRiskPage() {
       setShowAddModal(false);
       loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add vendor');
+      setError(err instanceof Error ? err.message : t('failedToAddVendor'));
     }
   };
 
@@ -111,7 +117,7 @@ export default function VendorRiskPage() {
       setShowAddReview(null);
       await loadReviews(vendorId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add review');
+      setError(err instanceof Error ? err.message : t('failedToAddReview'));
     }
   };
 
@@ -123,7 +129,7 @@ export default function VendorRiskPage() {
       });
       loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update vendor');
+      setError(err instanceof Error ? err.message : t('failedToUpdateVendor'));
     }
   };
 
@@ -139,24 +145,24 @@ export default function VendorRiskPage() {
         <div className="flex items-center space-x-3">
           <Building2 className="h-8 w-8 text-foreground" />
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">Vendor Risk Register</h1>
-            <p className="mt-1 text-sm text-muted">Third-party vendor risk management (FFIEC, GLBA, SOC2)</p>
+            <h1 className="text-2xl font-semibold text-foreground">{t('vendorRiskRegister')}</h1>
+            <p className="mt-1 text-sm text-muted">{t('thirdPartyVendorRiskManagementFfiec')}</p>
           </div>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
           className="inline-flex items-center px-4 py-2 border border-transparent rounded-xl shadow-sm-sm text-sm font-medium text-white bg-primary hover:hover:bg-primary-hover"
         >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Vendor
+          <Plus className="h-4 w-4 me-2" />
+          {t('addVendor')}
         </button>
       </div>
 
       <div className="grid grid-cols-4 gap-4">
-        <StatCard label="Total Vendors" value={summary.total} />
-        <StatCard label="Critical/High Risk" value={(summary.byRiskTier['critical'] || 0) + (summary.byRiskTier['high'] || 0)} highlight="red" />
-        <StatCard label="Overdue Reviews" value={summary.overdueReviews} highlight="orange" />
-        <StatCard label="Mission Critical" value={summary.byCriticality['mission_critical'] || 0} highlight="red" />
+        <StatCard label={t('totalVendors')} value={summary.total} />
+        <StatCard label={t('criticalHighRisk')} value={(summary.byRiskTier['critical'] || 0) + (summary.byRiskTier['high'] || 0)} highlight="red" />
+        <StatCard label={t('overdueReviews')} value={summary.overdueReviews} highlight="orange" />
+        <StatCard label={t('missionCritical')} value={summary.byCriticality['mission_critical'] || 0} highlight="red" />
       </div>
 
       {error && (
@@ -165,7 +171,7 @@ export default function VendorRiskPage() {
           <div className="flex-1">
             <p className="text-sm font-medium text-error">{error}</p>
             <button onClick={() => setError(null)} className="text-xs text-error mt-1">
-              Dismiss
+              {t('dismiss')}
             </button>
           </div>
         </div>
@@ -174,7 +180,7 @@ export default function VendorRiskPage() {
       <div className="bg-surface shadow-sm rounded-xl p-4 flex items-center space-x-4">
         <input
           type="text"
-          placeholder="Search vendors by name..."
+          placeholder={t('searchVendorsByName')}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="flex-1 px-3 py-2 border border-border-strong rounded-xl shadow-sm-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
@@ -184,11 +190,11 @@ export default function VendorRiskPage() {
           onChange={(e) => setRiskFilter(e.target.value)}
           className="px-3 py-2 border border-border-strong rounded-xl shadow-sm-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
         >
-          <option value="">All Risk Tiers</option>
-          <option value="critical">Critical</option>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
+          <option value="">{t('allRiskTiers')}</option>
+          <option value="critical">{t('critical')}</option>
+          <option value="high">{t('high')}</option>
+          <option value="medium">{t('medium')}</option>
+          <option value="low">{t('low')}</option>
         </select>
       </div>
 
@@ -199,8 +205,8 @@ export default function VendorRiskPage() {
       ) : filteredVendors.length === 0 ? (
         <div className="text-center py-12 bg-surface border rounded-xl">
           <Building2 className="mx-auto h-12 w-12 text-muted" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">No vendors found</h3>
-          <p className="mt-1 text-sm text-muted">Get started by adding your first vendor.</p>
+          <h3 className="mt-2 text-sm font-medium text-foreground">{t('noVendorsFound')}</h3>
+          <p className="mt-1 text-sm text-muted">{t('getStartedByAddingYourFirst')}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -239,7 +245,7 @@ export default function VendorRiskPage() {
                       <CriticalityBadge criticality={vendor.criticality} />
                     )}
                     <div className="text-sm text-muted">
-                      {vendor.primary_contact_email && `${vendor.primary_contact_name || 'Contact'}: ${vendor.primary_contact_email}`}
+                      {vendor.primary_contact_email && `${vendor.primary_contact_name || t('contact')}: ${vendor.primary_contact_email}`}
                     </div>
                     <button
                       onClick={(e) => {
@@ -252,7 +258,7 @@ export default function VendorRiskPage() {
                           : 'bg-background text-foreground'
                       }`}
                     >
-                      {vendor.is_active ? 'Active' : 'Inactive'}
+                      {vendor.is_active ? t('active') : t('inactive')}
                     </button>
                   </div>
                 </div>
@@ -263,23 +269,23 @@ export default function VendorRiskPage() {
                   <div className="grid grid-cols-2 gap-4">
                     {vendor.website && (
                       <div>
-                        <p className="text-xs font-medium text-secondary">Website</p>
+                        <p className="text-xs font-medium text-secondary">{t('website')}</p>
                         <p className="text-sm text-primary mt-1">{vendor.website}</p>
                       </div>
                     )}
                     {vendor.contract_review_date && (
                       <div>
-                        <p className="text-xs font-medium text-secondary">Last Contract Review</p>
+                        <p className="text-xs font-medium text-secondary">{t('lastContractReview')}</p>
                         <p className="text-sm text-foreground mt-1">
-                          {new Date(vendor.contract_review_date).toLocaleDateString()}
+                          {new Date(vendor.contract_review_date).toLocaleDateString(locale)}
                         </p>
                       </div>
                     )}
                     {vendor.assessment_review_date && (
                       <div>
-                        <p className="text-xs font-medium text-secondary">Last Assessment Review</p>
+                        <p className="text-xs font-medium text-secondary">{t('lastAssessmentReview')}</p>
                         <p className="text-sm text-foreground mt-1">
-                          {new Date(vendor.assessment_review_date).toLocaleDateString()}
+                          {new Date(vendor.assessment_review_date).toLocaleDateString(locale)}
                         </p>
                       </div>
                     )}
@@ -287,19 +293,19 @@ export default function VendorRiskPage() {
 
                   {vendor.notes && (
                     <div>
-                      <p className="text-xs font-medium text-secondary">Notes</p>
+                      <p className="text-xs font-medium text-secondary">{t('notes')}</p>
                       <p className="text-sm text-secondary mt-1">{vendor.notes}</p>
                     </div>
                   )}
 
                   <div className="border-t border-border pt-4">
                     <div className="flex items-center justify-between mb-3">
-                      <h4 className="text-sm font-medium text-foreground">Reviews</h4>
+                      <h4 className="text-sm font-medium text-foreground">{t('reviews')}</h4>
                       <button
                         onClick={() => setShowAddReview(vendor.id)}
                         className="text-xs px-2 py-1 border border-primary text-primary rounded hover:bg-surface-hover"
                       >
-                        Add Review
+                        {t('addReview')}
                       </button>
                     </div>
 
@@ -315,15 +321,15 @@ export default function VendorRiskPage() {
                         {vendorReviews[vendor.id].map((review) => (
                           <div key={review.id} className="bg-surface border border-border rounded p-3 text-sm">
                             <div className="flex items-center justify-between">
-                              <span className="font-medium text-foreground capitalize">{review.review_type.replace(/_/g, ' ')}</span>
-                              <span className="text-muted">{new Date(review.due_date).toLocaleDateString()}</span>
+                              <span className="font-medium text-foreground capitalize">{valueLabel(review.review_type)}</span>
+                              <span className="text-muted">{new Date(review.due_date).toLocaleDateString(locale)}</span>
                             </div>
-                            <div className="text-xs text-muted mt-1">Reviewer: {review.reviewer_email}</div>
+                            <div className="text-xs text-muted mt-1">{t('reviewerRevieweremail', { reviewerEmail: review.reviewer_email })}</div>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-muted">No reviews scheduled yet.</p>
+                      <p className="text-sm text-muted">{t('noReviewsScheduledYet')}</p>
                     )}
                   </div>
                 </div>
@@ -378,6 +384,7 @@ function RiskTierBadge({ tier }: { tier: string }) {
 }
 
 function CriticalityBadge({ criticality }: { criticality: string }) {
+  const valueLabel = useValueLabel();
   const colors: Record<string, string> = {
     mission_critical: 'bg-error-subtle text-error',
     important: 'bg-warning-subtle text-warning',
@@ -385,7 +392,9 @@ function CriticalityBadge({ criticality }: { criticality: string }) {
     non_critical: 'bg-background text-foreground',
   };
 
-  const label = criticality.replace(/_/g, ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  const stored = valueLabel(criticality);
+  // English keeps its title case; other languages use the label as written.
+  const label = stored === criticality.replace(/_/g, ' ') ? stored.replace(/(^| )\w/g, c => c.toUpperCase()) : stored;
 
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors[criticality]}`}>
@@ -401,6 +410,7 @@ function ReviewForm({
   onSubmit: (data: { review_type: string; due_date: string }) => void;
   onCancel: () => void;
 }) {
+  const t = useTranslations('admin.vendorRisk');
   const [formData, setFormData] = useState({
     review_type: 'contract',
     due_date: new Date().toISOString().split('T')[0],
@@ -416,20 +426,20 @@ function ReviewForm({
     >
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs font-medium text-secondary">Review Type</label>
+          <label className="text-xs font-medium text-secondary">{t('reviewType')}</label>
           <select
             value={formData.review_type}
             onChange={(e) => setFormData({ ...formData, review_type: e.target.value })}
             className="mt-1 block w-full rounded-xl border-border-strong text-sm"
           >
-            <option value="contract">Contract Review</option>
-            <option value="security_assessment">Security Assessment</option>
-            <option value="due_diligence">Due Diligence</option>
-            <option value="annual_review">Annual Review</option>
+            <option value="contract">{t('contractReview')}</option>
+            <option value="security_assessment">{t('securityAssessment')}</option>
+            <option value="due_diligence">{t('dueDiligence')}</option>
+            <option value="annual_review">{t('annualReview')}</option>
           </select>
         </div>
         <div>
-          <label className="text-xs font-medium text-secondary">Due Date</label>
+          <label className="text-xs font-medium text-secondary">{t('dueDate')}</label>
           <input
             type="date"
             value={formData.due_date}
@@ -444,13 +454,13 @@ function ReviewForm({
           onClick={onCancel}
           className="text-xs px-3 py-1 border border-border-strong rounded hover:bg-surface-hover"
         >
-          Cancel
+          {t('cancel')}
         </button>
         <button
           type="submit"
           className="text-xs px-3 py-1 bg-primary text-white rounded hover:hover:bg-primary-hover"
         >
-          Add Review
+          {t('addReview')}
         </button>
       </div>
     </form>
@@ -464,6 +474,7 @@ function AddVendorModal({
   onSubmit: (data: Partial<Vendor>) => void;
   onClose: () => void;
 }) {
+  const t = useTranslations('admin.vendorRisk');
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -496,12 +507,12 @@ function AddVendorModal({
           <div className="absolute inset-0 bg-black opacity-75" />
         </div>
 
-        <div className="inline-block align-bottom bg-surface rounded-xl px-4 pt-5 pb-4 text-left overflow-hidden shadow-sm-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
-          <h3 className="text-lg font-medium text-foreground mb-4">Add New Vendor</h3>
+        <div className="inline-block align-bottom bg-surface rounded-xl px-4 pt-5 pb-4 text-start overflow-hidden shadow-sm-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+          <h3 className="text-lg font-medium text-foreground mb-4">{t('addNewVendor')}</h3>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-secondary">Name</label>
+              <label className="block text-sm font-medium text-secondary">{t('name')}</label>
               <input
                 type="text"
                 required
@@ -512,7 +523,7 @@ function AddVendorModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary">Description</label>
+              <label className="block text-sm font-medium text-secondary">{t('description')}</label>
               <textarea
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -522,7 +533,7 @@ function AddVendorModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary">Website</label>
+              <label className="block text-sm font-medium text-secondary">{t('website')}</label>
               <input
                 type="url"
                 value={formData.website}
@@ -533,37 +544,37 @@ function AddVendorModal({
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-secondary">Risk Tier</label>
+                <label className="block text-sm font-medium text-secondary">{t('riskTier')}</label>
                 <select
                   value={formData.risk_tier}
                   onChange={(e) => setFormData({ ...formData, risk_tier: e.target.value as Vendor['risk_tier'] })}
                   className="mt-1 block w-full rounded-xl border-border-strong shadow-sm-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
                 >
-                  <option value="critical">Critical</option>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
+                  <option value="critical">{t('critical')}</option>
+                  <option value="high">{t('high')}</option>
+                  <option value="medium">{t('medium')}</option>
+                  <option value="low">{t('low')}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary">Criticality</label>
+                <label className="block text-sm font-medium text-secondary">{t('criticality')}</label>
                 <select
                   value={formData.criticality}
                   onChange={(e) => setFormData({ ...formData, criticality: e.target.value })}
                   className="mt-1 block w-full rounded-xl border-border-strong shadow-sm-sm focus:border-primary focus:ring-primary/20 focus:border-primary sm:text-sm"
                 >
-                  <option value="">None</option>
-                  <option value="mission_critical">Mission Critical</option>
-                  <option value="important">Important</option>
-                  <option value="standard">Standard</option>
-                  <option value="non_critical">Non Critical</option>
+                  <option value="">{t('none')}</option>
+                  <option value="mission_critical">{t('missionCritical')}</option>
+                  <option value="important">{t('important')}</option>
+                  <option value="standard">{t('standard')}</option>
+                  <option value="non_critical">{t('nonCritical')}</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary">Primary Contact Name</label>
+              <label className="block text-sm font-medium text-secondary">{t('primaryContactName')}</label>
               <input
                 type="text"
                 value={formData.primary_contact_name}
@@ -573,7 +584,7 @@ function AddVendorModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary">Primary Contact Email</label>
+              <label className="block text-sm font-medium text-secondary">{t('primaryContactEmail')}</label>
               <input
                 type="email"
                 value={formData.primary_contact_email}
@@ -583,7 +594,7 @@ function AddVendorModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary">Notes</label>
+              <label className="block text-sm font-medium text-secondary">{t('notes')}</label>
               <textarea
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -598,14 +609,14 @@ function AddVendorModal({
                 onClick={onClose}
                 className="px-4 py-2 border border-border-strong rounded-xl shadow-sm-sm text-sm font-medium text-secondary bg-surface hover:bg-surface-hover"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="submit"
                 disabled={loading}
                 className="px-4 py-2 border border-transparent rounded-xl shadow-sm-sm text-sm font-medium text-white bg-primary hover:hover:bg-primary-hover disabled:opacity-50"
               >
-                {loading ? 'Adding...' : 'Add Vendor'}
+                {loading ? t('adding') : t('addVendor')}
               </button>
             </div>
           </form>

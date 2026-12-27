@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
+import { useMemo, useState } from 'react';
 import {
   Plus,
   Clock,
@@ -35,29 +38,29 @@ import {
   SlaPriority,
 } from '@/hooks/useApi';
 
-const entityTypeLabels: Record<SlaEntityType, string> = {
-  issue: 'Issues',
-  problem: 'Problems',
-  change: 'Changes',
-};
+const makeEntityTypeLabels = (t: Translator): Record<SlaEntityType, string> => ({
+  issue: t('issues'),
+  problem: t('problems'),
+  change: t('changes'),
+});
 
-const metricTypeLabels: Record<SlaMetricType, string> = {
-  response_time: 'First Response Time',
-  resolution_time: 'Resolution Time',
-};
+const makeMetricTypeLabels = (t: Translator): Record<SlaMetricType, string> => ({
+  response_time: t('firstResponseTime'),
+  resolution_time: t('resolutionTime'),
+});
 
-const priorityLabels: Record<SlaPriority, { label: string; color: string }> = {
-  critical: { label: 'Critical', color: 'bg-error-subtle text-error' },
-  high: { label: 'High', color: 'bg-orange-100 text-orange-800' },
-  medium: { label: 'Medium', color: 'bg-warning-subtle text-warning' },
-  low: { label: 'Low', color: 'bg-success-subtle text-success' },
-};
+const makePriorityLabels = (t: Translator): Record<SlaPriority, { label: string; color: string }> => ({
+  critical: { label: t('critical'), color: 'bg-error-subtle text-error' },
+  high: { label: t('high'), color: 'bg-orange-100 text-orange-800' },
+  medium: { label: t('medium'), color: 'bg-warning-subtle text-warning' },
+  low: { label: t('low'), color: 'bg-success-subtle text-success' },
+});
 
-const pauseStatusOptions = [
-  { value: 'new', label: 'New' },
-  { value: 'assigned', label: 'Assigned' },
-  { value: 'in_progress', label: 'In Progress' },
-  { value: 'pending', label: 'Pending (waiting on requester)' },
+const makePauseStatusOptions = (t: Translator) => [
+  { value: 'new', label: t('new') },
+  { value: 'assigned', label: t('assigned') },
+  { value: 'in_progress', label: t('inProgress') },
+  { value: 'pending', label: t('pendingWaitingOnRequester') },
 ];
 
 /** "75, 90" to [75, 90]; null when an entry is not a whole number from 1 to 99. */
@@ -79,6 +82,7 @@ function formatMinutes(minutes: number): string {
 }
 
 export default function SLAManagementPage() {
+  const t = useTranslations('admin.sla');
   const [activeTab, setActiveTab] = useState<'policies' | 'stats'>('policies');
   const [entityTypeFilter, setEntityTypeFilter] = useState<SlaEntityType | 'all'>('all');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -104,20 +108,20 @@ export default function SLAManagementPage() {
   const stats = (statsData as { data?: { total: number; met: number; breached: number; met_percentage: number } })?.data;
 
   const handleDeletePolicy = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this SLA policy?')) return;
+    if (!confirm(t('areYouSureYouWantTo'))) return;
     try {
       await deletePolicy.mutateAsync(id);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to delete policy');
+      alert(error instanceof Error ? error.message : t('failedToDeletePolicy'));
     }
   };
 
   const handleDeleteTarget = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this SLA target?')) return;
+    if (!confirm(t('areYouSureYouWantTo2'))) return;
     try {
       await deleteTarget.mutateAsync(id);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to delete target');
+      alert(error instanceof Error ? error.message : t('failedToDeleteTarget'));
     }
   };
 
@@ -137,14 +141,14 @@ export default function SLAManagementPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">SLA Management</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('slaManagement')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Configure Service Level Agreement policies and targets
+            {t('configureServiceLevelAgreementPoliciesAnd')}
           </p>
         </div>
         <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Create Policy
+          <Plus className="h-4 w-4 me-2" />
+          {t('createPolicy')}
         </Button>
       </div>
 
@@ -155,8 +159,8 @@ export default function SLAManagementPage() {
             <div className="h-10 w-10 rounded-lg bg-primary-subtle flex items-center justify-center">
               <FileText className="h-5 w-5 text-primary" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Total Policies</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('totalPolicies')}</p>
               <p className="text-2xl font-semibold text-foreground">{policies.length}</p>
             </div>
           </div>
@@ -166,8 +170,8 @@ export default function SLAManagementPage() {
             <div className="h-10 w-10 rounded-lg bg-success-subtle flex items-center justify-center">
               <CheckCircle className="h-5 w-5 text-success" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Active Policies</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('activePolicies')}</p>
               <p className="text-2xl font-semibold text-foreground">{activeCount}</p>
             </div>
           </div>
@@ -177,8 +181,8 @@ export default function SLAManagementPage() {
             <div className="h-10 w-10 rounded-lg bg-info-subtle flex items-center justify-center">
               <Target className="h-5 w-5 text-info" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">Default Policies</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('defaultPolicies')}</p>
               <p className="text-2xl font-semibold text-foreground">{defaultCount}</p>
             </div>
           </div>
@@ -188,8 +192,8 @@ export default function SLAManagementPage() {
             <div className="h-10 w-10 rounded-lg bg-orange-100 flex items-center justify-center">
               <BarChart3 className="h-5 w-5 text-orange-600" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted">SLA Met Rate</p>
+            <div className="ms-4">
+              <p className="text-sm text-muted">{t('slaMetRate')}</p>
               <p className="text-2xl font-semibold text-foreground">
                 {stats ? `${stats.met_percentage.toFixed(1)}%` : '-'}
               </p>
@@ -209,7 +213,7 @@ export default function SLAManagementPage() {
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
-            Policies
+            {t('policies')}
           </button>
           <button
             onClick={() => setActiveTab('stats')}
@@ -219,7 +223,7 @@ export default function SLAManagementPage() {
                 : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
             }`}
           >
-            Statistics
+            {t('statistics')}
           </button>
         </nav>
       </div>
@@ -229,16 +233,16 @@ export default function SLAManagementPage() {
           {/* Filters */}
           <div className="bg-surface rounded-lg shadow p-4">
             <div className="flex items-center gap-4">
-              <label className="text-sm font-medium text-secondary">Entity Type:</label>
+              <label className="text-sm font-medium text-secondary">{t('entityType')}</label>
               <select
                 value={entityTypeFilter}
                 onChange={(e) => setEntityTypeFilter(e.target.value as SlaEntityType | 'all')}
                 className="px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="all">All Types</option>
-                <option value="issue">Issues</option>
-                <option value="problem">Problems</option>
-                <option value="change">Changes</option>
+                <option value="all">{t('allTypes')}</option>
+                <option value="issue">{t('issues')}</option>
+                <option value="problem">{t('problems')}</option>
+                <option value="change">{t('changes')}</option>
               </select>
             </div>
           </div>
@@ -248,11 +252,11 @@ export default function SLAManagementPage() {
             {policies.length === 0 ? (
               <div className="bg-surface rounded-lg shadow p-12 text-center">
                 <Clock className="h-12 w-12 text-muted mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-foreground mb-2">No SLA Policies</h3>
-                <p className="text-muted mb-4">Create your first SLA policy to get started</p>
+                <h3 className="text-lg font-medium text-foreground mb-2">{t('noSlaPolicies')}</h3>
+                <p className="text-muted mb-4">{t('createYourFirstSlaPolicyTo')}</p>
                 <Button onClick={() => setShowCreateModal(true)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Policy
+                  <Plus className="h-4 w-4 me-2" />
+                  {t('createPolicy')}
                 </Button>
               </div>
             ) : (
@@ -345,6 +349,10 @@ function PolicyCard({
   onDeleteTarget: (id: string) => void;
   onToggleActive: () => void;
 }) {
+  const t = useTranslations('admin.sla');
+  const entityTypeLabels = useMemo(() => makeEntityTypeLabels(t), [t]);
+  const metricTypeLabels = useMemo(() => makeMetricTypeLabels(t), [t]);
+  const priorityLabels = useMemo(() => makePriorityLabels(t), [t]);
   return (
     <div className="bg-surface rounded-lg shadow">
       <div
@@ -363,17 +371,17 @@ function PolicyCard({
                 <h3 className="text-lg font-medium text-foreground">{policy.name}</h3>
                 {policy.is_default && (
                   <span className="px-2 py-0.5 text-xs font-medium bg-primary-subtle text-primary rounded">
-                    Default
+                    {t('default')}
                   </span>
                 )}
                 {!policy.is_active && (
                   <span className="px-2 py-0.5 text-xs font-medium bg-surface-hover text-secondary rounded">
-                    Inactive
+                    {t('inactive')}
                   </span>
                 )}
               </div>
               <p className="text-sm text-muted">
-                {entityTypeLabels[policy.entity_type]} - {policy.targets?.length || 0} targets
+                {t('valueCountTargets', { value: entityTypeLabels[policy.entity_type], count: policy.targets?.length || 0 })}
               </p>
             </div>
           </div>
@@ -429,10 +437,10 @@ function PolicyCard({
           )}
 
           <div className="flex items-center justify-between mb-4">
-            <h4 className="text-sm font-medium text-foreground">SLA Targets</h4>
+            <h4 className="text-sm font-medium text-foreground">{t('slaTargets')}</h4>
             <Button size="sm" variant="outline" onClick={onAddTarget}>
-              <Plus className="h-3 w-3 mr-1" />
-              Add Target
+              <Plus className="h-3 w-3 me-1" />
+              {t('addTarget')}
             </Button>
           </div>
 
@@ -441,20 +449,20 @@ function PolicyCard({
               <table className="min-w-full divide-y divide-border">
                 <thead className="bg-surface-hover">
                   <tr>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-muted uppercase">
-                      Priority
+                    <th className="px-4 py-2 text-start text-xs font-medium text-muted uppercase">
+                      {t('priority')}
                     </th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-muted uppercase">
-                      Metric
+                    <th className="px-4 py-2 text-start text-xs font-medium text-muted uppercase">
+                      {t('metric')}
                     </th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-muted uppercase">
-                      Target
+                    <th className="px-4 py-2 text-start text-xs font-medium text-muted uppercase">
+                      {t('target')}
                     </th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-muted uppercase">
-                      Warning At
+                    <th className="px-4 py-2 text-start text-xs font-medium text-muted uppercase">
+                      {t('warningAt')}
                     </th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-muted uppercase">
-                      Actions
+                    <th className="px-4 py-2 text-end text-xs font-medium text-muted uppercase">
+                      {t('actions')}
                     </th>
                   </tr>
                 </thead>
@@ -481,7 +489,7 @@ function PolicyCard({
                           ? `${target.warning_threshold_percent}%`
                           : '-'}
                       </td>
-                      <td className="px-4 py-2 text-right">
+                      <td className="px-4 py-2 text-end">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -498,7 +506,7 @@ function PolicyCard({
           ) : (
             <div className="text-center py-6 text-muted">
               <Target className="h-8 w-8 mx-auto mb-2 text-muted" />
-              <p className="text-sm">No targets configured</p>
+              <p className="text-sm">{t('noTargetsConfigured')}</p>
             </div>
           )}
         </div>
@@ -528,6 +536,8 @@ function PolicyModal({
   }) => Promise<void>;
   isLoading: boolean;
 }) {
+  const t = useTranslations('admin.sla');
+  const pauseStatusOptions = useMemo(() => makePauseStatusOptions(t), [t]);
   const [name, setName] = useState(policy?.name || '');
   const [description, setDescription] = useState(policy?.description || '');
   const [entityType, setEntityType] = useState<SlaEntityType>(policy?.entity_type || 'issue');
@@ -567,7 +577,7 @@ function PolicyModal({
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div className="px-6 py-4 border-b border-border">
           <h2 className="text-lg font-semibold text-foreground">
-            {policy ? 'Edit SLA Policy' : 'Create SLA Policy'}
+            {policy ? t('editSlaPolicy') : t('createSlaPolicy')}
           </h2>
         </div>
 
@@ -575,34 +585,34 @@ function PolicyModal({
           <div className="p-6 space-y-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Policy Name *
+                {t('policyName')}
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                placeholder="e.g., Standard Issue SLA"
+                placeholder={t('eGStandardIssueSla')}
                 required
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Description
+                {t('description')}
               </label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                placeholder="Describe this SLA policy..."
+                placeholder={t('describeThisSlaPolicy')}
                 rows={3}
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Entity Type *
+                {t('entityType2')}
               </label>
               <select
                 value={entityType}
@@ -610,9 +620,9 @@ function PolicyModal({
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 disabled={!!policy}
               >
-                <option value="issue">Issues</option>
-                <option value="problem">Problems</option>
-                <option value="change">Changes</option>
+                <option value="issue">{t('issues')}</option>
+                <option value="problem">{t('problems')}</option>
+                <option value="change">{t('changes')}</option>
               </select>
             </div>
 
@@ -624,8 +634,8 @@ function PolicyModal({
                 onChange={(e) => setIsDefault(e.target.checked)}
                 className="h-4 w-4 text-primary border-border-strong rounded focus:ring-primary"
               />
-              <label htmlFor="isDefault" className="ml-2 text-sm text-secondary">
-                Set as default policy for this entity type
+              <label htmlFor="isDefault" className="ms-2 text-sm text-secondary">
+                {t('setAsDefaultPolicyForThis')}
               </label>
             </div>
 
@@ -633,7 +643,7 @@ function PolicyModal({
               <>
                 <div>
                   <label htmlFor="slaCalendar" className="block text-sm font-medium text-secondary mb-1">
-                    Business Calendar
+                    {t('businessCalendar')}
                   </label>
                   <select
                     id="slaCalendar"
@@ -641,7 +651,7 @@ function PolicyModal({
                     onChange={(e) => setChosenCalendarId(e.target.value)}
                     className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   >
-                    <option value="">24x7 (no calendar)</option>
+                    <option value="">{t('n24x7NoCalendar')}</option>
                     {calendars.map((calendar) => (
                       <option key={calendar.id} value={calendar.id}>
                         {calendar.name} ({calendar.timezone})
@@ -652,7 +662,7 @@ function PolicyModal({
 
                 <fieldset>
                   <legend className="block text-sm font-medium text-secondary mb-1">
-                    Pause the clock while an issue is
+                    {t('pauseTheClockWhileAnIssue')}
                   </legend>
                   {pauseStatusOptions.map((option) => (
                     <label key={option.value} className="flex items-center text-sm text-secondary">
@@ -666,7 +676,7 @@ function PolicyModal({
                               : pauseStatuses.filter((s) => s !== option.value)
                           )
                         }
-                        className="h-4 w-4 mr-2 text-primary border-border-strong rounded focus:ring-primary"
+                        className="h-4 w-4 me-2 text-primary border-border-strong rounded focus:ring-primary"
                       />
                       {option.label}
                     </label>
@@ -675,7 +685,7 @@ function PolicyModal({
 
                 <div>
                   <label htmlFor="slaWarnings" className="block text-sm font-medium text-secondary mb-1">
-                    Warn at (% of target)
+                    {t('warnAtOfTarget')}
                   </label>
                   <input
                     id="slaWarnings"
@@ -687,22 +697,22 @@ function PolicyModal({
                   />
                   {!warningPercentages && (
                     <p role="alert" className="mt-1 text-xs text-error">
-                      Enter whole numbers from 1 to 99, separated by commas
+                      {t('enterWholeNumbersFrom1To')}
                     </p>
                   )}
                 </div>
-                <p className="text-xs text-muted">Changes apply to issues created from now on.</p>
+                <p className="text-xs text-muted">{t('changesApplyToIssuesCreatedFrom')}</p>
               </>
             )}
           </div>
 
           <div className="px-6 py-4 border-t border-border flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={isLoading || !name || (hasClock && !warningPercentages)}>
-              {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {policy ? 'Update Policy' : 'Create Policy'}
+              {isLoading && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
+              {policy ? t('updatePolicy') : t('createPolicy')}
             </Button>
           </div>
         </form>
@@ -729,6 +739,7 @@ function TargetModal({
   }) => Promise<void>;
   isLoading: boolean;
 }) {
+  const t = useTranslations('admin.sla');
   const [metricType, setMetricType] = useState<SlaMetricType>('response_time');
   const [priority, setPriority] = useState<SlaPriority>('medium');
   const [targetHours, setTargetHours] = useState(1);
@@ -740,7 +751,7 @@ function TargetModal({
     e.preventDefault();
     const totalMinutes = targetHours * 60 + targetMinutes;
     if (totalMinutes <= 0) {
-      alert('Target time must be greater than 0');
+      alert(t('targetTimeMustBeGreaterThan'));
       return;
     }
     await onSave({
@@ -756,44 +767,44 @@ function TargetModal({
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4">
         <div className="px-6 py-4 border-b border-border">
-          <h2 className="text-lg font-semibold text-foreground">Add SLA Target</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('addSlaTarget')}</h2>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="p-6 space-y-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Metric Type *
+                {t('metricType')}
               </label>
               <select
                 value={metricType}
                 onChange={(e) => setMetricType(e.target.value as SlaMetricType)}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="response_time">First Response Time</option>
-                <option value="resolution_time">Resolution Time</option>
+                <option value="response_time">{t('firstResponseTime')}</option>
+                <option value="resolution_time">{t('resolutionTime')}</option>
               </select>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Priority *
+                {t('priority2')}
               </label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as SlaPriority)}
                 className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="critical">Critical</option>
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
+                <option value="critical">{t('critical')}</option>
+                <option value="high">{t('high')}</option>
+                <option value="medium">{t('medium')}</option>
+                <option value="low">{t('low')}</option>
               </select>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Target Time *
+                {t('targetTime')}
               </label>
               <div className="flex gap-2">
                 <div className="flex-1">
@@ -805,7 +816,7 @@ function TargetModal({
                       className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                       min={0}
                     />
-                    <span className="ml-2 text-sm text-muted">hours</span>
+                    <span className="ms-2 text-sm text-muted">{t('hours')}</span>
                   </div>
                 </div>
                 <div className="flex-1">
@@ -818,7 +829,7 @@ function TargetModal({
                       min={0}
                       max={59}
                     />
-                    <span className="ml-2 text-sm text-muted">minutes</span>
+                    <span className="ms-2 text-sm text-muted">{t('minutes')}</span>
                   </div>
                 </div>
               </div>
@@ -826,7 +837,7 @@ function TargetModal({
 
             <div>
               <label className="block text-sm font-medium text-secondary mb-1">
-                Warning Threshold (%)
+                {t('warningThreshold')}
               </label>
               <input
                 type="number"
@@ -840,7 +851,7 @@ function TargetModal({
                 max={100}
               />
               <p className="mt-1 text-xs text-muted">
-                Not used for alerts: warnings follow the policy&apos;s warning percentages
+                {t('notUsedForAlertsWarningsFollow')}
               </p>
             </div>
 
@@ -849,19 +860,19 @@ function TargetModal({
                 type="checkbox"
                 checked={businessHoursOnly}
                 onChange={(e) => setBusinessHoursOnly(e.target.checked)}
-                className="h-4 w-4 mr-2 text-primary border-border-strong rounded focus:ring-primary"
+                className="h-4 w-4 me-2 text-primary border-border-strong rounded focus:ring-primary"
               />
-              Count business hours only (when the policy has a calendar)
+              {t('countBusinessHoursOnlyWhenThe')}
             </label>
           </div>
 
           <div className="px-6 py-4 border-t border-border flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Add Target
+              {isLoading && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
+              {t('addTarget')}
             </Button>
           </div>
         </form>
@@ -878,6 +889,7 @@ function SLAStatisticsPanel({
   stats?: { total: number; met: number; breached: number; met_percentage: number };
   isLoading: boolean;
 }) {
+  const t = useTranslations('admin.sla');
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -890,9 +902,9 @@ function SLAStatisticsPanel({
     return (
       <div className="bg-surface rounded-lg shadow p-12 text-center">
         <BarChart3 className="h-12 w-12 text-muted mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-foreground mb-2">No Statistics Available</h3>
+        <h3 className="text-lg font-medium text-foreground mb-2">{t('noStatisticsAvailable')}</h3>
         <p className="text-muted">
-          SLA statistics will appear once there are resolved issues
+          {t('slaStatisticsWillAppearOnceThere')}
         </p>
       </div>
     );
@@ -907,7 +919,7 @@ function SLAStatisticsPanel({
         <div className="bg-surface rounded-lg shadow p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted">Total Evaluated</p>
+              <p className="text-sm text-muted">{t('totalEvaluated')}</p>
               <p className="text-3xl font-bold text-foreground">{stats.total}</p>
             </div>
             <div className="h-12 w-12 rounded-full bg-primary-subtle flex items-center justify-center">
@@ -919,7 +931,7 @@ function SLAStatisticsPanel({
         <div className="bg-surface rounded-lg shadow p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted">SLA Met</p>
+              <p className="text-sm text-muted">{t('slaMet')}</p>
               <p className="text-3xl font-bold text-success">{stats.met}</p>
             </div>
             <div className="h-12 w-12 rounded-full bg-success-subtle flex items-center justify-center">
@@ -931,7 +943,7 @@ function SLAStatisticsPanel({
         <div className="bg-surface rounded-lg shadow p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted">SLA Breached</p>
+              <p className="text-sm text-muted">{t('slaBreached')}</p>
               <p className="text-3xl font-bold text-error">{stats.breached}</p>
             </div>
             <div className="h-12 w-12 rounded-full bg-error-subtle flex items-center justify-center">
@@ -943,7 +955,7 @@ function SLAStatisticsPanel({
         <div className="bg-surface rounded-lg shadow p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted">Compliance Rate</p>
+              <p className="text-sm text-muted">{t('complianceRate')}</p>
               <p className={`text-3xl font-bold ${
                 stats.met_percentage >= 90 ? 'text-success' :
                 stats.met_percentage >= 70 ? 'text-warning' : 'text-error'
@@ -966,12 +978,12 @@ function SLAStatisticsPanel({
 
       {/* Progress Bar */}
       <div className="bg-surface rounded-lg shadow p-6">
-        <h3 className="text-lg font-medium text-foreground mb-4">SLA Compliance Overview</h3>
+        <h3 className="text-lg font-medium text-foreground mb-4">{t('slaComplianceOverview')}</h3>
         <div className="space-y-4">
           <div>
             <div className="flex justify-between text-sm mb-1">
-              <span className="text-secondary">Met ({stats.met})</span>
-              <span className="text-secondary">Breached ({stats.breached})</span>
+              <span className="text-secondary">{t('metMet', { met: stats.met })}</span>
+              <span className="text-secondary">{t('breachedBreached', { breached: stats.breached })}</span>
             </div>
             <div className="h-4 bg-surface-hover rounded-full overflow-hidden">
               <div
@@ -987,11 +999,9 @@ function SLAStatisticsPanel({
       <div className="bg-primary-subtle rounded-lg p-4 flex items-start space-x-3">
         <AlertCircle className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
         <div>
-          <h4 className="text-sm font-medium text-primary">Improve Your SLA Compliance</h4>
+          <h4 className="text-sm font-medium text-primary">{t('improveYourSlaCompliance')}</h4>
           <p className="text-sm text-primary mt-1">
-            To improve SLA compliance, consider prioritizing high-priority tickets,
-            setting up automated notifications for approaching deadlines, and reviewing
-            frequently breached categories for process improvements.
+            {t('toImproveSlaComplianceConsiderPrioritizing')}
           </p>
         </div>
       </div>

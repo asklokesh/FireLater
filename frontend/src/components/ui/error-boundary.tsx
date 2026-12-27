@@ -1,5 +1,6 @@
 'use client';
 
+import { activeTranslator } from '@/i18n/active';
 import { Component, ErrorInfo as ReactErrorInfo, ReactNode } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
@@ -80,10 +81,10 @@ export class ErrorBoundary extends Component<Props, State> {
               <AlertTriangle className="w-7 h-7 text-error" />
             </div>
             <h2 className="text-xl font-semibold text-foreground mb-2">
-              Something went wrong
+              {activeTranslator('ui.errorBoundary')('somethingWentWrong')}
             </h2>
             <p className={known.code ? 'text-secondary mb-2' : 'text-secondary mb-6'}>
-              {known.message || raw || 'An unexpected error occurred'}
+              {known.message || raw || activeTranslator('ui.errorBoundary')('anUnexpectedErrorOccurred')}
             </p>
             {known.code && <ErrorCodeLine code={known.code} requestId={known.requestId} />}
             <div className="flex items-center justify-center gap-3">
@@ -92,14 +93,14 @@ export class ErrorBoundary extends Component<Props, State> {
                 className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-fg rounded-lg hover:bg-primary-hover transition-colors"
               >
                 <RefreshCw className="w-4 h-4" />
-                Try Again
+                {activeTranslator('ui.errorBoundary')('tryAgain')}
               </button>
               <Link
                 href="/"
                 className="inline-flex items-center gap-2 px-4 py-2 bg-surface-hover text-secondary rounded-lg hover:bg-surface-hover transition-colors"
               >
                 <Home className="w-4 h-4" />
-                Go Home
+                {activeTranslator('ui.errorBoundary')('goHome')}
               </Link>
             </div>
           </div>
@@ -115,8 +116,8 @@ export class ErrorBoundary extends Component<Props, State> {
 export function ErrorCodeLine({ code, requestId }: { code: string; requestId?: string }) {
   return (
     <p className="text-xs text-muted mb-6">
-      Error code: {code}
-      {requestId ? ` (reference ${requestId})` : ''}
+      {activeTranslator('ui.errorBoundary')('errorCode', { code })}
+      {requestId ? ` ${activeTranslator('ui.errorBoundary')('reference', { requestId })}` : ''}
     </p>
   );
 }
@@ -140,10 +141,10 @@ export function ErrorDisplay({ error, reset, title, message, code, requestId }: 
           <AlertTriangle className="w-7 h-7 text-error" />
         </div>
         <h2 className="text-xl font-semibold text-foreground mb-2">
-          {title || 'Something went wrong'}
+          {title || activeTranslator('ui.errorBoundary')('somethingWentWrong')}
         </h2>
         <p className={code ? 'text-secondary mb-2' : 'text-secondary mb-6'}>
-          {message || error?.message || 'An unexpected error occurred. Please try again.'}
+          {message || error?.message || activeTranslator('ui.errorBoundary')('anUnexpectedErrorOccurredPleaseTryAgain')}
         </p>
         {code && <ErrorCodeLine code={code} requestId={requestId} />}
         <div className="flex items-center justify-center gap-3">
@@ -153,7 +154,7 @@ export function ErrorDisplay({ error, reset, title, message, code, requestId }: 
               className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-fg rounded-lg hover:bg-primary-hover transition-all duration-150 active:scale-[0.98]"
             >
               <RefreshCw className="w-4 h-4" />
-              Try Again
+              {activeTranslator('ui.errorBoundary')('tryAgain')}
             </button>
           )}
           <Link
@@ -161,7 +162,7 @@ export function ErrorDisplay({ error, reset, title, message, code, requestId }: 
             className="inline-flex items-center gap-2 px-4 py-2 bg-surface-hover text-secondary border border-border rounded-lg hover:bg-surface-hover transition-all duration-150"
           >
             <Home className="w-4 h-4" />
-            Go Home
+            {activeTranslator('ui.errorBoundary')('goHome')}
           </Link>
         </div>
       </div>

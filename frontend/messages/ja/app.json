@@ -1,0 +1,20 @@
+{
+  "errorView": {
+    "applicationError": "アプリケーションエラー",
+    "weEncounteredAnUnexpectedErrorOur": "予期しないエラーが発生しました。担当チームに通知されました。",
+    "somethingWentWrong": "問題が発生しました",
+    "thereWasAProblemLoadingThis": "このページの読み込み中に問題が発生しました。もう一度お試しください。"
+  },
+  "notFoundView": {
+    "pageNotFound": "ページが見つかりません",
+    "thePageYouAreLookingFor": "お探しのページは存在しないか、移動されました。",
+    "goToDashboard": "ダッシュボードへ",
+    "viewIssues": "インシデントを表示",
+    "needHelp": "お困りですか？",
+    "checkTheKnowledgeBase": "ナレッジベースを確認"
+  },
+  "metadata": {
+    "title": "FireLater · サービス運用",
+    "description": "サービス提供、インフラの健全性、変更を一つの運用ワークスペースで管理します。"
+  }
+}

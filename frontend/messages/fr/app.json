@@ -1,0 +1,20 @@
+{
+  "errorView": {
+    "applicationError": "Erreur de l’application",
+    "weEncounteredAnUnexpectedErrorOur": "Une erreur inattendue s’est produite. Notre équipe a été prévenue.",
+    "somethingWentWrong": "Un problème est survenu",
+    "thereWasAProblemLoadingThis": "Impossible de charger cette page. Veuillez réessayer."
+  },
+  "notFoundView": {
+    "pageNotFound": "Page introuvable",
+    "thePageYouAreLookingFor": "La page recherchée n’existe pas ou a été déplacée.",
+    "goToDashboard": "Aller au tableau de bord",
+    "viewIssues": "Voir les incidents",
+    "needHelp": "Besoin d’aide ?",
+    "checkTheKnowledgeBase": "Consulter la base de connaissances"
+  },
+  "metadata": {
+    "title": "FireLater · Exploitation des services",
+    "description": "Gérez la prestation de services, la santé de l’infrastructure et les changements dans un seul espace d’exploitation."
+  }
+}

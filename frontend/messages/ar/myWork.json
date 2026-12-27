@@ -1,0 +1,39 @@
+{
+  "list": {
+    "allWork": "كل الأعمال",
+    "issues": "الحوادث",
+    "requests": "الطلبات",
+    "changes": "التغييرات",
+    "myWork": "عملي",
+    "openIssuesRequestsAndChangesAssigned": "الحوادث والطلبات والتغييرات المفتوحة المعيّنة لك.",
+    "refresh": "تحديث",
+    "assignments": "المهام المعيّنة",
+    "workType": "نوع العمل",
+    "loadingYourAssignments": "جارٍ تحميل مهامك…",
+    "retry": "إعادة المحاولة",
+    "noAssignmentsHere": "لا توجد مهام",
+    "workAssignedToYouWillAppear": "ستظهر هنا الأعمال المعيّنة لك.",
+    "scheduled": "مجدول",
+    "due": "الاستحقاق",
+    "previous": "السابق",
+    "pagePageOfValue": "الصفحة {page} من {value}",
+    "next": "التالي"
+  },
+  "cabDetail": {
+    "scheduled": "مجدول",
+    "inProgress": "قيد التنفيذ",
+    "completed": "مكتمل",
+    "cancelled": "ملغى",
+    "invitationWithdrawn": "تم سحب الدعوة",
+    "loadingInvitation": "جارٍ تحميل الدعوة…",
+    "thisInvitationIsUnavailableInThe": "هذه الدعوة غير متاحة في مساحة العمل الحالية.",
+    "myWork": "عملي",
+    "numberChangeAdvisoryBoard": "{number} · المجلس الاستشاري للتغيير",
+    "joinMeeting": "الانضمام إلى الاجتماع",
+    "yourAttendanceAttendance": "حضورك · {attendance}",
+    "acceptInvitation": "قبول الدعوة",
+    "decline": "اعتذار",
+    "couldNotUpdateAttendanceTryAgain": "تعذّر تحديث الحضور. حاول مرة أخرى.",
+    "untilDate": " إلى {date}"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "emptyState": {
+    "noResultsFound": "לא נמצאו תוצאות",
+    "noItemsMatchQueryTryAdjusting": "אין פריטים התואמים ל-\"{query}\". כדאי לנסות לשנות את החיפוש או המסננים.",
+    "noItemsMatchYourCurrentFilters": "אין פריטים התואמים למסננים הנוכחיים.",
+    "clearFilters": "ניקוי המסננים"
+  },
+  "breadcrumbs": {
+    "dashboard": "לוח בקרה",
+    "issues": "תקלות",
+    "changes": "שינויים",
+    "serviceCatalog": "קטלוג שירותים",
+    "applications": "יישומים",
+    "cloudResources": "משאבי ענן",
+    "onCall": "כוננות",
+    "reports": "דוחות",
+    "admin": "מנהל מערכת",
+    "users": "משתמשים",
+    "groups": "קבוצות",
+    "roles": "תפקידים",
+    "settings": "הגדרות",
+    "new": "חדש",
+    "edit": "עריכה",
+    "requests": "בקשות",
+    "schedules": "תזמונים",
+    "resources": "משאבים",
+    "accounts": "חשבונות",
+    "breadcrumb": "נתיב ניווט"
+  },
+  "loading": {
+    "loading": "בטעינה",
+    "loadingTable": "הטבלה בטעינה",
+    "loadingCards": "הכרטיסים בטעינה",
+    "loadingEllipsis": "בטעינה..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "משהו השתבש",
+    "anUnexpectedErrorOccurred": "אירעה שגיאה לא צפויה",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "אירעה שגיאה לא צפויה. נסו שוב.",
+    "tryAgain": "ניסיון חוזר",
+    "goHome": "לדף הבית",
+    "errorCode": "קוד שגיאה: {code}",
+    "reference": "(אסמכתה {requestId})"
+  }
+}

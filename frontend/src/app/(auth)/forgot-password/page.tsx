@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { AuthShell } from '@/components/auth/AuthShell';
@@ -10,6 +12,7 @@ import { authApi } from '@/lib/api';
 import { AxiosError } from 'axios';
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations('auth.forgotPassword');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -21,17 +24,17 @@ export default function ForgotPasswordPage() {
     setError(null);
 
     if (!tenant.trim()) {
-      setError('Organization slug is required');
+      setError(t('organizationSlugIsRequired'));
       return;
     }
 
     if (!email.trim()) {
-      setError('Email is required');
+      setError(t('emailIsRequired'));
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('Please enter a valid email address');
+      setError(t('pleaseEnterAValidEmailAddress'));
       return;
     }
 
@@ -44,7 +47,7 @@ export default function ForgotPasswordPage() {
       if (err instanceof AxiosError && err.response?.data?.message) {
         setError(err.response.data.message);
       } else {
-        const message = err instanceof Error ? err.message : 'Failed to send reset email. Please try again.';
+        const message = err instanceof Error ? err.message : t('failedToSendResetEmailPlease');
         setError(message);
       }
     } finally {
@@ -59,24 +62,23 @@ export default function ForgotPasswordPage() {
           <div className="flex justify-center mb-4">
             <CheckCircle className="h-16 w-16 text-success" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Check your email</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">{t('checkYourEmail')}</h1>
           <p className="text-secondary mb-6">
-            We&apos;ve sent a password reset link to <strong>{email}</strong>.
-            Please check your inbox and follow the instructions.
+            {t('weveSentAPasswordResetLink')}{' '}<strong>{email}</strong>{t('pleaseCheckYourInboxAndFollow')}
           </p>
           <p className="text-sm text-muted mb-6">
-            Didn&apos;t receive the email? Check your spam folder or{' '}
+            {t('didntReceiveTheEmailCheckYour')}{' '}
             <button
               onClick={() => setSuccess(false)}
               className="text-primary hover:text-primary-hover transition-colors"
             >
-              try again
+              {t('tryAgain')}
             </button>
           </p>
           <Link href="/login">
             <Button variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Login
+              <ArrowLeft className="h-4 w-4 me-2" />
+              {t('backToLogin')}
             </Button>
           </Link>
         </div>
@@ -89,10 +91,10 @@ export default function ForgotPasswordPage() {
       <div>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground mt-6 mb-1">
-            Reset your password
+            {t('resetYourPassword')}
           </h1>
           <p className="text-sm text-secondary mb-6">
-            Enter your email address and we&apos;ll send you a link to reset your password.
+            {t('enterYourEmailAddressAndWell')}
           </p>
         </div>
 
@@ -106,12 +108,12 @@ export default function ForgotPasswordPage() {
 
           <div>
             <label htmlFor="tenant" className="text-sm font-medium text-secondary mb-1.5 block">
-              Organization slug
+              {t('organizationSlug')}
             </label>
             <Input
               id="tenant"
               type="text"
-              placeholder="your-org"
+              placeholder={t('yourOrg')}
               value={tenant}
               onChange={(e) => setTenant(e.target.value)}
               required
@@ -120,12 +122,12 @@ export default function ForgotPasswordPage() {
 
           <div>
             <label htmlFor="email" className="text-sm font-medium text-secondary mb-1.5 block">
-              Email address
+              {t('emailAddress')}
             </label>
             <Input
               id="email"
               type="email"
-              placeholder="you@company.com"
+              placeholder={t('youCompanyCom')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -134,7 +136,7 @@ export default function ForgotPasswordPage() {
           </div>
 
           <Button type="submit" isLoading={isLoading}>
-            Send Reset Link
+            {t('sendResetLink')}
           </Button>
 
           <div className="text-center">
@@ -142,8 +144,8 @@ export default function ForgotPasswordPage() {
               href="/login"
               className="text-sm font-medium text-primary hover:text-primary-hover transition-colors flex items-center justify-center"
             >
-              <ArrowLeft className="h-4 w-4 mr-1" />
-              Back to Login
+              <ArrowLeft className="h-4 w-4 me-1" />
+              {t('backToLogin')}
             </Link>
           </div>
         </form>

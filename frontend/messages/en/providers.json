@@ -1,0 +1,10 @@
+{
+  "themeProvider": {
+    "switchToValueMode": "Switch to {value} mode",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "colorScheme": "Color scheme",
+    "appearance": "Appearance"
+  }
+}

@@ -1,9 +1,12 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { usePermission } from '@/stores/auth';
 import { getErrorMessage } from '@/lib/errorMessages';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -33,23 +36,27 @@ const statusColors: Record<string, { bg: string; text: string; ring: string }> =
   closed: { bg: 'bg-surface-hover', text: 'text-secondary', ring: 'ring-border-strong' },
 };
 
-const priorityColors: Record<string, { bg: string; text: string; ring: string; label: string }> = {
-  critical: { bg: 'bg-error-subtle', text: 'text-error', ring: 'ring-error/20', label: 'Critical' },
-  high: { bg: 'bg-error-subtle', text: 'text-error', ring: 'ring-error/20', label: 'High' },
-  medium: { bg: 'bg-warning-subtle', text: 'text-warning', ring: 'ring-warning/20', label: 'Medium' },
-  low: { bg: 'bg-info-subtle', text: 'text-info', ring: 'ring-info/20', label: 'Low' },
-};
+const makePriorityColors = (t: Translator): Record<string, { bg: string; text: string; ring: string; label: string }> => ({
+  critical: { bg: 'bg-error-subtle', text: 'text-error', ring: 'ring-error/20', label: t('critical') },
+  high: { bg: 'bg-error-subtle', text: 'text-error', ring: 'ring-error/20', label: t('high') },
+  medium: { bg: 'bg-warning-subtle', text: 'text-warning', ring: 'ring-warning/20', label: t('medium') },
+  low: { bg: 'bg-info-subtle', text: 'text-info', ring: 'ring-info/20', label: t('low') },
+});
 
-const statusLabels: Record<string, string> = {
-  new: 'New',
-  assigned: 'Assigned',
-  in_progress: 'In Progress',
-  pending: 'Pending',
-  resolved: 'Resolved',
-  closed: 'Closed',
-};
+const makeStatusLabels = (t: Translator): Record<string, string> => ({
+  new: t('new'),
+  assigned: t('assigned'),
+  in_progress: t('inProgress'),
+  pending: t('pending'),
+  resolved: t('resolved'),
+  closed: t('closed'),
+});
 
 export default function IssuesPage() {
+  const locale = useLocale();
+  const t = useTranslations('issues.list');
+  const priorityColors = useMemo(() => makePriorityColors(t), [t]);
+  const statusLabels = useMemo(() => makeStatusLabels(t), [t]);
   const [actionError, setActionError] = useState('');
   const canUpdate = usePermission('issues:update');
   const canResolve = usePermission('issues:resolve');
@@ -88,7 +95,7 @@ export default function IssuesPage() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -100,8 +107,8 @@ export default function IssuesPage() {
     return (
       <div className="bg-error-subtle border border-error rounded-lg p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">Error loading issues</h3>
-        <p className="text-error">Please try refreshing the page</p>
+        <h3 className="text-lg font-medium text-error mb-2">{t('errorLoadingIssues')}</h3>
+        <p className="text-error">{t('pleaseTryRefreshingThePage')}</p>
       </div>
     );
   }
@@ -111,15 +118,15 @@ export default function IssuesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Issues</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('issues')}</h1>
           <p className="mt-1 text-sm text-secondary">
-            Manage and track IT incidents and problems
+            {t('manageAndTrackItIncidentsAnd')}
           </p>
         </div>
         <Link href="/issues/new">
           <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            New Issue
+            <Plus className="h-4 w-4 me-2" />
+            {t('newIssue')}
           </Button>
         </Link>
       </div>
@@ -130,17 +137,17 @@ export default function IssuesPage() {
       <div className="bg-surface border border-border rounded-xl shadow-sm p-4">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
             <input
               type="text"
-              placeholder="Search by number or title..."
+              placeholder={t('searchByNumberOrTitle')}
               maxLength={200}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
                 setPage(1);
               }}
-              className="w-full pl-10 pr-4 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full ps-10 pe-4 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <Button
@@ -148,16 +155,16 @@ export default function IssuesPage() {
             onClick={() => setShowFilters(!showFilters)}
             className="flex items-center"
           >
-            <Filter className="h-4 w-4 mr-2" />
-            Filters
-            <ChevronDown className={`h-4 w-4 ml-2 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+            <Filter className="h-4 w-4 me-2" />
+            {t('filters')}
+            <ChevronDown className={`h-4 w-4 ms-2 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
           </Button>
         </div>
 
         {showFilters && (
           <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">Status</label>
+              <label className="block text-sm font-medium text-foreground mb-1">{t('status')}</label>
               <select
                 value={statusFilter}
                 onChange={(e) => {
@@ -166,17 +173,17 @@ export default function IssuesPage() {
                 }}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="all">All Status</option>
-                <option value="new">New</option>
-                <option value="assigned">Assigned</option>
-                <option value="in_progress">In Progress</option>
-                <option value="pending">Pending</option>
-                <option value="resolved">Resolved</option>
-                <option value="closed">Closed</option>
+                <option value="all">{t('allStatus')}</option>
+                <option value="new">{t('new')}</option>
+                <option value="assigned">{t('assigned')}</option>
+                <option value="in_progress">{t('inProgress')}</option>
+                <option value="pending">{t('pending')}</option>
+                <option value="resolved">{t('resolved')}</option>
+                <option value="closed">{t('closed')}</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">Priority</label>
+              <label className="block text-sm font-medium text-foreground mb-1">{t('priority')}</label>
               <select
                 value={priorityFilter}
                 onChange={(e) => {
@@ -185,15 +192,15 @@ export default function IssuesPage() {
                 }}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="all">All Priorities</option>
-                <option value="critical">Critical</option>
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
+                <option value="all">{t('allPriorities')}</option>
+                <option value="critical">{t('critical')}</option>
+                <option value="high">{t('high')}</option>
+                <option value="medium">{t('medium')}</option>
+                <option value="low">{t('low')}</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">Assigned To</label>
+              <label className="block text-sm font-medium text-foreground mb-1">{t('assignedTo')}</label>
               <select
                 value={assignedFilter}
                 onChange={(e) => {
@@ -202,9 +209,9 @@ export default function IssuesPage() {
                 }}
                 className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="all">All Users</option>
-                <option value="me">Assigned to Me</option>
-                <option value="unassigned">Unassigned</option>
+                <option value="all">{t('allUsers')}</option>
+                <option value="me">{t('assignedToMe')}</option>
+                <option value="unassigned">{t('unassigned')}</option>
               </select>
             </div>
           </div>
@@ -216,30 +223,30 @@ export default function IssuesPage() {
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <span className="ml-2 text-secondary">Loading issues...</span>
+            <span className="ms-2 text-secondary">{t('loadingIssues')}</span>
           </div>
         ) : (
           <>
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-background">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
-                    Issue
+                  <th className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
+                    {t('issue')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
-                    Priority
+                  <th className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
+                    {t('priority')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
-                    Status
+                  <th className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
+                    {t('status')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
-                    Assigned To
+                  <th className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
+                    {t('assignedTo')}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
-                    Updated
+                  <th className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
+                    {t('updated')}
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
-                    Actions
+                  <th className="px-4 py-3 text-end text-xs font-medium uppercase tracking-wider text-muted bg-background border-b border-border">
+                    {t('actions')}
                   </th>
                 </tr>
               </thead>
@@ -254,7 +261,7 @@ export default function IssuesPage() {
                     <tr key={issue.id} className="border-b border-border last:border-0 hover:bg-surface-hover transition-colors duration-150">
                       <td className="px-4 py-3">
                         <div className="flex items-start">
-                          <AlertCircle className={`h-5 w-5 mr-3 mt-0.5 ${
+                          <AlertCircle className={`h-5 w-5 me-3 mt-0.5 ${
                             priority === 'critical' || priority === 'high' ? 'text-error' : 'text-muted'
                           }`} />
                           <div>
@@ -267,7 +274,7 @@ export default function IssuesPage() {
                             <p className="text-sm text-foreground mt-1">{issue.title}</p>
                             {issue.application_name && (
                               <p className="text-xs text-muted mt-1">
-                                App: {issue.application_name}
+                                {t('appApplicationname', { applicationName: issue.application_name })}
                               </p>
                             )}
                           </div>
@@ -293,52 +300,52 @@ export default function IssuesPage() {
                             <div className="h-8 w-8 rounded-full bg-primary-subtle flex items-center justify-center text-sm font-medium text-primary">
                               {issue.assignee_name.charAt(0)}
                             </div>
-                            <span className="ml-2 text-sm text-foreground">
+                            <span className="ms-2 text-sm text-foreground">
                               {issue.assignee_name}
                             </span>
                           </div>
                         ) : (
-                          <span className="text-sm text-secondary italic">Unassigned</span>
+                          <span className="text-sm text-secondary italic">{t('unassigned')}</span>
                         )}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center text-sm text-secondary">
-                          <Clock className="h-4 w-4 mr-1" />
+                          <Clock className="h-4 w-4 me-1" />
                           {formatDate(issue.updated_at)}
                         </div>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-right">
+                      <td className="px-4 py-3 whitespace-nowrap text-end">
                         <DropdownMenu
                           trigger={
-                            <button aria-label={'Actions for ' + issue.issue_number} className="text-muted hover:text-foreground p-1 rounded hover:bg-surface-hover">
+                            <button aria-label={t('actionsForNumber', { number: issue.issue_number })} className="text-muted hover:text-foreground p-1 rounded hover:bg-surface-hover">
                               <MoreHorizontal className="h-5 w-5" />
                             </button>
                           }
                         >
                           <DropdownMenuItem onClick={() => router.push(`/issues/${issue.id}`)}>
-                            <Eye className="h-4 w-4 mr-2" />
-                            View Details
+                            <Eye className="h-4 w-4 me-2" />
+                            {t('viewDetails')}
                           </DropdownMenuItem>
                           {canUpdate && <DropdownMenuItem onClick={() => router.push(`/issues/${issue.id}/edit`)}>
-                            <Edit className="h-4 w-4 mr-2" /> Edit
+                            <Edit className="h-4 w-4 me-2" />{' '}{t('edit')}
                           </DropdownMenuItem>}
                           {canUpdate && <DropdownMenuDivider />}
                           {canUpdate && issue.status !== 'in_progress' && (
                             <DropdownMenuItem onClick={() => handleStatusChange(issue.id, 'in_progress')}>
-                              <CheckCircle className="h-4 w-4 mr-2" />
-                              Mark In Progress
+                              <CheckCircle className="h-4 w-4 me-2" />
+                              {t('markInProgress')}
                             </DropdownMenuItem>
                           )}
                           {canUpdate && canResolve && ['assigned','in_progress','pending'].includes(issue.status) && (
                             <DropdownMenuItem onClick={() => handleStatusChange(issue.id, 'resolved')}>
-                              <CheckCircle className="h-4 w-4 mr-2" />
-                              Mark Resolved
+                              <CheckCircle className="h-4 w-4 me-2" />
+                              {t('markResolved')}
                             </DropdownMenuItem>
                           )}
                           {canUpdate && ['new','assigned','in_progress','pending','resolved'].includes(issue.status) && (
                             <DropdownMenuItem onClick={() => handleStatusChange(issue.id, 'closed')}>
-                              <XCircle className="h-4 w-4 mr-2" />
-                              Close Issue
+                              <XCircle className="h-4 w-4 me-2" />
+                              {t('closeIssue')}
                             </DropdownMenuItem>
                           )}
                         </DropdownMenu>
@@ -352,15 +359,15 @@ export default function IssuesPage() {
             {issues.length === 0 && (
               <div className="text-center py-12">
                 <AlertCircle className="h-12 w-12 text-muted mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-foreground mb-2">No issues found</h3>
-                <p className="text-secondary">Try adjusting your search or filters</p>
+                <h3 className="text-lg font-medium text-foreground mb-2">{t('noIssuesFound')}</h3>
+                <p className="text-secondary">{t('tryAdjustingYourSearchOrFilters')}</p>
               </div>
             )}
 
             {/* Pagination */}
             <div className="px-4 py-3 border-t border-border flex items-center justify-between">
               <div className="text-sm text-secondary">
-                Showing {issues.length} of {pagination.total} issues
+                {t('showingCountOfTotalIssues', { count: issues.length, total: pagination.total })}
               </div>
               <div className="flex space-x-2">
                 <Button
@@ -369,7 +376,7 @@ export default function IssuesPage() {
                   disabled={page <= 1}
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                 >
-                  Previous
+                  {t('previous')}
                 </Button>
                 <Button
                   variant="outline"
@@ -377,7 +384,7 @@ export default function IssuesPage() {
                   disabled={page >= pagination.totalPages}
                   onClick={() => setPage(p => p + 1)}
                 >
-                  Next
+                  {t('next')}
                 </Button>
               </div>
             </div>

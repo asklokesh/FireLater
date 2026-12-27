@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// Reads src/i18n/request.ts.
+const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   devIndicators: false,
@@ -13,7 +17,8 @@ const nextConfig: NextConfig = {
 };
 
 export default async function config() {
-  if (process.env.ANALYZE !== 'true') return nextConfig;
+  const config = withNextIntl(nextConfig);
+  if (process.env.ANALYZE !== 'true') return config;
   const { default: bundleAnalyzer } = await import('@next/bundle-analyzer');
-  return bundleAnalyzer({ enabled: true })(nextConfig);
+  return bundleAnalyzer({ enabled: true })(config);
 }

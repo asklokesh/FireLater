@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+
 import { usePermission } from '@/stores/auth';
 import { richTextForEdit } from '@/lib/rich-text';
 import { RichText } from '@/components/ui/rich-text';
@@ -129,6 +131,8 @@ const priorityConfig: Record<string, { bg: string; text: string }> = {
 };
 
 export default function RequestDetailPage() {
+  const locale = useLocale();
+  const t = useTranslations('requests.detail');
   const params = useParams();
   const _router = useRouter();
   const requestId = params.id as string;
@@ -169,12 +173,12 @@ export default function RequestDetailPage() {
     }).catch((err) => {
       if (signal?.aborted) return;
       console.error('Failed to load request:', err);
-      setError('Failed to load request details');
+      setError(t('failedToLoadRequestDetails'));
     }).finally(() => {
       if (signal?.aborted) return;
       setIsLoading(false);
     });
-  }, [requestId]);
+  }, [requestId, t]);
 
   const loadApprovals = useCallback((signal?: AbortSignal) => {
     return requestsApi.getApprovals(requestId).then((response) => {
@@ -241,7 +245,7 @@ export default function RequestDetailPage() {
       loadRequest();
       loadHistory();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update request';
+      const message = err instanceof Error ? err.message : t('failedToUpdateRequest');
       setActionError(message);
     } finally {
       setIsSubmitting(false);
@@ -270,7 +274,7 @@ export default function RequestDetailPage() {
       loadApprovals();
       loadHistory();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to approve request';
+      const message = err instanceof Error ? err.message : t('failedToApproveRequest');
       setActionError(message);
     } finally {
       setIsSubmitting(false);
@@ -287,7 +291,7 @@ export default function RequestDetailPage() {
       loadApprovals();
       loadHistory();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to reject request';
+      const message = err instanceof Error ? err.message : t('failedToRejectRequest');
       setActionError(message);
     } finally {
       setIsSubmitting(false);
@@ -305,7 +309,7 @@ export default function RequestDetailPage() {
       setNewComment('');
       loadComments();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to add comment';
+      const message = err instanceof Error ? err.message : t('failedToAddComment');
       setActionError(message);
     } finally {
       setIsSubmitting(false);
@@ -323,7 +327,7 @@ export default function RequestDetailPage() {
       loadRequest();
       loadHistory();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to assign request';
+      const message = err instanceof Error ? err.message : t('failedToAssignRequest');
       setActionError(message);
     } finally {
       setIsSubmitting(false);
@@ -338,7 +342,7 @@ export default function RequestDetailPage() {
       loadRequest();
       loadHistory();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to start request';
+      const message = err instanceof Error ? err.message : t('failedToStartRequest');
       setActionError(message);
     } finally {
       setIsSubmitting(false);
@@ -353,7 +357,7 @@ export default function RequestDetailPage() {
       loadRequest();
       loadHistory();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to complete request';
+      const message = err instanceof Error ? err.message : t('failedToCompleteRequest');
       setActionError(message);
     } finally {
       setIsSubmitting(false);
@@ -372,7 +376,7 @@ export default function RequestDetailPage() {
       loadRequest();
       loadHistory();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to cancel request';
+      const message = err instanceof Error ? err.message : t('failedToCancelRequest');
       setActionError(message);
     } finally {
       setIsSubmitting(false);
@@ -381,7 +385,7 @@ export default function RequestDetailPage() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -402,9 +406,9 @@ export default function RequestDetailPage() {
     return (
       <div className="bg-error-subtle border border-red-200 rounded-lg p-6 text-center">
         <AlertCircle className="h-12 w-12 text-error mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-error mb-2">{error || 'Request not found'}</h3>
+        <h3 className="text-lg font-medium text-error mb-2">{error || t('requestNotFound')}</h3>
         <Link href="/catalog">
-          <Button variant="outline">Back to Catalog</Button>
+          <Button variant="outline">{t('backToCatalog')}</Button>
         </Link>
       </div>
     );
@@ -428,9 +432,9 @@ export default function RequestDetailPage() {
           {actionError}
           <button
             onClick={() => setActionError(null)}
-            className="ml-auto text-error hover:text-error"
+            className="ms-auto text-error hover:text-error"
           >
-            Dismiss
+            {t('dismiss')}
           </button>
         </div>
       )}
@@ -447,7 +451,7 @@ export default function RequestDetailPage() {
             <div className="flex items-center space-x-3">
               <h1 className="text-2xl font-bold text-foreground"><RecordBreadcrumb name={request.request_id} />{request.request_id}</h1>
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusCfg.bg} ${statusCfg.text}`}>
-                <StatusIcon className="h-3 w-3 mr-1" />
+                <StatusIcon className="h-3 w-3 me-1" />
                 {request.status.replace('_', ' ')}
               </span>
               {isEditing ? (
@@ -456,10 +460,10 @@ export default function RequestDetailPage() {
                   onChange={(e) => setEditForm({ ...editForm, priority: e.target.value as 'low' | 'medium' | 'high' | 'critical' })}
                   className="px-2 py-1 border border-border-strong rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
+                  <option value="low">{t('low')}</option>
+                  <option value="medium">{t('medium')}</option>
+                  <option value="high">{t('high')}</option>
+                  <option value="critical">{t('critical')}</option>
                 </select>
               ) : (
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${priorityCfg.bg} ${priorityCfg.text}`}>
@@ -467,7 +471,7 @@ export default function RequestDetailPage() {
                 </span>
               )}
             </div>
-            <p className="mt-1 text-lg text-secondary">{request.catalog_item.name || String(request.form_data?.title || 'Service request')}</p>
+            <p className="mt-1 text-lg text-secondary">{request.catalog_item.name || String(request.form_data?.title || t('serviceRequest'))}</p>
           </div>
         </div>
         <div className="flex items-center space-x-2">
@@ -475,42 +479,42 @@ export default function RequestDetailPage() {
           {isEditing ? (
             <>
               <Button variant="outline" onClick={() => editRequest(false)} disabled={isSubmitting}>
-                <X className="h-4 w-4 mr-2" />
-                Cancel
+                <X className="h-4 w-4 me-2" />
+                {t('cancel')}
               </Button>
               <Button onClick={handleSaveEdit} disabled={isSubmitting}>
                 {isSubmitting ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 ) : (
-                  <Save className="h-4 w-4 mr-2" />
+                  <Save className="h-4 w-4 me-2" />
                 )}
-                Save
+                {t('save')}
               </Button>
             </>
           ) : (
             <>
               {canEdit && (
                 <Button variant="outline" onClick={() => editRequest(true)}>
-                  <Edit className="h-4 w-4 mr-2" />
-                  Edit
+                  <Edit className="h-4 w-4 me-2" />
+                  {t('edit')}
                 </Button>
               )}
               {canStart && (
                 <Button onClick={handleStart} disabled={isSubmitting}>
-                  <Play className="h-4 w-4 mr-2" />
-                  Start Work
+                  <Play className="h-4 w-4 me-2" />
+                  {t('startWork')}
                 </Button>
               )}
               {canComplete && (
                 <Button onClick={handleComplete} disabled={isSubmitting}>
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Complete
+                  <CheckCircle className="h-4 w-4 me-2" />
+                  {t('complete')}
                 </Button>
               )}
               {canCancel && (
                 <Button variant="outline" onClick={() => setShowCancelModal(true)}>
-                  <Ban className="h-4 w-4 mr-2" />
-                  Cancel
+                  <Ban className="h-4 w-4 me-2" />
+                  {t('cancel')}
                 </Button>
               )}
             </>
@@ -527,10 +531,10 @@ export default function RequestDetailPage() {
             <div className="border-b border-border">
               <nav className="flex -mb-px">
                 {[
-                  { id: 'details', label: 'Details', icon: ShoppingCart },
-                  { id: 'approvals', label: 'Approvals', icon: CheckCircle },
-                  { id: 'comments', label: 'Comments', icon: MessageSquare },
-                  { id: 'history', label: 'History', icon: History },
+                  { id: 'details', label: t('details'), icon: ShoppingCart },
+                  { id: 'approvals', label: t('approvals'), icon: CheckCircle },
+                  { id: 'comments', label: t('comments'), icon: MessageSquare },
+                  { id: 'history', label: t('history'), icon: History },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -541,15 +545,15 @@ export default function RequestDetailPage() {
                         : 'border-transparent text-muted hover:text-secondary hover:border-border-strong'
                     }`}
                   >
-                    <tab.icon className="h-4 w-4 mr-2" />
+                    <tab.icon className="h-4 w-4 me-2" />
                     {tab.label}
                     {tab.id === 'approvals' && approvals.filter((a) => a.status === 'pending').length > 0 && (
-                      <span className="ml-2 px-2 py-0.5 text-xs bg-warning-subtle text-warning rounded-full">
+                      <span className="ms-2 px-2 py-0.5 text-xs bg-warning-subtle text-warning rounded-full">
                         {approvals.filter((a) => a.status === 'pending').length}
                       </span>
                     )}
                     {tab.id === 'comments' && comments.length > 0 && (
-                      <span className="ml-2 px-2 py-0.5 text-xs bg-surface-hover text-secondary rounded-full">
+                      <span className="ms-2 px-2 py-0.5 text-xs bg-surface-hover text-secondary rounded-full">
                         {comments.length}
                       </span>
                     )}
@@ -563,27 +567,27 @@ export default function RequestDetailPage() {
               {activeTab === 'details' && (
                 <div className="space-y-6">
                   <div>
-                    <h3 className="text-sm font-medium text-muted mb-2">Description</h3>
+                    <h3 className="text-sm font-medium text-muted mb-2">{t('description')}</h3>
                     <RichText className="text-foreground" value={request.catalog_item.description} />
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-medium text-muted mb-2">Additional Notes</h3>
+                    <h3 className="text-sm font-medium text-muted mb-2">{t('additionalNotes')}</h3>
                     {isEditing ? (
                       <textarea
                         value={editForm.notes}
                         onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
                         className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                         rows={3}
-                        placeholder="Add additional notes..."
+                        placeholder={t('addAdditionalNotes')}
                       />
                     ) : (
-                      <RichText className="text-foreground" value={request.notes || 'No additional notes'} />
+                      <RichText className="text-foreground" value={request.notes || t('noAdditionalNotes')} />
                     )}
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-medium text-muted mb-2">Form Data</h3>
+                    <h3 className="text-sm font-medium text-muted mb-2">{t('formData')}</h3>
                     <div className="bg-surface-hover rounded-lg p-4">
                       {Object.entries(request.form_data).length > 0 ? (
                         <dl className="space-y-2">
@@ -597,7 +601,7 @@ export default function RequestDetailPage() {
                           ))}
                         </dl>
                       ) : (
-                        <p className="text-sm text-muted">No form data submitted</p>
+                        <p className="text-sm text-muted">{t('noFormDataSubmitted')}</p>
                       )}
                     </div>
                   </div>
@@ -605,7 +609,7 @@ export default function RequestDetailPage() {
                   <RecordAttachments entityType="request" id={request.id} />
                   {request.cancel_reason && (
                     <div className="bg-error-subtle border border-red-200 rounded-lg p-4">
-                      <h3 className="text-sm font-medium text-error mb-1">Cancellation Reason</h3>
+                      <h3 className="text-sm font-medium text-error mb-1">{t('cancellationReason')}</h3>
                       <RichText className="text-sm text-error" value={request.cancel_reason} />
                     </div>
                   )}
@@ -616,7 +620,7 @@ export default function RequestDetailPage() {
               {activeTab === 'approvals' && (
                 <div className="space-y-4">
                   {approvals.length === 0 ? (
-                    <p className="text-muted text-center py-8">No approvals required for this request</p>
+                    <p className="text-muted text-center py-8">{t('noApprovalsRequiredForThisRequest')}</p>
                   ) : (
                     approvals.map((approval) => (
                       <div key={approval.id} className="border border-border rounded-lg p-4">
@@ -624,7 +628,7 @@ export default function RequestDetailPage() {
                           <div>
                             <h4 className="font-medium text-foreground">{approval.step_name}</h4>
                             <p className="text-sm text-muted">
-                              {approval.approver_name || 'Pending assignment'}
+                              {approval.approver_name || t('pendingAssignment')}
                             </p>
                           </div>
                           <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -645,7 +649,7 @@ export default function RequestDetailPage() {
                             <textarea
                               value={approvalComment}
                               onChange={(e) => setApprovalComment(e.target.value)}
-                              placeholder="Add comments (optional)"
+                              placeholder={t('addCommentsOptional')}
                               rows={2}
                               className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                             />
@@ -655,8 +659,8 @@ export default function RequestDetailPage() {
                                 disabled={isSubmitting}
                                 size="sm"
                               >
-                                <CheckCircle className="h-4 w-4 mr-1" />
-                                Approve
+                                <CheckCircle className="h-4 w-4 me-1" />
+                                {t('approve')}
                               </Button>
                               <Button
                                 onClick={() => handleReject(approval.id)}
@@ -665,8 +669,8 @@ export default function RequestDetailPage() {
                                 size="sm"
                                 className="text-error border-red-300 hover:bg-error-subtle"
                               >
-                                <XCircle className="h-4 w-4 mr-1" />
-                                Reject
+                                <XCircle className="h-4 w-4 me-1" />
+                                {t('reject')}
                               </Button>
                             </div>
                           </div>
@@ -674,8 +678,7 @@ export default function RequestDetailPage() {
 
                         {(approval.approved_at || approval.rejected_at) && (
                           <p className="text-xs text-muted mt-2">
-                            {approval.status === 'approved' ? 'Approved' : 'Rejected'} on{' '}
-                            {formatDate(approval.approved_at || approval.rejected_at || '')}
+                            {approval.status === 'approved' ? t('approved') : t('rejected')}{' '}{t('onDate', { date: formatDate(approval.approved_at || approval.rejected_at || '') })}
                           </p>
                         )}
                       </div>
@@ -692,7 +695,7 @@ export default function RequestDetailPage() {
                     <textarea
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
-                      placeholder="Add a comment..."
+                      placeholder={t('addAComment')}
                       rows={3}
                       className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     />
@@ -702,13 +705,13 @@ export default function RequestDetailPage() {
                           type="checkbox"
                           checked={isInternal}
                           onChange={(e) => setIsInternal(e.target.checked)}
-                          className="mr-2 rounded"
+                          className="me-2 rounded"
                         />
-                        Internal note (not visible to requester)
+                        {t('internalNoteNotVisibleToRequester')}
                       </label>}
                       <Button type="submit" disabled={isSubmitting || !newComment.trim()} size="sm">
-                        <Send className="h-4 w-4 mr-1" />
-                        Send
+                        <Send className="h-4 w-4 me-1" />
+                        {t('send')}
                       </Button>
                     </div>
                   </form>)}
@@ -716,7 +719,7 @@ export default function RequestDetailPage() {
                   {/* Comments List */}
                   <div className="space-y-4">
                     {comments.length === 0 ? (
-                      <p className="text-muted text-center py-8">No comments yet</p>
+                      <p className="text-muted text-center py-8">{t('noCommentsYet')}</p>
                     ) : (
                       comments.map((comment) => (
                         <div
@@ -728,16 +731,16 @@ export default function RequestDetailPage() {
                           <div className="flex items-center justify-between mb-2">
                             <div className="flex items-center">
                               <div className="h-8 w-8 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
-                                {(comment.user_name || comment.user?.name || 'Workspace member').charAt(0)}
+                                {(comment.user_name || comment.user?.name || t('workspaceMember')).charAt(0)}
                               </div>
-                              <div className="ml-3">
-                                <p className="text-sm font-medium text-foreground">{comment.user_name || comment.user?.name || 'Workspace member'}</p>
+                              <div className="ms-3">
+                                <p className="text-sm font-medium text-foreground">{comment.user_name || comment.user?.name || t('workspaceMember')}</p>
                                 <p className="text-xs text-muted">{formatDate(comment.created_at)}</p>
                               </div>
                             </div>
                             {comment.is_internal && (
                               <span className="text-xs bg-warning-subtle text-warning px-2 py-0.5 rounded">
-                                Internal
+                                {t('internal')}
                               </span>
                             )}
                           </div>
@@ -754,7 +757,7 @@ export default function RequestDetailPage() {
                 <div className="space-y-4">
                   <ImportedHistory recordType="requests" id={request.id} />
                   {history.length === 0 ? (
-                    <p className="text-muted text-center py-8">No native status changes recorded.</p>
+                    <p className="text-muted text-center py-8">{t('noNativeStatusChangesRecorded')}</p>
                   ) : (
                     <div className="flow-root">
                       <ul className="-mb-8">
@@ -762,7 +765,7 @@ export default function RequestDetailPage() {
                           <li key={item.id}>
                             <div className="relative pb-8">
                               {idx !== history.length - 1 && (
-                                <span className="absolute top-4 left-4 -ml-px h-full w-0.5 bg-surface-hover" />
+                                <span className="absolute top-4 start-4 -ms-px h-full w-0.5 bg-surface-hover" />
                               )}
                               <div className="relative flex space-x-3">
                                 <div>
@@ -773,15 +776,15 @@ export default function RequestDetailPage() {
                                 <div className="flex-1 min-w-0">
                                   <div className="text-sm text-muted">
                                     <span className="font-medium text-foreground">{item.changed_by_name}</span>
-                                    {' changed status '}
+                                    {t('changedStatus')}
                                     {item.from_status && (
                                       <>
-                                        from{' '}
+                                        {t('from')}{' '}
                                         <span className="font-medium">{item.from_status.replace('_', ' ')}</span>
                                         {' '}
                                       </>
                                     )}
-                                    to{' '}
+                                    {t('to')}{' '}
                                     <span className="font-medium">{item.to_status.replace('_', ' ')}</span>
                                   </div>
                                   {item.notes && (
@@ -806,52 +809,52 @@ export default function RequestDetailPage() {
         <div className="space-y-6">
           {/* Request Info */}
           <div className="bg-surface rounded-lg shadow p-6">
-            <h3 className="text-lg font-medium text-foreground mb-4">Request Information</h3>
+            <h3 className="text-lg font-medium text-foreground mb-4">{t('requestInformation')}</h3>
             <dl className="space-y-4">
               <div>
-                <dt className="text-sm text-muted">Requester</dt>
+                <dt className="text-sm text-muted">{t('requester')}</dt>
                 <dd className="mt-1 flex items-center">
-                  <User className="h-4 w-4 text-muted mr-2" />
+                  <User className="h-4 w-4 text-muted me-2" />
                   <span className="text-sm font-medium text-foreground">{request.requester.name}</span>
                 </dd>
               </div>
 
               {request.requested_for && request.requested_for.id !== request.requester.id && (
                 <div>
-                  <dt className="text-sm text-muted">Requested For</dt>
+                  <dt className="text-sm text-muted">{t('requestedFor')}</dt>
                   <dd className="mt-1 flex items-center">
-                    <User className="h-4 w-4 text-muted mr-2" />
+                    <User className="h-4 w-4 text-muted me-2" />
                     <span className="text-sm font-medium text-foreground">{request.requested_for.name}</span>
                   </dd>
                 </div>
               )}
 
               <div>
-                <dt className="text-sm text-muted">Created</dt>
+                <dt className="text-sm text-muted">{t('created')}</dt>
                 <dd className="mt-1 flex items-center">
-                  <Clock className="h-4 w-4 text-muted mr-2" />
+                  <Clock className="h-4 w-4 text-muted me-2" />
                   <span className="text-sm text-foreground">{formatDate(request.created_at)}</span>
                 </dd>
               </div>
 
               {request.due_date && (
                 <div>
-                  <dt className="text-sm text-muted">Due Date</dt>
+                  <dt className="text-sm text-muted">{t('dueDate')}</dt>
                   <dd className="mt-1 flex items-center">
-                    <Clock className="h-4 w-4 text-muted mr-2" />
+                    <Clock className="h-4 w-4 text-muted me-2" />
                     <span className="text-sm text-foreground">{formatDate(request.due_date)}</span>
                   </dd>
                 </div>
               )}
 
               <div>
-                <dt className="text-sm text-muted">Cost Center</dt>
+                <dt className="text-sm text-muted">{t('costCenter')}</dt>
                 {isEditing ? (
                   <dd className="mt-1">
                     <Input
                       value={editForm.costCenter}
                       onChange={(e) => setEditForm({ ...editForm, costCenter: e.target.value })}
-                      placeholder="Enter cost center..."
+                      placeholder={t('enterCostCenter')}
                       className="text-sm"
                     />
                   </dd>
@@ -862,9 +865,9 @@ export default function RequestDetailPage() {
 
               {request.completed_at && (
                 <div>
-                  <dt className="text-sm text-muted">Completed</dt>
+                  <dt className="text-sm text-muted">{t('completed')}</dt>
                   <dd className="mt-1 flex items-center">
-                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    <CheckCircle className="h-4 w-4 text-success me-2" />
                     <span className="text-sm text-foreground">{formatDate(request.completed_at)}</span>
                   </dd>
                 </div>
@@ -874,27 +877,27 @@ export default function RequestDetailPage() {
 
           {/* Assignment */}
           <div className="bg-surface rounded-lg shadow p-6">
-            <h3 className="text-lg font-medium text-foreground mb-4">Assignment</h3>
+            <h3 className="text-lg font-medium text-foreground mb-4">{t('assignment')}</h3>
             {request.assigned_to ? (
               <div className="flex items-center">
                 <div className="h-10 w-10 rounded-full bg-surface-hover flex items-center justify-center text-sm font-medium text-secondary">
                   {request.assigned_to.name.charAt(0)}
                 </div>
-                <div className="ml-3">
+                <div className="ms-3">
                   <p className="text-sm font-medium text-foreground">{request.assigned_to.name}</p>
                   <p className="text-xs text-muted">{request.assigned_to.email}</p>
                 </div>
               </div>
             ) : (
               <div className="space-y-3">
-                <p className="text-sm text-muted">Not assigned</p>
+                <p className="text-sm text-muted">{t('notAssigned')}</p>
                 <div className="flex space-x-2">
                   <select
                     value={selectedAssignee}
                     onChange={(e) => setSelectedAssignee(e.target.value)}
                     className="flex-1 px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   >
-                    <option value="">Select user...</option>
+                    <option value="">{t('selectUser')}</option>
                     {users.map((user) => (
                       <option key={user.id} value={user.id}>
                         {user.name}
@@ -902,7 +905,7 @@ export default function RequestDetailPage() {
                     ))}
                   </select>
                   <Button onClick={handleAssign} disabled={!selectedAssignee || isSubmitting} size="sm">
-                    Assign
+                    {t('assign')}
                   </Button>
                 </div>
               </div>
@@ -911,7 +914,7 @@ export default function RequestDetailPage() {
 
           {/* Timeline Summary */}
           <div className="bg-surface rounded-lg shadow p-6">
-            <h3 className="text-lg font-medium text-foreground mb-4">Progress</h3>
+            <h3 className="text-lg font-medium text-foreground mb-4">{t('progress')}</h3>
             <div className="space-y-3">
               {['submitted', 'pending_approval', 'approved', 'in_progress', 'completed'].map((status, _idx) => {
                 const isActive = request.status === status;
@@ -928,7 +931,7 @@ export default function RequestDetailPage() {
                     <div className={`h-3 w-3 rounded-full ${
                       isActive ? 'bg-primary' : isPast ? 'bg-success' : 'bg-border-strong'
                     }`} />
-                    <span className={`ml-3 text-sm ${
+                    <span className={`ms-3 text-sm ${
                       isActive ? 'text-primary font-medium' : isPast ? 'text-foreground' : 'text-muted'
                     }`}>
                       {status.replace('_', ' ').charAt(0).toUpperCase() + status.replace('_', ' ').slice(1)}
@@ -939,13 +942,13 @@ export default function RequestDetailPage() {
               {request.status === 'cancelled' && (
                 <div className="flex items-center">
                   <div className="h-3 w-3 rounded-full bg-error" />
-                  <span className="ml-3 text-sm text-error font-medium">Cancelled</span>
+                  <span className="ms-3 text-sm text-error font-medium">{t('cancelled')}</span>
                 </div>
               )}
               {request.status === 'rejected' && (
                 <div className="flex items-center">
                   <div className="h-3 w-3 rounded-full bg-error" />
-                  <span className="ml-3 text-sm text-error font-medium">Rejected</span>
+                  <span className="ms-3 text-sm text-error font-medium">{t('rejected')}</span>
                 </div>
               )}
             </div>
@@ -957,27 +960,27 @@ export default function RequestDetailPage() {
       {showCancelModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Cancel Request</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-4">{t('cancelRequest')}</h2>
             <p className="text-sm text-secondary mb-4">
-              Please provide a reason for cancelling this request.
+              {t('pleaseProvideAReasonForCancelling')}
             </p>
             <textarea
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="Reason for cancellation..."
+              placeholder={t('reasonForCancellation')}
               rows={3}
               className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-4"
             />
             <div className="flex justify-end space-x-3">
               <Button variant="outline" onClick={() => setShowCancelModal(false)}>
-                Keep Request
+                {t('keepRequest')}
               </Button>
               <Button
                 onClick={handleCancel}
                 disabled={!cancelReason.trim() || isSubmitting}
                 className="bg-error hover:bg-error"
               >
-                Cancel Request
+                {t('cancelRequest')}
               </Button>
             </div>
           </div>

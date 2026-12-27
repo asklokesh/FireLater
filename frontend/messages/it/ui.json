@@ -1,0 +1,45 @@
+{
+  "emptyState": {
+    "noResultsFound": "Nessun risultato trovato",
+    "noItemsMatchQueryTryAdjusting": "Nessun elemento corrisponde a \"{query}\". Prova a modificare la ricerca o i filtri.",
+    "noItemsMatchYourCurrentFilters": "Nessun elemento corrisponde ai filtri attuali.",
+    "clearFilters": "Cancella filtri"
+  },
+  "breadcrumbs": {
+    "dashboard": "Dashboard",
+    "issues": "Incidenti",
+    "changes": "Cambiamenti",
+    "serviceCatalog": "Catalogo dei servizi",
+    "applications": "Applicazioni",
+    "cloudResources": "Risorse cloud",
+    "onCall": "Reperibilità",
+    "reports": "Report",
+    "admin": "Amministratore",
+    "users": "Utenti",
+    "groups": "Gruppi",
+    "roles": "Ruoli",
+    "settings": "Impostazioni",
+    "new": "Nuovo",
+    "edit": "Modifica",
+    "requests": "Richieste",
+    "schedules": "Pianificazioni",
+    "resources": "Risorse",
+    "accounts": "Account",
+    "breadcrumb": "Percorso di navigazione"
+  },
+  "loading": {
+    "loading": "Caricamento",
+    "loadingTable": "Caricamento tabella",
+    "loadingCards": "Caricamento schede",
+    "loadingEllipsis": "Caricamento..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "Qualcosa è andato storto",
+    "anUnexpectedErrorOccurred": "Si è verificato un errore imprevisto",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "Si è verificato un errore imprevisto. Riprova.",
+    "tryAgain": "Riprova",
+    "goHome": "Torna alla home",
+    "errorCode": "Codice errore: {code}",
+    "reference": "(riferimento {requestId})"
+  }
+}

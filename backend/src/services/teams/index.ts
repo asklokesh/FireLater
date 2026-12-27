@@ -5,6 +5,7 @@ import { logger } from '../../utils/logger.js';
 import { normalizeEventType } from '../ticket-templates.js';
 import { pool } from '../../config/database.js';
 import { tenantService } from '../tenant.js';
+import { DEFAULT_LANGUAGE, sayIn, type Language, type Say } from '../../i18n/index.js';
 
 // ============================================
 // MICROSOFT TEAMS ADAPTIVE CARDS
@@ -62,8 +63,8 @@ const _priorityColors: Record<string, string> = {
 };
 
 // Teams message templates using Adaptive Cards
-const teamsTemplates: Record<string, (data: Record<string, unknown>) => AdaptiveCard> = {
-  sla_breach: (data) => ({
+const teamsTemplates: Record<string, (data: Record<string, unknown>, say: Say) => AdaptiveCard> = {
+  sla_breach: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -76,29 +77,29 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'SLA Breach Alert',
+            text: say('SLA Breach Alert'),
             size: 'Large',
             weight: 'Bolder',
             color: 'Attention',
           },
           {
             type: 'TextBlock',
-            text: `Issue **${data.issueNumber}** has breached its **${data.breachType}** SLA.`,
+            text: say`Issue **${data.issueNumber}** has breached its **${data.breachType}** SLA.`,
             wrap: true,
           },
           {
             type: 'FactSet',
             facts: [
-              { title: 'Priority', value: (data.priority as string).toUpperCase() },
-              { title: 'Breach Type', value: `${data.breachType} Time` },
-              { title: 'Breached At', value: data.breachedAt as string },
+              { title: say('Priority'), value: (data.priority as string).toUpperCase() },
+              { title: say('Breach Type'), value: say`${data.breachType} Time` },
+              { title: say('Breached At'), value: data.breachedAt as string },
             ],
           },
         ],
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'View Issue',
+            title: say('View Issue'),
             url: `${data.baseUrl}/issues/${data.issueId}`,
           },
         ],
@@ -106,7 +107,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  'issue.assigned': (data) => ({
+  'issue.assigned': (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -119,27 +120,27 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'Issue Assigned',
+            text: say('Issue Assigned'),
             size: 'Large',
             weight: 'Bolder',
           },
           {
             type: 'TextBlock',
-            text: `Issue **${data.issueNumber}** has been assigned to **${data.assigneeName}**.`,
+            text: say`Issue **${data.issueNumber}** has been assigned to **${data.assigneeName}**.`,
             wrap: true,
           },
           {
             type: 'FactSet',
             facts: [
-              { title: 'Title', value: data.title as string },
-              { title: 'Priority', value: (data.priority as string).toUpperCase() },
+              { title: say('Title'), value: data.title as string },
+              { title: say('Priority'), value: (data.priority as string).toUpperCase() },
             ],
           },
         ],
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'View Issue',
+            title: say('View Issue'),
             url: `${data.baseUrl}/issues/${data.issueId}`,
           },
         ],
@@ -147,7 +148,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  change_approval_required: (data) => ({
+  change_approval_required: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -160,30 +161,30 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'Change Approval Required',
+            text: say('Change Approval Required'),
             size: 'Large',
             weight: 'Bolder',
             color: 'Warning',
           },
           {
             type: 'TextBlock',
-            text: `Change request **${data.changeId}** requires your approval.`,
+            text: say`Change request **${data.changeId}** requires your approval.`,
             wrap: true,
           },
           {
             type: 'FactSet',
             facts: [
-              { title: 'Title', value: data.title as string },
-              { title: 'Risk Level', value: (data.riskLevel as string).toUpperCase() },
-              { title: 'Scheduled', value: data.scheduledStart as string },
-              { title: 'Requested By', value: data.requestedBy as string },
+              { title: say('Title'), value: data.title as string },
+              { title: say('Risk Level'), value: (data.riskLevel as string).toUpperCase() },
+              { title: say('Scheduled'), value: data.scheduledStart as string },
+              { title: say('Requested By'), value: data.requestedBy as string },
             ],
           },
         ],
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'Review Change',
+            title: say('Review Change'),
             url: `${data.baseUrl}/changes/${data.changeUuid}`,
             style: 'positive',
           },
@@ -192,7 +193,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  change_approved: (data) => ({
+  change_approved: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -205,27 +206,27 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'Change Approved',
+            text: say('Change Approved'),
             size: 'Large',
             weight: 'Bolder',
             color: 'Good',
           },
           {
             type: 'TextBlock',
-            text: `Change **${data.changeId}** has been approved by **${data.approvedBy}**.`,
+            text: say`Change **${data.changeId}** has been approved by **${data.approvedBy}**.`,
             wrap: true,
           },
           {
             type: 'FactSet',
             facts: [
-              { title: 'Scheduled Start', value: data.scheduledStart as string },
+              { title: say('Scheduled Start'), value: data.scheduledStart as string },
             ],
           },
         ],
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'View Change',
+            title: say('View Change'),
             url: `${data.baseUrl}/changes/${data.changeUuid}`,
           },
         ],
@@ -233,7 +234,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  change_rejected: (data) => ({
+  change_rejected: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -246,27 +247,27 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'Change Rejected',
+            text: say('Change Rejected'),
             size: 'Large',
             weight: 'Bolder',
             color: 'Attention',
           },
           {
             type: 'TextBlock',
-            text: `Change **${data.changeId}** has been rejected by **${data.rejectedBy}**.`,
+            text: say`Change **${data.changeId}** has been rejected by **${data.rejectedBy}**.`,
             wrap: true,
           },
           {
             type: 'FactSet',
             facts: [
-              { title: 'Reason', value: (data.reason as string) || 'No reason provided' },
+              { title: say('Reason'), value: (data.reason as string) || say('No reason provided') },
             ],
           },
         ],
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'View Change',
+            title: say('View Change'),
             url: `${data.baseUrl}/changes/${data.changeUuid}`,
           },
         ],
@@ -274,7 +275,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  health_score_critical: (data) => ({
+  health_score_critical: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -287,28 +288,28 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'Critical Health Score Alert',
+            text: say('Critical Health Score Alert'),
             size: 'Large',
             weight: 'Bolder',
             color: 'Attention',
           },
           {
             type: 'TextBlock',
-            text: `Application **${data.appName}** has a critical health score of **${data.score}/100**.`,
+            text: say`Application **${data.appName}** has a critical health score of **${data.score}/100**.`,
             wrap: true,
           },
           {
             type: 'FactSet',
             facts: [
-              { title: 'Trend', value: data.trend as string },
-              { title: 'Tier', value: data.tier as string },
+              { title: say('Trend'), value: data.trend as string },
+              { title: say('Tier'), value: data.tier as string },
             ],
           },
         ],
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'View Application',
+            title: say('View Application'),
             url: `${data.baseUrl}/applications/${data.appId}`,
           },
         ],
@@ -316,7 +317,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  oncall_shift_reminder: (data) => ({
+  oncall_shift_reminder: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -329,33 +330,33 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'On-Call Shift Reminder',
+            text: say('On-Call Shift Reminder'),
             size: 'Large',
             weight: 'Bolder',
             color: 'Accent',
           },
           {
             type: 'TextBlock',
-            text: `Your on-call shift for **${data.scheduleName}** starts in **${data.timeUntil}**.`,
+            text: say`Your on-call shift for **${data.scheduleName}** starts in **${data.timeUntil}**.`,
             wrap: true,
           },
           {
             type: 'FactSet',
             facts: [
-              { title: 'Shift Starts', value: data.shiftStart as string },
-              { title: 'Shift Ends', value: data.shiftEnd as string },
+              { title: say('Shift Starts'), value: data.shiftStart as string },
+              { title: say('Shift Ends'), value: data.shiftEnd as string },
             ],
           },
         ],
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'View Schedule',
+            title: say('View Schedule'),
             url: `${data.baseUrl}/oncall`,
           },
           {
             type: 'Action.OpenUrl',
-            title: 'Request Swap',
+            title: say('Request Swap'),
             url: `${data.baseUrl}/oncall?tab=swaps`,
           },
         ],
@@ -363,7 +364,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  shift_swap_request: (data) => ({
+  shift_swap_request: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -376,34 +377,34 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'Shift Swap Request',
+            text: say('Shift Swap Request'),
             size: 'Large',
             weight: 'Bolder',
             color: 'Warning',
           },
           {
             type: 'TextBlock',
-            text: `**${data.requesterName}** is requesting a shift swap for **${data.scheduleName}**.`,
+            text: say`**${data.requesterName}** is requesting a shift swap for **${data.scheduleName}**.`,
             wrap: true,
           },
           {
             type: 'FactSet',
             facts: [
-              { title: 'Original Shift', value: `${data.originalStart} - ${data.originalEnd}` },
-              { title: 'Reason', value: (data.reason as string) || 'Not specified' },
+              { title: say('Original Shift'), value: `${data.originalStart} - ${data.originalEnd}` },
+              { title: say('Reason'), value: (data.reason as string) || say('Not specified') },
             ],
           },
         ],
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'Accept Swap',
+            title: say('Accept Swap'),
             url: `${data.baseUrl}/oncall?tab=swaps&action=accept&id=${data.swapId}`,
             style: 'positive',
           },
           {
             type: 'Action.OpenUrl',
-            title: 'View Details',
+            title: say('View Details'),
             url: `${data.baseUrl}/oncall?tab=swaps`,
           },
         ],
@@ -411,7 +412,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  cab_meeting_reminder: (data) => ({
+  cab_meeting_reminder: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -424,33 +425,33 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'CAB Meeting Reminder',
+            text: say('CAB Meeting Reminder'),
             size: 'Large',
             weight: 'Bolder',
             color: 'Accent',
           },
           {
             type: 'TextBlock',
-            text: `A CAB meeting is scheduled for **${data.meetingDate}**.`,
+            text: say`A CAB meeting is scheduled for **${data.meetingDate}**.`,
             wrap: true,
           },
           {
             type: 'FactSet',
             facts: [
-              { title: 'Changes to Review', value: String(data.changeCount) },
-              { title: 'Location', value: (data.location as string) || 'Virtual' },
+              { title: say('Changes to Review'), value: String(data.changeCount) },
+              { title: say('Location'), value: (data.location as string) || say('Virtual') },
             ],
           },
         ],
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'View Meeting',
+            title: say('View Meeting'),
             url: `${data.baseUrl}/my-work/cab/${data.meetingId}`,
           },
           {
             type: 'Action.OpenUrl',
-            title: 'Join Meeting',
+            title: say('Join Meeting'),
             url: (data.meetingLink as string) || `${data.baseUrl}/my-work/cab/${data.meetingId}`,
           },
         ],
@@ -458,7 +459,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  issue_escalated: (data) => ({
+  issue_escalated: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -471,35 +472,35 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'Issue Escalated',
+            text: say('Issue Escalated'),
             size: 'Large',
             weight: 'Bolder',
             color: 'Attention',
           },
           {
             type: 'TextBlock',
-            text: `Issue **${data.issueNumber}** has been escalated to **${data.escalationLevel}**.`,
+            text: say`Issue **${data.issueNumber}** has been escalated to **${data.escalationLevel}**.`,
             wrap: true,
           },
           {
             type: 'FactSet',
             facts: [
-              { title: 'Title', value: data.title as string },
-              { title: 'Priority', value: (data.priority as string).toUpperCase() },
-              { title: 'Reason', value: (data.reason as string) || 'SLA approaching breach' },
+              { title: say('Title'), value: data.title as string },
+              { title: say('Priority'), value: (data.priority as string).toUpperCase() },
+              { title: say('Reason'), value: (data.reason as string) || say('SLA approaching breach') },
             ],
           },
         ],
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'Take Action',
+            title: say('Take Action'),
             url: `${data.baseUrl}/issues/${data.issueId}`,
             style: 'destructive',
           },
           {
             type: 'Action.OpenUrl',
-            title: 'Acknowledge',
+            title: say('Acknowledge'),
             url: `${data.baseUrl}/issues/${data.issueId}?action=acknowledge`,
           },
         ],
@@ -507,7 +508,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  daily_summary: (data) => ({
+  daily_summary: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -520,7 +521,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'Daily ITSM Summary',
+            text: say('Daily ITSM Summary'),
             size: 'Large',
             weight: 'Bolder',
           },
@@ -537,7 +538,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
                 type: 'Column',
                 width: 'stretch',
                 items: [
-                  { type: 'TextBlock', text: 'Open Issues', weight: 'Bolder' },
+                  { type: 'TextBlock', text: say('Open Issues'), weight: 'Bolder' },
                   { type: 'TextBlock', text: String(data.openIssues), size: 'ExtraLarge', color: 'Attention' },
                 ],
               },
@@ -545,7 +546,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
                 type: 'Column',
                 width: 'stretch',
                 items: [
-                  { type: 'TextBlock', text: 'Resolved Today', weight: 'Bolder' },
+                  { type: 'TextBlock', text: say('Resolved Today'), weight: 'Bolder' },
                   { type: 'TextBlock', text: String(data.resolvedToday), size: 'ExtraLarge', color: 'Good' },
                 ],
               },
@@ -553,7 +554,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
                 type: 'Column',
                 width: 'stretch',
                 items: [
-                  { type: 'TextBlock', text: 'Pending Changes', weight: 'Bolder' },
+                  { type: 'TextBlock', text: say('Pending Changes'), weight: 'Bolder' },
                   { type: 'TextBlock', text: String(data.pendingChanges), size: 'ExtraLarge', color: 'Warning' },
                 ],
               },
@@ -561,7 +562,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
                 type: 'Column',
                 width: 'stretch',
                 items: [
-                  { type: 'TextBlock', text: 'SLA Breaches', weight: 'Bolder' },
+                  { type: 'TextBlock', text: say('SLA Breaches'), weight: 'Bolder' },
                   { type: 'TextBlock', text: String(data.slaBreaches), size: 'ExtraLarge', color: 'Attention' },
                 ],
               },
@@ -571,7 +572,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: 'View Dashboard',
+            title: say('View Dashboard'),
             url: `${data.baseUrl}/dashboard`,
           },
         ],
@@ -579,7 +580,7 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
     }],
   }),
 
-  default: (data) => ({
+  default: (data, say) => ({
     type: 'message',
     attachments: [{
       contentType: 'application/vnd.microsoft.card.adaptive',
@@ -592,13 +593,13 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
         body: [
           {
             type: 'TextBlock',
-            text: 'FireLater Notification',
+            text: say('FireLater Notification'),
             size: 'Large',
             weight: 'Bolder',
           },
           {
             type: 'TextBlock',
-            text: (data.message as string) || 'You have a new notification.',
+            text: (data.message as string) || say('You have a new notification.'),
             wrap: true,
           },
         ],
@@ -607,12 +608,12 @@ const teamsTemplates: Record<string, (data: Record<string, unknown>) => Adaptive
   }),
 };
 
-function buildTeamsMessage(type: string, data: Record<string, unknown>): AdaptiveCard {
+function buildTeamsMessage(type: string, data: Record<string, unknown>, language: Language = DEFAULT_LANGUAGE): AdaptiveCard {
   const baseUrl = notificationBaseUrl(config.isDev ? 'http://localhost:3000' : 'https://app.firelater.io');
   const templateData = { ...data, baseUrl };
 
   const templateFn = teamsTemplates[normalizeEventType(type)] || teamsTemplates.default;
-  return templateFn(templateData);
+  return templateFn(templateData, sayIn(language));
 }
 
 // ============================================
@@ -620,6 +621,8 @@ function buildTeamsMessage(type: string, data: Record<string, unknown>): Adaptiv
 // ============================================
 
 export interface SendTeamsOptions {
+  /** Language of the people who read this message; English when unset. */
+  language?: Language;
   webhookUrl?: string;
   type: string;
   data: Record<string, unknown>;
@@ -651,7 +654,7 @@ class TeamsService {
     }
 
     try {
-      const message = buildTeamsMessage(type, data);
+      const message = buildTeamsMessage(type, data, options.language);
       const response = await requestPublicWebhook(targetWebhookUrl, {
         method: 'POST',
         headers: {

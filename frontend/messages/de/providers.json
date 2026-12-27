@@ -1,0 +1,10 @@
+{
+  "themeProvider": {
+    "switchToValueMode": "Zum Modus {value, select, light {Hell} dark {Dunkel} other {System}} wechseln",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System",
+    "colorScheme": "Farbschema",
+    "appearance": "Darstellung"
+  }
+}

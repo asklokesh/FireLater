@@ -1,0 +1,45 @@
+{
+  "emptyState": {
+    "noResultsFound": "Keine Ergebnisse gefunden",
+    "noItemsMatchQueryTryAdjusting": "Keine Elemente entsprechen „{query}“. Passen Sie Ihre Suche oder Filter an.",
+    "noItemsMatchYourCurrentFilters": "Keine Elemente entsprechen Ihren aktuellen Filtern.",
+    "clearFilters": "Filter zurücksetzen"
+  },
+  "breadcrumbs": {
+    "dashboard": "Dashboard",
+    "issues": "Vorfälle",
+    "changes": "Änderungen",
+    "serviceCatalog": "Servicekatalog",
+    "applications": "Anwendungen",
+    "cloudResources": "Cloud-Ressourcen",
+    "onCall": "Rufbereitschaft",
+    "reports": "Berichte",
+    "admin": "Admin",
+    "users": "Benutzer",
+    "groups": "Gruppen",
+    "roles": "Rollen",
+    "settings": "Einstellungen",
+    "new": "Neu",
+    "edit": "Bearbeiten",
+    "requests": "Anfragen",
+    "schedules": "Zeitpläne",
+    "resources": "Ressourcen",
+    "accounts": "Konten",
+    "breadcrumb": "Navigationspfad"
+  },
+  "loading": {
+    "loading": "Wird geladen",
+    "loadingTable": "Tabelle wird geladen",
+    "loadingCards": "Karten werden geladen",
+    "loadingEllipsis": "Wird geladen..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "Etwas ist schiefgelaufen",
+    "anUnexpectedErrorOccurred": "Ein unerwarteter Fehler ist aufgetreten",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+    "tryAgain": "Erneut versuchen",
+    "goHome": "Zur Startseite",
+    "errorCode": "Fehlercode: {code}",
+    "reference": "(Referenz {requestId})"
+  }
+}

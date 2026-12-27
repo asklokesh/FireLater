@@ -1,5 +1,8 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+
 import { useMemo } from 'react';
 import { Server, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 
@@ -25,32 +28,37 @@ interface HealthDistributionChartProps {
 }
 
 // Health score ranges and their configurations
-const healthRanges = {
-  critical: { label: 'Critical (0-25)', color: 'bg-red-500', textColor: 'text-error', icon: XCircle },
-  poor: { label: 'Poor (26-50)', color: 'bg-orange-500', textColor: 'text-orange-600', icon: AlertTriangle },
-  fair: { label: 'Fair (51-75)', color: 'bg-yellow-500', textColor: 'text-yellow-600', icon: AlertTriangle },
-  good: { label: 'Good (76-90)', color: 'bg-green-400', textColor: 'text-success', icon: CheckCircle },
-  excellent: { label: 'Excellent (91-100)', color: 'bg-green-600', textColor: 'text-success', icon: CheckCircle },
-};
+const makeHealthRanges = (t: Translator) => ({
+  critical: { label: t('critical025'), color: 'bg-red-500', textColor: 'text-error', icon: XCircle },
+  poor: { label: t('poor2650'), color: 'bg-orange-500', textColor: 'text-orange-600', icon: AlertTriangle },
+  fair: { label: t('fair5175'), color: 'bg-yellow-500', textColor: 'text-yellow-600', icon: AlertTriangle },
+  good: { label: t('good7690'), color: 'bg-green-400', textColor: 'text-success', icon: CheckCircle },
+  excellent: { label: t('excellent91100'), color: 'bg-green-600', textColor: 'text-success', icon: CheckCircle },
+});
 
-const scoreBands = {
-  critical: { ...healthRanges.critical, label: 'Critical (below 50)' },
-  warning: { ...healthRanges.fair, label: 'Warning (50–74)' },
-  good: { ...healthRanges.good, label: 'Good (75–89)' },
-  excellent: { ...healthRanges.excellent, label: 'Excellent (90–100)' },
+const makeScoreBands = (t: Translator) => {
+  const healthRanges = makeHealthRanges(t);
+  return {
+  critical: { ...healthRanges.critical, label: t('criticalBelow50') },
+  warning: { ...healthRanges.fair, label: t('warning5074') },
+  good: { ...healthRanges.good, label: t('good7589') },
+  excellent: { ...healthRanges.excellent, label: t('excellent90100') },
 };
-function bandsFor(source: Distribution): Record<string, typeof healthRanges.critical> {
-  return Array.isArray(source) ? healthRanges : scoreBands;
+};
+function bandsFor(source: Distribution, t: Translator): Record<string, ReturnType<typeof makeHealthRanges>['critical']> {
+  return Array.isArray(source) ? makeHealthRanges(t) : makeScoreBands(t);
 }
 
 export function HealthDistributionChart({
   data: source,
-  title = 'Application Health Distribution',
+  title: titleProp,
   showPercentages = true,
   className = '',
 }: HealthDistributionChartProps) {
+  const t = useTranslations('charts.healthDistributionChart');
+  const title = titleProp ?? t('applicationHealthDistribution');
   const data = useMemo(() => distributionRows(source), [source]);
-  const bands = bandsFor(source);
+  const bands = bandsFor(source, t);
   const totals = useMemo(() => {
     const total = data.reduce((sum, d) => sum + d.count, 0);
     const healthy = data
@@ -73,7 +81,7 @@ export function HealthDistributionChart({
       <div className={`bg-surface border border-border rounded-xl shadow-sm p-6 ${className}`}>
         <h3 className="text-lg font-medium text-foreground mb-4">{title}</h3>
         <div className="flex items-center justify-center h-48 text-muted">
-          No data available
+          {t('noDataAvailable')}
         </div>
       </div>
     );
@@ -90,25 +98,25 @@ export function HealthDistributionChart({
         <div className="grid grid-cols-3 gap-4 mb-6">
           <div className="text-center p-4 bg-surface-hover rounded-lg">
             <div className="flex items-center justify-center mb-1">
-              <Server className="h-5 w-5 text-muted mr-2" />
+              <Server className="h-5 w-5 text-muted me-2" />
               <span className="text-2xl font-bold text-foreground">{totals.total}</span>
             </div>
-            <p className="text-sm text-muted">Total Apps</p>
+            <p className="text-sm text-muted">{t('totalApps')}</p>
           </div>
           <div className="text-center p-4 bg-success-subtle rounded-lg">
             <div className="flex items-center justify-center mb-1">
-              <CheckCircle className="h-5 w-5 text-success mr-2" />
+              <CheckCircle className="h-5 w-5 text-success me-2" />
               <span className="text-2xl font-bold text-success">{totals.healthy}</span>
             </div>
-            <p className="text-sm text-success">Healthy</p>
+            <p className="text-sm text-success">{t('healthy')}</p>
             <p className="text-xs text-success">{totals.healthyPercentage.toFixed(0)}%</p>
           </div>
           <div className="text-center p-4 bg-error-subtle rounded-lg">
             <div className="flex items-center justify-center mb-1">
-              <XCircle className="h-5 w-5 text-error mr-2" />
+              <XCircle className="h-5 w-5 text-error me-2" />
               <span className="text-2xl font-bold text-error">{totals.critical}</span>
             </div>
-            <p className="text-sm text-error">Critical</p>
+            <p className="text-sm text-error">{t('critical')}</p>
           </div>
         </div>
 
@@ -124,7 +132,7 @@ export function HealthDistributionChart({
                   key={item.range}
                   className={`${config.color} flex items-center justify-center transition-all hover:opacity-80`}
                   style={{ width: `${item.percentage}%` }}
-                  title={`${config.label}: ${item.count} apps (${item.percentage.toFixed(1)}%)`}
+                  title={t('labelCountAppsValue', { label: config.label, count: item.count, value: item.percentage.toFixed(1) })}
                 >
                   {item.percentage > 10 && (
                     <span className="text-white text-xs font-medium">{item.count}</span>
@@ -146,14 +154,14 @@ export function HealthDistributionChart({
             return (
               <div key={key} className="flex items-center justify-between">
                 <div className="flex items-center">
-                  <div className={`h-3 w-3 rounded ${config.color} mr-3`} />
-                  <Icon className={`h-4 w-4 ${config.textColor} mr-2`} />
+                  <div className={`h-3 w-3 rounded ${config.color} me-3`} />
+                  <Icon className={`h-4 w-4 ${config.textColor} me-2`} />
                   <span className="text-sm text-secondary">{config.label}</span>
                 </div>
                 <div className="flex items-center space-x-4">
                   <span className="text-sm font-medium text-foreground">{count}</span>
                   {showPercentages && (
-                    <span className="text-sm text-muted w-12 text-right">
+                    <span className="text-sm text-muted w-12 text-end">
                       {percentage.toFixed(1)}%
                     </span>
                   )}
@@ -175,8 +183,9 @@ interface HealthDonutChartProps {
 }
 
 export function HealthDonutChart({ data: source, size = 120, className = '' }: HealthDonutChartProps) {
+  const t = useTranslations('charts.healthDistributionChart');
   const data = useMemo(() => distributionRows(source), [source]);
-  const bands = bandsFor(source);
+  const bands = bandsFor(source, t);
   const total = data.reduce((sum, d) => sum + d.count, 0);
   const healthyCount = data
     .filter((d) => ['good', 'excellent'].includes(d.range))
@@ -239,7 +248,7 @@ export function HealthDonutChart({ data: source, size = 120, className = '' }: H
         {/* Center text */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-2xl font-bold text-foreground">{healthyPercentage.toFixed(0)}%</span>
-          <span className="text-xs text-muted">Healthy</span>
+          <span className="text-xs text-muted">{t('healthy')}</span>
         </div>
       </div>
     </div>
@@ -254,12 +263,13 @@ interface HealthIndicatorProps {
 }
 
 export function HealthIndicator({ score, size = 'md', showLabel = true }: HealthIndicatorProps) {
+  const t = useTranslations('charts.healthDistributionChart');
   const getHealthConfig = (value: number) => {
-    if (value <= 25) return { label: 'Critical', color: 'text-error', bg: 'bg-error-subtle' };
-    if (value <= 50) return { label: 'Poor', color: 'text-orange-600', bg: 'bg-orange-100' };
-    if (value <= 75) return { label: 'Fair', color: 'text-yellow-600', bg: 'bg-yellow-100' };
-    if (value <= 90) return { label: 'Good', color: 'text-success', bg: 'bg-success-subtle' };
-    return { label: 'Excellent', color: 'text-success', bg: 'bg-success-subtle' };
+    if (value <= 25) return { label: t('critical'), color: 'text-error', bg: 'bg-error-subtle' };
+    if (value <= 50) return { label: t('poor'), color: 'text-orange-600', bg: 'bg-orange-100' };
+    if (value <= 75) return { label: t('fair'), color: 'text-yellow-600', bg: 'bg-yellow-100' };
+    if (value <= 90) return { label: t('good'), color: 'text-success', bg: 'bg-success-subtle' };
+    return { label: t('excellent'), color: 'text-success', bg: 'bg-success-subtle' };
   };
 
   const config = getHealthConfig(score);

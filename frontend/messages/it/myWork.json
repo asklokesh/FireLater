@@ -1,0 +1,39 @@
+{
+  "list": {
+    "allWork": "Tutte le attività",
+    "issues": "Incidenti",
+    "requests": "Richieste",
+    "changes": "Cambiamenti",
+    "myWork": "Il mio lavoro",
+    "openIssuesRequestsAndChangesAssigned": "Incidenti, richieste e cambiamenti aperti assegnati a te.",
+    "refresh": "Aggiorna",
+    "assignments": "Assegnazioni",
+    "workType": "Tipo di attività",
+    "loadingYourAssignments": "Caricamento delle assegnazioni…",
+    "retry": "Riprova",
+    "noAssignmentsHere": "Nessuna assegnazione",
+    "workAssignedToYouWillAppear": "Qui compariranno le attività assegnate a te.",
+    "scheduled": "Pianificato",
+    "due": "Scadenza",
+    "previous": "Precedente",
+    "pagePageOfValue": "Pagina {page} di {value}",
+    "next": "Successivo"
+  },
+  "cabDetail": {
+    "scheduled": "Pianificato",
+    "inProgress": "In corso",
+    "completed": "Completato",
+    "cancelled": "Annullato",
+    "invitationWithdrawn": "Invito ritirato",
+    "loadingInvitation": "Caricamento invito…",
+    "thisInvitationIsUnavailableInThe": "Questo invito non è disponibile in questa area di lavoro.",
+    "myWork": "Il mio lavoro",
+    "numberChangeAdvisoryBoard": "{number} · Comitato per i cambiamenti",
+    "joinMeeting": "Partecipa alla riunione",
+    "yourAttendanceAttendance": "La tua partecipazione · {attendance}",
+    "acceptInvitation": "Accetta invito",
+    "decline": "Rifiuta",
+    "couldNotUpdateAttendanceTryAgain": "Impossibile aggiornare la partecipazione. Riprova.",
+    "untilDate": " fino al {date}"
+  }
+}

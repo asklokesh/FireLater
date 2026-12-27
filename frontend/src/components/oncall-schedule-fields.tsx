@@ -1,5 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import type { Translator } from '@/i18n/types';
+import { useMemo } from 'react';
+
 export type Rotation = 'daily' | 'weekly' | 'bi_weekly' | 'custom';
 export type RotationSettings = {
   timezone: string;
@@ -17,16 +21,16 @@ export const defaultRotation: RotationSettings = {
   handoff_time: '09:00',
   handoff_day: 1,
 };
-export const rotationLabels: Record<Rotation, string> = {
-  daily: 'Daily',
-  weekly: 'Weekly',
-  bi_weekly: 'Every two weeks',
-  custom: 'Custom',
-};
+export const makeRotationLabels = (t: Translator): Record<Rotation, string> => ({
+  daily: t('daily'),
+  weekly: t('weekly'),
+  bi_weekly: t('everyTwoWeeks'),
+  custom: t('custom'),
+});
 export const scheduleField =
   'mt-1 w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm';
 const zones = Intl.supportedValuesOf('timeZone');
-const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const makeDays = (t: Translator) => [t('sunday'), t('monday'), t('tuesday'), t('wednesday'), t('thursday'), t('friday'), t('saturday')];
 
 export function rotationPayload(fields: RotationSettings) {
   return {
@@ -46,6 +50,8 @@ export function RotationFields({
   value: RotationSettings;
   change: (patch: Partial<RotationSettings>) => void;
 }) {
+  const t = useTranslations('shared.oncallScheduleFields');
+  const days = useMemo(() => makeDays(t), [t]);
   const zoneOptions = [...new Set(['UTC', value.timezone, ...zones])];
   return (
     <>
@@ -57,14 +63,14 @@ export function RotationFields({
           onChange={(e) => change({ rotation_enabled: e.target.checked })}
         />
         <span>
-          Repeat rotation automatically
+          {t('repeatRotationAutomatically')}
           <small className="mt-1 block font-normal text-muted">
-            After the first booked primary shift, coverage passes to the next rotation member at each handoff.
+            {t('afterTheFirstBookedPrimaryShift')}
           </small>
         </span>
       </label>
       <label className="text-sm font-medium">
-        Timezone
+        {t('timezone')}
         <select
           className={scheduleField}
           value={value.timezone}
@@ -76,13 +82,13 @@ export function RotationFields({
         </select>
       </label>
       <label className="text-sm font-medium">
-        Rotation Type
+        {t('rotationType')}
         <select
           className={scheduleField}
           value={value.rotation_type}
           onChange={(e) => change({ rotation_type: e.target.value as Rotation })}
         >
-          {Object.entries(rotationLabels).map(([type, label]) => (
+          {Object.entries(makeRotationLabels(t)).map(([type, label]) => (
             <option value={type} key={type}>
               {label}
             </option>
@@ -90,7 +96,7 @@ export function RotationFields({
         </select>
       </label>
       <label className="text-sm font-medium">
-        Rotation length
+        {t('rotationLength')}
         <input
           className={scheduleField}
           type="number"
@@ -102,14 +108,14 @@ export function RotationFields({
         />
         <small className="block mt-1 text-muted">
           {value.rotation_type === 'weekly'
-            ? 'Weeks per member'
+            ? t('weeksPerMember')
             : value.rotation_type === 'bi_weekly'
-              ? 'Two-week periods per member'
-              : 'Days per member'}
+              ? t('twoWeekPeriodsPerMember')
+              : t('daysPerMember')}
         </small>
       </label>
       <label className="text-sm font-medium">
-        Handoff Time
+        {t('handoffTime')}
         <input
           className={scheduleField}
           type="time"
@@ -120,7 +126,7 @@ export function RotationFields({
       </label>
       {['weekly', 'bi_weekly'].includes(value.rotation_type) && (
         <label className="text-sm font-medium">
-          Handoff Day
+          {t('handoffDay')}
           <select
             className={scheduleField}
             value={value.handoff_day}

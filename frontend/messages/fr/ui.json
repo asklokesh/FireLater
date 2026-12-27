@@ -1,0 +1,45 @@
+{
+  "emptyState": {
+    "noResultsFound": "Aucun résultat trouvé",
+    "noItemsMatchQueryTryAdjusting": "Aucun élément ne correspond à \"{query}\". Ajustez votre recherche ou vos filtres.",
+    "noItemsMatchYourCurrentFilters": "Aucun élément ne correspond à vos filtres actuels.",
+    "clearFilters": "Effacer les filtres"
+  },
+  "breadcrumbs": {
+    "dashboard": "Tableau de bord",
+    "issues": "Incidents",
+    "changes": "Changements",
+    "serviceCatalog": "Catalogue de services",
+    "applications": "Applications",
+    "cloudResources": "Ressources cloud",
+    "onCall": "Astreinte",
+    "reports": "Rapports",
+    "admin": "Administrateur",
+    "users": "Utilisateurs",
+    "groups": "Groupes",
+    "roles": "Rôles",
+    "settings": "Paramètres",
+    "new": "Nouveau",
+    "edit": "Modifier",
+    "requests": "Demandes",
+    "schedules": "Planifications",
+    "resources": "Ressources",
+    "accounts": "Comptes",
+    "breadcrumb": "Fil d’Ariane"
+  },
+  "loading": {
+    "loading": "Chargement",
+    "loadingTable": "Chargement du tableau",
+    "loadingCards": "Chargement des cartes",
+    "loadingEllipsis": "Chargement..."
+  },
+  "errorBoundary": {
+    "somethingWentWrong": "Un problème est survenu",
+    "anUnexpectedErrorOccurred": "Une erreur inattendue s’est produite",
+    "anUnexpectedErrorOccurredPleaseTryAgain": "Une erreur inattendue s’est produite. Veuillez réessayer.",
+    "tryAgain": "Réessayer",
+    "goHome": "Retour à l’accueil",
+    "errorCode": "Code d’erreur : {code}",
+    "reference": "(référence {requestId})"
+  }
+}

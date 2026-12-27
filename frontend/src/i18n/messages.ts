@@ -1,0 +1,30 @@
+import admin from '../../messages/en/admin.json';
+import app from '../../messages/en/app.json';
+import applications from '../../messages/en/applications.json';
+import assets from '../../messages/en/assets.json';
+import assistant from '../../messages/en/assistant.json';
+import auth from '../../messages/en/auth.json';
+import catalog from '../../messages/en/catalog.json';
+import changes from '../../messages/en/changes.json';
+import charts from '../../messages/en/charts.json';
+import cloud from '../../messages/en/cloud.json';
+import common from '../../messages/en/common.json';
+import dashboard from '../../messages/en/dashboard.json';
+import errors from '../../messages/en/errors.json';
+import issues from '../../messages/en/issues.json';
+import knowledgeBase from '../../messages/en/knowledgeBase.json';
+import layout from '../../messages/en/layout.json';
+import loading from '../../messages/en/loading.json';
+import myWork from '../../messages/en/myWork.json';
+import oncall from '../../messages/en/oncall.json';
+import portal from '../../messages/en/portal.json';
+import problems from '../../messages/en/problems.json';
+import providers from '../../messages/en/providers.json';
+import reports from '../../messages/en/reports.json';
+import requests from '../../messages/en/requests.json';
+import search from '../../messages/en/search.json';
+import shared from '../../messages/en/shared.json';
+import ui from '../../messages/en/ui.json';
+
+/** The English source messages, one file per namespace. Every other locale falls back to these. */
+export const englishMessages = { admin, app, applications, assets, assistant, auth, catalog, changes, charts, cloud, common, dashboard, errors, issues, knowledgeBase, layout, loading, myWork, oncall, portal, problems, providers, reports, requests, search, shared, ui };

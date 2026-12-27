@@ -1,0 +1,39 @@
+{
+  "list": {
+    "allWork": "Todo el trabajo",
+    "issues": "Incidencias",
+    "requests": "Solicitudes",
+    "changes": "Cambios",
+    "myWork": "Mi trabajo",
+    "openIssuesRequestsAndChangesAssigned": "Incidencias, solicitudes y cambios abiertos asignados a usted.",
+    "refresh": "Actualizar",
+    "assignments": "Asignaciones",
+    "workType": "Tipo de trabajo",
+    "loadingYourAssignments": "Cargando sus asignaciones…",
+    "retry": "Reintentar",
+    "noAssignmentsHere": "No hay asignaciones",
+    "workAssignedToYouWillAppear": "El trabajo que se le asigne aparecerá aquí.",
+    "scheduled": "Programado",
+    "due": "Vence",
+    "previous": "Anterior",
+    "pagePageOfValue": "Página {page} de {value}",
+    "next": "Siguiente"
+  },
+  "cabDetail": {
+    "scheduled": "Programado",
+    "inProgress": "En curso",
+    "completed": "Completada",
+    "cancelled": "Cancelada",
+    "invitationWithdrawn": "Invitación retirada",
+    "loadingInvitation": "Cargando invitación…",
+    "thisInvitationIsUnavailableInThe": "Esta invitación no está disponible en este espacio de trabajo.",
+    "myWork": "Mi trabajo",
+    "numberChangeAdvisoryBoard": "{number} · Comité de cambios",
+    "joinMeeting": "Unirse a la reunión",
+    "yourAttendanceAttendance": "Su asistencia · {attendance}",
+    "acceptInvitation": "Aceptar invitación",
+    "decline": "Rechazar",
+    "couldNotUpdateAttendanceTryAgain": "No se pudo actualizar la asistencia. Inténtelo de nuevo.",
+    "untilDate": " hasta {date}"
+  }
+}

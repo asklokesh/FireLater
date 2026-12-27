@@ -1,0 +1,39 @@
+{
+  "list": {
+    "allWork": "כל העבודה",
+    "issues": "תקלות",
+    "requests": "בקשות",
+    "changes": "שינויים",
+    "myWork": "העבודה שלי",
+    "openIssuesRequestsAndChangesAssigned": "תקלות, בקשות ושינויים פתוחים המשויכים אליכם.",
+    "refresh": "רענון",
+    "assignments": "משימות",
+    "workType": "סוג עבודה",
+    "loadingYourAssignments": "המשימות שלכם בטעינה…",
+    "retry": "ניסיון חוזר",
+    "noAssignmentsHere": "אין משימות",
+    "workAssignedToYouWillAppear": "עבודה שתשויך אליכם תופיע כאן.",
+    "scheduled": "מתוזמן",
+    "due": "יעד",
+    "previous": "הקודם",
+    "pagePageOfValue": "עמוד {page} מתוך {value}",
+    "next": "הבא"
+  },
+  "cabDetail": {
+    "scheduled": "מתוזמן",
+    "inProgress": "בביצוע",
+    "completed": "הושלמה",
+    "cancelled": "בוטלה",
+    "invitationWithdrawn": "ההזמנה בוטלה",
+    "loadingInvitation": "ההזמנה בטעינה…",
+    "thisInvitationIsUnavailableInThe": "ההזמנה אינה זמינה בסביבת העבודה הנוכחית.",
+    "myWork": "העבודה שלי",
+    "numberChangeAdvisoryBoard": "{number} · ועדת שינויים",
+    "joinMeeting": "הצטרפות לפגישה",
+    "yourAttendanceAttendance": "ההשתתפות שלכם · {attendance}",
+    "acceptInvitation": "אישור ההזמנה",
+    "decline": "דחייה",
+    "couldNotUpdateAttendanceTryAgain": "לא ניתן היה לעדכן את ההשתתפות. נסו שוב.",
+    "untilDate": " עד {date}"
+  }
+}

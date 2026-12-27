@@ -1,3 +1,4 @@
+import { activeTranslator } from '@/i18n/active';
 import { create } from 'zustand';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { persist, createJSONStorage } from 'zustand/middleware';
@@ -59,7 +60,7 @@ export const useAuthStore = create<AuthState>()(
         } catch (error: unknown) {
           const message = error && typeof error === 'object' && 'isAxiosError' in error
             ? getErrorMessage(error)
-            : error instanceof Error ? error.message : 'Login failed';
+            : error instanceof Error ? error.message : activeTranslator('errors.client')('loginFailed');
           set({ error: message, isLoading: false });
           throw error;
         }
