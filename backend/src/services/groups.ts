@@ -5,6 +5,7 @@ import { logger } from '../utils/logger.js';
 import type { PaginationParams } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
 import { cacheService } from '../utils/cache.js';
+import { emitCacheEvent } from './cache-events.js';
 
 // Cache TTL for groups (10 minutes - admin-configured, moderate change frequency)
 const GROUPS_CACHE_TTL = 600;
@@ -151,7 +152,7 @@ export class GroupService {
     );
 
     // Invalidate groups cache
-    await cacheService.invalidateTenant(tenantSlug, 'groups');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'group', action: 'create' });
 
     logger.info({ groupId: group.id, name: params.name }, 'Group created');
     return this.findById(tenantSlug, group.id) as Promise<Group>;
@@ -218,7 +219,7 @@ export class GroupService {
     );
 
     // Invalidate groups cache
-    await cacheService.invalidateTenant(tenantSlug, 'groups');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'group', action: 'update', ids: [groupId], fields: Object.entries(params).filter(([, value]) => value !== undefined).map(([field]) => field) });
 
     logger.info({ groupId }, 'Group updated');
     return this.findById(tenantSlug, groupId) as Promise<Group>;
@@ -242,7 +243,7 @@ export class GroupService {
     );
 
     // Invalidate groups cache
-    await cacheService.invalidateTenant(tenantSlug, 'groups');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'group', action: 'delete', ids: [groupId] });
 
     logger.info({ groupId }, 'Group deleted');
   }
@@ -289,7 +290,7 @@ export class GroupService {
     );
 
     // Invalidate groups cache (member count changes)
-    await cacheService.invalidateTenant(tenantSlug, 'groups');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'group', action: 'update', ids: [groupId], fields: ['members'] });
 
     logger.info({ groupId, userId, role }, 'Member added to group');
   }
@@ -314,7 +315,7 @@ export class GroupService {
     );
 
     // Invalidate groups cache (member count changes)
-    await cacheService.invalidateTenant(tenantSlug, 'groups');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'group', action: 'update', ids: [groupId], fields: ['members'] });
 
     logger.info({ groupId, userId }, 'Member removed from group');
   }

@@ -6,6 +6,7 @@ import { logger } from '../utils/logger.js';
 import { cacheService } from '../utils/cache.js';
 import type { PaginationParams } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
+import { emitCacheEvent } from './cache-events.js';
 
 interface CreateUserParams {
   email: string;
@@ -223,7 +224,7 @@ export class UserService {
       await client.query('COMMIT');
 
       // Invalidate user cache
-      await cacheService.invalidateTenant(tenantSlug, 'users');
+      await emitCacheEvent({ tenant: tenantSlug, entity: 'user', action: 'create' });
 
       logger.info({ userId: user.id, email: params.email }, 'User created');
       return this.findById(tenantSlug, user.id) as Promise<User>;
@@ -292,7 +293,7 @@ export class UserService {
     );
 
     // Invalidate user cache
-    await cacheService.invalidateTenant(tenantSlug, 'users');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'user', action: 'update', ids: [userId], fields: Object.entries(params).filter(([, value]) => value !== undefined).map(([field]) => field) });
 
     logger.info({ userId }, 'User updated');
     return this.findById(tenantSlug, userId) as Promise<User>;
@@ -320,7 +321,7 @@ export class UserService {
     );
 
     // Invalidate user cache
-    await cacheService.invalidateTenant(tenantSlug, 'users');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'user', action: 'delete', ids: [userId] });
 
     logger.info({ userId }, 'User deleted');
   }
@@ -356,7 +357,7 @@ export class UserService {
       await client.query('COMMIT');
 
       // Invalidate user cache (roles affect cached user data)
-      await cacheService.invalidateTenant(tenantSlug, 'users');
+      await emitCacheEvent({ tenant: tenantSlug, entity: 'user', action: 'update', ids: [userId], fields: ['roles'] });
 
       logger.info({ userId, roleIds }, 'User roles updated');
     } catch (error) {

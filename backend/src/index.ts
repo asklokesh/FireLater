@@ -75,6 +75,8 @@ import scimRoutes from './routes/scim.js';
 import { setupSwagger } from './docs/swagger.js';
 import { registerAuditHooks } from './middleware/auditHooks.js';
 import { auditService } from './services/audit.js';
+import { cacheSync } from './utils/cacheSync.js';
+import { renderCacheMetrics } from './utils/cacheMetrics.js';
 
 const app = Fastify({
   logger: {
@@ -228,6 +230,13 @@ async function registerRoutes() {
         redis: { status: redisOk ? 'healthy' : 'unhealthy' },
       },
     };
+  });
+
+  // Prometheus scrape target (monitoring/prometheus/prometheus.yml). Counts only, no tenant data;
+  // the bundled nginx does not proxy it.
+  app.get('/metrics', async (_request, reply) => {
+    reply.type('text/plain; version=0.0.4; charset=utf-8');
+    return renderCacheMetrics();
   });
 
   // Comprehensive health check with detailed status of all dependencies
@@ -519,6 +528,9 @@ async function start() {
     // Redis Pub/Sub bridge for multi-instance realtime delivery (subscriber needs its own connection)
     await realtimeBridge.start(realtimeHub, redis, redis.duplicate());
 
+    // Cross-instance cache sync (subscriber needs its own connection)
+    await cacheSync.start(redis.duplicate());
+
     // Initialize background jobs
     logger.info('Initializing background jobs...');
     await initializeJobs();
@@ -553,6 +565,7 @@ async function shutdown() {
   await closeTicketNotificationQueue();
   await realtimeBridge.stop();
   await app.close();
+  await cacheSync.stop();
   await closeDatabase();
   await closeRedis();
   process.exit(0);

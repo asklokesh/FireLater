@@ -5,6 +5,7 @@ import { logger } from '../utils/logger.js';
 import { cacheService } from '../utils/cache.js';
 import type { PaginationParams, ApplicationTier, ApplicationStatus, LifecycleStage, Criticality } from '../types/index.js';
 import { getOffset } from '../utils/pagination.js';
+import { emitCacheEvent } from './cache-events.js';
 
 interface CreateApplicationParams {
   name: string;
@@ -217,7 +218,7 @@ export class ApplicationService {
     );
 
     // Invalidate application cache
-    await cacheService.invalidateTenant(tenantSlug, 'applications');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'application', action: 'create' });
 
     logger.info({ applicationId: app.id, appId }, 'Application created');
     return this.findById(tenantSlug, app.id) as Promise<Application>;
@@ -315,7 +316,7 @@ export class ApplicationService {
     if (updated.rowCount === 0) throw new ConflictError('The application was updated while you were editing.');
 
     // Invalidate application cache
-    await cacheService.invalidateTenant(tenantSlug, 'applications');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'application', action: 'update', ids: [existing.id] });
 
     logger.info({ applicationId: existing.id }, 'Application updated');
     return this.findById(tenantSlug, existing.id) as Promise<Application>;
@@ -343,7 +344,7 @@ export class ApplicationService {
     );
 
     // Invalidate application cache
-    await cacheService.invalidateTenant(tenantSlug, 'applications');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'application', action: 'delete', ids: [existing.id] });
 
     logger.info({ applicationId: existing.id }, 'Application deleted');
   }
@@ -402,7 +403,7 @@ export class ApplicationService {
     );
 
     // Invalidate application cache (environment_count changes)
-    await cacheService.invalidateTenant(tenantSlug, 'applications');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'environment', action: 'create' });
 
     logger.info({ applicationId: app.id, environmentId: result.rows[0].id }, 'Environment created');
     return result.rows[0];
@@ -475,6 +476,8 @@ export class ApplicationService {
       throw new NotFoundError('Environment', envId);
     }
 
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'environment', action: 'update', ids: [envId] });
+
     logger.info({ applicationId: app.id, environmentId: envId }, 'Environment updated');
     return result.rows[0];
   }
@@ -497,7 +500,7 @@ export class ApplicationService {
     }
 
     // Invalidate application cache (environment_count changes)
-    await cacheService.invalidateTenant(tenantSlug, 'applications');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'environment', action: 'delete', ids: [envId] });
 
     logger.info({ applicationId: app.id, environmentId: envId }, 'Environment deleted');
   }

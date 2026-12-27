@@ -3,6 +3,7 @@ import { tenantService } from './tenant.js';
 import { logger } from '../utils/logger.js';
 import { NotFoundError, BadRequestError } from '../utils/errors.js';
 import { cacheService } from '../utils/cache.js';
+import { emitCacheEvent } from './cache-events.js';
 
 // ============================================
 // TYPES
@@ -102,7 +103,7 @@ export class EmergencyChangeService {
     const cabQueueEntry = queueResult.rows[0];
 
     // Invalidate cache
-    await cacheService.invalidateTenant(tenantSlug, 'changes');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'change', action: 'update' });
     await cacheService.invalidateTenant(tenantSlug, 'emergency-changes');
 
     logger.info(
@@ -178,7 +179,7 @@ export class EmergencyChangeService {
     );
 
     // Invalidate cache
-    await cacheService.invalidateTenant(tenantSlug, 'changes');
+    await emitCacheEvent({ tenant: tenantSlug, entity: 'change', action: 'update' });
     await cacheService.invalidateTenant(tenantSlug, 'emergency-changes');
 
     logger.info(
