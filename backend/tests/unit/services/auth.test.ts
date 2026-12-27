@@ -9,10 +9,15 @@ import crypto from 'crypto';
 
 // Mock dependencies
 const mockQuery = vi.fn();
-// Transactions (BEGIN/COMMIT/ROLLBACK) are not part of the queued query sequences.
+// Transaction control is recorded apart from the queued query sequences, so tests can assert both.
 const txControl = /^\s*(BEGIN|COMMIT|ROLLBACK)/i;
-const mockClientQuery = (sql: string, ...rest: unknown[]) =>
-  txControl.test(sql) ? Promise.resolve({ rows: [] }) : mockQuery(sql, ...rest);
+const txLog: string[] = [];
+const mockClientQuery = (sql: string, ...rest: unknown[]) => {
+  if (!txControl.test(sql)) return mockQuery(sql, ...rest);
+  txLog.push(sql.trim().toUpperCase());
+  return Promise.resolve({ rows: [] });
+};
+const sha256 = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
 vi.mock('../../../src/config/database.js', () => ({
   pool: {
     query: (...args: unknown[]) => mockQuery(...args),
@@ -79,6 +84,7 @@ describe('AuthService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRedisData.clear();
+    txLog.length = 0;
     authService = new AuthService();
     mockSignToken.mockReturnValue('mock-jwt-token');
   });
@@ -218,6 +224,12 @@ describe('AuthService', () => {
 
       const result = await authService.login(loginParams, mockSignToken);
 
+      const insert = mockQuery.mock.calls.find(([sql]) => String(sql).includes('.refresh_tokens (user_id'));
+      expect(insert?.[1]).toEqual(['user-1', 'session-1', sha256(result.refreshToken), 0, expect.any(Date)]);
+      expect(mockAuditLogSafe).toHaveBeenCalledWith('test-tenant', expect.objectContaining({
+        action: 'token_issued', userId: 'user-1', sessionId: 'session-1',
+      }));
+
       expect(result.accessToken).toBe('mock-jwt-token');
       expect(result.refreshToken).toBeDefined();
       expect(result.user.id).toBe('user-1');
@@ -328,14 +340,31 @@ describe('AuthService', () => {
       const result = await authService.refresh(refreshParams.token, refreshParams.tenantSlug, mockSignToken);
 
       expect(result.accessToken).toBe('mock-jwt-token');
-      expect(result.refreshToken).toBeDefined();
+      expect(result.refreshToken).toMatch(/^[0-9a-f]{128}$/);
+      expect(result.refreshToken).not.toBe(refreshParams.token);
       expect(mockQuery).toHaveBeenCalledTimes(6);
-      expect(mockQuery.mock.calls[3][0]).toContain('rotated_at = NOW()');
-      expect(mockQuery.mock.calls[3][0]).toContain('revoked_at = NOW()');
+      const [find, , loadUser, consume, touch, insert] = mockQuery.mock.calls;
+      const presented = sha256(refreshParams.token);
+      expect(find[1]).toEqual([presented]);
+      // Roles come from a LEFT JOIN: the query itself drops the NULL of a user without roles
+      expect(loadUser[0]).toContain('FILTER (WHERE r.name IS NOT NULL)');
+      expect(consume[0]).toContain('rotated_at = NOW()');
+      expect(consume[0]).toContain('revoked_at = NOW()');
+      expect(consume[0]).toContain('revoked_at IS NULL');
+      expect(consume[1]).toEqual([presented]);
+      expect(touch[0]).toContain('rotation_count = rotation_count + 1');
+      expect(insert[0]).toContain('INSERT INTO tenant_test_tenant.refresh_tokens');
+      expect(insert[1]).toEqual(['user-1', 'session-1', sha256(result.refreshToken), 3, expect.any(Date)]);
+      expect(txLog).toEqual(['BEGIN', 'COMMIT']);
       // The access token carries the session and the refresh token version
-      expect(mockSignToken).toHaveBeenCalledWith(
-        expect.objectContaining({ userId: 'user-1', sid: 'session-1', rtv: 0, roles: ['admin'] })
-      );
+      expect(mockSignToken).toHaveBeenCalledWith({
+        userId: 'user-1', tenantId: 'tenant-1', tenantSlug: 'test-tenant',
+        email: 'user@example.com', roles: ['admin'], sid: 'session-1', rtv: 0,
+      });
+      expect(mockAuditLogSafe).toHaveBeenCalledTimes(1);
+      expect(mockAuditLogSafe).toHaveBeenCalledWith('test-tenant', expect.objectContaining({
+        action: 'token_refreshed', entityType: 'auth', userId: 'user-1', sessionId: 'session-1',
+      }));
     });
   });
 
@@ -353,6 +382,16 @@ describe('AuthService', () => {
       expect(mockQuery.mock.calls[1][0]).toContain('revoked_at');
       expect(mockQuery.mock.calls[2][0]).toContain('refresh_tokens');
       expect(mockQuery.mock.calls[2][0]).toContain('revoked_at');
+      expect(mockQuery.mock.calls[0][1]).toEqual([sha256('refresh-token')]);
+      expect(mockQuery.mock.calls[1][1]).toEqual(['session-1', 'logout', null]);
+      expect(mockQuery.mock.calls[2][1]).toEqual(['session-1']);
+      expect([...mockRedisData.keys()]).toEqual(expect.arrayContaining([
+        `auth:revoked:rt:test-tenant:${sha256('refresh-token')}`,
+        'auth:revoked:sid:test-tenant:session-1',
+      ]));
+      expect(mockAuditLogSafe).toHaveBeenCalledWith('test-tenant', expect.objectContaining({
+        action: 'token_revoked', userId: 'user-1', sessionId: 'session-1', metadata: { reason: 'logout' },
+      }));
     });
   });
 
@@ -369,6 +408,12 @@ describe('AuthService', () => {
         ['user-1']
       );
       expect(mockQuery.mock.calls[0][0]).toContain('refresh_token_version = refresh_token_version + 1');
+      expect(mockQuery).toHaveBeenCalledTimes(3);
+      expect(mockQuery.mock.calls[1][0]).toContain('UPDATE tenant_test_tenant.auth_sessions SET revoked_at');
+      expect(mockQuery.mock.calls[1][1]).toEqual(['user-1', 'revoked']);
+      expect(mockQuery.mock.calls[2][0]).toContain('UPDATE tenant_test_tenant.refresh_tokens SET revoked_at');
+      expect(mockQuery.mock.calls[2][1]).toEqual(['user-1']);
+      expect(txLog).toEqual(['BEGIN', 'COMMIT']);
     });
   });
 
@@ -409,6 +454,14 @@ describe('AuthService', () => {
       await authService.changePassword(userId, 'old-password', 'new-password', schema);
 
       expect(mockQuery).toHaveBeenCalledTimes(5);
+      const [, setPassword, bump, sessions, tokens] = mockQuery.mock.calls;
+      expect(setPassword[0]).toContain('SET password_hash = $1');
+      expect(await bcrypt.compare('new-password', setPassword[1][0])).toBe(true);
+      expect(bump[0]).toContain('refresh_token_version = refresh_token_version + 1');
+      expect(sessions[1]).toEqual([userId, 'password_changed']);
+      expect(tokens[0]).toContain('refresh_tokens SET revoked_at');
+      expect(tokens[1]).toEqual([userId]);
+      expect(txLog).toEqual(['BEGIN', 'COMMIT']);
     });
   });
 
@@ -548,6 +601,17 @@ describe('AuthService', () => {
 
       expect(mockQuery).toHaveBeenCalledTimes(4);
       expect(redis.del).toHaveBeenCalled();
+      const [setPassword, bump, sessions, tokens] = mockQuery.mock.calls;
+      expect(setPassword[0]).toContain('SET password_hash = $1');
+      expect(bump[0]).toContain('refresh_token_version = refresh_token_version + 1');
+      expect(sessions[1]).toEqual(['user-1', 'password_reset']);
+      expect(tokens[1]).toEqual(['user-1']);
+      expect(txLog).toEqual(['BEGIN', 'COMMIT']);
+      expect(mockRedisData.get('auth:min-rtv:test-tenant:user-1')).toBe('1');
+      expect(mockAuditLogSafe).toHaveBeenCalledWith(tenantSlug, expect.objectContaining({
+        action: 'token_revoked', userId: 'user-1',
+        metadata: { reason: 'password_reset', targetUserId: 'user-1', sessions: 0 },
+      }));
     });
   });
 

@@ -75,6 +75,7 @@ def main(stage, compiled):
                 "ONCALL_IT_DATABASE_URL": db_url,
                 "ONCALL_IT_REDIS_URL": redis_url,
                 "AUDIT_DB_TEST_URL": db_url,
+                "AUTH_DB_TEST_URL": db_url,
                 "SSO_IT_DATABASE_URL": db_url,
                 "SSO_IT_REDIS_URL": redis_url,
                 "API_BASE_URL": base_url,

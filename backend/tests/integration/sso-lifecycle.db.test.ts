@@ -205,4 +205,60 @@ describe.skipIf(!dbUrl || !redisUrl)('SSO sign-in lifecycle with a local identit
     const remaining=await db.query(`SELECT id FROM ${schema}.refresh_tokens WHERE user_id=$1`,[result.user.id]);
     expect(remaining.rowCount).toBe(0);
   });
+
+  async function signIn() {
+    const { url, cookie } = await start(oidcId);
+    active = { nonce: url.searchParams.get('nonce')!, challenge: url.searchParams.get('code_challenge')!,
+      sub: 'tracked-person', email: 'tracked@' + tenant + '.test', verified: true };
+    const callbackUrl = new URL(url.searchParams.get('redirect_uri')!);
+    callbackUrl.searchParams.set('state', url.searchParams.get('state')!);
+    callbackUrl.searchParams.set('code', 'fixture-authorization');
+    const callback = await fetch(callbackUrl, { redirect: 'manual', headers: { cookie } });
+    const response = await fetch(origin + '/v1/sso/session', { method: 'POST', body: '{}',
+      headers: { ...web, cookie: loginHeaders(callback), 'content-type': 'application/json', 'user-agent': 'SsoBrowser/1.0' } });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    const claims = JSON.parse(Buffer.from(body.accessToken.split('.')[1], 'base64url').toString());
+    return { userId: body.user.id as string, access: body.accessToken as string, sid: claims.sid as string,
+      rtv: claims.rtv as number, cookies: loginHeaders(response) };
+  }
+  const refreshWith = (cookies: string) => fetch(origin + '/v1/auth/refresh', { method: 'POST',
+    headers: { cookie: cookies, 'content-type': 'application/json' }, body: JSON.stringify({ tenant }) });
+  const sessionRow = async (id: string) =>
+    (await db.query(`SELECT * FROM ${schema}.auth_sessions WHERE id=$1`, [id])).rows[0];
+  async function auditRows(action: string, sessionId: string) {
+    for (let i = 0; i < 50; i++) {
+      const { rows } = await db.query(`SELECT metadata FROM ${schema}.audit_logs WHERE action=$1 AND session_id=$2`, [action, sessionId]);
+      if (rows.length) return rows;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    return [];
+  }
+
+  it('tracks and audits an SSO sign-in as a session that sign-out, revoke-all and provider removal end', async () => {
+    const first = await signIn();
+    expect(first.rtv).toBe(0);
+    expect(await sessionRow(first.sid)).toMatchObject({ user_id: first.userId, user_agent: 'SsoBrowser/1.0', revoked_at: null });
+    expect((await auditRows('token_issued', first.sid))[0].metadata).toMatchObject({ method: 'sso' });
+
+    // revoke-all reaches the SSO access token at once
+    expect((await getJson('/v1/auth/users/' + first.userId + '/revoke-sessions', 'POST', {})).status).toBe(200);
+    expect((await getJson('/v1/auth/me', 'GET', undefined, first.access)).status).toBe(401);
+    expect((await refreshWith(first.cookies)).status).toBe(401);
+
+    // SSO sign-out
+    const second = await signIn();
+    const ssoSession = (await db.query(`SELECT sso_session_id AS id FROM ${schema}.refresh_tokens WHERE session_id=$1`, [second.sid])).rows[0].id;
+    expect((await getJson('/v1/sso/logout/' + tenant + '/' + ssoSession, 'GET', undefined, second.access)).status).toBe(200);
+    expect(await sessionRow(second.sid)).toMatchObject({ revoked_reason: 'sso_logout' });
+    expect((await getJson('/v1/auth/me', 'GET', undefined, second.access)).status).toBe(401);
+    expect(await auditRows('token_revoked', second.sid)).toHaveLength(1);
+
+    // removing the identity provider
+    const third = await signIn();
+    expect((await getJson('/v1/sso/providers/' + oidcId, 'DELETE')).status).toBe(204);
+    expect(await sessionRow(third.sid)).toMatchObject({ revoked_reason: 'sso_provider_removed' });
+    expect((await getJson('/v1/auth/me', 'GET', undefined, third.access)).status).toBe(401);
+    expect(await auditRows('token_revoked', third.sid)).toHaveLength(1);
+  });
 });

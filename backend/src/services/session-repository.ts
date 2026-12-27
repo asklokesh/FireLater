@@ -90,6 +90,36 @@ export class SessionRepository {
     return result.rows;
   }
 
+  async bindDevice(
+    schema: string,
+    sessionId: string,
+    deviceId: string | undefined,
+    fingerprint: string,
+    db: Queryable = pool
+  ): Promise<void> {
+    await db.query(
+      `UPDATE ${schema}.auth_sessions SET device_id = $2, device_fingerprint = $3 WHERE id = $1`,
+      [sessionId, deviceId?.slice(0, 255) ?? null, fingerprint]
+    );
+  }
+
+  /** Active sessions that came from one SSO sign-in, or from any sign-in through a provider. */
+  async findBySso(
+    schema: string,
+    filter: { ssoSessionId: string; userId: string } | { providerId: string }
+  ): Promise<Array<{ id: string; user_id: string }>> {
+    const bySession = 'ssoSessionId' in filter;
+    const result = await pool.query(
+      `SELECT DISTINCT s.id, s.user_id
+       FROM ${schema}.auth_sessions s
+       JOIN ${schema}.refresh_tokens rt ON rt.session_id = s.id
+       JOIN ${schema}.sso_sessions ss ON ss.id = rt.sso_session_id
+       WHERE s.revoked_at IS NULL AND ${bySession ? 'ss.id = $1 AND ss.user_id = $2' : 'ss.provider_id = $1'}`,
+      bySession ? [filter.ssoSessionId, filter.userId] : [filter.providerId]
+    );
+    return result.rows;
+  }
+
   /** Record a rotation: new expiry, last-used time and generation counter. */
   async touch(schema: string, sessionId: string, expiresAt: Date, db: Queryable = pool): Promise<void> {
     await db.query(

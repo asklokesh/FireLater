@@ -1,12 +1,13 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { pool } from '../../config/database.js';
 import { tenantService } from '../tenant.js';
+import { authService, type ClientContext } from '../auth.js';
 import { UnauthorizedError } from '../../utils/errors.js';
 import type { JwtPayload } from '../../types/index.js';
 import type { Identity } from './protocol.js';
 
-export async function issueSSOSession(tenantSlug: string, providerId: string, identity: Identity, sign: (value: JwtPayload) => string) {
+export async function issueSSOSession(tenantSlug: string, providerId: string, identity: Identity, sign: (value: JwtPayload) => string, context?: ClientContext) {
   const tenant = await tenantService.findBySlug(tenantSlug);
   if (!tenant || tenant.status !== 'active') throw new UnauthorizedError('Workspace unavailable.');
   const email = z.email().max(255).safeParse(identity.email.trim());
@@ -46,12 +47,14 @@ export async function issueSSOSession(tenantSlug: string, providerId: string, id
     const roles = assigned.rows.map(r => r.name as string);
     const session = await db.query(`INSERT INTO ${schema}.sso_sessions (user_id,provider_id,expires_at)
       VALUES ($1,$2,now()+interval '7 days') RETURNING id`, [user.id,providerId]);
-    const refreshToken = randomBytes(64).toString('hex');
-    await db.query(`INSERT INTO ${schema}.refresh_tokens(user_id,token_hash,expires_at,sso_session_id)
-      VALUES ($1,$2,now()+interval '7 days',$3)`, [user.id,createHash('sha256').update(refreshToken).digest('hex'),session.rows[0].id]);
+    const version = await db.query(`SELECT refresh_token_version FROM ${schema}.users WHERE id=$1`, [user.id]);
+    const tokenVersion: number = version.rows[0].refresh_token_version;
+    const { session: tracked, refreshToken } = await authService.startSession(schema, user.id, tokenVersion, context,
+      { db, ssoSessionId: session.rows[0].id, expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) });
     await db.query(`UPDATE ${schema}.users SET last_login_at=now() WHERE id=$1`, [user.id]);
-    const accessToken = sign({ userId: user.id, tenantSlug, tenantId: tenant.id, email: user.email, roles, ...(assigned.rows[0]?.directory_version ? {directoryVersion:assigned.rows[0].directory_version} : {}) });
+    const accessToken = sign({ userId: user.id, tenantSlug, tenantId: tenant.id, email: user.email, roles, sid: tracked.id, rtv: tokenVersion, ...(assigned.rows[0]?.directory_version ? {directoryVersion:assigned.rows[0].directory_version} : {}) });
     await db.query('COMMIT');
+    authService.auditTokenIssued(tenantSlug, context, user, { id: tracked.id }, 'sso');
     return { refreshToken, accessToken, tenantSlug, user: { id: user.id, name: user.name, email: user.email, roles } };
   } catch (error) {
     await db.query('ROLLBACK');

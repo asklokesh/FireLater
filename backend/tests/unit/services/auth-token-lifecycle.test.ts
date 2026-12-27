@@ -375,4 +375,74 @@ describe('token lifecycle', () => {
       await expect(tokenRevocation.isRefreshTokenRevoked('acme', 'x')).resolves.toBe(false);
     });
   });
+
+  describe('audit of every issuance, refusal and revocation', () => {
+    it('audits a refresh refused because the account is not active', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [liveToken()] });
+      mockQuery.mockResolvedValueOnce({ rows: [liveSession()] });
+      mockQuery.mockResolvedValueOnce({ rows: [userRow({ status: 'inactive' })] });
+
+      await expect(auth.refresh('t', 'acme', sign, device)).rejects.toThrow('Account is not active');
+
+      expect(auditEntry('token_refresh_failed')).toMatchObject({
+        userId: 'user-1', sessionId: 'session-1', outcome: 'denied', metadata: { reason: 'account_inactive' },
+      });
+    });
+
+    it('audits the revocation a password change causes', async () => {
+      const bcrypt = (await import('bcrypt')).default;
+      mockQuery.mockResolvedValueOnce({ rows: [{ password_hash: await bcrypt.hash('old', 4) }] });
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ refresh_token_version: 3 }] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 's1' }] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ token_hash: 'a' }] });
+
+      await auth.changePassword('user-1', 'old', 'new-password', 'tenant_acme', 'acme', device);
+
+      expect(auditEntry('token_revoked')).toMatchObject({
+        userId: 'user-1', ipAddress: device.ipAddress,
+        metadata: { reason: 'password_changed', targetUserId: 'user-1', sessions: 1 },
+      });
+    });
+
+    it('ends and audits the sessions of an SSO sign-out', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'session-1', user_id: 'user-1' }] }); // sessions of the SSO sign-in
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'session-1' }] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ token_hash: 'h' }] });
+
+      await auth.endSsoSessions('acme', { ssoSessionId: 'sso-1', userId: 'user-1' }, 'sso_logout', device);
+
+      expect(mockQuery.mock.calls[0][1]).toEqual(['sso-1', 'user-1']);
+      expect(redisData.has(sessionKey('acme', 'session-1'))).toBe(true);
+      expect(redisData.has(refreshTokenKey('acme', 'h'))).toBe(true);
+      expect(auditEntry('token_revoked')).toMatchObject({ sessionId: 'session-1', metadata: { reason: 'sso_logout' } });
+    });
+  });
+
+  describe('device binding of SSO sessions', () => {
+    const unbound = (token: Record<string, unknown>) => {
+      mockQuery.mockResolvedValueOnce({ rows: [liveToken(token)] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ ok: 1 }] }); // SSO session still valid
+      mockQuery.mockResolvedValueOnce({ rows: [liveSession({ device_fingerprint: null })] });
+      mockQuery.mockResolvedValueOnce({ rows: [userRow()] });
+      mockQuery.mockResolvedValueOnce({ rows: [liveToken(token)] });
+      mockQuery.mockResolvedValue({ rows: [] });
+    };
+    const binds = () => mockQuery.mock.calls.filter(([sql]) => String(sql).includes('SET device_id = $2'));
+
+    it('binds the session to the device of the first refresh', async () => {
+      unbound({ sso_session_id: 'sso-1', generation: 0 });
+      await auth.refresh('t', 'acme', sign, device);
+      expect(binds()).toHaveLength(1);
+      expect(binds()[0][1]).toEqual([
+        'session-1', 'dev-1', computeDeviceFingerprint(device.userAgent, device.deviceId),
+      ]);
+    });
+
+    it('does not bind a later refresh of a session that started unbound', async () => {
+      unbound({ sso_session_id: 'sso-1', generation: 1 });
+      await auth.refresh('t', 'acme', sign, device);
+      expect(binds()).toHaveLength(0);
+    });
+  });
 });
