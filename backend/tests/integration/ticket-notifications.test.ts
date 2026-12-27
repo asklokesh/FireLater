@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
 import { execFileSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import pg from 'pg';
@@ -21,10 +22,17 @@ const env = vi.hoisted(() => {
     const url = new URL(adminUrl);
     url.pathname = `/${database}`;
     process.env.DATABASE_URL = url.toString();
-    process.env.REDIS_URL = redisUrl;
+    // A Redis database of its own: cache keys are per tenant slug, and other suites also use "acme".
+    const cache = new URL(redisUrl);
+    cache.pathname = '/13';
+    process.env.REDIS_URL = cache.toString();
     process.env.SENDGRID_API_KEY = 'SG.integration-test';
     process.env.EMAIL_FROM = 'noreply@example.test';
     process.env.LOG_LEVEL = 'fatal';
+    // Inbound mail is authenticated; these are the credentials the test's "providers" present.
+    process.env.INBOUND_WEBHOOK_SECRET_ACME = 'inbound-fixture-secret';
+    process.env.SENDGRID_WEBHOOK_SECRET_ACME = 'sendgrid-fixture-secret';
+    process.env.MAILGUN_SIGNING_KEY_ACME = 'mailgun-fixture-key';
   }
   return { adminUrl, redisUrl, database, enabled: Boolean(adminUrl && redisUrl) };
 });
@@ -38,6 +46,14 @@ vi.mock('@slack/web-api', () => ({
 }));
 
 vi.unmock('../../src/config/redis.js');
+
+// Production refuses loopback webhook targets. Only this file's local Slack receiver is let through.
+vi.mock('../../src/utils/public-webhook.js', () => ({
+  requestPublicWebhook: (target: string, options: RequestInit) => {
+    if (new URL(target).hostname !== '127.0.0.1') throw new Error('Unexpected fixture recipient');
+    return fetch(target, options);
+  },
+}));
 
 // Other suites use the same Redis and their ticket changes queue events too. A
 // key prefix of its own keeps this suite's worker to its own jobs.
@@ -189,6 +205,7 @@ describe.skipIf(!env.enabled)('ticket notifications (PostgreSQL + Redis)', () =>
     app.inject({
       method: 'POST',
       url: '/v1/email/webhook/inbound/acme',
+      headers: { 'x-inbound-webhook-secret': 'inbound-fixture-secret' },
       payload: { from: `${from}@acme.test`, to: 'help@acme.test', subject, textBody },
     });
 
@@ -210,6 +227,7 @@ describe.skipIf(!env.enabled)('ticket notifications (PostgreSQL + Redis)', () =>
       stdio: 'pipe',
     });
     m = await load();
+    await m.redis.flushdb();
     await m.queue.obliterate({ force: true });
     m.processor.startTicketNotificationWorker();
 
@@ -614,18 +632,25 @@ describe.skipIf(!env.enabled)('ticket notifications (PostgreSQL + Redis)', () =>
       const sendgrid = await app.inject({
         method: 'POST',
         url: '/v1/email/webhook/sendgrid/acme',
-        headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+        headers: {
+          'content-type': `multipart/form-data; boundary=${boundary}`,
+          'x-sendgrid-webhook-secret': 'sendgrid-fixture-secret',
+        },
         payload: part('from', 'Rita <requester@acme.test>') + part('to', 'Help <help@acme.test>')
           + part('subject', subject) + part('text', 'from sendgrid') + `--${boundary}--\r\n`,
       });
       expect(sendgrid.json()).toMatchObject({ action: 'added_comment' });
 
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const token = 'fixture-token';
+      const signature = createHmac('sha256', 'mailgun-fixture-key').update(timestamp + token).digest('hex');
       const mailgun = await app.inject({
         method: 'POST',
         url: '/v1/email/webhook/mailgun/acme',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
         payload: new URLSearchParams({
           sender: 'requester@acme.test', recipient: 'help@acme.test', subject, 'body-plain': 'from mailgun',
+          timestamp, token, signature,
         }).toString(),
       });
       expect(mailgun.json()).toMatchObject({ action: 'added_comment' });

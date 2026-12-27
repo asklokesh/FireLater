@@ -1,0 +1,4282 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`lib/api request contract > applicationsApi.create 1`] = `
+[
+  {
+    "body": {
+      "businessUnit": "businessUnit-1",
+      "criticality": "mission_critical",
+      "description": "description-1",
+      "lifecycleStage": "development",
+      "metadata": {
+        "key": "metadata-1",
+      },
+      "name": "name-1",
+      "ownerGroupId": "ownerGroupId-1",
+      "ownerUserId": "ownerUserId-1",
+      "status": "active",
+      "supportGroupId": "supportGroupId-1",
+      "tags": [
+        "tags-1",
+      ],
+      "tier": "P1",
+    },
+    "method": "POST",
+    "url": "/v1/applications",
+  },
+]
+`;
+
+exports[`lib/api request contract > applicationsApi.delete 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/applications/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > applicationsApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/applications/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > applicationsApi.getHealth 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/applications/id-1/health",
+  },
+]
+`;
+
+exports[`lib/api request contract > applicationsApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "lifecycle_stage": "lifecycle_stage-1",
+      "limit": 2,
+      "page": 2,
+      "per_page": 2,
+      "search": "search-1",
+      "status": "status-1",
+      "tier": "tier-1",
+    },
+    "url": "/v1/applications",
+  },
+]
+`;
+
+exports[`lib/api request contract > applicationsApi.update 1`] = `
+[
+  {
+    "body": {
+      "businessUnit": "businessUnit-1",
+      "criticality": "mission_critical",
+      "description": "description-1",
+      "expectedRevision": "expectedRevision-1",
+      "lifecycleStage": "development",
+      "metadata": {
+        "key": "metadata-1",
+      },
+      "metadataPatch": {
+        "key": "metadataPatch-1",
+      },
+      "name": "name-1",
+      "ownerGroupId": "ownerGroupId-1",
+      "ownerUserId": "ownerUserId-1",
+      "status": "active",
+      "supportGroupId": "supportGroupId-1",
+      "tags": [
+        "tags-1",
+      ],
+      "tier": "P1",
+    },
+    "method": "PUT",
+    "url": "/v1/applications/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.create 1`] = `
+[
+  {
+    "body": {
+      "assetType": "hardware",
+      "assignedToId": "assignedToId-1",
+      "attributes": {
+        "key": "attributes-1",
+      },
+      "category": "category-1",
+      "department": "department-1",
+      "description": "description-1",
+      "hostname": "hostname-1",
+      "ipAddress": "ipAddress-1",
+      "licenseCount": 2,
+      "licenseExpiry": "licenseExpiry-1",
+      "licenseType": "licenseType-1",
+      "location": "location-1",
+      "macAddress": "macAddress-1",
+      "manufacturer": "manufacturer-1",
+      "model": "model-1",
+      "name": "name-1",
+      "ownerId": "ownerId-1",
+      "poNumber": "poNumber-1",
+      "purchaseCost": 2,
+      "purchaseDate": "purchaseDate-1",
+      "serialNumber": "serialNumber-1",
+      "status": "active",
+      "vendor": "vendor-1",
+      "version": "version-1",
+      "warrantyExpiry": "warrantyExpiry-1",
+    },
+    "method": "POST",
+    "url": "/v1/assets",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.createRelationship 1`] = `
+[
+  {
+    "body": {
+      "childAssetId": "childAssetId-1",
+      "relationshipType": "relationshipType-1",
+    },
+    "method": "POST",
+    "url": "/v1/assets/id-1/relationships",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.delete 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/assets/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.deleteRelationship 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/assets/relationships/relationshipId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/assets/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.getChanges 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/assets/id-1/changes",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.getIssues 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/assets/id-1/issues",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.getRelationships 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/assets/id-1/relationships",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.getStats 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/assets/stats/overview",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.linkToIssue 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/assets/id-1/issues/issueId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "asset_type": "hardware",
+      "assigned_to_id": "assignedToId-1",
+      "category": "category-1",
+      "department": "department-1",
+      "owner_id": "ownerId-1",
+      "page": 2,
+      "per_page": 2,
+      "search": "search-1",
+      "status": "active",
+    },
+    "url": "/v1/assets",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.unlinkFromIssue 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/assets/id-1/issues/issueId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > assetApi.update 1`] = `
+[
+  {
+    "body": {
+      "assignedToId": "assignedToId-1",
+      "attributes": {
+        "key": "attributes-1",
+      },
+      "department": "department-1",
+      "description": "description-1",
+      "hostname": "hostname-1",
+      "ipAddress": "ipAddress-1",
+      "licenseCount": 2,
+      "licenseExpiry": "licenseExpiry-1",
+      "licenseType": "licenseType-1",
+      "location": "location-1",
+      "macAddress": "macAddress-1",
+      "manufacturer": "manufacturer-1",
+      "model": "model-1",
+      "name": "name-1",
+      "ownerId": "ownerId-1",
+      "poNumber": "poNumber-1",
+      "purchaseCost": 2,
+      "purchaseDate": "purchaseDate-1",
+      "serialNumber": "serialNumber-1",
+      "status": "active",
+      "vendor": "vendor-1",
+      "version": "version-1",
+      "warrantyExpiry": "warrantyExpiry-1",
+    },
+    "method": "PATCH",
+    "url": "/v1/assets/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > authApi.changePassword 1`] = `
+[
+  {
+    "body": {
+      "newPassword": "newPassword-1",
+      "oldPassword": "oldPassword-1",
+    },
+    "method": "PUT",
+    "url": "/v1/auth/password",
+  },
+]
+`;
+
+exports[`lib/api request contract > authApi.forgotPassword 1`] = `
+[
+  {
+    "body": {
+      "email": "email-1",
+      "tenant": "tenant-1",
+    },
+    "method": "POST",
+    "url": "/v1/auth/forgot-password",
+  },
+]
+`;
+
+exports[`lib/api request contract > authApi.login 1`] = `
+[
+  {
+    "body": {
+      "email": "email-1",
+      "password": "password-1",
+      "tenant": "tenant-1",
+    },
+    "method": "POST",
+    "url": "/v1/auth/login",
+  },
+]
+`;
+
+exports[`lib/api request contract > authApi.logout 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/auth/logout",
+  },
+]
+`;
+
+exports[`lib/api request contract > authApi.me 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/auth/me",
+  },
+]
+`;
+
+exports[`lib/api request contract > authApi.register 1`] = `
+[
+  {
+    "body": {
+      "adminEmail": "adminEmail-1",
+      "adminName": "adminName-1",
+      "adminPassword": "adminPassword-1",
+      "tenantName": "tenantName-1",
+      "tenantSlug": "tenantSlug-1",
+    },
+    "method": "POST",
+    "url": "/v1/auth/register",
+  },
+]
+`;
+
+exports[`lib/api request contract > authApi.resendVerification 1`] = `
+[
+  {
+    "body": {
+      "email": "email-1",
+      "tenant": "tenant-1",
+    },
+    "method": "POST",
+    "url": "/v1/auth/resend-verification",
+  },
+]
+`;
+
+exports[`lib/api request contract > authApi.resetPassword 1`] = `
+[
+  {
+    "body": {
+      "newPassword": "newPassword-1",
+      "tenant": "tenant-1",
+      "token": "token-1",
+    },
+    "method": "POST",
+    "url": "/v1/auth/reset-password",
+  },
+]
+`;
+
+exports[`lib/api request contract > authApi.verifyEmail 1`] = `
+[
+  {
+    "body": {
+      "tenant": "tenant-1",
+      "token": "token-1",
+    },
+    "method": "POST",
+    "url": "/v1/auth/verify-email",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.addActionItem 1`] = `
+[
+  {
+    "body": {
+      "assigneeId": "assigneeId-1",
+      "description": "description-1",
+      "dueDate": "dueDate-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/cab-meetings/meetingId-1/action-items",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.addAttendee 1`] = `
+[
+  {
+    "body": {
+      "role": "chair",
+      "userId": "userId-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/cab-meetings/meetingId-1/attendees",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.addChange 1`] = `
+[
+  {
+    "body": {
+      "changeId": "changeId-1",
+      "order": 2,
+    },
+    "method": "POST",
+    "url": "/v1/changes/cab-meetings/meetingId-1/changes",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.cancel 1`] = `
+[
+  {
+    "body": {
+      "reason": "reason-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/cab-meetings/id-1/cancel",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.complete 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/changes/cab-meetings/id-1/complete",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.create 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "location": "location-1",
+      "meetingDate": "2026-03-04T15:00:00.000Z",
+      "meetingEnd": "2026-03-04T16:00:00.000Z",
+      "meetingLink": "meetingLink-1",
+      "title": "title-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/cab-meetings",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.delete 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/changes/cab-meetings/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.deleteActionItem 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/changes/cab-meetings/meetingId-1/action-items/itemId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.distributeMinutes 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/changes/cab-meetings/meetingId-1/distribute-minutes",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.generateAgenda 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/changes/cab-meetings/meetingId-1/generate-agenda",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.getActionItems 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/meetingId-1/action-items",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.getAttendees 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/meetingId-1/attendees",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.getChanges 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/meetingId-1/changes",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.getDecisions 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/meetingId-1/decisions",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.getMinutes 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/cab-meetings/meetingId-1/minutes",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.getUpcoming 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "days": 2,
+    },
+    "url": "/v1/changes/cab-meetings/upcoming",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "endDate": "2026-03-04T16:00:00Z",
+      "limit": 2,
+      "page": 2,
+      "startDate": "startDate-1",
+      "status": "scheduled",
+    },
+    "url": "/v1/changes/cab-meetings",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.recordDecision 1`] = `
+[
+  {
+    "body": {
+      "changeId": "changeId-1",
+      "decision": "approved",
+      "notes": "notes-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/cab-meetings/meetingId-1/decisions",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.removeAttendee 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/changes/cab-meetings/meetingId-1/attendees/attendeeId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.removeChange 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/changes/cab-meetings/meetingId-1/changes/changeId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.reorderChanges 1`] = `
+[
+  {
+    "body": {
+      "changeIds": [
+        "changeIds-1",
+      ],
+    },
+    "method": "PUT",
+    "url": "/v1/changes/cab-meetings/meetingId-1/changes/reorder",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.saveMinutes 1`] = `
+[
+  {
+    "body": {
+      "minutes": "minutes-1",
+    },
+    "method": "PUT",
+    "url": "/v1/changes/cab-meetings/meetingId-1/minutes",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.start 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/changes/cab-meetings/id-1/start",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.update 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "location": "location-1",
+      "meetingDate": "2026-03-04T15:00:00.000Z",
+      "meetingEnd": "2026-03-04T16:00:00.000Z",
+      "meetingLink": "meetingLink-1",
+      "title": "title-1",
+    },
+    "method": "PUT",
+    "url": "/v1/changes/cab-meetings/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.updateActionItem 1`] = `
+[
+  {
+    "body": {
+      "assigneeId": "assigneeId-1",
+      "description": "description-1",
+      "dueDate": "dueDate-1",
+      "status": "completed",
+    },
+    "method": "PUT",
+    "url": "/v1/changes/cab-meetings/meetingId-1/action-items/itemId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.updateAgenda 1`] = `
+[
+  {
+    "body": {
+      "agenda": "agenda-1",
+    },
+    "method": "PUT",
+    "url": "/v1/changes/cab-meetings/meetingId-1/agenda",
+  },
+]
+`;
+
+exports[`lib/api request contract > cabMeetingsApi.updateAttendeeStatus 1`] = `
+[
+  {
+    "body": {
+      "status": "pending",
+    },
+    "method": "PUT",
+    "url": "/v1/changes/cab-meetings/meetingId-1/attendees/attendeeId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > catalogApi.getItem 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/catalog/items/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > catalogApi.listItems 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "category": "category-1",
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/catalog/items",
+  },
+]
+`;
+
+exports[`lib/api request contract > catalogApi.listRequests 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "page": 2,
+      "per_page": 2,
+    },
+    "url": "/v1/requests/my",
+  },
+]
+`;
+
+exports[`lib/api request contract > catalogApi.submitRequest 1`] = `
+[
+  {
+    "body": {
+      "catalogItemId": "itemId-1",
+      "formData": {
+        "key": "formData-1",
+      },
+    },
+    "method": "POST",
+    "url": "/v1/requests",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.addComment 1`] = `
+[
+  {
+    "body": {
+      "content": "content-1",
+      "isInternal": true,
+    },
+    "method": "POST",
+    "url": "/v1/changes/id-1/comments",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.approve 1`] = `
+[
+  {
+    "body": {
+      "comments": "comments-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/id-1/approve",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.cancel 1`] = `
+[
+  {
+    "body": {
+      "reason": "reason-1",
+    },
+    "method": "DELETE",
+    "url": "/v1/changes/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.complete 1`] = `
+[
+  {
+    "body": {
+      "outcomeNotes": "outcomeNotes-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/id-1/complete",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.create 1`] = `
+[
+  {
+    "body": {
+      "applicationId": "applicationId-1",
+      "assignedGroup": "assignedGroup-1",
+      "description": "description-1",
+      "impact": "significant",
+      "implementationPlan": "implementationPlan-1",
+      "implementerId": "implementerId-1",
+      "justification": "justification-1",
+      "plannedEnd": "plannedEnd-1",
+      "plannedStart": "plannedStart-1",
+      "riskLevel": "critical",
+      "rollbackPlan": "rollbackPlan-1",
+      "testPlan": "testPlan-1",
+      "title": "title-1",
+      "type": "standard",
+    },
+    "method": "POST",
+    "url": "/v1/changes",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.fail 1`] = `
+[
+  {
+    "body": {
+      "outcomeNotes": "outcomeNotes-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/id-1/fail",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.getApprovals 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/id-1/approvals",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.getComments 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/id-1/comments",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.getHistory 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/id-1/history",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.getTasks 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/changes/id-1/tasks",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "active_only": true,
+      "application_id": "applicationId-1",
+      "end_date": "end_date-1",
+      "page": 2,
+      "per_page": 2,
+      "risk_level": "riskLevel-1",
+      "search": "search-1",
+      "start_date": "start_date-1",
+      "status": "status-1",
+      "type": "type-1",
+    },
+    "url": "/v1/changes",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.reject 1`] = `
+[
+  {
+    "body": {
+      "reason": "reason-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/id-1/reject",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.rollback 1`] = `
+[
+  {
+    "body": {
+      "outcomeNotes": "outcomeNotes-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/id-1/rollback",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.schedule 1`] = `
+[
+  {
+    "body": {
+      "plannedEnd": "plannedEnd-1",
+      "plannedStart": "plannedStart-1",
+    },
+    "method": "POST",
+    "url": "/v1/changes/id-1/schedule",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.start 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/changes/id-1/start",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.submit 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/changes/id-1/submit",
+  },
+]
+`;
+
+exports[`lib/api request contract > changesApi.update 1`] = `
+[
+  {
+    "body": {
+      "applicationId": "applicationId-1",
+      "assignedGroup": "assignedGroup-1",
+      "description": "description-1",
+      "expectedRevision": "expectedRevision-1",
+      "impact": "significant",
+      "implementationPlan": "implementationPlan-1",
+      "implementerId": "implementerId-1",
+      "justification": "justification-1",
+      "plannedEnd": "plannedEnd-1",
+      "plannedStart": "plannedStart-1",
+      "riskLevel": "critical",
+      "rollbackPlan": "rollbackPlan-1",
+      "testPlan": "testPlan-1",
+      "title": "title-1",
+      "type": "standard",
+    },
+    "method": "PUT",
+    "url": "/v1/changes/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.applyMappingRules 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/cloud/mapping-rules/apply",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.createAccount 1`] = `
+[
+  {
+    "body": {
+      "accountId": "accountId-1",
+      "credentialType": "access_key",
+      "credentials": {
+        "key": "credentials-1",
+      },
+      "description": "description-1",
+      "externalId": "externalId-1",
+      "name": "name-1",
+      "provider": "aws",
+      "regions": [
+        "regions-1",
+      ],
+      "roleArn": "roleArn-1",
+      "syncEnabled": true,
+      "syncInterval": 2,
+    },
+    "method": "POST",
+    "url": "/v1/cloud/accounts",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.createMappingRule 1`] = `
+[
+  {
+    "body": {
+      "applicationId": "applicationId-1",
+      "description": "description-1",
+      "environmentType": "environmentType-1",
+      "name": "name-1",
+      "priority": 2,
+      "provider": "aws",
+      "resourceType": "resourceType-1",
+      "tagKey": "tagKey-1",
+      "tagValuePattern": "tagValuePattern-1",
+    },
+    "method": "POST",
+    "url": "/v1/cloud/mapping-rules",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.deleteAccount 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/cloud/accounts/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.deleteMappingRule 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/cloud/mapping-rules/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.getAccount 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/cloud/accounts/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.getCosts 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "cloud_account_id": "cloud_account_id-1",
+      "limit": 2,
+      "page": 2,
+      "period_type": "period_type-1",
+    },
+    "url": "/v1/cloud/costs",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.getCostsByApplication 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "period_type": "periodType-1",
+    },
+    "url": "/v1/cloud/applications/applicationId-1/costs",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.getResource 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/cloud/resources/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.getResourceTypes 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/cloud/resources/types",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.getResourcesByApplication 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/cloud/applications/applicationId-1/resources",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.listAccounts 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "provider": "provider-1",
+      "status": "status-1",
+    },
+    "url": "/v1/cloud/accounts",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.listMappingRules 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/cloud/mapping-rules",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.listResources 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "application_id": "application_id-1",
+      "cloud_account_id": "cloud_account_id-1",
+      "limit": 2,
+      "page": 2,
+      "region": "region-1",
+      "resource_type": "resource_type-1",
+    },
+    "url": "/v1/cloud/resources",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.mapResourceToApplication 1`] = `
+[
+  {
+    "body": {
+      "applicationId": "applicationId-1",
+      "environmentId": "environmentId-1",
+    },
+    "method": "POST",
+    "url": "/v1/cloud/resources/id-1/map",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.testAccountConnection 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/cloud/accounts/id-1/test",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.unmapResource 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/cloud/resources/id-1/map",
+  },
+]
+`;
+
+exports[`lib/api request contract > cloudApi.updateAccount 1`] = `
+[
+  {
+    "body": {
+      "credentialType": "access_key",
+      "credentials": {
+        "key": "credentials-1",
+      },
+      "description": "description-1",
+      "name": "name-1",
+      "regions": [
+        "regions-1",
+      ],
+      "syncEnabled": true,
+      "syncInterval": 2,
+    },
+    "method": "PUT",
+    "url": "/v1/cloud/accounts/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getChangeTrends 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "days": 2,
+    },
+    "url": "/v1/dashboard/trends/changes",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getCloudCostTrends 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "months": 2,
+    },
+    "url": "/v1/dashboard/cloud/costs",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getCriticalApplications 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+    },
+    "url": "/v1/dashboard/health/critical",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getHealthByTier 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard/health/by-tier",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getHealthDistribution 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard/health/distribution",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getIssueTrends 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "days": 2,
+    },
+    "url": "/v1/dashboard/trends/issues",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getIssuesByPriority 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard/issues/by-priority",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getIssuesByStatus 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard/issues/by-status",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getMobileSummary 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard/mobile",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getOverview 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getRecentActivity 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+    },
+    "url": "/v1/dashboard/activity",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getRequestsByItem 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+    },
+    "url": "/v1/dashboard/requests/by-item",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getSlaCompliance 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/dashboard/sla/compliance",
+  },
+]
+`;
+
+exports[`lib/api request contract > dashboardApi.getUpcomingChanges 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "days": 2,
+    },
+    "url": "/v1/dashboard/changes/upcoming",
+  },
+]
+`;
+
+exports[`lib/api request contract > emailApi.createConfig 1`] = `
+[
+  {
+    "body": {
+      "allowedDomains": [
+        "allowedDomains-1",
+      ],
+      "autoReplyEnabled": true,
+      "autoReplyTemplate": "autoReplyTemplate-1",
+      "blockedDomains": [
+        "blockedDomains-1",
+      ],
+      "defaultApplicationId": "defaultApplicationId-1",
+      "defaultAssignedGroup": "defaultAssignedGroup-1",
+      "defaultPriority": "critical",
+      "emailAddress": "emailAddress-1",
+      "name": "name-1",
+      "provider": "sendgrid",
+      "spamFilterEnabled": true,
+    },
+    "method": "POST",
+    "url": "/v1/email/configs",
+  },
+]
+`;
+
+exports[`lib/api request contract > emailApi.deleteConfig 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/email/configs/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > emailApi.getConfig 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/email/configs/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > emailApi.getLogs 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "action": "action-1",
+      "configId": "configId-1",
+      "limit": 2,
+      "page": 2,
+      "success": true,
+    },
+    "url": "/v1/email/logs",
+  },
+]
+`;
+
+exports[`lib/api request contract > emailApi.getWebhookUrls 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/email/webhook-urls",
+  },
+]
+`;
+
+exports[`lib/api request contract > emailApi.listConfigs 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/email/configs",
+  },
+]
+`;
+
+exports[`lib/api request contract > emailApi.testEmail 1`] = `
+[
+  {
+    "body": {
+      "body": "body-1",
+      "subject": "subject-1",
+      "to": "to-1",
+    },
+    "method": "POST",
+    "url": "/v1/email/test",
+  },
+]
+`;
+
+exports[`lib/api request contract > emailApi.updateConfig 1`] = `
+[
+  {
+    "body": {
+      "allowedDomains": [
+        "allowedDomains-1",
+      ],
+      "autoReplyEnabled": true,
+      "autoReplyTemplate": "autoReplyTemplate-1",
+      "blockedDomains": [
+        "blockedDomains-1",
+      ],
+      "defaultApplicationId": "defaultApplicationId-1",
+      "defaultAssignedGroup": "defaultAssignedGroup-1",
+      "defaultPriority": "critical",
+      "isActive": true,
+      "name": "name-1",
+      "spamFilterEnabled": true,
+    },
+    "method": "PATCH",
+    "url": "/v1/email/configs/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > groupsApi.addMember 1`] = `
+[
+  {
+    "body": {
+      "role": "member",
+      "userId": "userId-1",
+    },
+    "method": "POST",
+    "url": "/v1/groups/id-1/members",
+  },
+]
+`;
+
+exports[`lib/api request contract > groupsApi.create 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "email": "email-1",
+      "managerId": "managerId-1",
+      "name": "name-1",
+      "parentId": "parentId-1",
+      "type": "team",
+    },
+    "method": "POST",
+    "url": "/v1/groups",
+  },
+]
+`;
+
+exports[`lib/api request contract > groupsApi.delete 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/groups/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > groupsApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/groups/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > groupsApi.getMembers 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/groups/id-1/members",
+  },
+]
+`;
+
+exports[`lib/api request contract > groupsApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "search": "search-1",
+      "type": "type-1",
+    },
+    "url": "/v1/groups",
+  },
+]
+`;
+
+exports[`lib/api request contract > groupsApi.removeMember 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/groups/id-1/members/userId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > groupsApi.update 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "email": "email-1",
+      "managerId": "managerId-1",
+      "name": "name-1",
+      "parentId": "parentId-1",
+      "type": "team",
+    },
+    "method": "PUT",
+    "url": "/v1/groups/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.createApiKey 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "expiresAt": "expiresAt-1",
+      "ipWhitelist": [
+        "ipWhitelist-1",
+      ],
+      "name": "name-1",
+      "permissions": [
+        "permissions-1",
+      ],
+      "rateLimit": 2,
+    },
+    "method": "POST",
+    "url": "/v1/integrations/api-keys",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.createIntegration 1`] = `
+[
+  {
+    "body": {
+      "config": {
+        "key": "config-1",
+      },
+      "credentials": {
+        "key": "credentials-1",
+      },
+      "description": "description-1",
+      "fieldMappings": {
+        "key": "fieldMappings-1",
+      },
+      "name": "name-1",
+      "syncDirection": "inbound",
+      "syncEnabled": true,
+      "syncInterval": 2,
+      "type": "type-1",
+    },
+    "method": "POST",
+    "url": "/v1/integrations",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.createWebhook 1`] = `
+[
+  {
+    "body": {
+      "customHeaders": {
+        "key": "customHeaders-1",
+      },
+      "description": "description-1",
+      "events": [
+        "events-1",
+      ],
+      "filters": {
+        "key": "filters-1",
+      },
+      "name": "name-1",
+      "retryCount": 2,
+      "retryDelay": 2,
+      "secret": "secret-1",
+      "timeout": 2,
+      "url": "url-1",
+    },
+    "method": "POST",
+    "url": "/v1/integrations/webhooks",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.deleteApiKey 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/integrations/api-keys/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.deleteIntegration 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/integrations/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.deleteWebhook 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/integrations/webhooks/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.getApiKey 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/integrations/api-keys/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.getIntegration 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/integrations/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.getIntegrationLogs 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "direction": "direction-1",
+      "limit": 2,
+      "page": 2,
+      "status": "status-1",
+    },
+    "url": "/v1/integrations/id-1/logs",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.getIntegrationTypes 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/integrations/types",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.getWebhook 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/integrations/webhooks/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.getWebhookDeliveries 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "status": "status-1",
+    },
+    "url": "/v1/integrations/webhooks/id-1/deliveries",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.getWebhookEvents 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/integrations/webhooks/events",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.listApiKeys 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "includeInactive": true,
+    },
+    "url": "/v1/integrations/api-keys",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.listIntegrations 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "includeInactive": true,
+      "type": "type-1",
+    },
+    "url": "/v1/integrations",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.listWebhooks 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "includeInactive": true,
+    },
+    "url": "/v1/integrations/webhooks",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.testIntegration 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/integrations/id-1/test",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.testWebhook 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/integrations/webhooks/id-1/test",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.updateApiKey 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "expiresAt": "expiresAt-1",
+      "ipWhitelist": [
+        "ipWhitelist-1",
+      ],
+      "isActive": true,
+      "name": "name-1",
+      "permissions": [
+        "permissions-1",
+      ],
+      "rateLimit": 2,
+    },
+    "method": "PATCH",
+    "url": "/v1/integrations/api-keys/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.updateIntegration 1`] = `
+[
+  {
+    "body": {
+      "config": {
+        "key": "config-1",
+      },
+      "credentials": {
+        "key": "credentials-1",
+      },
+      "description": "description-1",
+      "fieldMappings": {
+        "key": "fieldMappings-1",
+      },
+      "isActive": true,
+      "name": "name-1",
+      "syncDirection": "inbound",
+      "syncEnabled": true,
+      "syncInterval": 2,
+    },
+    "method": "PATCH",
+    "url": "/v1/integrations/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.updateWebhook 1`] = `
+[
+  {
+    "body": {
+      "customHeaders": {
+        "key": "customHeaders-1",
+      },
+      "description": "description-1",
+      "events": [
+        "events-1",
+      ],
+      "filters": {
+        "key": "filters-1",
+      },
+      "isActive": true,
+      "name": "name-1",
+      "retryCount": 2,
+      "retryDelay": 2,
+      "secret": "secret-1",
+      "timeout": 2,
+      "url": "url-1",
+    },
+    "method": "PATCH",
+    "url": "/v1/integrations/webhooks/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > integrationsApi.validateApiKey 1`] = `
+[
+  {
+    "body": {
+      "key": "key-1",
+    },
+    "method": "POST",
+    "url": "/v1/integrations/api-keys/validate",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.addComment 1`] = `
+[
+  {
+    "body": {
+      "content": "content-1",
+      "isInternal": true,
+    },
+    "method": "POST",
+    "url": "/v1/issues/id-1/comments",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.assign 1`] = `
+[
+  {
+    "body": {
+      "assignedGroup": "assignedGroup-1",
+      "assignedTo": "assignedTo-1",
+    },
+    "method": "POST",
+    "url": "/v1/issues/id-1/assign",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.changeStatus 1`] = `
+[
+  {
+    "body": {
+      "reason": "reason-1",
+      "status": "status-1",
+    },
+    "method": "POST",
+    "url": "/v1/issues/id-1/status",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.close 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/issues/id-1/close",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.create 1`] = `
+[
+  {
+    "body": {
+      "applicationId": "applicationId-1",
+      "assignedGroup": "assignedGroup-1",
+      "assignedTo": "assignedTo-1",
+      "description": "description-1",
+      "impact": "widespread",
+      "priority": "critical",
+      "severity": "S1",
+      "title": "title-1",
+      "urgency": "high",
+    },
+    "method": "POST",
+    "url": "/v1/issues",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.delete 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/issues/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.escalate 1`] = `
+[
+  {
+    "body": {},
+    "idempotencyKey": "requestKey-1",
+    "method": "POST",
+    "url": "/v1/issues/id-1/escalate",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/issues/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.getComments 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/issues/id-1/comments",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.getLinkedProblem 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/issues/id-1/problem",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.history 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/issues/id-1/history",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.linkToProblem 1`] = `
+[
+  {
+    "body": {
+      "notes": "notes-1",
+      "problemId": "problemId-1",
+      "relationshipType": "relationshipType-1",
+    },
+    "method": "POST",
+    "url": "/v1/issues/id-1/problem",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "active_only": true,
+      "application_id": "applicationId-1",
+      "assigned_to": "assignedTo-1",
+      "page": 2,
+      "per_page": 2,
+      "priority": "priority-1",
+      "search": "search-1",
+      "status": "status-1",
+    },
+    "url": "/v1/issues",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.reopen 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/issues/id-1/reopen",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.resolve 1`] = `
+[
+  {
+    "body": {
+      "resolutionCode": "resolutionCode-1",
+      "resolutionNotes": "resolutionNotes-1",
+    },
+    "method": "POST",
+    "url": "/v1/issues/id-1/resolve",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.unlinkFromProblem 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/issues/id-1/problem",
+  },
+]
+`;
+
+exports[`lib/api request contract > issuesApi.update 1`] = `
+[
+  {
+    "body": {
+      "applicationId": "applicationId-1",
+      "assignedGroup": "assignedGroup-1",
+      "assignedTo": "assignedTo-1",
+      "description": "description-1",
+      "expectedVersion": "expectedVersion-1",
+      "priority": "critical",
+      "severity": "S1",
+      "title": "title-1",
+    },
+    "method": "PUT",
+    "url": "/v1/issues/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.archiveArticle 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/kb/id-1/archive",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.createArticle 1`] = `
+[
+  {
+    "body": {
+      "categoryId": "categoryId-1",
+      "content": "content-1",
+      "keywords": [
+        "keywords-1",
+      ],
+      "relatedIssueId": "relatedIssueId-1",
+      "relatedProblemId": "relatedProblemId-1",
+      "summary": "summary-1",
+      "tags": [
+        "tags-1",
+      ],
+      "title": "title-1",
+      "type": "how_to",
+      "visibility": "public",
+    },
+    "method": "POST",
+    "url": "/v1/kb",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.createCategory 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "icon": "icon-1",
+      "name": "name-1",
+      "parentId": "parentId-1",
+      "sortOrder": 2,
+    },
+    "method": "POST",
+    "url": "/v1/kb/categories",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.deleteArticle 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/kb/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.deleteCategory 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/kb/categories/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.getArticle 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.getArticleBySlug 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/slug/slug-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.getArticleHistory 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/id-1/history",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.getArticlesForIssue 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/issue/issueId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.getArticlesForProblem 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/problem/problemId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.linkArticle 1`] = `
+[
+  {
+    "body": {
+      "issueId": "issueId-1",
+      "problemId": "problemId-1",
+    },
+    "method": "POST",
+    "url": "/v1/kb/id-1/link",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.listArticles 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "authorId": "authorId-1",
+      "categoryId": "categoryId-1",
+      "limit": 2,
+      "page": 2,
+      "publishedOnly": true,
+      "search": "search-1",
+      "status": "draft",
+      "tag": "tag-1",
+      "type": "how_to",
+      "visibility": "public",
+    },
+    "url": "/v1/kb",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.listCategories 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/kb/categories",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.publishArticle 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/kb/id-1/publish",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.revertToDraft 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/kb/id-1/revert-to-draft",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.searchArticles 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "q": "query-1",
+    },
+    "url": "/v1/kb/search",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.submitFeedback 1`] = `
+[
+  {
+    "body": {
+      "comment": "comment-1",
+      "isHelpful": true,
+    },
+    "method": "POST",
+    "url": "/v1/kb/id-1/feedback",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.submitForReview 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/kb/id-1/submit-for-review",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.updateArticle 1`] = `
+[
+  {
+    "body": {
+      "categoryId": "categoryId-1",
+      "content": "content-1",
+      "expectedVersion": 2,
+      "keywords": [
+        "keywords-1",
+      ],
+      "summary": "summary-1",
+      "tags": [
+        "tags-1",
+      ],
+      "title": "title-1",
+      "type": "how_to",
+      "visibility": "public",
+    },
+    "method": "PUT",
+    "url": "/v1/kb/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > kbApi.updateCategory 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "icon": "icon-1",
+      "name": "name-1",
+      "parentId": "parentId-1",
+      "sortOrder": 2,
+    },
+    "method": "PUT",
+    "url": "/v1/kb/categories/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > notificationsApi.delete 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/notifications/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > notificationsApi.getUnreadCount 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/notifications/unread-count",
+  },
+]
+`;
+
+exports[`lib/api request contract > notificationsApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "unreadOnly": true,
+    },
+    "url": "/v1/notifications",
+  },
+]
+`;
+
+exports[`lib/api request contract > notificationsApi.markAllRead 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/notifications/mark-all-read",
+  },
+]
+`;
+
+exports[`lib/api request contract > notificationsApi.markRead 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/notifications/id-1/read",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.acceptSwap 1`] = `
+[
+  {
+    "body": {
+      "message": "message-1",
+    },
+    "method": "POST",
+    "url": "/v1/oncall/shift-swaps/id-1/accept",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.addPolicyStep 1`] = `
+[
+  {
+    "body": {
+      "delayMinutes": 2,
+      "groupId": "groupId-1",
+      "notificationChannels": [
+        "email",
+      ],
+      "notifyType": "schedule",
+      "scheduleId": "scheduleId-1",
+      "stepNumber": 2,
+      "userId": "userId-1",
+    },
+    "method": "POST",
+    "url": "/v1/oncall/escalation-policies/policyId-1/steps",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.addToRotation 1`] = `
+[
+  {
+    "body": {
+      "position": 2,
+      "userId": "userId-1",
+    },
+    "method": "POST",
+    "url": "/v1/oncall/schedules/scheduleId-1/rotations",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.adminApproveSwap 1`] = `
+[
+  {
+    "body": {
+      "message": "message-1",
+    },
+    "method": "POST",
+    "url": "/v1/oncall/shift-swaps/id-1/admin-approve",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.cancelSwapRequest 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/oncall/shift-swaps/id-1/cancel",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.createOverride 1`] = `
+[
+  {
+    "body": {
+      "endTime": "endTime-1",
+      "originalUserId": "originalUserId-1",
+      "reason": "reason-1",
+      "startTime": "startTime-1",
+      "userId": "userId-1",
+    },
+    "method": "POST",
+    "url": "/v1/oncall/schedules/scheduleId-1/override",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.createPolicy 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "isDefault": true,
+      "name": "name-1",
+      "repeatCount": 2,
+      "repeatDelayMinutes": 2,
+    },
+    "method": "POST",
+    "url": "/v1/oncall/escalation-policies",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.createSchedule 1`] = `
+[
+  {
+    "body": {
+      "color": "color-1",
+      "description": "description-1",
+      "groupId": "groupId-1",
+      "handoffDay": 2,
+      "handoffTime": "handoffTime-1",
+      "name": "name-1",
+      "rotationEnabled": true,
+      "rotationLength": 2,
+      "rotationType": "daily",
+      "timezone": "timezone-1",
+    },
+    "method": "POST",
+    "url": "/v1/oncall/schedules",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.createShift 1`] = `
+[
+  {
+    "body": {
+      "endTime": "endTime-1",
+      "layer": 2,
+      "shiftType": "primary",
+      "startTime": "startTime-1",
+      "userId": "userId-1",
+    },
+    "method": "POST",
+    "url": "/v1/oncall/schedules/scheduleId-1/shifts",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.createSwapRequest 1`] = `
+[
+  {
+    "body": {
+      "expiresAt": "expiresAt-1",
+      "offeredToUserId": "offeredToUserId-1",
+      "originalEnd": "originalEnd-1",
+      "originalStart": "originalStart-1",
+      "reason": "reason-1",
+      "scheduleId": "scheduleId-1",
+    },
+    "method": "POST",
+    "url": "/v1/oncall/shift-swaps",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.deletePolicy 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/oncall/escalation-policies/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.deletePolicyStep 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/oncall/escalation-policies/policyId-1/steps/stepId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.deleteSchedule 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/oncall/schedules/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.deleteShift 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/oncall/schedules/scheduleId-1/shifts/shiftId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.getAvailableSwaps 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/oncall/shift-swaps/available",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.getMySwapRequests 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/oncall/shift-swaps/my-requests",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.getPolicy 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/escalation-policies/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.getPolicySteps 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/escalation-policies/policyId-1/steps",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.getRotations 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/schedules/scheduleId-1/rotations",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.getSchedule 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/schedules/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.getScheduleApplications 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/schedules/scheduleId-1/applications",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.getShifts 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "end_date": "end_date-1",
+      "start_date": "start_date-1",
+    },
+    "url": "/v1/oncall/schedules/scheduleId-1/shifts",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.getSwap 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/oncall/shift-swaps/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.linkScheduleToApplication 1`] = `
+[
+  {
+    "body": {
+      "applicationId": "applicationId-1",
+    },
+    "method": "POST",
+    "url": "/v1/oncall/schedules/scheduleId-1/applications",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.listPolicies 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/oncall/escalation-policies",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.listSchedules 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "group_id": "group_id-1",
+      "is_active": true,
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/oncall/schedules",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.listSwaps 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "requester_id": "requester_id-1",
+      "schedule_id": "schedule_id-1",
+      "status": "completed",
+    },
+    "url": "/v1/oncall/shift-swaps",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.rejectSwap 1`] = `
+[
+  {
+    "body": {
+      "message": "message-1",
+    },
+    "method": "POST",
+    "url": "/v1/oncall/shift-swaps/id-1/reject",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.removeFromRotation 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/oncall/schedules/scheduleId-1/rotations/rotationId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.unlinkScheduleFromApplication 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/oncall/schedules/scheduleId-1/applications/applicationId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.updatePolicy 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "isActive": true,
+      "isDefault": true,
+      "name": "name-1",
+      "repeatCount": 2,
+      "repeatDelayMinutes": 2,
+    },
+    "method": "PUT",
+    "url": "/v1/oncall/escalation-policies/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.updatePolicyStep 1`] = `
+[
+  {
+    "body": {
+      "delayMinutes": 2,
+      "groupId": "groupId-1",
+      "notificationChannels": [
+        "email",
+      ],
+      "notifyType": "schedule",
+      "scheduleId": "scheduleId-1",
+      "stepNumber": 2,
+      "userId": "userId-1",
+    },
+    "method": "PUT",
+    "url": "/v1/oncall/escalation-policies/policyId-1/steps/stepId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.updateRotationPosition 1`] = `
+[
+  {
+    "body": {
+      "position": 2,
+    },
+    "method": "PUT",
+    "url": "/v1/oncall/schedules/scheduleId-1/rotations/rotationId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.updateSchedule 1`] = `
+[
+  {
+    "body": {
+      "color": "color-1",
+      "description": "description-1",
+      "groupId": "groupId-1",
+      "handoffDay": 2,
+      "handoffTime": "handoffTime-1",
+      "isActive": true,
+      "name": "name-1",
+      "rotationEnabled": true,
+      "rotationLength": 2,
+      "rotationType": "daily",
+      "timezone": "timezone-1",
+    },
+    "method": "PUT",
+    "url": "/v1/oncall/schedules/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.updateSwapRequest 1`] = `
+[
+  {
+    "body": {
+      "expiresAt": "expiresAt-1",
+      "offeredToUserId": "offeredToUserId-1",
+      "reason": "reason-1",
+    },
+    "method": "PUT",
+    "url": "/v1/oncall/shift-swaps/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > oncallApi.whoIsOnCall 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "application_id": "application_id-1",
+      "schedule_id": "schedule_id-1",
+    },
+    "url": "/v1/oncall/who-is-on-call",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.addComment 1`] = `
+[
+  {
+    "body": {
+      "content": "content-1",
+      "isInternal": true,
+    },
+    "method": "POST",
+    "url": "/v1/problems/id-1/comments",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.addWorklog 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "timeSpent": 2,
+      "workType": "workType-1",
+    },
+    "method": "POST",
+    "url": "/v1/problems/id-1/worklogs",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.assign 1`] = `
+[
+  {
+    "body": {
+      "assigneeId": "assigneeId-1",
+    },
+    "method": "POST",
+    "url": "/v1/problems/id-1/assign",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.changeStatus 1`] = `
+[
+  {
+    "body": {
+      "reason": "reason-1",
+      "status": "status-1",
+    },
+    "method": "PUT",
+    "url": "/v1/problems/id-1/status",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.convertToKnownError 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/problems/id-1/convert-to-known-error",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.create 1`] = `
+[
+  {
+    "body": {
+      "applicationId": "applicationId-1",
+      "assignedGroup": "assignedGroup-1",
+      "assignedTo": "assignedTo-1",
+      "categoryId": "categoryId-1",
+      "description": "description-1",
+      "impact": "widespread",
+      "priority": "critical",
+      "problemType": "reactive",
+      "tags": [
+        "tags-1",
+      ],
+      "title": "title-1",
+      "urgency": "high",
+    },
+    "method": "POST",
+    "url": "/v1/problems",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.delete 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/problems/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/problems/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.getComments 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/problems/id-1/comments",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.getHistory 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/problems/id-1/history",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.getLinkedIssues 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/problems/id-1/issues",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.getWorklogs 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/problems/id-1/worklogs",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.linkIssue 1`] = `
+[
+  {
+    "body": {
+      "issueId": "issueId-1",
+      "notes": "notes-1",
+      "relationshipType": "relationshipType-1",
+    },
+    "method": "POST",
+    "url": "/v1/problems/id-1/issues",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "application_id": "applicationId-1",
+      "assigned_group": "assignedGroup-1",
+      "assigned_to": "assignedTo-1",
+      "is_known_error": true,
+      "page": 2,
+      "per_page": 2,
+      "priority": "priority-1",
+      "problem_type": "problemType-1",
+      "search": "search-1",
+      "status": "status-1",
+    },
+    "url": "/v1/problems",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.unlinkIssue 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/problems/id-1/issues/issueId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > problemsApi.update 1`] = `
+[
+  {
+    "body": {
+      "applicationId": "applicationId-1",
+      "assignedGroup": "assignedGroup-1",
+      "assignedTo": "assignedTo-1",
+      "categoryId": "categoryId-1",
+      "description": "description-1",
+      "expectedFields": {
+        "key": "expectedFields-1",
+      },
+      "expectedRca": {
+        "key": "expectedRca-1",
+      },
+      "impact": "widespread",
+      "priority": "critical",
+      "rcaPatch": {
+        "key": "rcaPatch-1",
+      },
+      "resolution": "resolution-1",
+      "resolutionCode": "resolutionCode-1",
+      "rootCause": "rootCause-1",
+      "tags": [
+        "tags-1",
+      ],
+      "title": "title-1",
+      "urgency": "high",
+      "workaround": "workaround-1",
+    },
+    "method": "PUT",
+    "url": "/v1/problems/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.createSaved 1`] = `
+[
+  {
+    "body": {
+      "chartType": "chartType-1",
+      "dateRangeType": "dateRangeType-1",
+      "description": "description-1",
+      "filters": {
+        "key": "filters-1",
+      },
+      "groupings": [
+        "groupings-1",
+      ],
+      "name": "name-1",
+      "reportType": "reportType-1",
+      "sortBy": "sortBy-1",
+      "sortOrder": "sortOrder-1",
+    },
+    "method": "POST",
+    "url": "/v1/reports/saved",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.createSchedule 1`] = `
+[
+  {
+    "body": {
+      "cronExpression": "cronExpression-1",
+      "customFilters": {
+        "key": "customFilters-1",
+      },
+      "dateRangeType": "dateRangeType-1",
+      "deliveryMethod": "workspace",
+      "description": "description-1",
+      "emailBody": "emailBody-1",
+      "emailSubject": "emailSubject-1",
+      "name": "name-1",
+      "outputFormat": "outputFormat-1",
+      "recipients": [
+        "recipients-1",
+      ],
+      "scheduleType": "daily",
+      "slackChannel": "slackChannel-1",
+      "templateId": "templateId-1",
+      "timezone": "timezone-1",
+      "webhookUrl": "webhookUrl-1",
+    },
+    "method": "POST",
+    "url": "/v1/reports/schedules",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.createTemplate 1`] = `
+[
+  {
+    "body": {
+      "columns": [
+        "columns-1",
+      ],
+      "description": "description-1",
+      "filters": {
+        "key": "filters-1",
+      },
+      "name": "name-1",
+      "outputFormat": "outputFormat-1",
+      "parameters": [
+        {
+          "defaultValue": "defaultValue-1",
+          "name": "name-1",
+          "type": "type-1",
+        },
+      ],
+      "queryConfig": {
+        "columns": [
+          {
+            "aggregation": "aggregation-1",
+            "field": "field-1",
+            "label": "label-1",
+          },
+        ],
+        "dataSource": "dataSource-1",
+        "filters": [
+          {
+            "field": "field-1",
+            "operator": "operator-1",
+            "value": "value-1",
+            "value2": "value2-1",
+          },
+        ],
+        "sort": {
+          "direction": "asc",
+          "field": "field-1",
+        },
+      },
+      "reportType": "type-1",
+      "type": "type-1",
+    },
+    "method": "POST",
+    "url": "/v1/reports/templates",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.createWidget 1`] = `
+[
+  {
+    "body": {
+      "chartConfig": {
+        "key": "chartConfig-1",
+      },
+      "chartType": "line",
+      "colorScheme": "colorScheme-1",
+      "dataSource": "dataSource-1",
+      "filters": {
+        "key": "filters-1",
+      },
+      "height": 2,
+      "positionX": 2,
+      "positionY": 2,
+      "refreshInterval": 2,
+      "showLegend": true,
+      "title": "title-1",
+      "widgetType": "chart",
+      "width": 2,
+    },
+    "method": "POST",
+    "url": "/v1/reports/widgets",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.deleteSaved 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/reports/saved/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.deleteSchedule 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/reports/schedules/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.deleteTemplate 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/reports/templates/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.deleteWidget 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/reports/widgets/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.downloadExecution 1`] = `
+[
+  {
+    "method": "GET",
+    "responseType": "blob",
+    "url": "/v1/reports/executions/id-1/download",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.execute 1`] = `
+[
+  {
+    "body": {
+      "dateRangeEnd": "dateRangeEnd-1",
+      "dateRangeStart": "dateRangeStart-1",
+      "filters": {
+        "key": "filters-1",
+      },
+      "outputFormat": "outputFormat-1",
+      "templateId": "templateId-1",
+    },
+    "method": "POST",
+    "url": "/v1/reports/execute",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.getExecution 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/reports/executions/executionId-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.getSchedule 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/reports/schedules/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.getTemplate 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/reports/templates/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.listExecutions 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "status": "status-1",
+      "template_id": "templateId-1",
+    },
+    "url": "/v1/reports/executions",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.listSaved 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/reports/saved",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.listSchedules 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/reports/schedules",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.listTemplates 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "report_type": "report_type-1",
+    },
+    "url": "/v1/reports/templates",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.listWidgets 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/reports/widgets",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.preview 1`] = `
+[
+  {
+    "body": {
+      "parameters": {
+        "key": "parameters-1",
+      },
+    },
+    "method": "POST",
+    "url": "/v1/reports/templates/templateId-1/preview",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.updateSchedule 1`] = `
+[
+  {
+    "body": {
+      "key": "data-1",
+    },
+    "method": "PUT",
+    "url": "/v1/reports/schedules/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.updateTemplate 1`] = `
+[
+  {
+    "body": {
+      "key": "data-1",
+    },
+    "method": "PUT",
+    "url": "/v1/reports/templates/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > reportsApi.updateWidget 1`] = `
+[
+  {
+    "body": {
+      "key": "data-1",
+    },
+    "method": "PUT",
+    "url": "/v1/reports/widgets/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.addComment 1`] = `
+[
+  {
+    "body": {
+      "content": "content-1",
+      "isInternal": true,
+    },
+    "method": "POST",
+    "url": "/v1/requests/id-1/comments",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.approvalDelegates 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "q": "search-1",
+    },
+    "url": "/v1/requests/approval-delegates",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.approve 1`] = `
+[
+  {
+    "body": {
+      "comments": "comments-1",
+    },
+    "method": "POST",
+    "url": "/v1/requests/id-1/approvals/approvalId-1/approve",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.assign 1`] = `
+[
+  {
+    "body": {
+      "assignedTo": "assignedTo-1",
+    },
+    "method": "POST",
+    "url": "/v1/requests/id-1/assign",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.cancel 1`] = `
+[
+  {
+    "body": {
+      "reason": "reason-1",
+    },
+    "method": "POST",
+    "url": "/v1/requests/id-1/cancel",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.complete 1`] = `
+[
+  {
+    "body": {
+      "notes": "notes-1",
+    },
+    "method": "POST",
+    "url": "/v1/requests/id-1/complete",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.create 1`] = `
+[
+  {
+    "body": {
+      "catalogItemId": "catalogItemId-1",
+      "costCenter": "costCenter-1",
+      "formData": {
+        "key": "formData-1",
+      },
+      "notes": "notes-1",
+      "priority": "critical",
+      "requestedForId": "requestedForId-1",
+    },
+    "method": "POST",
+    "url": "/v1/requests",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.delegate 1`] = `
+[
+  {
+    "body": {
+      "comments": "comments-1",
+      "delegateTo": "delegateTo-1",
+    },
+    "method": "POST",
+    "url": "/v1/requests/id-1/approvals/approvalId-1/delegate",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/requests/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.getApprovals 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/requests/id-1/approvals",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.getAssigned 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "page": 2,
+      "per_page": 2,
+    },
+    "url": "/v1/requests/assigned",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.getComments 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/requests/id-1/comments",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.getHistory 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/requests/id-1/history",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.getMyRequests 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+    },
+    "url": "/v1/requests/my",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.getPendingApprovals 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/requests/pending-approvals",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "assigned_to": "assignedTo-1",
+      "catalog_item_id": "catalogItemId-1",
+      "page": 2,
+      "per_page": 2,
+      "priority": "priority-1",
+      "requester_id": "requesterId-1",
+      "search": "search-1",
+      "status": "status-1",
+    },
+    "url": "/v1/requests",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.reject 1`] = `
+[
+  {
+    "body": {
+      "comments": "comments-1",
+    },
+    "method": "POST",
+    "url": "/v1/requests/id-1/approvals/approvalId-1/reject",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.start 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/requests/id-1/start",
+  },
+]
+`;
+
+exports[`lib/api request contract > requestsApi.update 1`] = `
+[
+  {
+    "body": {
+      "costCenter": "costCenter-1",
+      "formData": {
+        "key": "formData-1",
+      },
+      "notes": "notes-1",
+      "priority": "critical",
+    },
+    "method": "PUT",
+    "url": "/v1/requests/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > rolesApi.create 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "displayName": "displayName-1",
+      "name": "name-1",
+      "permissionIds": [
+        "permissionIds-1",
+      ],
+    },
+    "method": "POST",
+    "url": "/v1/roles",
+  },
+]
+`;
+
+exports[`lib/api request contract > rolesApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/roles/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > rolesApi.getPermissions 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/roles/permissions",
+  },
+]
+`;
+
+exports[`lib/api request contract > rolesApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/roles",
+  },
+]
+`;
+
+exports[`lib/api request contract > rolesApi.update 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "displayName": "displayName-1",
+      "permissionIds": [
+        "permissionIds-1",
+      ],
+    },
+    "method": "PUT",
+    "url": "/v1/roles/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.analytics 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "days": 2,
+    },
+    "url": "/v1/search/analytics",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.clearHistory 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/search/history",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.createTemplate 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "entityTypes": [
+        "issue",
+      ],
+      "filters": {
+        "conditions": [
+          {
+            "conditions": [],
+            "op": "and",
+          },
+        ],
+        "op": "and",
+      },
+      "isShared": true,
+      "name": "name-1",
+      "queryText": "queryText-1",
+    },
+    "method": "POST",
+    "url": "/v1/search/templates",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.deleteHistoryEntry 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/search/history/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.deleteTemplate 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/search/templates/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.fields 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/search/fields",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.history 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+    },
+    "url": "/v1/search/history",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.listTemplates 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/search/templates",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.search 1`] = `
+[
+  {
+    "body": {
+      "entityTypes": [
+        "issue",
+      ],
+      "filters": {
+        "conditions": [
+          {
+            "conditions": [],
+            "op": "and",
+          },
+        ],
+        "op": "and",
+      },
+      "page": 2,
+      "perPage": 2,
+      "q": "q-1",
+      "sort": "relevance",
+    },
+    "method": "POST",
+    "url": "/v1/search/query",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.suggest 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "q": "q-1",
+    },
+    "url": "/v1/search/suggest",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.updateTemplate 1`] = `
+[
+  {
+    "body": {
+      "description": "description-1",
+      "entityTypes": [
+        "issue",
+      ],
+      "filters": {
+        "conditions": [
+          {
+            "conditions": [],
+            "op": "and",
+          },
+        ],
+        "op": "and",
+      },
+      "isShared": true,
+      "name": "name-1",
+      "queryText": "queryText-1",
+    },
+    "method": "PATCH",
+    "url": "/v1/search/templates/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > searchApi.useTemplate 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/search/templates/id-1/use",
+  },
+]
+`;
+
+exports[`lib/api request contract > settingsApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/settings",
+  },
+]
+`;
+
+exports[`lib/api request contract > settingsApi.update 1`] = `
+[
+  {
+    "body": {
+      "billingEmail": "billingEmail-1",
+      "name": "name-1",
+      "settings": {
+        "key": "settings-1",
+      },
+    },
+    "method": "PUT",
+    "url": "/v1/settings",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.createPolicy 1`] = `
+[
+  {
+    "body": {
+      "calendarId": "calendarId-1",
+      "description": "description-1",
+      "entityType": "issue",
+      "isDefault": true,
+      "name": "name-1",
+      "pauseStatuses": [
+        "pauseStatuses-1",
+      ],
+      "targets": [
+        {
+          "metricType": "response_time",
+          "priority": "critical",
+          "targetMinutes": 2,
+          "warningThresholdPercent": 2,
+        },
+      ],
+      "warningPercentages": [
+        2,
+      ],
+    },
+    "method": "POST",
+    "url": "/v1/sla/policies",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.createTarget 1`] = `
+[
+  {
+    "body": {
+      "businessHoursOnly": true,
+      "metricType": "response_time",
+      "priority": "critical",
+      "targetMinutes": 2,
+      "warningThresholdPercent": 2,
+    },
+    "method": "POST",
+    "url": "/v1/sla/policies/policyId-1/targets",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.deletePolicy 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/sla/policies/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.deleteTarget 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/sla/targets/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.getConfig 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/sla/config?entityType=issue",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.getPolicy 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/sla/policies/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.getStats 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/sla/stats?entityType=issue&startDate=startDate-1&endDate=2026-03-04T16%3A00%3A00Z",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.listCalendars 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/sla/calendars",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.listPolicies 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/sla/policies?entityType=entityType-1&isActive=true",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.updatePolicy 1`] = `
+[
+  {
+    "body": {
+      "calendarId": "calendarId-1",
+      "description": "description-1",
+      "isActive": true,
+      "isDefault": true,
+      "name": "name-1",
+      "pauseStatuses": [
+        "pauseStatuses-1",
+      ],
+      "warningPercentages": [
+        2,
+      ],
+    },
+    "method": "PATCH",
+    "url": "/v1/sla/policies/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > slaApi.updateTarget 1`] = `
+[
+  {
+    "body": {
+      "targetMinutes": 2,
+      "warningThresholdPercent": 2,
+    },
+    "method": "PATCH",
+    "url": "/v1/sla/targets/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > usersApi.create 1`] = `
+[
+  {
+    "body": {
+      "email": "email-1",
+      "name": "name-1",
+      "password": "password-1",
+      "roleIds": [
+        "roleIds-1",
+      ],
+    },
+    "method": "POST",
+    "url": "/v1/users",
+  },
+]
+`;
+
+exports[`lib/api request contract > usersApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/users/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > usersApi.list 1`] = `
+[
+  {
+    "method": "GET",
+    "params": {
+      "limit": 2,
+      "page": 2,
+      "search": "search-1",
+      "status": "status-1",
+    },
+    "url": "/v1/users",
+  },
+]
+`;
+
+exports[`lib/api request contract > watchApi.get 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/issues/id-1/watch",
+  },
+]
+`;
+
+exports[`lib/api request contract > watchApi.set 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/issues/id-1/watch",
+  },
+]
+`;
+
+exports[`lib/api request contract > workflowApi.createRule 1`] = `
+[
+  {
+    "body": {
+      "actions": [
+        {
+          "action_type": "action_type-1",
+          "order": 2,
+          "parameters": {
+            "key": "parameters-1",
+          },
+        },
+      ],
+      "conditions": [
+        {
+          "field": "field-1",
+          "logical_operator": "AND",
+          "operator": "operator-1",
+          "value": "value-1",
+        },
+      ],
+      "description": "description-1",
+      "entityType": "issue",
+      "executionOrder": 2,
+      "isActive": true,
+      "name": "name-1",
+      "stopOnMatch": true,
+      "triggerType": "scheduled",
+    },
+    "method": "POST",
+    "url": "/v1/workflows/rules",
+  },
+]
+`;
+
+exports[`lib/api request contract > workflowApi.deleteRule 1`] = `
+[
+  {
+    "method": "DELETE",
+    "url": "/v1/workflows/rules/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > workflowApi.getActions 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/workflows/actions/entityType-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > workflowApi.getFields 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/workflows/fields/entityType-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > workflowApi.getLogs 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/workflows/logs?ruleId=ruleId-1&entityType=issue&entityId=entityId-1&page=2&limit=2",
+  },
+]
+`;
+
+exports[`lib/api request contract > workflowApi.getRule 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/workflows/rules/id-1",
+  },
+]
+`;
+
+exports[`lib/api request contract > workflowApi.listRules 1`] = `
+[
+  {
+    "method": "GET",
+    "url": "/v1/workflows/rules?entityType=issue&triggerType=scheduled&isActive=true",
+  },
+]
+`;
+
+exports[`lib/api request contract > workflowApi.testRule 1`] = `
+[
+  {
+    "body": {
+      "entityData": {
+        "key": "entityData-1",
+      },
+    },
+    "method": "POST",
+    "url": "/v1/workflows/rules/id-1/test",
+  },
+]
+`;
+
+exports[`lib/api request contract > workflowApi.toggleRule 1`] = `
+[
+  {
+    "method": "POST",
+    "url": "/v1/workflows/rules/id-1/toggle",
+  },
+]
+`;
+
+exports[`lib/api request contract > workflowApi.updateRule 1`] = `
+[
+  {
+    "body": {
+      "actions": [
+        {
+          "action_type": "action_type-1",
+          "order": 2,
+          "parameters": {
+            "key": "parameters-1",
+          },
+        },
+      ],
+      "conditions": [
+        {
+          "field": "field-1",
+          "logical_operator": "AND",
+          "operator": "operator-1",
+          "value": "value-1",
+        },
+      ],
+      "description": "description-1",
+      "executionOrder": 2,
+      "isActive": true,
+      "name": "name-1",
+      "stopOnMatch": true,
+    },
+    "method": "PATCH",
+    "url": "/v1/workflows/rules/id-1",
+  },
+]
+`;
